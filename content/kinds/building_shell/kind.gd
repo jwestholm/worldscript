@@ -493,13 +493,32 @@ func _stairs(trim: SurfaceTool, floors: Mesher, s: Dictionary, O: Vector3, origi
 			for i in nb + 1:
 				var p := a.lerp(b, float(i) / maxf(nb, 1))
 				Geo.box(trim, Vector3(p.x, (ya2 + yb2) * 0.5, p.y) - O, Vector3(0.009, (yb2 - ya2) * 0.5, 0.009), iron)
-		elif yb2 > float(s["y1"]) + 0.5:
-			# mellanväggen mellan loppen (mur)
-			var lane: Dictionary = s["lanes"][0]
-			var lr2: Rect2 = lane["rect"]
-			var spine := (lr2.size.x if lr2.size.x < lr2.size.y else lr2.size.y) < 99.0
-			if spine and a.distance_to(b) < maxf(lr2.size.x, lr2.size.y) + 0.1 and _is_spine(a, b, s):
-				Geo.box(trim, Vector3(mid.x, (ya2 + yb2) * 0.5, mid.y) - O, Vector3(half_len, (yb2 - ya2) * 0.5, 0.07), Color(0.62, 0.66, 0.6), bs)
+		else:
+			# murade väggar: mellanväggen och trappans sidor (även under lopp B, så man inte ser in under trappan)
+			var plaster := Color(0.62, 0.66, 0.6) if _is_spine(a, b, s) else Color(0.66, 0.68, 0.62)
+			Geo.box(trim, Vector3(mid.x, (ya2 + yb2) * 0.5, mid.y) - O, Vector3(half_len + 0.06, (yb2 - ya2) * 0.5, 0.07), plaster, bs)
+			if yb2 > float(s["y1"]) + 0.1 and yb2 < float(s["y1"]) + 1.5:
+				Geo.box(trim, Vector3(mid.x, yb2 + 0.02, mid.y) - O, Vector3(half_len + 0.08, 0.025, 0.1), Color(0.3, 0.2, 0.12), bs)
+	# släta, sneda undersidor på loppen
+	for ln2 in s["lanes"]:
+		var r2: Rect2 = ln2["rect"]
+		var ax: String = ln2["axis"]
+		var lo_y: float = float(ln2["y0"]) - 0.24
+		var hi_y: float = float(ln2["y1"]) - 0.24
+		var ax_x := ax.ends_with("x")
+		var runl := r2.size.x if ax_x else r2.size.y
+		var ang := atan2(hi_y - lo_y, runl)
+		var c := Vector3(r2.get_center().x, (lo_y + hi_y) * 0.5 - 0.06, r2.get_center().y)
+		var sgn := -1.0 if ax.begins_with("-") else 1.0
+		var bsl: Basis
+		var hh: Vector3
+		if ax_x:
+			bsl = Basis(Vector3(0, 0, 1), ang * sgn)
+			hh = Vector3(runl * 0.5 / cos(ang), 0.06, r2.size.y * 0.5)
+		else:
+			bsl = Basis(Vector3(1, 0, 0), -ang * sgn)
+			hh = Vector3(r2.size.x * 0.5, 0.06, runl * 0.5 / cos(ang))
+		Geo.box(trim, c - O, hh, concrete.darkened(0.15), bsl)
 
 
 static func _is_spine(a: Vector2, b: Vector2, s: Dictionary) -> bool:

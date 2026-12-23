@@ -404,8 +404,11 @@ func _stair(s: Dictionary, floors: Dictionary, g: float) -> Dictionary:
 		walls.append([Vector2(r.position.x, r.position.y), Vector2(r.end.x, r.position.y), y0, y1 + 1.0])
 		walls.append([Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.end.y), y0, y1 + 1.0])
 	# lopp A:s entrékant ska vara öppen på nedre våningen: sista väggarna ovan täcker inte den
+	# mellanväggen går ända upp till övre våningens tak (som i ett riktigt trapphus)
+	var top: float = y1 + float(floors[s["to"]]["h"]) - 0.05
+	walls[0][3] = top
 	return {"id": s["id"], "from": s["from"], "to": s["to"], "rect": r, "entry": entry, "y0": y0, "y1": y1, "mid": mid,
-		"lanes": lanes, "landing": lr, "walls": walls}
+		"lanes": lanes, "landing": lr, "walls": walls, "top": top}
 
 
 ## Trappsteg från en ytterdörr ner till marken.
