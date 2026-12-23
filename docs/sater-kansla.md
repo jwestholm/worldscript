@@ -53,7 +53,7 @@ Historia (för stämning, texter och skyltar):
    honom, kommer närmare för varje gång, lutar huvudet. I källaren: rusar.
 2. **Det som har ändrats när man kommer tillbaka** (motor: tillstånd som ändras utom synhåll) — cellen som
    är öppen på vägen tillbaka, en stol som har flyttats, en dörr som var öppen är stängd.
-3. **Källaren** — rörgator i taket, lägre tak, ekande slag på rören, "huvudvärk" (tryck, sus, synfältet drar ihop
+3. **[delvis] Källaren** — rörgator i taket (content/kinds/pipe_run, decor.pipes, lagret "ror"), lägre tak, ekande slag på rören, "huvudvärk" (tryck, sus, synfältet drar ihop
    sig, puls), skrik.
 4. **[gjort] Puls och andning** (motor: engine/player/dread.gd, demons player.dread) — hjärtslag och andning som stiger med rädsla och
    mörker, smalare synfält, skakig lampa.

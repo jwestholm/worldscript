@@ -2288,6 +2288,50 @@
    }
   },
   {
+   "use": "decor.pipes",
+   "id": "ror",
+   "params": {
+    "building": "fasta",
+    "floors": [
+     "k"
+    ],
+    "room_types": [
+     "corridor",
+     "boiler",
+     "storage"
+    ],
+    "data": {
+     "condition": 0.9,
+     "pipes": [
+      [
+       0.0,
+       -0.24,
+       0.1,
+       true
+      ],
+      [
+       0.3,
+       -0.2,
+       0.07,
+       true
+      ],
+      [
+       0.52,
+       -0.16,
+       0.035,
+       false
+      ],
+      [
+       0.66,
+       -0.14,
+       0.025,
+       false
+      ]
+     ]
+    }
+   }
+  },
+  {
    "use": "decor.graffiti",
    "id": "klotter",
    "params": {

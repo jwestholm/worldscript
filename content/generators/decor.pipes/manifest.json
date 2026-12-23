@@ -1,0 +1,13 @@
+{"catalog": 1, "id": "decor.pipes", "type": "generator", "script": "generator.gd",
+ "summary": "Rörgator längs taket i valda rum (våningar och rumstyper): längs rummets långa axel, nära en vägg.",
+ "tags": ["pipe", "basement", "decor", "interior"],
+ "params": {
+  "building": {"type": "string"},
+  "kind": {"type": "string", "ref": "kind", "default": "pipe_run"},
+  "floors": {"type": "array", "default": []},
+  "room_types": {"type": "array", "default": []},
+  "rooms": {"type": "array", "default": [], "doc": "rums-id (sista delen), tomt = alla som matchar"},
+  "wall_gap_m": {"type": "num", "min": 0.05, "max": 2, "default": 0.25, "doc": "avstånd från väggen"},
+  "data": {"type": "any", "default": {}}
+ },
+ "outputs": "entiteter <kind> med data length_m + data"}
