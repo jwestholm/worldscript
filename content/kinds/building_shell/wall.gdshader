@@ -1,0 +1,120 @@
+shader_type spatial;
+// Väggar, fasad och innertak i ett förfallet hus.
+// COLOR.rgb = nedre färg (bröstning), COLOR.a = förfall 0..1
+// CUSTOM0.rgb = övre färg, CUSTOM0.a = bröstningens höjd (världs-y)
+// UV = (golv-y, tak-y) för smuts nertill och fuktfläckar upptill
+// UV2.x = läge: 0 målad vägg med bröstning, 1 fasad (granit under CUSTOM0.a), 2 kakel nertill, 3 tak/puts
+// UV2.y = sot (brand) 0..1
+#include "res://engine/presentation/shaders/noise.gdshaderinc"
+uniform vec3 under_paint : source_color = vec3(0.62, 0.70, 0.66);
+uniform vec3 plaster : source_color = vec3(0.74, 0.70, 0.62);
+uniform vec3 brick : source_color = vec3(0.52, 0.25, 0.17);
+uniform vec3 granite : source_color = vec3(0.50, 0.50, 0.49);
+uniform float seed = 0.0;
+
+varying vec3 wpos;
+varying vec3 wnrm;
+varying vec4 upper;
+varying vec2 levels;
+varying vec2 info;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	upper = CUSTOM0;
+	levels = UV;
+	info = UV2;
+}
+
+vec3 brick_col(vec2 p, out float mortar) {
+	vec2 b = p / vec2(0.26, 0.078);
+	b.x += step(1.0, mod(floor(b.y), 2.0)) * 0.5;
+	vec2 f = fract(b);
+	mortar = 1.0 - step(0.06, f.x) * step(0.1, f.y);
+	float h = hash12(floor(b) + seed);
+	vec3 c = brick * (0.75 + 0.45 * h);
+	c = mix(c, vec3(0.42, 0.40, 0.36), mortar);
+	return c;
+}
+
+void fragment() {
+	vec2 p = abs(wnrm.x) > 0.5 ? wpos.zy : (abs(wnrm.z) > 0.5 ? wpos.xy : wpos.xz);
+	p += vec2(seed * 13.0, 0.0);
+	float mode = info.x;
+	float soot = info.y;
+	float decay = COLOR.a;
+	float floor_y = levels.x;
+	float ceil_y = levels.y;
+	float above = wpos.y - floor_y;
+	float below_ceil = ceil_y - wpos.y;
+	vec3 paint = wpos.y < upper.a ? COLOR.rgb : upper.rgb;
+	float rough = 0.88;
+	float bump = 0.0;
+	// kakel nertill
+	if (mode > 1.5 && mode < 2.5 && wpos.y < upper.a) {
+		vec2 t = fract(p / 0.15);
+		float grout = 1.0 - step(0.05, t.x) * step(0.05, t.y);
+		float th = hash12(floor(p / 0.15) + 3.0);
+		paint = mix(vec3(0.86, 0.87, 0.84) * (0.94 + 0.08 * th), vec3(0.45, 0.44, 0.40), grout);
+		rough = mix(0.25, 0.9, grout);
+	}
+	// bröstningslist
+	if (mode < 0.5 && abs(wpos.y - upper.a) < 0.025) {
+		paint *= 0.55;
+	}
+	vec3 c = paint;
+	// fasad: granitsockel under bottenvåningen
+	if (mode > 0.5 && mode < 1.5 && wpos.y < upper.a) {
+		vec2 g = p / vec2(0.9, 0.42);
+		g.x += step(1.0, mod(floor(g.y), 2.0)) * 0.37;
+		vec2 gf = fract(g);
+		float joint = 1.0 - step(0.025, gf.x) * step(0.05, gf.y);
+		float speck = gnoise(p * 40.0);
+		c = granite * (0.8 + 0.3 * hash12(floor(g))) * (0.85 + 0.3 * speck);
+		c = mix(c, c * 0.5, joint);
+		decay = 0.0;
+		rough = 0.8;
+	}
+	// flagnande färg: lager under, puts, tegel
+	float n = fbm4(p * 1.1) * 0.75 + fbm2(p * 5.0) * 0.25;
+	float edge_n = fbm2(p * 18.0) * 0.04;
+	float t1 = 1.0 - decay * 0.62;
+	float t2 = 1.0 - decay * 0.45;
+	float t3 = 1.0 - decay * ((mode > 0.5 && mode < 1.5) ? 0.5 : 0.3);
+	float l1 = smoothstep(t1 - 0.01, t1 + 0.01, n + edge_n);
+	float l2 = smoothstep(t2 - 0.01, t2 + 0.01, n + edge_n);
+	float l3 = smoothstep(t3 - 0.005, t3 + 0.005, n + edge_n);
+	if (mode < 2.5 || mode > 2.5) {
+		vec3 under = (mode > 0.5 && mode < 1.5) ? plaster * 1.08 : under_paint;
+		c = mix(c, under * (0.85 + 0.2 * fbm2(p * 3.0)), l1 * (mode > 2.5 ? 0.0 : 1.0));
+		c = mix(c, plaster * (0.8 + 0.3 * fbm2(p * 9.0)), l2);
+		float mortar;
+		vec3 bc = brick_col(p, mortar);
+		c = mix(c, bc, l3 * step(0.45, decay) * (mode > 2.5 ? 0.0 : 1.0));
+		bump = l1 * 0.3 + l2 * 0.5 + l3 * 0.6;
+		// mörk kant där färgen släppt
+		float rim = (smoothstep(t1 - 0.03, t1, n + edge_n) - l1) + (smoothstep(t2 - 0.03, t2, n + edge_n) - l2);
+		c *= 1.0 - 0.35 * rim;
+	}
+	// smuts nertill, fuktränder uppifrån, mögel i hörn
+	float grime = (1.0 - smoothstep(0.0, 0.5 + 0.4 * fbm2(p * 2.0), above)) * 0.35;
+	float streak = smoothstep(0.55, 0.8, fbm2(vec2(p.x * 2.6, p.y * 0.18))) * smoothstep(1.8, 0.0, below_ceil) * decay;
+	float stain = smoothstep(0.62, 0.7, fbm4(p * 0.45 + 31.0)) * decay;
+	float stain_ring = smoothstep(0.6, 0.62, fbm4(p * 0.45 + 31.0)) - smoothstep(0.62, 0.64, fbm4(p * 0.45 + 31.0));
+	c *= 1.0 - grime;
+	c = mix(c, c * vec3(0.72, 0.62, 0.45), streak * 0.6);
+	c = mix(c, c * vec3(0.82, 0.74, 0.58), stain * 0.6);
+	c *= 1.0 - stain_ring * 0.25 * decay;
+	float mold = smoothstep(0.7, 0.85, fbm4(p * 2.3 + 7.0)) * (1.0 - smoothstep(0.0, 1.2, above)) * decay;
+	c = mix(c, vec3(0.08, 0.1, 0.06), mold * 0.7);
+	// sot från branden: underifrån och uppåt, fläckigt
+	float s = soot * smoothstep(0.25, 0.75, fbm4(p * 0.7 + 50.0) + (wpos.y - floor_y) * 0.12);
+	c = mix(c, vec3(0.03, 0.028, 0.025), clamp(s, 0.0, 1.0));
+	ALBEDO = c;
+	ROUGHNESS = rough;
+	SPECULAR = 0.25;
+	// enkel relief ur förfallsnivåerna
+	vec2 dh = vec2(dFdx(bump), dFdy(bump)) * 3.0;
+	NORMAL_MAP = normalize(vec3(0.5 - dh.x, 0.5 + dh.y, 1.0));
+	NORMAL_MAP_DEPTH = 1.0;
+}

@@ -51,6 +51,8 @@ var eye_y := 0.0
 var cur_view := 0
 var touring := false
 var tour_t := 0.0
+var feet_y := 0.0 # spelarens fötter (golv, trappa eller mark)
+var torch: SpotLight3D = null # ficklampan (demo.player.flashlight), L tänder/släcker
 var tour_name := "" # "" = demots "tour", annars en nyckel i demots "tours"
 
 var cli := {"shot": "", "view": 0, "dump": "", "catalog": "", "bench": 0.0, "tour": false, "tour_name": ""}
@@ -257,12 +259,56 @@ func _dump_catalog() -> void:
 
 # ---------- scen ----------
 
+## Ficklampa: spotlight med ljuskägla (projektortextur), följer blicken med lite eftersläp.
+func _make_torch() -> SpotLight3D:
+	var l := SpotLight3D.new()
+	l.name = "Torch"
+	l.light_color = Color(1.0, 0.93, 0.82)
+	l.light_energy = 2.4
+	l.spot_range = 24.0
+	l.spot_angle = 26.0
+	l.spot_attenuation = 1.25
+	l.spot_angle_attenuation = 1.6
+	l.shadow_enabled = true
+	l.shadow_blur = 0.6
+	l.light_volumetric_fog_energy = 0.6
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1))
+	g.set_color(1, Color(0, 0, 0))
+	g.add_point(0.32, Color(0.95, 0.95, 0.95))
+	g.add_point(0.42, Color(0.55, 0.55, 0.55))
+	g.add_point(0.62, Color(0.75, 0.75, 0.75))
+	g.add_point(0.8, Color(0.25, 0.25, 0.25))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 256
+	tex.height = 256
+	l.light_projector = tex
+	return l
+
+
+func _torch_step(delta: float) -> void:
+	if torch == null:
+		return
+	var want := cam.global_transform
+	want.origin += want.basis.x * 0.22 - want.basis.y * 0.28
+	var t := torch.global_transform
+	var q := t.basis.get_rotation_quaternion().slerp(want.basis.get_rotation_quaternion(), 1.0 - exp(-9.0 * delta))
+	var sway := Vector3(sin(Time.get_ticks_msec() * 0.0011) * 0.004, sin(Time.get_ticks_msec() * 0.0017) * 0.003, 0)
+	torch.global_transform = Transform3D(Basis(q).rotated(want.basis.x, sway.y).rotated(want.basis.y, sway.x), want.origin)
+
 func _setup_nodes() -> void:
 	cam = Camera3D.new()
 	cam.fov = 70.0
 	cam.near = 0.1
 	cam.far = 400.0
 	add_child(cam)
+	if bool(demo.get("player", {}).get("flashlight", false)):
+		torch = _make_torch()
+		add_child(torch)
 	sun = DirectionalLight3D.new()
 	add_child(sun)
 	env = Environment.new()
@@ -375,6 +421,7 @@ func _set_view(i: int, step: int = 1) -> void:
 		cur_view = idx
 		cam.position = pose[0]
 		eye_y = pose[0].y
+		feet_y = eye_y - float(demo.get("player", {}).get("eye_m", 1.7))
 		cam.look_at(pose[1], Vector3.UP)
 		yaw = cam.rotation.y
 		pitch = cam.rotation.x
@@ -406,6 +453,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_next_season()
 			KEY_K:
 				_next_time()
+			KEY_L:
+				if torch:
+					torch.visible = not torch.visible
 			KEY_F:
 				fly = not fly
 			KEY_T:
@@ -488,6 +538,7 @@ func _process(delta: float) -> void:
 		_tour_step(delta)
 	elif cli["bench"] <= 0.0 and not menu.visible:
 		_move(delta)
+	_torch_step(minf(delta, 0.1) if Engine.get_frames_drawn() > 2 else 1.0)
 	# långa bildrutor (shaderkompilering efter ett bygge) får inte teleportera aktörer
 	var sim := minf(delta, 0.1)
 	actors.tick(sim, cam.position)
@@ -522,16 +573,21 @@ func _move(delta: float) -> void:
 	if not fly:
 		p.x = clampf(p.x, 1.0, ctx.size - 1.0)
 		p.z = clampf(p.z, 1.0, ctx.size - 1.0)
-		var q := Camera.push_out(world_root, Vector2(p.x, p.z), float(pl.get("radius_m", 0.35)))
+		var rad := float(pl.get("radius_m", 0.35))
+		var q := Camera.push_out(world_root, Vector2(p.x, p.z), rad)
+		q = ctx.structure.push_out(q, feet_y, rad)
 		p.x = q.x
 		p.z = q.y
-	var ground: float = ctx.height(p.x, p.z)
+	var ground: float = ctx.ground(p.x, p.z, feet_y)
 	if fly:
 		if Input.is_physical_key_pressed(KEY_SPACE): p.y += speed * delta
 		if Input.is_physical_key_pressed(KEY_C): p.y -= speed * delta
 		p.y = maxf(p.y, ground + 1.0)
 	else:
-		eye_y = lerpf(eye_y, ground + float(pl.get("eye_m", 1.7)), 1.0 - exp(-10.0 * delta))
+		# mjukt i trappor och små kanter, men ett fall (trapphål) går fort
+		var k := 10.0 if ground > feet_y - 0.4 else 4.0
+		feet_y = lerpf(feet_y, ground, 1.0 - exp(-k * delta)) if absf(ground - feet_y) < 3.0 else ground
+		eye_y = feet_y + float(pl.get("eye_m", 1.7))
 		p.y = eye_y
 	cam.position = p
 
@@ -749,6 +805,7 @@ func _stop_tour() -> void:
 	touring = false
 	fly = false
 	eye_y = cam.position.y
+	feet_y = eye_y - float(demo.get("player", {}).get("eye_m", 1.7))
 	yaw = cam.rotation.y
 	pitch = cam.rotation.x
 
@@ -773,7 +830,8 @@ func _tour_step(delta: float) -> void:
 			_next_time()
 	var pose: Array = Camera.tour_pose(tour, tour_t, ctx, layout, actors, demo)
 	var p: Vector3 = pose[0]
-	p.y = maxf(p.y, ctx.height(p.x, p.z) + 1.2)
+	if ctx.structure.walks.is_empty():
+		p.y = maxf(p.y, ctx.height(p.x, p.z) + 1.2)
 	cam.position = cam.position.lerp(p, 1.0 - exp(-6.0 * delta)) if tour_t > 0.1 else p
 	var want := cam.global_transform.looking_at(pose[1], Vector3.UP).basis.get_rotation_quaternion()
 	var have := cam.global_transform.basis.get_rotation_quaternion()

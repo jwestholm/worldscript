@@ -1,0 +1,438 @@
+extends RefCounted
+## building.plan: planlösning -> väggar med öppningar, golv, trappor, källarhål, rum.
+## Allt räknas i planens lokala koordinater (meter) och flyttas sedan till origin.
+
+const Rng = preload("res://engine/core/rng.gd")
+const Layout = preload("res://engine/core/layout.gd")
+const EPS := 0.02
+
+
+class Flatten:
+	var rect := Rect2()
+	var h0 := 0.0
+	var pad := 6.0
+
+	func modify(_ctx: Object, x: float, z: float, h: float) -> float:
+		var dx := maxf(maxf(rect.position.x - x, x - rect.end.x), 0.0)
+		var dz := maxf(maxf(rect.position.y - z, z - rect.end.y), 0.0)
+		var d := sqrt(dx * dx + dz * dz)
+		if d > pad:
+			return h
+		return lerpf(h, h0, 1.0 - smoothstep(pad * 0.35, pad, d))
+
+
+func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
+	var o := Vector2(float(p["origin"][0]), float(p["origin"][1]))
+	var floors := {}
+	var order: Array = []
+	for f in p["floors"]:
+		floors[f["id"]] = {"id": f["id"], "y": float(f["y"]), "h": float(f["h"])}
+		order.append(f["id"])
+	order.sort_custom(func(a, b): return floors[a]["y"] < floors[b]["y"])
+	# rum
+	var rooms: Array = []
+	for r in p["rooms"]:
+		var a: Array = r["rect"]
+		var rr := {"id": r["id"], "floor": r["floor"], "rect": Rect2(float(a[0]), float(a[1]), float(a[2]) - float(a[0]), float(a[3]) - float(a[1])),
+			"type": r.get("type", "room"), "scheme": r.get("scheme", r.get("type", "room")), "ceiling": r.get("ceiling", "flat"),
+			"windows": r.get("windows", "auto"), "decay": float(r.get("decay", 0.5)), "burnt": bool(r.get("burnt", false)),
+			"name": r.get("name", r["id"]), "floor_mat": r.get("floor_mat", "")}
+		rooms.append(rr)
+	var outline := Rect2()
+	for i in rooms.size():
+		outline = rooms[i]["rect"] if i == 0 else outline.merge(rooms[i]["rect"])
+	# höjd: bottenvåningens golv = marken vid planens mitt + sockel
+	var cw := o + outline.get_center()
+	var terrain_y: float = ctx.height(cw.x, cw.y)
+	var g: float = terrain_y + float(p["plinth_m"])
+	var flat := Flatten.new()
+	flat.rect = Rect2(outline.position + o, outline.size).grow(1.0)
+	flat.h0 = terrain_y
+	ctx.height_mods.append(flat)
+	ctx.reserve({"owner": lid, "tags": ["building", "footprint"], "shape": "rect", "center": cw, "rot": 0.0,
+		"hw": outline.size.x * 0.5, "hd": outline.size.y * 0.5, "inner": 1.5, "outer": 6.0, "block": {"objects": 2.5, "cover": 0.5, "trees": 4.0}})
+	var st: Object = ctx.structure
+	var stairs: Array = []
+	for s in p["stairs"]:
+		stairs.append(_stair(s, floors, g))
+	var doors: Array = []
+	for d in p["doors"]:
+		doors.append({"floor": d["floor"], "at": Vector2(float(d["at"][0]), float(d["at"][1])), "w": float(d.get("w", 0.9)),
+			"type": d.get("type", "plain"), "state": d.get("state", "ajar"), "ext": false})
+	for en in p["entrances"]:
+		var ground_floor: String = en.get("floor", _floor_at(floors, order, 0.0))
+		doors.append({"floor": ground_floor, "at": Vector2(float(en["at"][0]), float(en["at"][1])), "w": float(en.get("w", 1.6)),
+			"type": en.get("type", "double"), "state": en.get("state", "open"), "ext": true, "side": en.get("side", "+z")})
+	# väggar per våning
+	var pieces: Array = []
+	var windows: Array = []
+	for fid in order:
+		var f: Dictionary = floors[fid]
+		var fr: Array = rooms.filter(func(r): return r["floor"] == fid)
+		var next_y: float = f["y"] + f["h"] + 0.3
+		var oi: int = order.find(fid)
+		if oi + 1 < order.size():
+			next_y = floors[order[oi + 1]]["y"]
+		_walls_for_floor(p, f, fr, doors.filter(func(d): return d["floor"] == fid), next_y, pieces, windows)
+	# till världen
+	var spec := {"origin": o, "g": g, "terrain_y": terrain_y, "floors": floors, "order": order, "rooms": [], "pieces": [], "windows": [],
+		"stairs": [], "doors": [], "outline": Rect2(outline.position + o, outline.size), "roof": p["roof"], "style": p["style"], "lid": lid}
+	for pc in pieces:
+		var w: Dictionary = pc.duplicate()
+		w["a"] = (pc["a"] as Vector2) + o
+		w["b"] = (pc["b"] as Vector2) + o
+		w["y0"] = float(pc["y0"]) + g
+		w["y1"] = float(pc["y1"]) + g
+		spec["pieces"].append(w)
+		if pc["solid"]:
+			st.add_wall(w["a"], w["b"], w["y0"], w["y1"], float(pc["t"]), lid)
+	for wn in windows:
+		var w2: Dictionary = wn.duplicate()
+		w2["c"] = (wn["c"] as Vector2) + o
+		w2["y0"] = float(wn["y0"]) + g
+		w2["y1"] = float(wn["y1"]) + g
+		spec["windows"].append(w2)
+	for r in rooms:
+		var f2: Dictionary = floors[r["floor"]]
+		var wr := Rect2((r["rect"] as Rect2).position + o, (r["rect"] as Rect2).size)
+		var y: float = g + f2["y"]
+		var rw: Dictionary = r.duplicate()
+		rw["rect"] = wr
+		rw["y"] = y
+		rw["h"] = f2["h"]
+		rw["id"] = lid + "/" + String(r["id"])
+		spec["rooms"].append(rw)
+		st.add_room(rw)
+		# golv minus trapphål (trappor från lägre våningar som slutar här, och trappor härifrån och ner)
+		var holes: Array = []
+		for s in stairs:
+			if s["to"] == r["floor"]:
+				holes.append(Rect2((s["rect"] as Rect2).position + o, (s["rect"] as Rect2).size))
+		for part in _subtract(wr, holes):
+			st.add_walk(part, y, y, "", lid)
+		ctx.add_anchor(rw["id"], {"pos": wr.get_center(), "radius": wr.size.length() * 0.5, "type": "room", "room_type": r["type"],
+			"rect": [snappedf(wr.position.x, 0.01), snappedf(wr.position.y, 0.01), snappedf(wr.end.x, 0.01), snappedf(wr.end.y, 0.01)],
+			"y": snappedf(y, 0.01), "h": f2["h"], "name": r["name"]})
+	# dörrtrösklar (golv genom väggen)
+	for d in doors:
+		var f3: Dictionary = floors[d["floor"]]
+		var at: Vector2 = (d["at"] as Vector2) + o
+		var y3: float = g + f3["y"]
+		var t3: float = float(p["ext_t"]) + 0.2
+		var hz: bool = d.get("horizontal", true)
+		var r3 := Rect2(at - Vector2(d["w"] * 0.5, t3 * 0.5), Vector2(d["w"], t3)) if hz else Rect2(at - Vector2(t3 * 0.5, d["w"] * 0.5), Vector2(t3, d["w"]))
+		st.add_walk(r3, y3, y3, "", lid)
+		if d["ext"]:
+			_entrance_steps(st, d, at, y3, terrain_y, lid, spec)
+		var dw: Dictionary = d.duplicate()
+		dw["at"] = at
+		dw["y"] = y3
+		spec["doors"].append(dw)
+	# trappor
+	for s in stairs:
+		var sw: Dictionary = s.duplicate(true)
+		sw["rect"] = Rect2((s["rect"] as Rect2).position + o, (s["rect"] as Rect2).size)
+		for ln in sw["lanes"]:
+			ln["rect"] = Rect2((ln["rect"] as Rect2).position + o, (ln["rect"] as Rect2).size)
+			st.add_walk(ln["rect"], ln["y0"], ln["y1"], ln["axis"], lid)
+		sw["landing"] = Rect2((s["landing"] as Rect2).position + o, (s["landing"] as Rect2).size)
+		st.add_walk(sw["landing"], s["mid"], s["mid"], "", lid)
+		for wl in s["walls"]:
+			st.add_wall((wl[0] as Vector2) + o, (wl[1] as Vector2) + o, wl[2], wl[3], 0.12, lid)
+		spec["stairs"].append(sw)
+	# källare: hål i terrängen under allt som ligger under marken
+	for r in spec["rooms"]:
+		if float(r["y"]) < terrain_y - 0.3:
+			st.add_hole((r["rect"] as Rect2).grow(float(p["ext_t"])))
+	st.buildings[lid] = spec
+	var out: Array = [Layout.entity("shell", p["shell_kind"], 0, cw.x, g, cw.y, 0.0, 1.0, {"building": lid})]
+	for i in spec["doors"].size():
+		var d4: Dictionary = spec["doors"][i]
+		if d4["type"] == "none" or d4["state"] == "gone":
+			continue
+		var hz4: bool = d4.get("horizontal", true)
+		var ang := 0.0 if hz4 else PI * 0.5
+		var swing: float = {"open": 95.0, "ajar": 25.0 + 50.0 * rng.f(1, i), "closed": 0.0}.get(d4["state"], 30.0)
+		var data := {"w": d4["w"], "type": d4["type"], "swing_deg": snappedf(swing * (1.0 if rng.f(2, i) < 0.5 else -1.0), 0.1),
+			"wall_t": float(p["ext_t"]) if d4["ext"] else float(p["wall_t"])}
+		out.append(Layout.entity("door%d" % i, p["door_kind"], 0, (d4["at"] as Vector2).x, d4["y"], (d4["at"] as Vector2).y, ang, 1.0, data))
+		if d4["state"] == "closed":
+			var half := Vector2(d4["w"] * 0.5, 0) if hz4 else Vector2(0, d4["w"] * 0.5)
+			st.add_wall((d4["at"] as Vector2) - half, (d4["at"] as Vector2) + half, d4["y"], d4["y"] + 2.1, 0.1, lid)
+	return out
+
+
+static func _floor_at(floors: Dictionary, order: Array, y: float) -> String:
+	for fid in order:
+		if absf(float(floors[fid]["y"]) - y) < 0.01:
+			return fid
+	return order[0]
+
+
+## Linjer för en våning: rumskanter slås ihop, varje bit får rummen på båda sidor och öppningar.
+func _walls_for_floor(p: Dictionary, f: Dictionary, rooms: Array, doors: Array, next_y: float, pieces: Array, windows: Array) -> void:
+	var lines := {} # "h:z" eller "v:x" -> [[s0, s1], ...]
+	for r in rooms:
+		var rc: Rect2 = r["rect"]
+		_add_iv(lines, "h", rc.position.y, rc.position.x, rc.end.x)
+		_add_iv(lines, "h", rc.end.y, rc.position.x, rc.end.x)
+		_add_iv(lines, "v", rc.position.x, rc.position.y, rc.end.y)
+		_add_iv(lines, "v", rc.end.x, rc.position.y, rc.end.y)
+	var keys := lines.keys()
+	keys.sort()
+	var y0: float = f["y"]
+	var y_ceil: float = f["y"] + f["h"]
+	for key in keys:
+		var hz: bool = key.begins_with("h")
+		var c := float(key.substr(2))
+		var ivs: Array = _union(lines[key])
+		for iv in ivs:
+			# brytpunkter: rumshörn på linjen
+			var cuts: Array = [iv[0], iv[1]]
+			for r in rooms:
+				var rc2: Rect2 = r["rect"]
+				for v in ([rc2.position.x, rc2.end.x] if hz else [rc2.position.y, rc2.end.y]):
+					if v > iv[0] + EPS and v < iv[1] - EPS:
+						cuts.append(v)
+			cuts.sort()
+			for k in cuts.size() - 1:
+				var s0: float = cuts[k]
+				var s1: float = cuts[k + 1]
+				if s1 - s0 < EPS:
+					continue
+				var mid := (s0 + s1) * 0.5
+				var off := 0.05 + float(p["ext_t"]) * 0.5
+				var pa := Vector2(mid, c - off) if hz else Vector2(c - off, mid)
+				var pb := Vector2(mid, c + off) if hz else Vector2(c + off, mid)
+				var ra := _room_at(rooms, pa)
+				var rb := _room_at(rooms, pb)
+				if ra.is_empty() and rb.is_empty():
+					continue
+				if not ra.is_empty() and not rb.is_empty() and ra["id"] == rb["id"]:
+					continue
+				var ext := ra.is_empty() or rb.is_empty()
+				var t: float = float(p["ext_t"]) if ext else float(p["wall_t"])
+				var top: float = next_y if ext else y_ceil
+				var base: float = y0
+				if ext and y0 > -0.05 and y0 < 0.05:
+					base = -float(p["plinth_m"]) - 0.4
+				var ops: Array = []
+				for d in doors:
+					var dat: Vector2 = d["at"]
+					var on := absf((dat.y if hz else dat.x) - c) < 0.35
+					var along: float = dat.x if hz else dat.y
+					if on and along > s0 - 0.01 and along < s1 + 0.01:
+						d["horizontal"] = hz
+						d["at"] = Vector2(dat.x, c) if hz else Vector2(c, dat.y)
+						ops.append({"s0": along - d["w"] * 0.5, "s1": along + d["w"] * 0.5, "y0": y0, "y1": y0 + (2.3 if d["w"] > 1.2 else 2.1), "kind": "door"})
+				if ext:
+					var room: Dictionary = rb if ra.is_empty() else ra
+					var outward := -1.0 if ra.is_empty() else 1.0
+					for wn in _windows(p, f, room, s0, s1, ops):
+						ops.append(wn)
+						windows.append({"c": Vector2((wn["s0"] + wn["s1"]) * 0.5, c) if hz else Vector2(c, (wn["s0"] + wn["s1"]) * 0.5),
+							"w": wn["s1"] - wn["s0"], "y0": wn["y0"], "y1": wn["y1"], "horizontal": hz, "out": outward,
+							"room": room["id"], "floor": f["id"], "type": wn["wtype"], "t": t})
+				ops.sort_custom(func(a, b): return a["s0"] < b["s0"])
+				_emit(pieces, hz, c, s0, s1, base, top, t, ra, rb, ops, k == 0, k == cuts.size() - 2, float(p["ext_t"]), y0)
+
+
+func _windows(p: Dictionary, f: Dictionary, room: Dictionary, s0: float, s1: float, ops: Array) -> Array:
+	var mode: String = room["windows"]
+	if mode == "none":
+		return []
+	var L := s1 - s0
+	var out: Array = []
+	var h: float = f["h"]
+	var y0: float = f["y"]
+	var wt := "normal"
+	var ww := 1.25
+	var sill := 0.95
+	var top := minf(h - 0.45, 3.1)
+	if mode == "high":
+		ww = 0.7
+		sill = h - 1.15
+		top = h - 0.55
+		wt = "high"
+	elif y0 < -0.5:
+		ww = 1.0
+		sill = h - 0.95
+		top = h - 0.35
+		wt = "basement"
+	if L < ww + 0.6:
+		return []
+	var n := maxi(1, roundi(L / float(p["window_spacing_m"])))
+	for i in n:
+		var cx := s0 + L * (i + 0.5) / n
+		var a := cx - ww * 0.5
+		var b := cx + ww * 0.5
+		var clash := false
+		for op in ops:
+			if b > op["s0"] - 0.3 and a < op["s1"] + 0.3:
+				clash = true
+		if not clash:
+			out.append({"s0": a, "s1": b, "y0": y0 + sill, "y1": y0 + top, "kind": "window", "wtype": wt})
+	return out
+
+
+## Delar en väggbit kring öppningar: hela bitar, bröstningar och överstycken.
+func _emit(pieces: Array, hz: bool, c: float, s0: float, s1: float, y0: float, y1: float, t: float,
+		ra: Dictionary, rb: Dictionary, ops: Array, first: bool, last: bool, ext_t: float, floor_y: float) -> void:
+	var cur := s0
+	var mk := func(a: float, b: float, ya: float, yb: float, solid: bool, kind: String, cap_a: bool, cap_b: bool) -> void:
+		if b - a < 0.005 or yb - ya < 0.005:
+			return
+		var ea := ext_t * 0.5 if cap_a else 0.0
+		var eb := ext_t * 0.5 if cap_b else 0.0
+		pieces.append({"a": Vector2(a - ea, c) if hz else Vector2(c, a - ea), "b": Vector2(b + eb, c) if hz else Vector2(c, b + eb),
+			"y0": ya, "y1": yb, "t": t, "solid": solid, "kind": kind, "horizontal": hz, "fy": floor_y, "cy": y1,
+			"room_a": ra.get("id", ""), "room_b": rb.get("id", ""), "scheme_a": ra.get("scheme", "exterior"), "scheme_b": rb.get("scheme", "exterior"),
+			"decay_a": ra.get("decay", 0.5), "decay_b": rb.get("decay", 0.5), "burnt": bool(ra.get("burnt", false)) or bool(rb.get("burnt", false))})
+	for op in ops:
+		var a: float = maxf(op["s0"], s0)
+		var b: float = minf(op["s1"], s1)
+		mk.call(cur, a, y0, y1, true, "wall", cur == s0 and first, false)
+		mk.call(a, b, y0, op["y0"], true, "sill", false, false)
+		mk.call(a, b, op["y1"], y1, true, "lintel", false, false)
+		cur = b
+	mk.call(cur, s1, y0, y1, true, "wall", cur == s0 and first, last)
+
+
+static func _room_at(rooms: Array, p: Vector2) -> Dictionary:
+	for r in rooms:
+		if (r["rect"] as Rect2).has_point(p):
+			return r
+	return {}
+
+
+static func _add_iv(lines: Dictionary, o: String, c: float, a: float, b: float) -> void:
+	var key := "%s:%.2f" % [o, c]
+	if not lines.has(key):
+		lines[key] = []
+	lines[key].append([a, b])
+
+
+static func _union(ivs: Array) -> Array:
+	ivs.sort_custom(func(a, b): return a[0] < b[0])
+	var out: Array = []
+	for iv in ivs:
+		if out.is_empty() or iv[0] > out[-1][1] + EPS:
+			out.append([iv[0], iv[1]])
+		else:
+			out[-1][1] = maxf(out[-1][1], iv[1])
+	return out
+
+
+## Rektangel minus hål (axelparallella) -> lista av rektanglar.
+static func _subtract(r: Rect2, holes: Array) -> Array:
+	var parts: Array = [r]
+	for h in holes:
+		var nxt: Array = []
+		for q in parts:
+			var qr: Rect2 = q
+			var hr: Rect2 = (h as Rect2).intersection(qr)
+			if hr.get_area() < 1e-4:
+				nxt.append(qr)
+				continue
+			if hr.position.y > qr.position.y:
+				nxt.append(Rect2(qr.position.x, qr.position.y, qr.size.x, hr.position.y - qr.position.y))
+			if hr.end.y < qr.end.y:
+				nxt.append(Rect2(qr.position.x, hr.end.y, qr.size.x, qr.end.y - hr.end.y))
+			if hr.position.x > qr.position.x:
+				nxt.append(Rect2(qr.position.x, hr.position.y, hr.position.x - qr.position.x, hr.size.y))
+			if hr.end.x < qr.end.x:
+				nxt.append(Rect2(hr.end.x, hr.position.y, qr.end.x - hr.end.x, hr.size.y))
+		parts = nxt
+	return parts
+
+
+## U-trappa i en rektangel: lopp A upp från entrésidan, vilplan längst in, lopp B tillbaka.
+func _stair(s: Dictionary, floors: Dictionary, g: float) -> Dictionary:
+	var a: Array = s["rect"]
+	var r := Rect2(float(a[0]), float(a[1]), float(a[2]) - float(a[0]), float(a[3]) - float(a[1]))
+	var y0: float = g + floors[s["from"]]["y"]
+	var y1: float = g + floors[s["to"]]["y"]
+	var mid := (y0 + y1) * 0.5
+	var entry: String = s.get("entry", "+z")
+	var along_z := entry.ends_with("z")
+	var run_len: float = r.size.y if along_z else r.size.x
+	var land := minf(1.3, run_len * 0.3)
+	var lanes: Array = []
+	var walls: Array = []
+	var lr: Rect2
+	var la: Rect2
+	var lb: Rect2
+	if along_z:
+		var half := r.size.x * 0.5
+		var plus := entry == "+z" # entrén vid z-max, vilplanet vid z-min
+		lr = Rect2(r.position.x, r.position.y, r.size.x, land) if plus else Rect2(r.position.x, r.end.y - land, r.size.x, land)
+		var run_r := Rect2(r.position.x, r.position.y + land, r.size.x, run_len - land) if plus else Rect2(r.position.x, r.position.y, r.size.x, run_len - land)
+		la = Rect2(run_r.position.x + half, run_r.position.y, half, run_r.size.y)
+		lb = Rect2(run_r.position.x, run_r.position.y, half, run_r.size.y)
+		# lopp A: låg vid entrén. "-z" = högre mot z-min
+		lanes.append({"rect": la, "y0": y0, "y1": mid, "axis": "-z" if plus else "z"})
+		lanes.append({"rect": lb, "y0": mid, "y1": y1, "axis": "z" if plus else "-z"})
+		var ez := r.end.y if plus else r.position.y
+		var split := r.position.x + half
+		walls.append([Vector2(split, run_r.position.y), Vector2(split, run_r.end.y), y0, y1 + 1.0])
+		# under lopp B på nedre våningen (kan inte gå in under trappan)
+		walls.append([Vector2(r.position.x, ez), Vector2(split, ez), y0, y1 - 0.4])
+		# räcke runt hålet på övre våningen, utom där lopp B kommer upp
+		walls.append([Vector2(split, ez), Vector2(r.end.x, ez), y1, y1 + 1.0])
+		var fz := r.position.y if plus else r.end.y
+		walls.append([Vector2(r.position.x, fz), Vector2(r.end.x, fz), y0, y1 + 1.0])
+		walls.append([Vector2(r.position.x, r.position.y), Vector2(r.position.x, r.end.y), y0, y1 + 1.0])
+		walls.append([Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.end.y), y0, y1 + 1.0])
+	else:
+		var half2 := r.size.y * 0.5
+		var plus2 := entry == "+x"
+		lr = Rect2(r.position.x, r.position.y, land, r.size.y) if plus2 else Rect2(r.end.x - land, r.position.y, land, r.size.y)
+		var run2 := Rect2(r.position.x + land, r.position.y, run_len - land, r.size.y) if plus2 else Rect2(r.position.x, r.position.y, run_len - land, r.size.y)
+		la = Rect2(run2.position.x, run2.position.y + half2, run2.size.x, half2)
+		lb = Rect2(run2.position.x, run2.position.y, run2.size.x, half2)
+		lanes.append({"rect": la, "y0": y0, "y1": mid, "axis": "-x" if plus2 else "x"})
+		lanes.append({"rect": lb, "y0": mid, "y1": y1, "axis": "x" if plus2 else "-x"})
+		var ex := r.end.x if plus2 else r.position.x
+		var split2 := r.position.y + half2
+		walls.append([Vector2(run2.position.x, split2), Vector2(run2.end.x, split2), y0, y1 + 1.0])
+		walls.append([Vector2(ex, r.position.y), Vector2(ex, split2), y0, y1 - 0.4])
+		walls.append([Vector2(ex, split2), Vector2(ex, r.end.y), y1, y1 + 1.0])
+		var fx := r.position.x if plus2 else r.end.x
+		walls.append([Vector2(fx, r.position.y), Vector2(fx, r.end.y), y0, y1 + 1.0])
+		walls.append([Vector2(r.position.x, r.position.y), Vector2(r.end.x, r.position.y), y0, y1 + 1.0])
+		walls.append([Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.end.y), y0, y1 + 1.0])
+	# lopp A:s entrékant ska vara öppen på nedre våningen: sista väggarna ovan täcker inte den
+	return {"id": s["id"], "from": s["from"], "to": s["to"], "rect": r, "entry": entry, "y0": y0, "y1": y1, "mid": mid,
+		"lanes": lanes, "landing": lr, "walls": walls}
+
+
+## Trappsteg från en ytterdörr ner till marken.
+func _entrance_steps(st: Object, d: Dictionary, at: Vector2, y: float, terrain_y: float, lid: String, spec: Dictionary) -> void:
+	var drop := y - terrain_y
+	if drop < 0.1:
+		return
+	var depth := maxf(1.2, drop * 1.6)
+	var side: String = d.get("side", "+z")
+	var w: float = d["w"] + 0.8
+	var r: Rect2
+	var axis := ""
+	match side:
+		"+z":
+			r = Rect2(at.x - w * 0.5, at.y + 0.3, w, depth)
+			axis = "-z"
+		"-z":
+			r = Rect2(at.x - w * 0.5, at.y - 0.3 - depth, w, depth)
+			axis = "z"
+		"+x":
+			r = Rect2(at.x + 0.3, at.y - w * 0.5, depth, w)
+			axis = "-x"
+		_:
+			r = Rect2(at.x - 0.3 - depth, at.y - w * 0.5, depth, w)
+			axis = "x"
+	# ramp: låg ände (marken) längst ut. walk_height: axis "-z" = högre mot z-min = mot dörren
+	st.add_walk(r, terrain_y, y, axis, lid)
+	var plat := Rect2(at.x - w * 0.5, at.y - 0.3, w, 0.6) if side.ends_with("z") else Rect2(at.x - 0.3, at.y - w * 0.5, 0.6, w)
+	st.add_walk(plat, y, y, "", lid)
+	if not spec.has("steps"):
+		spec["steps"] = []
+	spec["steps"].append({"rect": r, "y0": terrain_y, "y1": y, "axis": axis, "door": at})

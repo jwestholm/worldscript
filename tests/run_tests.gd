@@ -138,6 +138,38 @@ func _init() -> void:
 				in_water += 1
 	_ok(in_water == 0, "inget står i dammen (%d)" % in_water)
 
+	print("== byggnader (building.plan): väggar, golv, trappor, källare")
+	var sat := WorldBuilder.build(_read_json("res://demos/sater/worlds/sater.json"), "")
+	var sx: Object = sat["ctx"]
+	var stc: Object = sx.structure
+	_ok(stc.rooms.size() >= 50 and stc.walls.size() > 100, "rum och väggar (%d rum, %d väggar)" % [stc.rooms.size(), stc.walls.size()])
+	var korr: Dictionary = stc.room("fasta/1_korr")
+	var kr: Rect2 = korr["rect"]
+	var ky: float = korr["y"]
+	_ok(absf(sx.ground(kr.get_center().x, kr.get_center().y, ky) - ky) < 0.01, "korridorgolvet är gångbart")
+	# en cellvägg stoppar: från korridoren rakt in i väggen mellan två celler
+	var cw := Vector2(32.0 + 12.25, kr.position.y - 0.3)
+	_ok(stc.push_out(cw, ky, 0.3) != cw, "väggen mellan korridor och cell stoppar")
+	# dörröppningen till en cell går att passera
+	var door := Vector2(32.0 + 9.0 + 1.62, kr.position.y)
+	_ok(stc.push_out(door, ky, 0.3).distance_to(door) < 0.05, "en öppen celldörr går att gå igenom")
+	var up: Dictionary = stc.room("fasta/2_korr")
+	var tr: Dictionary = stc.room("fasta/1_trapp")
+	var trc: Rect2 = tr["rect"]
+	# gå uppför trappan i små steg: lopp A (x 28.6..30.8 öster om mitten), vilplan, lopp B
+	var y := float(tr["y"])
+	var path := [Vector2(32 + 30.2, 45 + 4.3), Vector2(32 + 30.2, 45 + 1.7), Vector2(32 + 29.7, 45 + 0.9), Vector2(32 + 29.15, 45 + 1.7), Vector2(32 + 29.15, 45 + 4.35)]
+	for i in path.size() - 1:
+		for k in 20:
+			var q: Vector2 = (path[i] as Vector2).lerp(path[i + 1], (k + 1) / 20.0)
+			y = sx.ground(q.x, q.y, y)
+	_ok(absf(y - float(up["y"])) < 0.05, "trappan leder till övervåningen (%.2f, väntat %.2f)" % [y, float(up["y"])])
+	var below: float = sx.ground(trc.get_center().x, trc.end.y - 0.3, float(up["y"]))
+	_ok(absf(below - float(up["y"])) < 0.05, "på övervåningen står man kvar på golvet bredvid trapphålet")
+	var kel: Dictionary = stc.room("fasta/k_kulv")
+	_ok(stc.in_hole((kel["rect"] as Rect2).get_center().x, (kel["rect"] as Rect2).get_center().y), "källaren har hål i terrängen")
+	_ok(Layout.layout_hash(WorldBuilder.build(_read_json("res://demos/sater/worlds/sater.json"), "")["layout"]) == Layout.layout_hash(sat["layout"]), "byggnaden är deterministisk")
+
 	print("== regler")
 	_ok(Rules.validate(world["rules"], cat).is_empty(), "världens regler är giltiga")
 	_ok(not Rules.validate([{"id": "x", "when": {"event": "explode"}, "do": []}], cat).is_empty(), "okänd händelse avvisas")

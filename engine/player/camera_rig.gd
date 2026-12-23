@@ -44,6 +44,12 @@ static func view_pose(v: Dictionary, ctx: Object, layout: Dictionary, actors: Ob
 			var f3 := Vector2(sin(act.yaw), cos(act.yaw))
 			var p3 := c3 + f3 * float(v.get("dist", 6.0))
 			return [_at(ctx, p3, float(v.get("height", eye))), _at(ctx, c3, float(v.get("target_height", 1.5))), false]
+		"room":
+			var rp := room_point(ctx, v["room"], v.get("at", [0.2, 0.5]))
+			var rl := room_point(ctx, v["room"], v.get("look", [0.8, 0.5]))
+			if rp.is_empty() or rl.is_empty():
+				return []
+			return [(rp[0] as Vector3) + Vector3(0, float(v.get("height", eye)), 0), (rl[0] as Vector3) + Vector3(0, float(v.get("target_height", eye * 0.9)), 0), false]
 		"overview":
 			var h := float(v.get("height", 38.0))
 			return [Vector3(s * 0.5, ctx.height(s * 0.5, s) + h, s * 1.02), Vector3(s * 0.5, 0.0, s * 0.45), true]
@@ -82,6 +88,61 @@ static func inside_span(ctx: Object, r: Object) -> Vector2:
 			b = d
 		d += 1.0
 	return Vector2(maxf(a, 0.0), b)
+
+
+## Punkt i ett rum: at = [u, v] (0..1 över rummets rektangel) -> [golvpunkt Vector3] eller [].
+static func room_point(ctx: Object, room_id: String, at: Array) -> Array:
+	var r: Dictionary = ctx.structure.room(room_id)
+	if r.is_empty():
+		return []
+	var rc: Rect2 = r["rect"]
+	var x := rc.position.x + rc.size.x * float(at[0])
+	var z := rc.position.y + rc.size.y * float(at[1])
+	return [Vector3(x, float(r["y"]), z)]
+
+
+## Punkt i en trappa: at = "bottom" (lopp A:s början), "landing", "top" (lopp B:s slut).
+static func stair_point(ctx: Object, stair_ref: String, at: String) -> Array:
+	var parts := stair_ref.split("/")
+	if parts.size() != 2:
+		return []
+	var b: Dictionary = ctx.structure.buildings.get(parts[0], {})
+	for s in b.get("stairs", []):
+		if s["id"] != parts[1]:
+			continue
+		var la: Dictionary = s["lanes"][0]
+		var lb: Dictionary = s["lanes"][1]
+		match at:
+			"landing":
+				var lr: Rect2 = s["landing"]
+				return [Vector3(lr.get_center().x, s["mid"], lr.get_center().y)]
+			"bottom":
+				return [_lane_end(la, false)]
+			"top":
+				return [_lane_end(lb, true)]
+	return []
+
+
+static func _lane_end(ln: Dictionary, high: bool) -> Vector3:
+	var r: Rect2 = ln["rect"]
+	var axis: String = ln["axis"]
+	var c := r.get_center()
+	# "z": högre mot z-max, "-z": högre mot z-min (samma för x)
+	var toward_max := (axis == "z" or axis == "x") == high
+	var d := 0.35
+	if axis.ends_with("z"):
+		c.y = (r.end.y - d) if toward_max else (r.position.y + d)
+	else:
+		c.x = (r.end.x - d) if toward_max else (r.position.x + d)
+	return Vector3(c.x, float(ln["y1"]) if high else float(ln["y0"]), c.y)
+
+
+static func _path_point(ctx: Object, pt: Dictionary) -> Array:
+	if pt.has("room"):
+		return room_point(ctx, pt["room"], pt.get("at", [0.5, 0.5]))
+	if pt.has("stair"):
+		return stair_point(ctx, pt["stair"], pt.get("at", "bottom"))
+	return []
 
 
 static func _at(ctx: Object, p: Vector2, h: float) -> Vector3:
@@ -198,6 +259,29 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 			if g.size() == 2 and seg.has("arc"):
 				g[0] = (g[0] as Vector3) + Vector3(0, float(seg["arc"]) * sin(PI * u), 0)
 			return g
+		"path":
+			# gå genom punkter (rum, trappor) i ögonhöjd, blicken mot en punkt längre fram
+			var pts: Array = []
+			for pt in seg.get("points", []):
+				var q := _path_point(ctx, pt)
+				if not q.is_empty():
+					pts.append(q[0])
+			if pts.size() < 2:
+				return prev
+			var total := 0.0
+			var lens: Array = []
+			for i in pts.size() - 1:
+				var l: float = (pts[i] as Vector3).distance_to(pts[i + 1])
+				lens.append(l)
+				total += l
+			var at_d := total * smoothstep(0.0, 1.0, u) if seg.get("ease", false) else total * u
+			var pos := _along(pts, lens, at_d)
+			var look := _along(pts, lens, minf(at_d + float(seg.get("ahead_m", 3.0)), total + 2.0))
+			if at_d + float(seg.get("ahead_m", 3.0)) > total:
+				var lastd: Vector3 = ((pts[-1] as Vector3) - (pts[-2] as Vector3)).normalized()
+				look = (pts[-1] as Vector3) + lastd * (at_d + float(seg.get("ahead_m", 3.0)) - total)
+			var pp := [pos + Vector3(0, eye, 0), look + Vector3(0, eye * float(seg.get("look_drop", 0.92)), 0)]
+			return _blend(prev, pp, smoothstep(0.0, 0.15, u))
 		"fly":
 			# flyg längs en rutt på höjd över marken, blicken framåt och lite nedåt
 			var fr: Object = ctx.route(seg["route"])
@@ -228,6 +312,16 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 			var op := [center + Vector3(sin(ang) * rad, float(seg.get("height", 42.0)), cos(ang) * rad), center]
 			return _blend(prev, op, smoothstep(0.0, 0.3, u))
 	return prev
+
+
+static func _along(pts: Array, lens: Array, d: float) -> Vector3:
+	var acc := 0.0
+	for i in lens.size():
+		var l: float = lens[i]
+		if d <= acc + l or i == lens.size() - 1:
+			return (pts[i] as Vector3).lerp(pts[i + 1], clampf((d - acc) / maxf(l, 0.001), 0.0, 1.0))
+		acc += l
+	return pts[-1]
 
 
 static func _smooth_ground(ctx: Object, p: Vector2, r: float) -> float:

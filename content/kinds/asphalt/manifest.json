@@ -1,0 +1,2 @@
+{"catalog": 1, "id": "asphalt", "type": "kind", "script": "kind.gd", "render": "surface", "surface": "asphalt",
+ "summary": "Gammal asfaltväg (ritas i marken): grå, lagad och sprucken, gräs i kanten.", "tags": ["road", "asphalt", "street", "surface", "city", "human"]}

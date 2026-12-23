@@ -1,0 +1,378 @@
+{
+ "demo": 1,
+ "title": "Säters fasta paviljong",
+ "summary": "Teknikdemo: gå genom en rekonstruktion av den övergivna fasta paviljongen vid Säters sjukhus (Ture Stenberg 1912, stängd 1989, brand 2002, riven 2023). Planlösningen är en rimlig rekonstruktion, inte en ritningskopia.",
+ "worlds_dir": "worlds",
+ "start_world": "sater.json",
+ "player": {
+  "eye_m": 1.65,
+  "walk_mps": 1.7,
+  "fly_mps": 10.0,
+  "radius_m": 0.3,
+  "flashlight": true
+ },
+ "views": [
+  {
+   "name": "Framsidan",
+   "type": "entity",
+   "id": "fasta/shell",
+   "dist": 30,
+   "height": 1.7,
+   "target_height": 5.5
+  },
+  {
+   "name": "Entréhallen",
+   "type": "room",
+   "room": "fasta/1_hall",
+   "at": [
+    0.5,
+    0.85
+   ],
+   "look": [
+    0.5,
+    0.0
+   ]
+  },
+  {
+   "name": "Korridoren",
+   "type": "room",
+   "room": "fasta/1_korr",
+   "at": [
+    0.52,
+    0.5
+   ],
+   "look": [
+    0.05,
+    0.5
+   ]
+  },
+  {
+   "name": "En cell",
+   "type": "room",
+   "room": "fasta/1_cellb2",
+   "at": [
+    0.5,
+    0.85
+   ],
+   "look": [
+    0.5,
+    0.05
+   ]
+  },
+  {
+   "name": "Dagrummet",
+   "type": "room",
+   "room": "fasta/1_dag",
+   "at": [
+    0.8,
+    0.25
+   ],
+   "look": [
+    0.2,
+    0.8
+   ]
+  },
+  {
+   "name": "Trapphuset",
+   "type": "room",
+   "room": "fasta/1_trapp",
+   "at": [
+    0.5,
+    0.95
+   ],
+   "look": [
+    0.6,
+    0.2
+   ]
+  },
+  {
+   "name": "Övre korridoren",
+   "type": "room",
+   "room": "fasta/2_korr",
+   "at": [
+    0.6,
+    0.5
+   ],
+   "look": [
+    0.95,
+    0.5
+   ]
+  },
+  {
+   "name": "Brandskadan",
+   "type": "room",
+   "room": "fasta/2_lak",
+   "at": [
+    0.2,
+    0.3
+   ],
+   "look": [
+    0.6,
+    0.6
+   ],
+   "target_height": 3.0
+  },
+  {
+   "name": "Isoleringscellen",
+   "type": "room",
+   "room": "fasta/2_iso2",
+   "at": [
+    0.2,
+    0.5
+   ],
+   "look": [
+    0.95,
+    0.5
+   ]
+  },
+  {
+   "name": "Kulverten",
+   "type": "room",
+   "room": "fasta/k_kulv",
+   "at": [
+    0.55,
+    0.5
+   ],
+   "look": [
+    0.1,
+    0.5
+   ]
+  }
+ ],
+ "tour": {
+  "segments": [
+   {
+    "do": "goto",
+    "view": "Framsidan",
+    "s": 6,
+    "hold": 3
+   },
+   {
+    "do": "path",
+    "s": 22,
+    "ahead_m": 3.5,
+    "points": [
+     {
+      "room": "fasta/1_hall",
+      "at": [
+       0.5,
+       1.25
+      ]
+     },
+     {
+      "room": "fasta/1_hall",
+      "at": [
+       0.5,
+       0.7
+      ]
+     },
+     {
+      "room": "fasta/1_hall",
+      "at": [
+       0.5,
+       0.05
+      ]
+     },
+     {
+      "room": "fasta/1_korr",
+      "at": [
+       0.52,
+       0.5
+      ]
+     },
+     {
+      "room": "fasta/1_korr",
+      "at": [
+       0.4,
+       0.5
+      ]
+     },
+     {
+      "room": "fasta/1_korr",
+      "at": [
+       0.3,
+       0.5
+      ]
+     }
+    ]
+   },
+   {
+    "do": "goto",
+    "view": "En cell",
+    "s": 4,
+    "hold": 3
+   },
+   {
+    "do": "path",
+    "s": 30,
+    "ahead_m": 3.0,
+    "points": [
+     {
+      "room": "fasta/1_korr",
+      "at": [
+       0.3,
+       0.5
+      ]
+     },
+     {
+      "room": "fasta/1_korr",
+      "at": [
+       0.08,
+       0.5
+      ]
+     },
+     {
+      "room": "fasta/1_dag",
+      "at": [
+       0.85,
+       0.25
+      ]
+     },
+     {
+      "room": "fasta/1_dag",
+      "at": [
+       0.4,
+       0.6
+      ]
+     },
+     {
+      "room": "fasta/1_dag",
+      "at": [
+       0.85,
+       0.25
+      ]
+     },
+     {
+      "room": "fasta/1_korr",
+      "at": [
+       0.08,
+       0.5
+      ]
+     },
+     {
+      "room": "fasta/1_korr",
+      "at": [
+       0.5,
+       0.5
+      ]
+     }
+    ]
+   },
+   {
+    "do": "path",
+    "s": 24,
+    "ahead_m": 2.0,
+    "points": [
+     {
+      "room": "fasta/1_korr",
+      "at": [
+       0.5,
+       0.5
+      ]
+     },
+     {
+      "room": "fasta/1_trapp",
+      "at": [
+       0.5,
+       0.98
+      ]
+     },
+     {
+      "room": "fasta/1_trapp",
+      "at": [
+       0.85,
+       0.9
+      ]
+     },
+     {
+      "stair": "fasta/upp",
+      "at": "bottom"
+     },
+     {
+      "stair": "fasta/upp",
+      "at": "landing"
+     },
+     {
+      "stair": "fasta/upp",
+      "at": "top"
+     },
+     {
+      "room": "fasta/2_trapp",
+      "at": [
+       0.5,
+       0.98
+      ]
+     },
+     {
+      "room": "fasta/2_korr",
+      "at": [
+       0.5,
+       0.5
+      ]
+     },
+     {
+      "room": "fasta/2_korr",
+      "at": [
+       0.7,
+       0.5
+      ]
+     }
+    ]
+   },
+   {
+    "do": "goto",
+    "view": "Brandskadan",
+    "s": 5,
+    "hold": 4
+   },
+   {
+    "do": "path",
+    "s": 26,
+    "ahead_m": 3.0,
+    "points": [
+     {
+      "room": "fasta/2_korr",
+      "at": [
+       0.5,
+       0.5
+      ]
+     },
+     {
+      "room": "fasta/2_korr",
+      "at": [
+       0.97,
+       0.5
+      ]
+     },
+     {
+      "room": "fasta/2_isokorr",
+      "at": [
+       0.5,
+       0.25
+      ]
+     },
+     {
+      "room": "fasta/2_isokorr",
+      "at": [
+       0.5,
+       0.5
+      ]
+     },
+     {
+      "room": "fasta/2_iso2",
+      "at": [
+       0.2,
+       0.5
+      ]
+     }
+    ]
+   },
+   {
+    "do": "goto",
+    "view": "Kulverten",
+    "s": 6,
+    "hold": 5
+   }
+  ]
+ }
+}

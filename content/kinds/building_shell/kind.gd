@@ -1,0 +1,843 @@
+extends RefCounted
+## Byggnadsskal ur building.plan: väggar med öppningar, golv, innertak (platt, valv, undertak),
+## fönster (karm, spröjs, glas, galler), trappor, entrétrappa och skärmtak, tak med pannor,
+## brandhål, gavel och skorstenar. Färgscheman per rumstyp i manifestet.
+## Endast presentation: kollision och gångytor finns redan i ctx.structure.
+
+const Geo = preload("res://engine/presentation/geo.gd")
+const Rng = preload("res://engine/core/rng.gd")
+const WALL_SHADER = preload("res://content/kinds/building_shell/wall.gdshader")
+const FLOOR_SHADER = preload("res://content/kinds/building_shell/floor.gdshader")
+const ROOF_SHADER = preload("res://content/kinds/building_shell/roof.gdshader")
+const FLOOR_MATS := {"concrete": 0, "linoleum": 1, "wood": 2, "tile": 3, "granite": 4}
+const MODES := {"paint": 0, "facade": 1, "tile": 2, "plain": 3}
+
+
+## Ytor med egna attribut (färg, custom0, uv, uv2) för väggshadern och golvshadern.
+class Mesher:
+	var st := SurfaceTool.new()
+	var n := 0
+
+	func _init() -> void:
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+
+	## Fyrhörning: hörn i ordningen c, c+u, c+u+v, c+v; framsida = u x v.
+	func quad(c: Vector3, u: Vector3, v: Vector3, col: Color, cu: Color, uv: Vector2, uv2: Vector2) -> void:
+		var nrm := u.cross(v).normalized()
+		var pts := [c, c + u, c + u + v, c + v]
+		for i in [0, 2, 1, 0, 3, 2]:
+			st.set_normal(nrm)
+			st.set_color(col)
+			st.set_custom(0, cu)
+			st.set_uv(uv)
+			st.set_uv2(uv2)
+			st.add_vertex(pts[i])
+		n += 1
+
+	func tri(a: Vector3, b: Vector3, c: Vector3, nrm: Vector3, col: Color, cu: Color, uv: Vector2, uv2: Vector2) -> void:
+		for q in [a, c, b]:
+			st.set_normal(nrm)
+			st.set_color(col)
+			st.set_custom(0, cu)
+			st.set_uv(uv)
+			st.set_uv2(uv2)
+			st.add_vertex(q)
+		n += 1
+
+	func commit(mesh: ArrayMesh, mat: Material) -> void:
+		if n == 0:
+			return
+		st.index()
+		st.commit(mesh)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+
+
+func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
+	var spec: Dictionary = ctx.structure.buildings.get(e["data"]["building"], {})
+	var root := Node3D.new()
+	root.name = "Building"
+	if spec.is_empty():
+		return root
+	var O := Vector3(e["x"], e["y"], e["z"])
+	var schemes := _colors(p["schemes"])
+	var bst: Dictionary = spec.get("style", {})
+	var rs := Geo.stream(hash(e["id"]))
+	var walls := Mesher.new()
+	var floors := Mesher.new()
+	var trim := Geo.begin()   # karmar, galler, räcken, bjälkar (vertexfärg)
+	var glass := Geo.begin()
+	var dark := Geo.begin()   # mörka hål (oval glugg, sotiga bjälkar)
+	var roofm := SurfaceTool.new()
+	roofm.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var roof_n := [0]
+	var g: float = spec["g"]
+	var order: Array = spec["order"]
+	var floors_d: Dictionary = spec["floors"]
+	var top: Dictionary = floors_d[order[-1]]
+	var eave_y: float = g + float(top["y"]) + float(top["h"]) + 0.3
+	var facade: Dictionary = schemes.get(bst.get("facade_scheme", "exterior"), schemes["exterior"])
+	var facade_decay := float(bst.get("facade_decay", 0.35))
+	var zones: Array = bst.get("facade_decay_zones", [])
+	var origin: Vector2 = spec["origin"]
+	var roof_holes: Array = []
+	for h in (spec["roof"] as Dictionary).get("holes", []):
+		roof_holes.append(Rect2(float(h[0]) + origin.x, float(h[1]) + origin.y, float(h[2]) - float(h[0]), float(h[3]) - float(h[1])))
+	var lid: String = spec["lid"]
+	var room_by_id := {}
+	for r in spec["rooms"]:
+		room_by_id[String(r["id"]).trim_prefix(lid + "/")] = r
+	# ---------- väggar ----------
+	for pc in spec["pieces"]:
+		_wall_piece(walls, pc, O, schemes, facade, facade_decay, zones, origin, g, eave_y, spec)
+	# taklist längs fasaden på översta våningen
+	for pc in spec["pieces"]:
+		if pc["kind"] != "wall" or (pc["scheme_a"] != "exterior" and pc["scheme_b"] != "exterior"):
+			continue
+		if absf(float(pc["y1"]) - eave_y) > 0.05:
+			continue
+		var outv := _out_dir(pc)
+		var a: Vector2 = pc["a"]
+		var b: Vector2 = pc["b"]
+		var mid := (a + b) * 0.5 + outv * (float(pc["t"]) * 0.5 + 0.12)
+		var half := (b - a).length() * 0.5 + 0.25
+		var dirv := (b - a).normalized()
+		var bs := Basis(Vector3(dirv.x, 0, dirv.y), Vector3.UP, Vector3(outv.x, 0, outv.y))
+		Geo.box(trim, Vector3(mid.x, eave_y - 0.12, mid.y) - O, Vector3(half, 0.14, 0.14), (facade["upper"] as Color).darkened(0.08), bs)
+		Geo.box(trim, Vector3(mid.x, eave_y - 0.4, mid.y) - O + Vector3(outv.x, 0, outv.y) * -0.05, Vector3(half, 0.05, 0.08), (facade["upper"] as Color).darkened(0.15), bs)
+	# ---------- golv och innertak ----------
+	for r in spec["rooms"]:
+		var sc: Dictionary = schemes.get(r["scheme"], schemes.get(r["type"], schemes["room"]))
+		var rect: Rect2 = r["rect"]
+		var y: float = r["y"]
+		var h: float = r["h"]
+		var fid: String = r["floor"]
+		var fholes: Array = []
+		var choles: Array = []
+		for s in spec["stairs"]:
+			if s["to"] == fid:
+				fholes.append(s["rect"])
+			if s["from"] == fid:
+				choles.append(s["rect"])
+		if fid == order[-1] or r.get("burnt", false):
+			for rh in roof_holes:
+				if fid == order[-1]:
+					choles.append(rh)
+		var fm: String = r["floor_mat"] if r["floor_mat"] != "" else String(sc.get("floor", "concrete"))
+		var fcol: Color = (sc.get("floor_color", Color(0.5, 0.5, 0.5)) as Color).srgb_to_linear()
+		var dust := clampf(float(r["decay"]) * 1.2, 0.0, 1.0)
+		for part in _subtract(rect, fholes):
+			_hquad(floors, part, y, true, fcol, Color(0, 0, 0, 0), Vector2(y, y + h), Vector2(FLOOR_MATS.get(fm, 0), dust), O)
+		var ccol: Color = (sc.get("ceiling", Color(0.8, 0.79, 0.74)) as Color).srgb_to_linear()
+		ccol.a = clampf(float(r["decay"]) * 0.9, 0.0, 1.0)
+		var cu := Color(ccol.r, ccol.g, ccol.b, -100.0)
+		var soot := 1.0 if r.get("burnt", false) else 0.0
+		var ceil_kind: String = r["ceiling"]
+		var ceil_parts := _subtract(rect, choles)
+		if ceil_kind == "vault":
+			for part in ceil_parts:
+				_vault(walls, part, y + h, ccol, cu, Vector2(y, y + h), Vector2(MODES["plain"], soot), O)
+		else:
+			for part in ceil_parts:
+				_hquad(walls, part, y + h, false, ccol, cu, Vector2(y, y + h), Vector2(MODES["plain"], soot), O)
+			if ceil_kind == "dropped":
+				_dropped(trim, dark, rect, y + h - 0.5, choles, rs, O)
+		# vindsbjälklag ovanpå översta våningen (syns genom takhålen)
+		if fid == order[-1]:
+			for part in ceil_parts:
+				_hquad(floors, part, y + h + 0.3, true, Color(0.18, 0.16, 0.14), Color(0, 0, 0, 0), Vector2(y + h, y + h + 3), Vector2(2, 1.0), O)
+	# ---------- fönster ----------
+	var bars_on: bool = bst.get("bars", true)
+	var broken := float(bst.get("broken_glass", 0.45))
+	var lights: Array = []
+	for i in spec["windows"].size():
+		_window(trim, glass, spec["windows"][i], O, bars_on, broken, rs, i)
+		lights.append(spec["windows"][i])
+	# ---------- trappor ----------
+	for s in spec["stairs"]:
+		_stairs(trim, floors, s, O, origin, schemes)
+	for stp in spec.get("steps", []):
+		_entrance(trim, roofm, roof_n, stp, O, g, facade)
+	# ---------- tak ----------
+	var roof: Dictionary = spec["roof"]
+	var tile_col := Color(0.42, 0.16, 0.10)
+	if roof.has("color"):
+		tile_col = Color(roof["color"][0], roof["color"][1], roof["color"][2])
+	for blk in roof.get("blocks", []):
+		var br: Array = blk["rect"]
+		var rr := Rect2(float(br[0]) + origin.x, float(br[1]) + origin.y, float(br[2]) - float(br[0]), float(br[3]) - float(br[1])).grow(0.55)
+		_hip_roof(roofm, roof_n, trim, dark, rr, eave_y, float(blk.get("pitch", 0.85)), roof_holes, tile_col, rs, O)
+	for gb in roof.get("gables", []):
+		_gable(walls, dark, gb, O, origin, eave_y, facade, rs)
+	for ch in roof.get("chimneys", []):
+		var cx := float(ch[0]) + origin.x
+		var cz := float(ch[1]) + origin.y
+		var chh := float(ch[4])
+		Geo.box(trim, Vector3(cx, eave_y + chh * 0.5 + 0.5, cz) - O, Vector3(float(ch[2]) * 0.5, chh * 0.5 + 1.2, float(ch[3]) * 0.5), Color(0.50, 0.24, 0.16))
+		Geo.box(trim, Vector3(cx, eave_y + chh + 1.75, cz) - O, Vector3(float(ch[2]) * 0.5 + 0.06, 0.08, float(ch[3]) * 0.5 + 0.06), Color(0.42, 0.2, 0.14))
+	# runt huset: grusad stensockel/dropprand som täcker skarven mot terrängen
+	var out_r: Rect2 = spec["outline"]
+	var ty: float = spec["terrain_y"]
+	for part in _subtract(out_r.grow(1.8), [out_r.grow(0.1)]):
+		_hquad(floors, part, ty + 0.03, true, Color(0.30, 0.29, 0.27), Color(0, 0, 0, 0), Vector2(ty, ty + 3), Vector2(0, 0.7), O)
+	# ---------- material ----------
+	var mesh := ArrayMesh.new()
+	walls.commit(mesh, style.cached("bshell_wall", func() -> ShaderMaterial:
+		var m := ShaderMaterial.new()
+		m.shader = WALL_SHADER
+		m.set_shader_parameter("seed", float(style.seed % 97))
+		return m))
+	floors.commit(mesh, style.cached("bshell_floor", func() -> ShaderMaterial:
+		var m := ShaderMaterial.new()
+		m.shader = FLOOR_SHADER
+		return m))
+	Geo.commit(trim, mesh, style.vc_mat("bshell_trim", 0.8))
+	Geo.commit(dark, mesh, style.vc_mat("bshell_dark", 1.0))
+	if roof_n[0] > 0:
+		roofm.index()
+		roofm.commit(mesh)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, style.cached("bshell_roof", func() -> ShaderMaterial:
+			var m := ShaderMaterial.new()
+			m.shader = ROOF_SHADER
+			return m))
+	Geo.commit(glass, mesh, style.cached("bshell_glass", func() -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(0.55, 0.6, 0.58, 0.35)
+		m.roughness = 0.15
+		m.metallic = 0.2
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return m))
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	root.add_child(mi)
+	_interior_light(root, spec, O, style, eave_y, lights, bst)
+	return root
+
+
+static func _colors(src: Dictionary) -> Dictionary:
+	var out := {}
+	for k in src:
+		var d: Dictionary = (src[k] as Dictionary).duplicate()
+		for f in d:
+			if typeof(d[f]) == TYPE_ARRAY and (d[f] as Array).size() == 3:
+				d[f] = Color(d[f][0], d[f][1], d[f][2])
+		out[k] = d
+	return out
+
+
+# ---------- väggbitar ----------
+
+static func _out_dir(pc: Dictionary) -> Vector2:
+	var hz: bool = pc["horizontal"]
+	var sgn := -1.0 if pc["scheme_a"] == "exterior" else 1.0
+	return Vector2(0, sgn) if hz else Vector2(sgn, 0)
+
+
+func _side_attr(scheme_name: String, decay: float, burnt: bool, pc: Dictionary, schemes: Dictionary, facade: Dictionary,
+		facade_decay: float, zones: Array, origin: Vector2, g: float, eave_y: float, along: float) -> Array:
+	if scheme_name == "exterior":
+		var d := facade_decay
+		for zn in zones:
+			if along >= float(zn[0]) + origin.x and along <= float(zn[1]) + origin.x:
+				d = float(zn[2])
+		var lo: Color = (facade["upper"] as Color).srgb_to_linear()
+		lo.a = d
+		var up: Color = (facade["upper"] as Color).srgb_to_linear()
+		up.a = g - 0.05
+		return [lo, up, Vector2(g - 1.5, eave_y), Vector2(MODES["facade"], 0.4 if burnt else 0.0)]
+	var sc: Dictionary = schemes.get(scheme_name, schemes["room"])
+	var lo2: Color = (sc["lower"] as Color).srgb_to_linear()
+	lo2.a = decay
+	var up2: Color = (sc["upper"] as Color).srgb_to_linear()
+	up2.a = float(pc["fy"]) + float(sc.get("dado", 1.4))
+	return [lo2, up2, Vector2(pc["fy"], pc["cy"]), Vector2(MODES.get(sc.get("mode", "paint"), 0), 1.0 if burnt else 0.0)]
+
+
+func _wall_piece(m: Mesher, pc: Dictionary, O: Vector3, schemes: Dictionary, facade: Dictionary, facade_decay: float,
+		zones: Array, origin: Vector2, g: float, eave_y: float, _spec: Dictionary) -> void:
+	var a: Vector2 = pc["a"]
+	var b: Vector2 = pc["b"]
+	var hz: bool = pc["horizontal"]
+	var t: float = pc["t"]
+	var y0: float = pc["y0"]
+	var y1: float = pc["y1"]
+	var along := (a.x + b.x) * 0.5 if hz else (a.y + b.y) * 0.5
+	var sa := _side_attr(pc["scheme_a"], pc["decay_a"], pc["burnt"], pc, schemes, facade, facade_decay, zones, origin, g, eave_y, along)
+	var sb := _side_attr(pc["scheme_b"], pc["decay_b"], pc["burnt"], pc, schemes, facade, facade_decay, zones, origin, g, eave_y, along)
+	# kanter (smyg, ovansida): putsfärgen från en invändig sida
+	var inner := sb if pc["scheme_a"] == "exterior" else sa
+	var cap := [Color(0.78, 0.75, 0.68).srgb_to_linear(), Color(0.78, 0.75, 0.68, -100.0), inner[2], Vector2(MODES["plain"], inner[3].y)]
+	cap[0].a = (inner[0] as Color).a
+	var H := Vector3(0, y1 - y0, 0)
+	if hz:
+		var x0 := minf(a.x, b.x)
+		var x1 := maxf(a.x, b.x)
+		var c := a.y
+		var L := Vector3(x1 - x0, 0, 0)
+		var za := c - t * 0.5
+		var zb := c + t * 0.5
+		m.quad(Vector3(x0, y0, za) - O, H, L, sa[0], sa[1], sa[2], sa[3])          # -z
+		m.quad(Vector3(x0, y0, zb) - O, L, H, sb[0], sb[1], sb[2], sb[3])          # +z
+		m.quad(Vector3(x0, y1, za) - O, Vector3(0, 0, t), L, cap[0], cap[1], cap[2], cap[3])  # topp
+		m.quad(Vector3(x0, y0, za) - O, L, Vector3(0, 0, t), cap[0], cap[1], cap[2], cap[3])  # botten
+		m.quad(Vector3(x0, y0, za) - O, Vector3(0, 0, t), H, cap[0], cap[1], cap[2], cap[3])  # -x
+		m.quad(Vector3(x1, y0, za) - O, H, Vector3(0, 0, t), cap[0], cap[1], cap[2], cap[3])  # +x
+	else:
+		var z0 := minf(a.y, b.y)
+		var z1 := maxf(a.y, b.y)
+		var c2 := a.x
+		var L2 := Vector3(0, 0, z1 - z0)
+		var xa := c2 - t * 0.5
+		var xb := c2 + t * 0.5
+		m.quad(Vector3(xa, y0, z0) - O, L2, H, sa[0], sa[1], sa[2], sa[3])         # -x
+		m.quad(Vector3(xb, y0, z0) - O, H, L2, sb[0], sb[1], sb[2], sb[3])         # +x
+		m.quad(Vector3(xa, y1, z0) - O, L2, Vector3(t, 0, 0), cap[0], cap[1], cap[2], cap[3])
+		m.quad(Vector3(xa, y0, z0) - O, Vector3(t, 0, 0), L2, cap[0], cap[1], cap[2], cap[3])
+		m.quad(Vector3(xa, y0, z0) - O, H, Vector3(t, 0, 0), cap[0], cap[1], cap[2], cap[3])  # -z
+		m.quad(Vector3(xa, y0, z1) - O, Vector3(t, 0, 0), H, cap[0], cap[1], cap[2], cap[3])  # +z
+
+
+## Horisontell yta: up = golv (normal +y), annars tak (normal -y).
+static func _hquad(m: Mesher, r: Rect2, y: float, up: bool, col: Color, cu: Color, uv: Vector2, uv2: Vector2, O: Vector3) -> void:
+	var c := Vector3(r.position.x, y, r.position.y) - O
+	var ux := Vector3(r.size.x, 0, 0)
+	var vz := Vector3(0, 0, r.size.y)
+	if up:
+		m.quad(c, vz, ux, col, cu, uv, uv2)
+	else:
+		m.quad(c, ux, vz, col, cu, uv, uv2)
+
+
+## Tunnvalv över korridoren (tvärs den korta sidan).
+static func _vault(m: Mesher, r: Rect2, top_y: float, col: Color, cu: Color, uv: Vector2, uv2: Vector2, O: Vector3) -> void:
+	var along_x := r.size.x >= r.size.y
+	var span := r.size.y if along_x else r.size.x
+	var rise := minf(0.45, span * 0.18)
+	var seg := 8
+	for i in seg:
+		var t0 := float(i) / seg
+		var t1 := float(i + 1) / seg
+		var h0 := top_y - rise + rise * sin(PI * t0)
+		var h1 := top_y - rise + rise * sin(PI * t1)
+		if along_x:
+			var za := r.position.y + span * t0
+			var zb := r.position.y + span * t1
+			var p0 := Vector3(r.position.x, h0, za) - O
+			var p1 := Vector3(r.position.x, h1, zb) - O
+			m.quad(p0, Vector3(r.size.x, 0, 0), p1 - p0, col, cu, uv, uv2)
+		else:
+			var xa := r.position.x + span * t0
+			var xb := r.position.x + span * t1
+			var q0 := Vector3(xa, h0, r.position.y) - O
+			var q1 := Vector3(xb, h1, r.position.y) - O
+			m.quad(q0, q1 - q0, Vector3(0, 0, r.size.y), col, cu, uv, uv2)
+	# valvets anfang: smal list längs väggarna
+	if along_x:
+		m.quad(Vector3(r.position.x, top_y - rise, r.position.y) - O, Vector3(r.size.x, 0, 0), Vector3(0, 0, 0.02), col, cu, uv, uv2)
+
+
+## Undertak (60-talsrenovering): plattor i raster, några saknas eller hänger snett.
+static func _dropped(trim: SurfaceTool, dark: SurfaceTool, r: Rect2, y: float, holes: Array, rs: Rng.Stream, O: Vector3) -> void:
+	var s := 0.6
+	var nx := int(r.size.x / s)
+	var nz := int(r.size.y / s)
+	for ix in nx:
+		for iz in nz:
+			var cx := r.position.x + (ix + 0.5) * r.size.x / nx
+			var cz := r.position.y + (iz + 0.5) * r.size.y / nz
+			var skip := false
+			for h in holes:
+				if (h as Rect2).has_point(Vector2(cx, cz)):
+					skip = true
+			if skip:
+				continue
+			var k := rs.rng(0.0, 1.0)
+			if k < 0.16:
+				continue
+			var tilt := Basis()
+			var yy := y
+			if k < 0.22:
+				tilt = Basis(Vector3(1, 0, 0), rs.rng(0.3, 0.9))
+				yy -= 0.25
+			var shade := Color(0.72, 0.70, 0.64).darkened(rs.rng(0.0, 0.3))
+			Geo.box(trim, Vector3(cx, yy, cz) - O, Vector3(r.size.x / nx * 0.49, 0.008, r.size.y / nz * 0.49), shade, tilt)
+	# skenor
+	for ix in nx + 1:
+		var x := r.position.x + ix * r.size.x / nx
+		Geo.box(trim, Vector3(x, y - 0.01, r.get_center().y) - O, Vector3(0.012, 0.012, r.size.y * 0.5), Color(0.6, 0.6, 0.58))
+
+
+# ---------- fönster ----------
+
+func _window(trim: SurfaceTool, glass: SurfaceTool, w: Dictionary, O: Vector3, bars_on: bool, broken: float, rs: Rng.Stream, _i: int) -> void:
+	var c2: Vector2 = w["c"]
+	var hz: bool = w["horizontal"]
+	var ww: float = w["w"]
+	var y0: float = w["y0"]
+	var y1: float = w["y1"]
+	var t: float = w["t"]
+	var outv := Vector3(0, 0, w["out"]) if hz else Vector3(w["out"], 0, 0)
+	var along := Vector3(1, 0, 0) if hz else Vector3(0, 0, 1)
+	var bs := Basis(along, Vector3.UP, along.cross(Vector3.UP))
+	var c := Vector3(c2.x, (y0 + y1) * 0.5, c2.y) - O
+	var hw := ww * 0.5
+	var hh := (y1 - y0) * 0.5
+	var frame := Color(0.82, 0.82, 0.78)
+	var fc := c + outv * (t * 0.12)
+	# karm
+	Geo.box(trim, fc + along * (hw - 0.04), Vector3(0.04, hh, 0.05), frame, bs)
+	Geo.box(trim, fc - along * (hw - 0.04), Vector3(0.04, hh, 0.05), frame, bs)
+	Geo.box(trim, fc + Vector3(0, hh - 0.04, 0), Vector3(hw, 0.04, 0.05), frame, bs)
+	Geo.box(trim, fc - Vector3(0, hh - 0.04, 0), Vector3(hw, 0.04, 0.05), frame, bs)
+	var cols := 2
+	var rows := 3 if w["type"] == "normal" else 2
+	if w["type"] == "high":
+		cols = 1
+		rows = 2
+	for ci in range(1, cols):
+		Geo.box(trim, fc + along * (-hw + ww * ci / cols), Vector3(0.03, hh, 0.04), frame, bs)
+	for ri in range(1, rows):
+		Geo.box(trim, fc + Vector3(0, -hh + (y1 - y0) * ri / rows, 0), Vector3(hw, 0.025, 0.035), frame, bs)
+	# rutor: hela, saknade eller med en vass rest
+	var pw := ww / cols
+	var ph := (y1 - y0) / rows
+	for ci in cols:
+		for ri in rows:
+			var pc := fc + along * (-hw + pw * (ci + 0.5)) + Vector3(0, -hh + ph * (ri + 0.5), 0)
+			var k := rs.rng(0.0, 1.0)
+			if k > broken:
+				Geo.quad(glass, pc, along * pw * 0.45, Vector3(0, ph * 0.45, 0), Color(0.6, 0.65, 0.62, 0.35))
+			elif k > broken * 0.5:
+				var a := pc - along * pw * 0.45 - Vector3(0, ph * 0.45, 0)
+				var b := a + along * pw * rs.rng(0.4, 0.9)
+				var d := a + Vector3(0, ph * rs.rng(0.4, 0.95), 0)
+				Geo.tri(glass, a, b, d, outv, Color(0.6, 0.65, 0.62, 0.4))
+	# galler på utsidan
+	if bars_on:
+		var gc := c + outv * (t * 0.5 + 0.04)
+		var iron := Color(0.72, 0.72, 0.70)
+		var rust := Color(0.45, 0.25, 0.14)
+		var nb := maxi(3, int(ww / 0.14))
+		for bi in nb + 1:
+			var bx := -hw + ww * bi / nb
+			Geo.box(trim, gc + along * bx, Vector3(0.011, hh + 0.05, 0.011), iron.lerp(rust, rs.rng(0.0, 0.6)), bs)
+		var nh := 3 if w["type"] == "normal" else 2
+		for hi in nh:
+			var hy := -hh + (y1 - y0) * (hi + 0.5) / nh
+			Geo.box(trim, gc + Vector3(0, hy, 0) + outv * 0.012, Vector3(hw + 0.03, 0.02, 0.006), iron.lerp(rust, rs.rng(0.2, 0.8)), bs)
+	# fönsterbleck ute, bänk inne
+	Geo.box(trim, c + outv * (t * 0.5 + 0.05) - Vector3(0, hh + 0.03, 0), Vector3(hw + 0.05, 0.02, 0.09), Color(0.35, 0.36, 0.36), bs)
+	Geo.box(trim, c - outv * (t * 0.5 - 0.05) - Vector3(0, hh + 0.02, 0), Vector3(hw + 0.08, 0.025, 0.12), Color(0.74, 0.72, 0.66), bs)
+
+
+# ---------- trappor ----------
+
+func _stairs(trim: SurfaceTool, floors: Mesher, s: Dictionary, O: Vector3, origin: Vector2, _schemes: Dictionary) -> void:
+	var concrete := Color(0.55, 0.54, 0.5)
+	for ln in s["lanes"]:
+		var r: Rect2 = ln["rect"]
+		var axis: String = ln["axis"]
+		var ya: float = ln["y0"]
+		var yb: float = ln["y1"]
+		var rise := yb - ya
+		var n := maxi(2, ceili(rise / 0.18))
+		var along_x := axis.ends_with("x")
+		var run := r.size.x if along_x else r.size.y
+		var neg := axis.begins_with("-")
+		for i in n:
+			var top := ya + rise * (i + 1) / n
+			var d0 := run * float(i) / n
+			var d1 := run * float(i + 1) / n
+			# avstånd från rampens låga ände
+			var lo := d0
+			var hi := d1
+			var cpos: Vector3
+			var half: Vector3
+			var thick := rise / n + 0.22
+			if along_x:
+				var x0 := (r.end.x - hi) if neg else (r.position.x + lo)
+				cpos = Vector3(x0 + (hi - lo) * 0.5, top - thick * 0.5, r.get_center().y)
+				half = Vector3((hi - lo) * 0.5 + 0.01, thick * 0.5, r.size.y * 0.5)
+			else:
+				var z0 := (r.end.y - hi) if neg else (r.position.y + lo)
+				cpos = Vector3(r.get_center().x, top - thick * 0.5, z0 + (hi - lo) * 0.5)
+				half = Vector3(r.size.x * 0.5, thick * 0.5, (hi - lo) * 0.5 + 0.01)
+			Geo.box(trim, cpos - O, half, concrete.darkened(0.06 * (i % 2)))
+			# slitna, mörkare nosar
+			var nose := cpos + Vector3(0, thick * 0.5, 0)
+			if along_x:
+				nose.x += (-half.x if not neg else half.x)
+				Geo.box(trim, nose - O, Vector3(0.025, 0.006, half.z), concrete.darkened(0.35))
+			else:
+				nose.z += (-half.z if not neg else half.z)
+				Geo.box(trim, nose - O, Vector3(half.x, 0.006, 0.025), concrete.darkened(0.35))
+	var lr: Rect2 = s["landing"]
+	Geo.box(trim, Vector3(lr.get_center().x, float(s["mid"]) - 0.12, lr.get_center().y) - O, Vector3(lr.size.x * 0.5, 0.12, lr.size.y * 0.5), concrete)
+	# mellanvägg och räcken
+	for wl in s["walls"]:
+		var a: Vector2 = (wl[0] as Vector2) + origin
+		var b: Vector2 = (wl[1] as Vector2) + origin
+		var ya2: float = wl[2]
+		var yb2: float = wl[3]
+		var mid := (a + b) * 0.5
+		var half_len := a.distance_to(b) * 0.5
+		var dirv := (b - a).normalized()
+		var bs := Basis(Vector3(dirv.x, 0, dirv.y), Vector3.UP, Vector3(dirv.x, 0, dirv.y).cross(Vector3.UP))
+		if absf(ya2 - float(s["y1"])) < 0.05:
+			# räcke runt trapphålet
+			var iron := Color(0.12, 0.12, 0.12)
+			Geo.box(trim, Vector3(mid.x, yb2, mid.y) - O, Vector3(half_len, 0.03, 0.03), Color(0.3, 0.2, 0.12), bs)
+			var nb := int(half_len * 2.0 / 0.14)
+			for i in nb + 1:
+				var p := a.lerp(b, float(i) / maxf(nb, 1))
+				Geo.box(trim, Vector3(p.x, (ya2 + yb2) * 0.5, p.y) - O, Vector3(0.009, (yb2 - ya2) * 0.5, 0.009), iron)
+		elif yb2 > float(s["y1"]) + 0.5:
+			# mellanväggen mellan loppen (mur)
+			var lane: Dictionary = s["lanes"][0]
+			var lr2: Rect2 = lane["rect"]
+			var spine := (lr2.size.x if lr2.size.x < lr2.size.y else lr2.size.y) < 99.0
+			if spine and a.distance_to(b) < maxf(lr2.size.x, lr2.size.y) + 0.1 and _is_spine(a, b, s):
+				Geo.box(trim, Vector3(mid.x, (ya2 + yb2) * 0.5, mid.y) - O, Vector3(half_len, (yb2 - ya2) * 0.5, 0.07), Color(0.62, 0.66, 0.6), bs)
+
+
+static func _is_spine(a: Vector2, b: Vector2, s: Dictionary) -> bool:
+	var r: Rect2 = s["rect"]
+	var m := (a + b) * 0.5
+	return m.x > r.position.x + 0.2 and m.x < r.end.x - 0.2 and m.y > r.position.y + 0.2 and m.y < r.end.y - 0.2
+
+
+func _entrance(trim: SurfaceTool, roofm: SurfaceTool, roof_n: Array, stp: Dictionary, O: Vector3, g: float, facade: Dictionary) -> void:
+	var r: Rect2 = stp["rect"]
+	var y0: float = stp["y0"]
+	var y1: float = stp["y1"]
+	var axis: String = stp["axis"]
+	var n := maxi(2, ceili((y1 - y0) / 0.17))
+	var along_x := axis.ends_with("x")
+	var run := r.size.x if along_x else r.size.y
+	var neg := axis.begins_with("-")
+	var granite := Color(0.48, 0.48, 0.47)
+	for i in n:
+		var top := y0 + (y1 - y0) * (i + 1) / n
+		# steg i: från låga änden räknat
+		var d0 := run * float(i) / n
+		var cpos: Vector3
+		var half: Vector3
+		var depth := run - d0
+		if along_x:
+			var x0 := (r.position.x) if neg else (r.position.x + d0)
+			cpos = Vector3(x0 + depth * 0.5 if neg else r.position.x + d0 + depth * 0.5, (top + y0 - 0.2) * 0.5, r.get_center().y)
+			if neg:
+				cpos.x = r.position.x + depth * 0.5
+			half = Vector3(depth * 0.5, (top - y0 + 0.2) * 0.5, r.size.y * 0.5)
+		else:
+			cpos = Vector3(r.get_center().x, (top + y0 - 0.2) * 0.5, (r.position.y + depth * 0.5) if neg else (r.position.y + d0 + depth * 0.5))
+			half = Vector3(r.size.x * 0.5, (top - y0 + 0.2) * 0.5, depth * 0.5)
+		Geo.box(trim, cpos - O, half, granite.darkened(0.04 * (i % 2)))
+	# skärmtak över dörren
+	var door: Vector2 = stp["door"]
+	var outv := Vector3(0, 0, 1)
+	match axis:
+		"-z":
+			outv = Vector3(0, 0, 1)
+		"z":
+			outv = Vector3(0, 0, -1)
+		"-x":
+			outv = Vector3(1, 0, 0)
+		"x":
+			outv = Vector3(-1, 0, 0)
+	var side := outv.cross(Vector3.UP)
+	var w := (r.size.y if along_x else r.size.x) * 0.5 + 0.3
+	var base := Vector3(door.x, y1 + 2.75, door.y) - O + outv * 0.3
+	var bs := Basis(side, Vector3.UP, outv)
+	var wood := Color(0.45, 0.40, 0.32)
+	for sx in [-1.0, 1.0]:
+		Geo.box(trim, base + side * sx * (w - 0.1) + outv * 0.35 - Vector3(0, 0.35, 0), Vector3(0.06, 0.4, 0.45), wood, bs)
+	Geo.box(trim, base + outv * 0.75, Vector3(w, 0.06, 0.8), (facade["upper"] as Color).darkened(0.3), bs)
+	# litet plåttak
+	var p0 := base + outv * 1.6 - side * (w + 0.1) + Vector3(0, 0.05, 0)
+	var p1 := base + outv * 1.6 + side * (w + 0.1) + Vector3(0, 0.05, 0)
+	var p2 := base + side * (w + 0.1) + Vector3(0, 0.55, 0)
+	var p3 := base - side * (w + 0.1) + Vector3(0, 0.55, 0)
+	_roof_quad(roofm, roof_n, p0, p1, p2, p3, Color(0.25, 0.3, 0.28, 0.6))
+
+
+static func _roof_quad(st: SurfaceTool, cnt: Array, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, col: Color) -> void:
+	var nrm := (p1 - p0).cross(p3 - p0).normalized()
+	if nrm.y < 0.0:
+		nrm = -nrm
+	var lc := col.srgb_to_linear()
+	lc.a = col.a
+	var uvs := [Vector2(0, 0), Vector2(p0.distance_to(p1), 0), Vector2(p0.distance_to(p1), p0.distance_to(p3)), Vector2(0, p0.distance_to(p3))]
+	var pts := [p0, p1, p2, p3]
+	var order := [0, 2, 1, 0, 3, 2] if (p1 - p0).cross(p3 - p0).y > 0.0 else [0, 1, 2, 0, 2, 3]
+	for i in order:
+		st.set_normal(nrm)
+		st.set_color(lc)
+		st.set_uv(uvs[i])
+		st.add_vertex(pts[i])
+	cnt[0] += 1
+
+
+# ---------- tak ----------
+
+## Valmat tak som höjdfält: h = takfot + lutning * min(avstånd till långsida, avstånd till gavel).
+func _hip_roof(st: SurfaceTool, cnt: Array, trim: SurfaceTool, dark: SurfaceTool, r: Rect2, eave_y: float, pitch: float,
+		holes: Array, tile: Color, rs: Rng.Stream, O: Vector3) -> void:
+	var cell := 0.5
+	var nx := maxi(2, int(r.size.x / cell))
+	var nz := maxi(2, int(r.size.y / cell))
+	var hfn := func(x: float, z: float) -> float:
+		var dx := minf(x - r.position.x, r.end.x - x)
+		var dz := minf(z - r.position.y, r.end.y - z)
+		return eave_y - 0.35 + pitch * maxf(0.0, minf(dx, dz))
+	var in_hole := func(x: float, z: float) -> bool:
+		for h in holes:
+			var hr: Rect2 = h
+			var jag := 0.6 * sin(x * 2.3 + z * 1.7) + 0.4 * sin(z * 3.1 - x * 0.9)
+			if hr.grow(jag).has_point(Vector2(x, z)):
+				return true
+		return false
+	var under := Color(0.22, 0.17, 0.12)
+	var ul := under.srgb_to_linear()
+	for ix in nx:
+		for iz in nz:
+			var x0 := r.position.x + r.size.x * ix / nx
+			var x1 := r.position.x + r.size.x * (ix + 1) / nx
+			var z0 := r.position.y + r.size.y * iz / nz
+			var z1 := r.position.y + r.size.y * (iz + 1) / nz
+			var cx := (x0 + x1) * 0.5
+			var cz := (z0 + z1) * 0.5
+			if in_hole.call(cx, cz):
+				continue
+			var q := [Vector3(x0, hfn.call(x0, z0), z0), Vector3(x1, hfn.call(x1, z0), z0), Vector3(x1, hfn.call(x1, z1), z1), Vector3(x0, hfn.call(x0, z1), z1)]
+			# analytisk normal för den takyta cellens mitt hör till
+			var dx := minf(cx - r.position.x, r.end.x - cx)
+			var dz := minf(cz - r.position.y, r.end.y - cz)
+			var nrm: Vector3
+			if dz <= dx:
+				var sgn := -1.0 if (cz - r.position.y) < (r.end.y - cz) else 1.0
+				nrm = Vector3(0, 1, sgn * pitch).normalized()
+			else:
+				var sgn2 := -1.0 if (cx - r.position.x) < (r.end.x - cx) else 1.0
+				nrm = Vector3(sgn2 * pitch, 1, 0).normalized()
+			var moss := clampf(0.3 + 0.5 * sin(cx * 0.3) * sin(cz * 0.5), 0.0, 1.0) * 0.8
+			var lc := tile.srgb_to_linear()
+			lc.a = moss
+			var slope := sqrt(1.0 + pitch * pitch)
+			for k in [0, 2, 1, 0, 3, 2]:
+				var pv: Vector3 = q[k]
+				st.set_normal(nrm)
+				st.set_color(lc)
+				if dz <= dx:
+					st.set_uv(Vector2(pv.x, minf(pv.z - r.position.y, r.end.y - pv.z) * slope))
+				else:
+					st.set_uv(Vector2(pv.z, minf(pv.x - r.position.x, r.end.x - pv.x) * slope))
+				st.add_vertex(pv - O)
+			# undersida (syns från vinden)
+			for k in [0, 1, 2, 0, 2, 3]:
+				var pv2: Vector3 = q[k]
+				st.set_normal(-nrm)
+				st.set_color(Color(ul.r, ul.g, ul.b, 0.0))
+				st.set_uv(Vector2(pv2.x, pv2.z))
+				st.add_vertex(pv2 - O - Vector3(0, 0.04, 0))
+			cnt[0] += 2
+	# takfot (fris) runt om
+	var ec := Color(0.32, 0.24, 0.18)
+	Geo.box(trim, Vector3(r.get_center().x, eave_y - 0.42, r.position.y) - O, Vector3(r.size.x * 0.5, 0.1, 0.03), ec)
+	Geo.box(trim, Vector3(r.get_center().x, eave_y - 0.42, r.end.y) - O, Vector3(r.size.x * 0.5, 0.1, 0.03), ec)
+	Geo.box(trim, Vector3(r.position.x, eave_y - 0.42, r.get_center().y) - O, Vector3(0.03, 0.1, r.size.y * 0.5), ec)
+	Geo.box(trim, Vector3(r.end.x, eave_y - 0.42, r.get_center().y) - O, Vector3(0.03, 0.1, r.size.y * 0.5), ec)
+	# brända sparrar över hålen
+	for h in holes:
+		var hr: Rect2 = (h as Rect2).intersection(r)
+		if hr.get_area() < 0.5:
+			continue
+		var along_x := r.size.x >= r.size.y
+		var n := int((hr.size.x if along_x else hr.size.y) / 0.9)
+		for i in n + 1:
+			if rs.rng(0.0, 1.0) < 0.35:
+				continue
+			var pos := (hr.position.x + i * 0.9) if along_x else (hr.position.y + i * 0.9)
+			# sparre från takfot till nock på den ena sidan, ofta avbruten
+			var side := 1.0 if rs.rng(0.0, 1.0) < 0.5 else -1.0
+			var len_frac := rs.rng(0.35, 1.0)
+			var depth_half := r.size.y * 0.5 if along_x else r.size.x * 0.5
+			var c0: Vector3
+			var c1: Vector3
+			if along_x:
+				var z_e := r.position.y if side < 0.0 else r.end.y
+				var z_r := r.get_center().y
+				c0 = Vector3(pos, eave_y - 0.3, z_e)
+				c1 = Vector3(pos, eave_y - 0.3 + pitch * depth_half, z_r)
+			else:
+				var x_e := r.position.x if side < 0.0 else r.end.x
+				c0 = Vector3(x_e, eave_y - 0.3, pos)
+				c1 = Vector3(r.get_center().x, eave_y - 0.3 + pitch * depth_half, pos)
+			c1 = c0.lerp(c1, len_frac)
+			var mid := (c0 + c1) * 0.5
+			var dirv := (c1 - c0).normalized()
+			var side_v := dirv.cross(Vector3.UP).normalized()
+			var bs := Basis(side_v, dirv.cross(side_v).normalized(), dirv)
+			Geo.box(dark, mid - O, Vector3(0.05, 0.09, c0.distance_to(c1) * 0.5), Color(0.06, 0.05, 0.04), bs)
+
+
+## Svängd jugendgavel ovanför takfoten med en oval glugg.
+func _gable(m: Mesher, dark: SurfaceTool, gb: Dictionary, O: Vector3, origin: Vector2, eave_y: float, facade: Dictionary, _rs: Rng.Stream) -> void:
+	var x0 := float(gb["x0"]) + origin.x
+	var x1 := float(gb["x1"]) + origin.x
+	var z := float(gb["z"]) + origin.y
+	var rise := float(gb.get("rise", 3.0))
+	var sgn := 1.0 if String(gb.get("side", "+z")) == "+z" else -1.0
+	var col: Color = (facade["upper"] as Color).srgb_to_linear()
+	col.a = float(gb.get("decay", 0.75))
+	var cu := Color(col.r, col.g, col.b, eave_y - 10.0)
+	var seg := 14
+	var thick := 0.45
+	var yb := eave_y - 0.4
+	for i in seg:
+		var t0 := float(i) / seg
+		var t1 := float(i + 1) / seg
+		var xa := lerpf(x0, x1, t0)
+		var xb := lerpf(x0, x1, t1)
+		var ha := yb + rise * pow(sin(PI * t0), 0.55)
+		var hb := yb + rise * pow(sin(PI * t1), 0.55)
+		var zf := z + sgn * 0.02
+		# framsida (två trianglar som fyrhörning)
+		var pa := Vector3(xa, yb, zf) - O
+		var pb := Vector3(xb, yb, zf) - O
+		var pc := Vector3(xb, hb, zf) - O
+		var pd := Vector3(xa, ha, zf) - O
+		var nrm := Vector3(0, 0, sgn)
+		if sgn > 0.0:
+			m.tri(pa, pb, pc, nrm, col, cu, Vector2(yb, yb + rise), Vector2(1, 0))
+			m.tri(pa, pc, pd, nrm, col, cu, Vector2(yb, yb + rise), Vector2(1, 0))
+		else:
+			m.tri(pa, pc, pb, nrm, col, cu, Vector2(yb, yb + rise), Vector2(1, 0))
+			m.tri(pa, pd, pc, nrm, col, cu, Vector2(yb, yb + rise), Vector2(1, 0))
+		# krön
+		var top_c := Vector3((xa + xb) * 0.5, (ha + hb) * 0.5 + 0.06, z - sgn * thick * 0.5) - O
+		var dirv := Vector3(xb - xa, hb - ha, 0).normalized()
+		var bs := Basis(dirv, Vector3(0, 0, 1).cross(dirv).normalized() * -1.0, Vector3(0, 0, 1))
+		Geo.box(dark, top_c, Vector3(Vector2(xb - xa, hb - ha).length() * 0.5 + 0.02, 0.06, thick * 0.5 + 0.05), Color(0.4, 0.3, 0.25), bs)
+	# oval glugg
+	var cx := (x0 + x1) * 0.5
+	var cy := yb + rise * 0.48
+	var ring := 16
+	for i in ring:
+		var a0 := TAU * i / ring
+		var a1 := TAU * (i + 1) / ring
+		var p0 := Vector3(cx + cos(a0) * 0.42, cy + sin(a0) * 0.6, z + sgn * 0.04) - O
+		var p1 := Vector3(cx + cos(a1) * 0.42, cy + sin(a1) * 0.6, z + sgn * 0.04) - O
+		var pc2 := Vector3(cx, cy, z + sgn * 0.04) - O
+		if sgn > 0.0:
+			Geo.tri(dark, pc2, p0, p1, Vector3(0, 0, sgn), Color(0.03, 0.03, 0.03))
+		else:
+			Geo.tri(dark, pc2, p1, p0, Vector3(0, 0, sgn), Color(0.03, 0.03, 0.03))
+
+
+# ---------- ljus inomhus ----------
+
+## Mörkt inomhus: en reflektionsprob per våning med eget (svagt) omgivningsljus, och dagsljus
+## som faller in genom fönstren (svaga spotlights, inga skuggor).
+func _interior_light(root: Node3D, spec: Dictionary, O: Vector3, style: Object, eave_y: float, windows: Array, bst: Dictionary) -> void:
+	var g: float = spec["g"]
+	var dk: float = style.dark
+	var amb := float(bst.get("interior_ambient", 0.06)) * (1.0 - 0.75 * dk)
+	# prober över rader av rum: omgivningsljuset inne blir svagt, fasaden utanför påverkas inte
+	for r in _probe_groups(spec["rooms"]):
+		var rc: Rect2 = (r["rect"] as Rect2).grow(0.16)
+		var probe := ReflectionProbe.new()
+		probe.size = Vector3(rc.size.x, float(r["h"]) + 0.25, rc.size.y)
+		probe.position = Vector3(rc.get_center().x, float(r["y"]) + float(r["h"]) * 0.5, rc.get_center().y) - O
+		probe.interior = true
+		probe.update_mode = ReflectionProbe.UPDATE_ONCE
+		probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+		var open_sky := 0.0
+		for h in (spec["roof"] as Dictionary).get("holes", []):
+			var o2: Vector2 = spec["origin"]
+			var hr := Rect2(float(h[0]) + o2.x, float(h[1]) + o2.y, float(h[2]) - float(h[0]), float(h[3]) - float(h[1]))
+			if r["floor"] == spec["order"][-1] and hr.intersects(rc):
+				open_sky = hr.intersection(rc).get_area() / maxf(rc.get_area(), 0.01)
+		probe.ambient_color = Color(0.62, 0.66, 0.72)
+		probe.ambient_color_energy = amb * (1.0 + 5.0 * open_sky) * (0.5 if float(r["y"]) < g - 1.0 else 1.0)
+		probe.blend_distance = 0.05
+		probe.intensity = 0.3
+		probe.max_distance = 30.0
+		root.add_child(probe)
+	var day := 1.0 - dk
+	var fill := float(bst.get("window_fill", 0.9)) * day
+	if fill <= 0.02:
+		return
+	var sky: Color = style.a("sky_horizon", Color(0.7, 0.75, 0.8))
+	for w in windows:
+		var c2: Vector2 = w["c"]
+		var hz: bool = w["horizontal"]
+		var inward := Vector3(0, 0, -float(w["out"])) if hz else Vector3(-float(w["out"]), 0, 0)
+		var l := SpotLight3D.new()
+		l.light_color = sky.lerp(Color(0.85, 0.88, 0.92), 0.5)
+		l.light_energy = fill * (0.55 if w["type"] == "basement" else 1.0)
+		l.spot_range = 6.5
+		l.spot_angle = 62.0
+		l.spot_attenuation = 1.3
+		l.shadow_enabled = false
+		l.light_volumetric_fog_energy = 2.0
+		var pos := Vector3(c2.x, float(w["y1"]) - 0.15, c2.y) + inward * (float(w["t"]) * 0.5 + 0.05) - O
+		l.position = pos
+		root.add_child(l)
+		l.look_at_from_position(pos, pos + inward + Vector3(0, -0.55, 0), Vector3.UP)
+
+
+## Slår ihop rum på samma våning till rader (samma z-intervall, angränsande i x, sedan tvärtom).
+static func _probe_groups(rooms: Array) -> Array:
+	var groups: Array = []
+	for r in rooms:
+		groups.append({"rect": r["rect"], "y": r["y"], "h": r["h"], "floor": r["floor"]})
+	for pass_i in 2:
+		var merged := true
+		while merged:
+			merged = false
+			for i in groups.size():
+				for j in range(i + 1, groups.size()):
+					var a: Dictionary = groups[i]
+					var b: Dictionary = groups[j]
+					if a["floor"] != b["floor"]:
+						continue
+					var ra: Rect2 = a["rect"]
+					var rb: Rect2 = b["rect"]
+					var ok := false
+					if pass_i == 0:
+						ok = absf(ra.position.y - rb.position.y) < 0.01 and absf(ra.end.y - rb.end.y) < 0.01 and (absf(ra.end.x - rb.position.x) < 0.01 or absf(rb.end.x - ra.position.x) < 0.01)
+					else:
+						ok = absf(ra.position.x - rb.position.x) < 0.01 and absf(ra.end.x - rb.end.x) < 0.01 and (absf(ra.end.y - rb.position.y) < 0.01 or absf(rb.end.y - ra.position.y) < 0.01)
+					if ok:
+						a["rect"] = ra.merge(rb)
+						groups.remove_at(j)
+						merged = true
+						break
+				if merged:
+					break
+	return groups
+
+
+## Rektangel minus hål -> rektanglar.
+static func _subtract(r: Rect2, holes: Array) -> Array:
+	var parts: Array = [r]
+	for h in holes:
+		var nxt: Array = []
+		for q in parts:
+			var qr: Rect2 = q
+			var hr: Rect2 = (h as Rect2).intersection(qr)
+			if hr.get_area() < 1e-4:
+				nxt.append(qr)
+				continue
+			if hr.position.y > qr.position.y:
+				nxt.append(Rect2(qr.position.x, qr.position.y, qr.size.x, hr.position.y - qr.position.y))
+			if hr.end.y < qr.end.y:
+				nxt.append(Rect2(qr.position.x, hr.end.y, qr.size.x, qr.end.y - hr.end.y))
+			if hr.position.x > qr.position.x:
+				nxt.append(Rect2(qr.position.x, hr.position.y, hr.position.x - qr.position.x, hr.size.y))
+			if hr.end.x < qr.end.x:
+				nxt.append(Rect2(hr.end.x, hr.position.y, qr.end.x - hr.end.x, hr.size.y))
+		parts = nxt
+	return parts

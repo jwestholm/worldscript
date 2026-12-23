@@ -8,6 +8,15 @@ const Catalog = preload("res://engine/core/catalog.gd")
 const GroundGrid = preload("res://engine/presentation/ground_grid.gd")
 
 
+## Ett hål (källare) tar bort en markruta om någon av dess hörn ligger i hålet.
+static func _quad_in_hole(holes: Array, x: float, z: float, step: float) -> bool:
+	for h in holes:
+		var r: Rect2 = h
+		if x + step >= r.position.x and x <= r.end.x and z + step >= r.position.y and z <= r.end.y:
+			return true
+	return false
+
+
 static func _row(ctx: Object, style: Object, painters: Dictionary, n_snow: FastNoiseLite, x0: float, step: float, n: int, iz: int) -> Array:
 	var hs := PackedFloat32Array()
 	var snow := PackedFloat32Array()
@@ -130,15 +139,19 @@ static func build(ctx: Object, style: Object, step: float = 1.0) -> MeshInstance
 	var idx := PackedInt32Array()
 	idx.resize((n - 1) * (n - 1) * 6)
 	var k := 0
+	var holes: Array = ctx.structure.holes
 	for iz in n - 1:
 		for ix in n - 1:
 			var a := iz * n + ix
 			var b := a + 1
 			var c2 := a + n
 			var d2 := a + n + 1
+			if not holes.is_empty() and _quad_in_hole(holes, x0 + ix * step, x0 + iz * step, step):
+				continue
 			idx[k] = a; idx[k + 1] = b; idx[k + 2] = c2
 			idx[k + 3] = b; idx[k + 4] = d2; idx[k + 5] = c2
 			k += 6
+	idx.resize(k)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts

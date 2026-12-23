@@ -1,0 +1,22 @@
+{
+  "catalog": 1, "id": "building.plan", "type": "generator", "script": "generator.gd",
+  "summary": "Byggnad ur en planlösning: våningar, rum (rektanglar), dörrar, U-trappor, entréer, tak. Ger väggar med dörr- och fönsteröppningar, golv, trappramper, källare (hål i terrängen) och rum som ankare.",
+  "tags": ["building", "interior", "house", "rooms", "floors", "stairs", "hospital", "factory", "school", "human"],
+  "params": {
+    "origin": {"type": "any", "doc": "[x, z] i världen för planens (0, 0)"},
+    "plinth_m": {"type": "num", "min": 0, "max": 4, "default": 0.6, "doc": "bottenvåningens golv över marken"},
+    "floors": {"type": "any", "doc": "[{id, y, h}] y relativt bottenvåningens golv"},
+    "wall_t": {"type": "num", "min": 0.05, "max": 1, "default": 0.2},
+    "ext_t": {"type": "num", "min": 0.1, "max": 1.5, "default": 0.5},
+    "rooms": {"type": "any", "doc": "[{id, floor, rect:[x0,z0,x1,z1], type, scheme?, ceiling?: flat|vault|dropped|none, windows?: auto|none|high, decay?, burnt?}]"},
+    "doors": {"type": "any", "default": [], "doc": "[{floor, at:[x,z], w?, type?: plain|cell|double|none, state?: open|ajar|closed|gone}]"},
+    "stairs": {"type": "any", "default": [], "doc": "[{id, from, to, rect:[x0,z0,x1,z1], entry: +z|-z|+x|-x}] U-trappa: upp från entrésidan, vilplan längst in, tillbaka"},
+    "entrances": {"type": "any", "default": [], "doc": "[{at:[x,z], side: +z|-z|+x|-x, w?}] ytterdörr på bottenvåningen med trappsteg ner till marken"},
+    "window_spacing_m": {"type": "num", "min": 1.5, "max": 10, "default": 3.3},
+    "roof": {"type": "any", "default": {}, "doc": "{blocks:[{rect, pitch?}], holes?:[rect], chimneys?:[[x,z,w,d,h]], gables?:[{x0,x1,z,side,rise}]}"},
+    "shell_kind": {"type": "string", "ref": "kind", "default": "building_shell"},
+    "door_kind": {"type": "string", "ref": "kind", "default": "door"},
+    "style": {"type": "any", "default": {}, "doc": "presentationsval till skalet (färgscheman per rum ligger i kinden)"}
+  },
+  "outputs": "en entitet <shell_kind> (data.building = lager-id), en per dörr (<door_kind>); rum som ankare \"<lager>/<rum>\"; ctx.structure fylls"
+}

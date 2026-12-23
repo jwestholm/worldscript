@@ -8,6 +8,7 @@ extends RefCounted
 
 const Polyline = preload("res://engine/world/polyline.gd")
 const Rng = preload("res://engine/core/rng.gd")
+const Structure = preload("res://engine/world/structure.gd")
 
 var doc: Dictionary
 var rng: Rng
@@ -21,6 +22,7 @@ var anchors := {}
 var routes := {}
 var surfaces: Array = [] # {"type", "line": Polyline, "width_m", "owner"}
 var fields := {} # namn -> Callable(x, z) -> float
+var structure := Structure.new() # väggar, golv, trappor, rum, terränghål
 
 
 func height(x: float, z: float) -> float:
@@ -28,6 +30,16 @@ func height(x: float, z: float) -> float:
 	for m in height_mods:
 		h = m.modify(self, x, z, h)
 	return h
+
+
+## Gångbar höjd i punkten för någon vars fötter är nära y_ref: terräng, golv och trappor.
+func ground(x: float, z: float, y_ref: float = INF) -> float:
+	var th := NAN if structure.in_hole(x, z) else height(x, z)
+	if structure.walks.is_empty():
+		return th
+	if y_ref == INF:
+		y_ref = th if not is_nan(th) else 0.0
+	return structure.ground(x, z, y_ref, th)
 
 
 func inside(x: float, z: float, pad: float = 0.0) -> bool:

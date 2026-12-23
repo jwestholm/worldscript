@@ -1,0 +1,1722 @@
+{
+ "schema_version": 3,
+ "world_id": "sater",
+ "title": "Säters fasta paviljong (1912–2023)",
+ "seed": "0x1912",
+ "size_m": 120,
+ "environment": "nordic_forest",
+ "season": "late_autumn",
+ "time_of_day": "dusk",
+ "wind": {
+  "strength": 0.6
+ },
+ "atmosphere": {
+  "fog_density": 0.012
+ },
+ "layers": [
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 1.5,
+    "frequency": 0.01,
+    "edge_rise_m": 10
+   }
+  },
+  {
+   "use": "path.trail",
+   "id": "vag",
+   "params": {
+    "width_m": 5.5,
+    "wiggle": 0.05,
+    "wiggle_fine": 0.0,
+    "depth_m": 0.05,
+    "surface": "asphalt",
+    "surface_kind": "asphalt",
+    "direction": "x",
+    "offset": 0.62
+   }
+  },
+  {
+   "use": "building.plan",
+   "id": "fasta",
+   "params": {
+    "origin": [
+     32,
+     45
+    ],
+    "plinth_m": 1.2,
+    "floors": [
+     {
+      "id": "k",
+      "y": -2.9,
+      "h": 2.55
+     },
+     {
+      "id": "1",
+      "y": 0,
+      "h": 3.8
+     },
+     {
+      "id": "2",
+      "y": 4.1,
+      "h": 3.6
+     }
+    ],
+    "wall_t": 0.22,
+    "ext_t": 0.55,
+    "rooms": [
+     {
+      "id": "1_dag",
+      "floor": "1",
+      "rect": [
+       0,
+       4,
+       9,
+       14
+      ],
+      "type": "dayroom",
+      "scheme": "dayroom",
+      "ceiling": "dropped",
+      "decay": 0.7,
+      "name": "Dagrum"
+     },
+     {
+      "id": "1_tvatt",
+      "floor": "1",
+      "rect": [
+       0,
+       -1,
+       9,
+       4
+      ],
+      "type": "bath",
+      "scheme": "bath",
+      "decay": 0.65,
+      "name": "Tvättrum"
+     },
+     {
+      "id": "1_sal",
+      "floor": "1",
+      "rect": [
+       47,
+       4,
+       56,
+       14
+      ],
+      "type": "ward",
+      "scheme": "cell",
+      "decay": 0.7,
+      "name": "Sovsal"
+     },
+     {
+      "id": "1_bad",
+      "floor": "1",
+      "rect": [
+       47,
+       -1,
+       56,
+       4
+      ],
+      "type": "bath",
+      "scheme": "bath",
+      "decay": 0.7,
+      "name": "Badrum"
+     },
+     {
+      "id": "1_korr",
+      "floor": "1",
+      "rect": [
+       9,
+       5.4,
+       47,
+       7.6
+      ],
+      "type": "corridor",
+      "scheme": "corridor",
+      "ceiling": "vault",
+      "decay": 0.6,
+      "name": "Korridor"
+     },
+     {
+      "id": "1_cellb0",
+      "floor": "1",
+      "rect": [
+       9,
+       0,
+       12.25,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.6,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellf0",
+      "floor": "1",
+      "rect": [
+       9,
+       7.6,
+       12.25,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.6,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellb1",
+      "floor": "1",
+      "rect": [
+       12.25,
+       0,
+       15.5,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.65,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellf1",
+      "floor": "1",
+      "rect": [
+       12.25,
+       7.6,
+       15.5,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.65,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellb2",
+      "floor": "1",
+      "rect": [
+       15.5,
+       0,
+       18.75,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.7,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellf2",
+      "floor": "1",
+      "rect": [
+       15.5,
+       7.6,
+       18.75,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell_blue",
+      "decay": 0.7,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellb3",
+      "floor": "1",
+      "rect": [
+       18.75,
+       0,
+       22.0,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell_blue",
+      "decay": 0.75,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellf3",
+      "floor": "1",
+      "rect": [
+       18.75,
+       7.6,
+       22.0,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.75,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellb4",
+      "floor": "1",
+      "rect": [
+       34,
+       0,
+       37.25,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.6,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellf4",
+      "floor": "1",
+      "rect": [
+       34,
+       7.6,
+       37.25,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.6,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellb5",
+      "floor": "1",
+      "rect": [
+       37.25,
+       0,
+       40.5,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.65,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellf5",
+      "floor": "1",
+      "rect": [
+       37.25,
+       7.6,
+       40.5,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.65,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellb6",
+      "floor": "1",
+      "rect": [
+       40.5,
+       0,
+       43.75,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.7,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellf6",
+      "floor": "1",
+      "rect": [
+       40.5,
+       7.6,
+       43.75,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.7,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellb7",
+      "floor": "1",
+      "rect": [
+       43.75,
+       0,
+       47.0,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.75,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_cellf7",
+      "floor": "1",
+      "rect": [
+       43.75,
+       7.6,
+       47.0,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell_blue",
+      "decay": 0.75,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "1_port",
+      "floor": "1",
+      "rect": [
+       22,
+       7.6,
+       25.5,
+       14.4
+      ],
+      "type": "office",
+      "scheme": "office",
+      "decay": 0.6,
+      "name": "Portvaktens rum"
+     },
+     {
+      "id": "1_hall",
+      "floor": "1",
+      "rect": [
+       25.5,
+       7.6,
+       30.5,
+       14.4
+      ],
+      "type": "hall",
+      "scheme": "hall",
+      "decay": 0.55,
+      "name": "Entréhall"
+     },
+     {
+      "id": "1_exp",
+      "floor": "1",
+      "rect": [
+       30.5,
+       7.6,
+       34,
+       14.4
+      ],
+      "type": "office",
+      "scheme": "office",
+      "decay": 0.65,
+      "name": "Expedition"
+     },
+     {
+      "id": "1_wc",
+      "floor": "1",
+      "rect": [
+       22,
+       0,
+       25,
+       5.4
+      ],
+      "type": "bath",
+      "scheme": "bath",
+      "decay": 0.75,
+      "burnt": false,
+      "name": "Toalett"
+     },
+     {
+      "id": "1_trapp",
+      "floor": "1",
+      "rect": [
+       25,
+       0,
+       31,
+       5.4
+      ],
+      "type": "stair",
+      "scheme": "stair",
+      "decay": 0.6,
+      "burnt": false,
+      "name": "Trapphus"
+     },
+     {
+      "id": "1_el",
+      "floor": "1",
+      "rect": [
+       31,
+       0,
+       34,
+       5.4
+      ],
+      "type": "office",
+      "scheme": "office",
+      "decay": 0.7,
+      "burnt": false,
+      "name": "Elcentral"
+     },
+     {
+      "id": "2_dag",
+      "floor": "2",
+      "rect": [
+       0,
+       4,
+       9,
+       14
+      ],
+      "type": "dayroom",
+      "scheme": "dayroom",
+      "decay": 0.75,
+      "name": "Dagrum, övre"
+     },
+     {
+      "id": "2_vakt",
+      "floor": "2",
+      "rect": [
+       0,
+       -1,
+       9,
+       4
+      ],
+      "type": "office",
+      "scheme": "office",
+      "decay": 0.7,
+      "name": "Vaktrum"
+     },
+     {
+      "id": "2_isokorr",
+      "floor": "2",
+      "rect": [
+       47,
+       4,
+       50,
+       14
+      ],
+      "type": "corridor",
+      "scheme": "corridor",
+      "decay": 0.8,
+      "name": "Isoleringsavdelning"
+     },
+     {
+      "id": "2_iso1",
+      "floor": "2",
+      "rect": [
+       50,
+       4,
+       56,
+       7.33
+      ],
+      "type": "isolation",
+      "scheme": "cell_blue",
+      "windows": "high",
+      "decay": 0.85,
+      "name": "Isoleringscell 1"
+     },
+     {
+      "id": "2_iso2",
+      "floor": "2",
+      "rect": [
+       50,
+       7.33,
+       56,
+       10.66
+      ],
+      "type": "isolation",
+      "scheme": "cell_blue",
+      "windows": "high",
+      "decay": 0.85,
+      "name": "Isoleringscell 2"
+     },
+     {
+      "id": "2_iso3",
+      "floor": "2",
+      "rect": [
+       50,
+       10.66,
+       56,
+       14
+      ],
+      "type": "isolation",
+      "scheme": "cell_blue",
+      "windows": "high",
+      "decay": 0.85,
+      "name": "Isoleringscell 3"
+     },
+     {
+      "id": "2_bad",
+      "floor": "2",
+      "rect": [
+       47,
+       -1,
+       56,
+       4
+      ],
+      "type": "bath",
+      "scheme": "bath",
+      "decay": 0.75,
+      "name": "Badrum, övre"
+     },
+     {
+      "id": "2_korr",
+      "floor": "2",
+      "rect": [
+       9,
+       5.4,
+       47,
+       7.6
+      ],
+      "type": "corridor",
+      "scheme": "corridor",
+      "ceiling": "vault",
+      "decay": 0.7,
+      "name": "Korridor övre"
+     },
+     {
+      "id": "2_cellb0",
+      "floor": "2",
+      "rect": [
+       9,
+       0,
+       12.25,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.6,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellf0",
+      "floor": "2",
+      "rect": [
+       9,
+       7.6,
+       12.25,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.6,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellb1",
+      "floor": "2",
+      "rect": [
+       12.25,
+       0,
+       15.5,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.65,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellf1",
+      "floor": "2",
+      "rect": [
+       12.25,
+       7.6,
+       15.5,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.65,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellb2",
+      "floor": "2",
+      "rect": [
+       15.5,
+       0,
+       18.75,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.7,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellf2",
+      "floor": "2",
+      "rect": [
+       15.5,
+       7.6,
+       18.75,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell_blue",
+      "decay": 0.7,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellb3",
+      "floor": "2",
+      "rect": [
+       18.75,
+       0,
+       22.0,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell_blue",
+      "decay": 0.75,
+      "burnt": true,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellf3",
+      "floor": "2",
+      "rect": [
+       18.75,
+       7.6,
+       22.0,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.75,
+      "burnt": true,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellb4",
+      "floor": "2",
+      "rect": [
+       34,
+       0,
+       37.25,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.6,
+      "burnt": true,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellf4",
+      "floor": "2",
+      "rect": [
+       34,
+       7.6,
+       37.25,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.6,
+      "burnt": true,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellb5",
+      "floor": "2",
+      "rect": [
+       37.25,
+       0,
+       40.5,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.65,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellf5",
+      "floor": "2",
+      "rect": [
+       37.25,
+       7.6,
+       40.5,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.65,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellb6",
+      "floor": "2",
+      "rect": [
+       40.5,
+       0,
+       43.75,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.7,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellf6",
+      "floor": "2",
+      "rect": [
+       40.5,
+       7.6,
+       43.75,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.7,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellb7",
+      "floor": "2",
+      "rect": [
+       43.75,
+       0,
+       47.0,
+       5.4
+      ],
+      "type": "cell",
+      "scheme": "cell",
+      "decay": 0.75,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "2_cellf7",
+      "floor": "2",
+      "rect": [
+       43.75,
+       7.6,
+       47.0,
+       13
+      ],
+      "type": "cell",
+      "scheme": "cell_blue",
+      "decay": 0.75,
+      "burnt": false,
+      "name": "Cell"
+     },
+     {
+      "id": "2_lak",
+      "floor": "2",
+      "rect": [
+       22,
+       7.6,
+       34,
+       14.4
+      ],
+      "type": "office",
+      "scheme": "office",
+      "decay": 0.9,
+      "burnt": true,
+      "name": "Läkarexpedition (brandskadad)"
+     },
+     {
+      "id": "2_wc",
+      "floor": "2",
+      "rect": [
+       22,
+       0,
+       25,
+       5.4
+      ],
+      "type": "bath",
+      "scheme": "bath",
+      "decay": 0.75,
+      "burnt": true,
+      "name": "Toalett"
+     },
+     {
+      "id": "2_trapp",
+      "floor": "2",
+      "rect": [
+       25,
+       0,
+       31,
+       5.4
+      ],
+      "type": "stair",
+      "scheme": "stair",
+      "decay": 0.6,
+      "burnt": true,
+      "name": "Trapphus"
+     },
+     {
+      "id": "2_forr",
+      "floor": "2",
+      "rect": [
+       31,
+       0,
+       34,
+       5.4
+      ],
+      "type": "office",
+      "scheme": "office",
+      "decay": 0.7,
+      "burnt": true,
+      "name": "Förråd"
+     },
+     {
+      "id": "k_kulv",
+      "floor": "k",
+      "rect": [
+       9,
+       5.4,
+       47,
+       7.6
+      ],
+      "type": "corridor",
+      "scheme": "basement",
+      "decay": 0.8,
+      "name": "Kulvert"
+     },
+     {
+      "id": "k_trapp",
+      "floor": "k",
+      "rect": [
+       25,
+       0,
+       31,
+       5.4
+      ],
+      "type": "stair",
+      "scheme": "basement",
+      "decay": 0.8,
+      "name": "Källartrappa"
+     },
+     {
+      "id": "k_pann",
+      "floor": "k",
+      "rect": [
+       31,
+       0,
+       40,
+       5.4
+      ],
+      "type": "boiler",
+      "scheme": "basement",
+      "decay": 0.85,
+      "name": "Pannrum"
+     },
+     {
+      "id": "k_forr1",
+      "floor": "k",
+      "rect": [
+       9,
+       0,
+       25,
+       5.4
+      ],
+      "type": "storage",
+      "scheme": "basement",
+      "decay": 0.85,
+      "name": "Förråd"
+     },
+     {
+      "id": "k_forr2",
+      "floor": "k",
+      "rect": [
+       40,
+       0,
+       47,
+       5.4
+      ],
+      "type": "storage",
+      "scheme": "basement",
+      "decay": 0.85,
+      "name": "Förråd"
+     },
+     {
+      "id": "k_skydd",
+      "floor": "k",
+      "rect": [
+       9,
+       7.6,
+       28,
+       13
+      ],
+      "type": "storage",
+      "scheme": "basement",
+      "decay": 0.9,
+      "name": "Skyddsrum"
+     },
+     {
+      "id": "k_tvatt",
+      "floor": "k",
+      "rect": [
+       28,
+       7.6,
+       47,
+       13
+      ],
+      "type": "storage",
+      "scheme": "basement",
+      "decay": 0.85,
+      "name": "Tvättkällare"
+     }
+    ],
+    "doors": [
+     {
+      "floor": "1",
+      "at": [
+       10.620000000000001,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       10.620000000000001,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       13.870000000000001,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       13.870000000000001,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "closed"
+     },
+     {
+      "floor": "1",
+      "at": [
+       17.12,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       17.12,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "gone"
+     },
+     {
+      "floor": "1",
+      "at": [
+       20.37,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       20.37,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       35.62,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       35.62,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       38.87,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       38.87,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "closed"
+     },
+     {
+      "floor": "1",
+      "at": [
+       42.12,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       42.12,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "gone"
+     },
+     {
+      "floor": "1",
+      "at": [
+       45.37,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       45.37,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       25.5,
+       11
+      ],
+      "w": 0.9,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       30.5,
+       11
+      ],
+      "w": 0.9,
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       28,
+       7.6
+      ],
+      "w": 1.8,
+      "type": "double",
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       23.5,
+       5.4
+      ],
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       28,
+       5.4
+      ],
+      "w": 1.3,
+      "state": "open",
+      "type": "double"
+     },
+     {
+      "floor": "1",
+      "at": [
+       32.5,
+       5.4
+      ],
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       9,
+       6.5
+      ],
+      "w": 1.4,
+      "type": "double",
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       47,
+       6.5
+      ],
+      "w": 1.4,
+      "type": "double",
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       4.5,
+       4
+      ],
+      "w": 0.9,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       51.5,
+       4
+      ],
+      "w": 0.9,
+      "state": "open"
+     },
+     {
+      "floor": "2",
+      "at": [
+       50,
+       5.665
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       50,
+       8.995000000000001
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "closed"
+     },
+     {
+      "floor": "2",
+      "at": [
+       50,
+       12.33
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "open"
+     },
+     {
+      "floor": "2",
+      "at": [
+       48.5,
+       4
+      ],
+      "w": 0.9,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       10.620000000000001,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "closed"
+     },
+     {
+      "floor": "2",
+      "at": [
+       10.620000000000001,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       13.870000000000001,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "gone"
+     },
+     {
+      "floor": "2",
+      "at": [
+       13.870000000000001,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "open"
+     },
+     {
+      "floor": "2",
+      "at": [
+       17.12,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       17.12,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "open"
+     },
+     {
+      "floor": "2",
+      "at": [
+       20.37,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       20.37,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       35.62,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "closed"
+     },
+     {
+      "floor": "2",
+      "at": [
+       35.62,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       38.87,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "gone"
+     },
+     {
+      "floor": "2",
+      "at": [
+       38.87,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "open"
+     },
+     {
+      "floor": "2",
+      "at": [
+       42.12,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       42.12,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "open"
+     },
+     {
+      "floor": "2",
+      "at": [
+       45.37,
+       5.4
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       45.37,
+       7.6
+      ],
+      "type": "cell",
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       28,
+       7.6
+      ],
+      "w": 1.2,
+      "state": "gone"
+     },
+     {
+      "floor": "2",
+      "at": [
+       23.5,
+       5.4
+      ],
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       28,
+       5.4
+      ],
+      "w": 1.3,
+      "state": "open",
+      "type": "double"
+     },
+     {
+      "floor": "2",
+      "at": [
+       32.5,
+       5.4
+      ],
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       9,
+       6.5
+      ],
+      "w": 1.4,
+      "type": "double",
+      "state": "open"
+     },
+     {
+      "floor": "2",
+      "at": [
+       47,
+       6.5
+      ],
+      "w": 1.4,
+      "type": "double",
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       4.5,
+       4
+      ],
+      "w": 0.9,
+      "state": "closed"
+     },
+     {
+      "floor": "k",
+      "at": [
+       28,
+       5.4
+      ],
+      "w": 1.2,
+      "state": "open"
+     },
+     {
+      "floor": "k",
+      "at": [
+       35.5,
+       5.4
+      ],
+      "w": 0.9,
+      "state": "ajar"
+     },
+     {
+      "floor": "k",
+      "at": [
+       17,
+       5.4
+      ],
+      "w": 0.9,
+      "state": "ajar"
+     },
+     {
+      "floor": "k",
+      "at": [
+       43.5,
+       5.4
+      ],
+      "w": 0.9,
+      "state": "closed"
+     },
+     {
+      "floor": "k",
+      "at": [
+       18,
+       7.6
+      ],
+      "w": 1.0,
+      "state": "ajar"
+     },
+     {
+      "floor": "k",
+      "at": [
+       37,
+       7.6
+      ],
+      "w": 0.9,
+      "state": "open"
+     }
+    ],
+    "stairs": [
+     {
+      "id": "upp",
+      "from": "1",
+      "to": "2",
+      "rect": [
+       28.6,
+       0.4,
+       30.8,
+       4.4
+      ],
+      "entry": "+z"
+     },
+     {
+      "id": "ner",
+      "from": "k",
+      "to": "1",
+      "rect": [
+       25.4,
+       0.4,
+       27.6,
+       4.4
+      ],
+      "entry": "+z"
+     }
+    ],
+    "entrances": [
+     {
+      "at": [
+       28,
+       14.4
+      ],
+      "side": "+z",
+      "w": 1.6
+     }
+    ],
+    "roof": {
+     "blocks": [
+      {
+       "rect": [
+        9,
+        0,
+        47,
+        13
+       ]
+      },
+      {
+       "rect": [
+        0,
+        -1,
+        9,
+        14
+       ]
+      },
+      {
+       "rect": [
+        47,
+        -1,
+        56,
+        14
+       ]
+      },
+      {
+       "rect": [
+        22,
+        0,
+        34,
+        14.4
+       ],
+       "pitch": 0.95
+      }
+     ],
+     "holes": [
+      [
+       22.5,
+       1.5,
+       33,
+       10
+      ]
+     ],
+     "chimneys": [
+      [
+       14,
+       6.5,
+       0.8,
+       0.6,
+       2.0
+      ],
+      [
+       42,
+       6.5,
+       0.8,
+       0.6,
+       2.0
+      ],
+      [
+       28,
+       3,
+       1.1,
+       0.9,
+       2.6
+      ]
+     ],
+     "gables": [
+      {
+       "x0": 23,
+       "x1": 33,
+       "z": 14.4,
+       "side": "+z",
+       "rise": 3.0,
+       "decay": 0.85
+      }
+     ]
+    },
+    "style": {
+     "facade_decay": 0.3,
+     "facade_decay_zones": [
+      [
+       21.5,
+       34.5,
+       0.85
+      ]
+     ],
+     "bars": true,
+     "broken_glass": 0.55,
+     "interior_ambient": 0.05,
+     "window_fill": 1.0
+    }
+   }
+  },
+  {
+   "use": "vegetation.forest",
+   "id": "trad",
+   "params": {
+    "tree_count": 170,
+    "border_m": 32,
+    "border_density": 0.8,
+    "species": [
+     {
+      "kind": "birch",
+      "share": 0.55,
+      "patch": 0
+     },
+     {
+      "kind": "spruce",
+      "share": 0.45,
+      "patch": 1
+     }
+    ]
+   }
+  },
+  {
+   "use": "scatter.objects",
+   "id": "buskar",
+   "params": {
+    "kind": "bush",
+    "count": 160,
+    "spacing_m": 2.0,
+    "scale_min": 0.8,
+    "scale_max": 1.6
+   }
+  }
+ ],
+ "rules": []
+}
