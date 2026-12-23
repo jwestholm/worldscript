@@ -59,3 +59,9 @@ Historia (för stämning, texter och skyltar):
 5. **Bildfel** (motor: efterbehandling) — gröna ränder och suddiga fläckar nära närvaron, som på fotona.
 6. **Miljön efter fotona** — tegel under putset ute, lejonfotsbadkaret i tegelrummet, portvaktens eltavlor,
    målade fönster vid entrén, celldörrar med glipa, översta våningens fönster med något i.
+
+## Lusthuset (content/kinds/gazebo, världens lager "lusthus")
+Byggt efter referensbilden: öppen åttkant av trä, kryssat räcke, bänkar längs räcket, valmat tak och snaran i
+takbjälken. Det står på rastgården bakom paviljongen, mellan lövträden, rakt utanför cellen i vyn "En cell", så att
+det skymtar genom de bakre fönstren (i blixtljus). **Läget är uppskattat:** jag hittade inga källor till
+vädersträcken eller till var lusthuset stod. Rätta `at` i `demos/sater/worlds/sater.json` om du vet bättre.

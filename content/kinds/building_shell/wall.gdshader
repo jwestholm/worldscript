@@ -82,9 +82,16 @@ void fragment() {
 	// fukten tar färgen först: under taket, kring bröstningslisten och nertill vid golvet
 	float wet_zone = 0.07 * smoothstep(1.2, 0.0, below_ceil) + 0.05 * exp(-abs(wpos.y - upper.a) * 3.0) + 0.04 * smoothstep(0.6, 0.0, above);
 	n += wet_zone * step(0.02, decay);
+	// fasad: putsen släpper i stora klungor (där vatten runnit, vid sockeln, kring stuprör), inte jämnt överallt
+	if (mode > 0.5 && mode < 1.5) {
+		float cluster = fbm2(p * 0.18 + 5.0);
+		n += (cluster - 0.5) * 0.34 + 0.07 * smoothstep(1.4, 0.0, above) - 0.05;
+	}
 	float edge_n = fbm2(p * 26.0) * 0.04 + gnoise(p * 70.0) * 0.014;
 	float n2 = fbm4(p * 1.7 + 17.0) * 0.6 + n * 0.4;
-	float t1 = 1.0 - decay * 0.62;
+	// mörk oljefärg (isoleringsrummens blå) sitter bättre och kontrasten mot putsen är stor: färre flagor
+	float plum = dot(paint, vec3(0.3, 0.55, 0.15));
+	float t1 = 1.0 - decay * 0.62 + clamp(0.45 - plum, 0.0, 0.3) * 0.17;
 	float t2 = 1.0 - decay * 0.45;
 	float t3 = 1.0 - decay * ((mode > 0.5 && mode < 1.5) ? 0.5 : 0.3);
 	float aa1 = max(0.002, fwidth(n + edge_n));

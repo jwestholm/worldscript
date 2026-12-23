@@ -14,6 +14,20 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 	var hd := float(fp[1]) * 0.5
 	var a: Dictionary = ctx.anchor(p["near"]) if p["near"] != "" else {}
 	var out: Array = []
+	# fasta platser: [[x, z, vridning i grader], ...] (en plats som världen vet var den ligger)
+	var fixed: Array = p.get("at", [])
+	for i in fixed.size():
+		var fa: Array = fixed[i]
+		var fpos := Vector2(float(fa[0]), float(fa[1]))
+		var frot := deg_to_rad(float(fa[2]) if fa.size() > 2 else 0.0)
+		var fdata: Dictionary = (p["data"] as Dictionary).duplicate(true)
+		fdata["hw"] = hw
+		fdata["hd"] = hd
+		ctx.reserve({"owner": lid, "tags": ["footprint"], "shape": "rect", "center": fpos, "rot": frot, "hw": hw, "hd": hd,
+			"inner": 0.3, "outer": 1.8, "block": {"objects": 1.5, "cover": 0.3}})
+		out.append(Layout.entity("at%d" % i, p["kind"], 0, fpos.x, ctx.height(fpos.x, fpos.y), fpos.y, frot, 1.0, fdata))
+	if not fixed.is_empty():
+		return out
 	for i in int(p["count"]):
 		for attempt in 32:
 			var ang: float = rng.f(1, i, attempt) * TAU

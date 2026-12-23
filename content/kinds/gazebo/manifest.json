@@ -1,0 +1,12 @@
+{"catalog": 1, "id": "gazebo", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Lusthus av trä: öppen åttkant (eller sexkant) på stolpar, kryssat räcke, bänkar längs räcket, valmat brädtak. Ingången mot +Z. Kan ha en snara i takbjälken.",
+ "tags": ["structure", "gazebo", "lusthus", "park", "garden", "wood", "landmark"],
+ "footprint_m": [4.0, 4.0], "solid": false, "height_m": 3.4,
+ "params": {
+  "sides": {"type": "int", "min": 6, "max": 8, "default": 8, "doc": "antal sidor"},
+  "radius_m": {"type": "num", "min": 1.0, "max": 4.0, "default": 1.7, "doc": "till stolparna"},
+  "color": {"type": "any", "default": [0.42, 0.36, 0.26], "doc": "trä/lasyr [r,g,b]"},
+  "roof_color": {"type": "any", "default": [0.22, 0.2, 0.18], "doc": "takpapp eller brädor"},
+  "condition": {"type": "num", "min": 0, "max": 1, "default": 0.6, "doc": "0 nytt, 1 förfallet (slitage i träet, saknade räckesbrädor)"},
+  "noose": {"type": "bool", "default": false, "doc": "en snara hänger från takbjälken"}
+ }}
