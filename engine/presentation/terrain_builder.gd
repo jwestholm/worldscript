@@ -64,7 +64,7 @@ static func build(ctx: Object, style: Object, step: float = 1.0) -> MeshInstance
 			if sg >= 0.999:
 				sn = 1.0
 			elif sg > 0.0:
-				var v := 0.5 + 0.5 * n_snow.get_noise_2d(x, z) + (d - 0.4) * 0.35
+				var v := 0.5 + 0.5 * n_snow.get_noise_2d(x, z) + (d - 0.4) * 0.12
 				sn = smoothstep(1.0 - sg - 0.08, 1.0 - sg + 0.08, v)
 			sn *= snow_mul
 			snow[i] = sn

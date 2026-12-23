@@ -47,7 +47,7 @@ func node(_e: Dictionary, _p: Dictionary, style: Object, _ctx: Object) -> Node3D
 	# pulpettak lutar bakåt
 	var roof_b := Basis(Vector3.RIGHT, deg_to_rad(-12.0))
 	Geo.box(st, Vector3(0, y0 + wh + 0.1, 0.0), Vector3(1.08, 0.04, 1.12), FELT, roof_b)
-	if snow > 0.05:
+	if snow > 0.3:
 		Geo.box(st, Vector3(0, y0 + wh + 0.16 + 0.04 * snow, 0.0), Vector3(1.05, 0.03 + 0.05 * snow, 1.08), style.c("snow"), roof_b)
 		Geo.box(st, Vector3(0, H + 0.11 + 0.02 * snow, 0), Vector3(0.9, 0.01 + 0.02 * snow, 0.9), style.c("snow"))
 	# stege bak, lutad mot plattformen

@@ -54,7 +54,7 @@ void fragment() {
 	c = mix(c, litter_color, step(0.8, sp) * 0.45 * wild * near * (1.0 - moss) * (1.0 - snow));
 	// väta: mörkare mark, pölar i svackor på stigar och vägar
 	float puddle = smoothstep(0.62, 0.7, fbm(wp * 0.45 + 5.0)) * wet * masks.y * (1.0 - snow);
-	c *= 1.0 - 0.28 * wet * (1.0 - snow);
+	c *= 1.0 - 0.2 * wet * (1.0 - snow);
 	c = mix(c, c * 0.55, puddle);
 	ALBEDO = c;
 	float rough = mix(0.95, 0.62, wet * (1.0 - snow));
@@ -63,7 +63,7 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = mix(0.2, 0.5, max(snow, puddle));
 	// glitter i snön
-	float gl = step(0.985, hash(floor(wp * 40.0))) * snow * near;
+	float gl = step(0.996, hash(floor(wp * 60.0))) * snow * near;
 	EMISSION = vec3(gl) * 0.6;
 	float h = (d * 0.6 + moss * 0.5 + sp * 0.15 * near) * bump_strength * 0.05 * (1.0 - 0.7 * snow) * (1.0 - puddle);
 	vec3 dpdx = dFdx(VERTEX);

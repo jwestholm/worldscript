@@ -48,7 +48,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		var b := Basis(up.cross(down), up, down)
 		var c := Vector3(0, yr, 0) + down * (slope + oh) * 0.5 + up * 0.08
 		Geo.box(vc, c, Vector3(hw + oh, 0.07, (slope + oh) * 0.5), ROOF, b)
-		if snow > 0.05:
+		if snow > 0.3:
 			Geo.box(vc, c + up * (0.07 + 0.08 * snow), Vector3(hw + oh - 0.02, 0.08 * snow + 0.01, (slope + oh) * 0.5 - 0.03), style.c("snow"), b)
 		# vindskivor (vita) längs gavlarna
 		for sx in [-1.0, 1.0]:
@@ -61,7 +61,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var chy1 := yr + 0.85
 	Geo.box(vc, Vector3(chx, (chy0 + chy1) * 0.5, -0.2), Vector3(0.24, (chy1 - chy0) * 0.5, 0.24), Color(0.86, 0.85, 0.82))
 	Geo.box(vc, Vector3(chx, chy1 + 0.03, -0.2), Vector3(0.29, 0.03, 0.29), Color(0.12, 0.12, 0.12))
-	if snow > 0.05:
+	if snow > 0.3:
 		Geo.box(vc, Vector3(chx, chy1 + 0.07 + 0.03 * snow, -0.2), Vector3(0.27, 0.04 * snow, 0.27), style.c("snow"))
 	# dörr, trappsten, fönster
 	var door_x := hw * 0.08 if hw > 2.6 else -hw * 0.45
