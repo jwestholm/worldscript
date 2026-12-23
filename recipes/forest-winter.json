@@ -1,9 +1,9 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "world_id": "forest-winter",
   "generator": {
     "id": "test.forest",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "rng_version": "hash32-v1"
   },
   "seed": "0x17",
@@ -24,6 +24,12 @@
     "border_density": 0.5,
     "rocks": 50,
     "bushes": 500
+  },
+  "structures": {
+    "cabins": 2,
+    "car": true,
+    "hunting_towers": 1,
+    "road_width_m": 3.6
   },
   "style": {
     "season": "winter",
