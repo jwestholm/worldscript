@@ -57,6 +57,7 @@ var cur_view := 1
 func _ready() -> void:
 	_load_profiles()
 	_parse_args()
+	_use_external_recipe()
 	if cli["dump"] != "":
 		_dump_layout()
 		return
@@ -103,6 +104,32 @@ func _parse_args() -> void:
 				cli["bench"] = float(v)
 				i += 1
 		i += 1
+
+
+# ---------- exporterad version: dokumentet ligger bredvid programmet ----------
+
+## I en export är res:// skrivskyddat. Receptet läggs ut bredvid programfilen första gången
+## så att det går att redigera (och bevakas) precis som i projektet.
+func _use_external_recipe() -> void:
+	if not OS.has_feature("template") or recipe_path != "res://recipes/forest.json":
+		return
+	var dir := OS.get_executable_path().get_base_dir().path_join("recipes")
+	var ext := dir.path_join("forest.json")
+	if not FileAccess.file_exists(ext):
+		DirAccess.make_dir_recursive_absolute(dir)
+		var f := FileAccess.open(ext, FileAccess.WRITE)
+		if f == null:
+			return
+		f.store_string(FileAccess.get_file_as_string(recipe_path))
+		f.close()
+		print("RECIPE skrev standardreceptet till ", ext)
+	recipe_path = ext
+
+
+func _shots_dir() -> String:
+	if OS.has_feature("template"):
+		return OS.get_executable_path().get_base_dir().path_join("shots")
+	return ProjectSettings.globalize_path("res://shots")
 
 
 # ---------- profiler (PresentationProfile) ----------
@@ -488,8 +515,8 @@ func _update_hud() -> void:
 
 func _save_shot(path: String) -> String:
 	if path == "":
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-		path = ProjectSettings.globalize_path("res://shots/%s_%s_%s_%d.png" % [gen.seed_text, recipe["style"]["season"], quality_names[quality], Time.get_unix_time_from_system()])
+		DirAccess.make_dir_recursive_absolute(_shots_dir())
+		path = _shots_dir().path_join("%s_%s_%s_%d.png" % [gen.seed_text, recipe["style"]["season"], quality_names[quality], Time.get_unix_time_from_system()])
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(path)
 	print("SHOT ", path)

@@ -43,6 +43,17 @@ recipes/*.json  ──►  generators/forest  ──►  ResolvedLayout  ──�
 
 Godot kräver en projektrot, så delarna är mappar i ett och samma projekt med tydliga gränser, inte separata motorer.
 
+## Exportera (fristående, offline)
+
+Kräver exportmallarna för 4.6.3 i `~/.local/share/godot/export_templates/4.6.3.stable/`.
+
+```bash
+godot4 --headless --path . --export-release "Linux" export/linux/worldscript.x86_64
+export/linux/worldscript.x86_64              # samma flaggor som ovan, t.ex. -- --tour
+```
+
+Programmet är en enda fil på cirka 71 MB. Vid första start läggs `recipes/forest.json` ut bredvid programmet, och den filen är dokumentet: redigera och spara den, så byggs skogen om. Skärmdumpar hamnar i `shots/` bredvid programmet.
+
 ## Testa
 
 ```bash
