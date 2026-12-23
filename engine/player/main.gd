@@ -51,6 +51,8 @@ var _fog_in := 0.0 # nästa turbild utan utjämning (bilder mitt i turen)
 var cam: Camera3D
 var reflections: Node3D # speglar och glas (engine/presentation/reflections.gd)
 var avatar: Node3D # spelarens kropp, bara synlig i speglar
+var _end_card: Control
+var _end_hold := 0.0
 var painter: Node # målar graffiti, skyltar m.m. på grafikkortet efter bygget
 var sun: DirectionalLight3D
 var env: Environment
@@ -1193,6 +1195,41 @@ func _start_tour(name: String = "") -> void:
 				acc += du + float(sg.get("hold", 0.0))
 
 
+## Slutskylten: stor text mitt i bilden som tonar fram över en mörknande bild.
+func _show_end_card(endc: Dictionary) -> void:
+	var layer: CanvasLayer = hud.get_parent()
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.0)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	root.add_child(box)
+	for part in [[String(endc.get("text", "")), 56], [String(endc.get("sub", "")), 22]]:
+		if part[0] == "":
+			continue
+		var l := Label.new()
+		l.text = part[0]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", int(part[1]))
+		l.add_theme_color_override("font_color", Color(0.92, 0.9, 0.86))
+		l.add_theme_color_override("font_outline_color", Color.BLACK)
+		l.add_theme_constant_override("outline_size", 8)
+		box.add_child(l)
+	root.modulate = Color(1, 1, 1, 0)
+	layer.add_child(root)
+	_end_card = root
+	var tw := root.create_tween()
+	tw.tween_property(root, "modulate:a", 1.0, float(endc.get("fade_s", 2.5)))
+	tw.parallel().tween_property(dim, "color:a", float(endc.get("dim", 0.55)), float(endc.get("fade_s", 2.5)))
+
+
 func _stop_tour() -> void:
 	touring = false
 	fly = false
@@ -1220,7 +1257,19 @@ func _tour_step(delta: float) -> void:
 		tour_t += delta
 	if "--fps-log" in OS.get_cmdline_user_args() and int(tour_t / 10.0) != int((tour_t - delta) / 10.0):
 		print("FPS t=%.0f %d" % [tour_t, Engine.get_frames_per_second()])
+	# slutskylt (turens "end": {text, sub, at_s, hold_s}): visas när turen är slut, eller at_s sekunder före slutet
+	var endc: Dictionary = tour.get("end", {})
+	if not endc.is_empty() and _end_card == null and tour_t >= total - float(endc.get("at_s", 0.0)):
+		_show_end_card(endc)
 	if tour_t >= total:
+		if not endc.is_empty() and float(endc.get("hold_s", 0.0)) > 0.0 and _end_hold < float(endc["hold_s"]):
+			_end_hold += delta
+			tour_t = total - 0.001
+			return
+		_end_hold = 0.0
+		if _end_card:
+			_end_card.queue_free()
+			_end_card = null
 		tour_t = 0.0
 		if tour.get("cycle_seasons", false):
 			_next_season()

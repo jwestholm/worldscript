@@ -760,6 +760,14 @@
      "h": 1.6
     }
    }
-  ]
+  ],
+  "end": {
+   "text": "Grattis. Du överlevde Säter.",
+   "sub": "Säters sjukhus fasta paviljong 1912–2023",
+   "at_s": 2.0,
+   "hold_s": 10.0,
+   "fade_s": 3.0,
+   "dim": 0.6
+  }
  }
 }
