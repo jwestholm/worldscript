@@ -1,0 +1,2 @@
+{"catalog": 1, "id": "water", "type": "kind", "script": "kind.gd", "render": "surface", "surface": "water",
+ "summary": "Botten under vatten (ritas i marken, vattenytan är en egen kind).", "tags": ["water", "surface"]}

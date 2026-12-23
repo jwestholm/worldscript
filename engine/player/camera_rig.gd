@@ -3,6 +3,8 @@ extends RefCounted
 ## (rutt, ankare, entitet, aktör), aldrig på koordinater, så de fungerar för alla frön.
 
 const Layout = preload("res://engine/core/layout.gd")
+const Catalog = preload("res://engine/core/catalog.gd")
+const SOLID_TAGS := ["tree", "building", "vehicle", "structure"]
 
 
 ## -> [position, mål, flyg] eller [] om vyn inte går att lösa.
@@ -24,7 +26,7 @@ static func view_pose(v: Dictionary, ctx: Object, layout: Dictionary, actors: Ob
 			var away := (c - Vector2(s * 0.5, s * 0.5)).normalized()
 			if away == Vector2.ZERO:
 				away = Vector2(1, 0)
-			var p := c + away * float(a["radius"]) * float(v.get("dist_factor", 1.7))
+			var p := _free_spot(ctx, layout, c, away, float(a["radius"]) * float(v.get("dist_factor", 1.7)))
 			return [_at(ctx, p, float(v.get("height", eye))), _at(ctx, c, float(v.get("target_height", 2.0))), false]
 		"entity":
 			var e := Layout.find(layout, v["id"])
@@ -32,7 +34,7 @@ static func view_pose(v: Dictionary, ctx: Object, layout: Dictionary, actors: Ob
 				return []
 			var c2 := Vector2(e["x"], e["z"])
 			var f := Vector2(sin(float(e["rot"])), cos(float(e["rot"]))).rotated(-deg_to_rad(float(v.get("angle_deg", 0.0))))
-			var p2 := c2 + f * float(v.get("dist", 10.0))
+			var p2 := _free_spot(ctx, layout, c2, f, float(v.get("dist", 10.0)))
 			return [_at(ctx, p2, float(v.get("height", eye))), _at(ctx, c2, float(v.get("target_height", 1.5))), false]
 		"actor":
 			var act: Object = actors.get_actor(v["id"]) if actors else null
@@ -84,6 +86,36 @@ static func inside_span(ctx: Object, r: Object) -> Vector2:
 
 static func _at(ctx: Object, p: Vector2, h: float) -> Vector3:
 	return Vector3(p.x, ctx.height(p.x, p.y) + h, p.y)
+
+
+## Kamerapunkt på avståndet dist från c i riktningen dir, flyttad (vridning, avstånd) tills
+## inget fast föremål (träd, byggnad, fordon) står närmare än 2.5 m.
+static func _free_spot(ctx: Object, layout: Dictionary, c: Vector2, dir: Vector2, dist: float) -> Vector2:
+	var solid := _solids(layout)
+	for k in 24:
+		var turn := deg_to_rad(12.0 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0))
+		var dd := dist * (1.0 - 0.06 * float(k / 6))
+		var p := c + dir.rotated(turn) * dd
+		if not ctx.inside(p.x, p.y, 1.0):
+			continue
+		var ok := true
+		for e in solid:
+			if Vector2(e["x"], e["z"]).distance_to(p) < 2.5 + float(e.get("data", {}).get("hw", 0.0)):
+				ok = false
+				break
+		if ok:
+			return p
+	return c + dir * dist
+
+
+static func _solids(layout: Dictionary) -> Array:
+	var cat: Object = Catalog.shared()
+	var solid_kinds := {}
+	for m in cat.of_type("kind"):
+		for t in m.get("tags", []):
+			if t in SOLID_TAGS:
+				solid_kinds[m["id"]] = true
+	return layout["entities"].filter(func(e): return solid_kinds.has(e["kind"]))
 
 
 static func _clear(layout: Dictionary, x: float, z: float, r: float) -> bool:

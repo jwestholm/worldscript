@@ -92,9 +92,7 @@ static func cap_bottom(st: SurfaceTool, pole: Vector3, pn: Vector3, pc: Color, r
 
 
 ## Knölig klump (lövklump, sten, buske). color_fn(normal) -> sRGB-färg.
-static func blob(st: SurfaceTool, c: Vector3, radius: float, squash: float, r: Rng.Stream, color_fn: Callable, mask: float) -> void:
-	var lat := 4
-	var seg := 7
+static func blob(st: SurfaceTool, c: Vector3, radius: float, squash: float, r: Rng.Stream, color_fn: Callable, mask: float, lat: int = 4, seg: int = 7, jitter: float = 1.0) -> void:
 	var rings: Array = []
 	var norms: Array = []
 	var cols: Array = []
@@ -106,7 +104,7 @@ static func blob(st: SurfaceTool, c: Vector3, radius: float, squash: float, r: R
 		for j in seg:
 			var a := TAU * float(j) / float(seg) + float(i) * 0.4
 			var dir := Vector3(cos(phi) * cos(a), sin(phi), cos(phi) * sin(a))
-			var rr := radius * r.rng(0.78, 1.12)
+			var rr := radius * lerpf(1.0, r.rng(0.78, 1.12), jitter)
 			ring.append(c + Vector3(dir.x * rr, dir.y * rr * squash, dir.z * rr))
 			nr.append(dir)
 			cr.append(color_fn.call(dir))

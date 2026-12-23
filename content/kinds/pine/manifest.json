@@ -1,0 +1,4 @@
+{"catalog": 1, "id": "pine", "type": "kind", "script": "kind.gd", "render": "instanced",
+ "summary": "Tall: rak stam, rödorange bark upptill, oregelbunden flack krona. Låg och krokig i liten skala (myrtall).",
+ "tags": ["tree", "conifer", "pine", "nordic", "forest", "bog", "vegetation"],
+ "placement": {"sink_m": 0.1}, "wind": true, "footprint_m": [1, 1]}

@@ -1,0 +1,77 @@
+{
+  "catalog": 1,
+  "id": "area.bog",
+  "type": "generator",
+  "script": "generator.gd",
+  "summary": "Myr: en flack, blöt sänka med tuvor, gölar och glesa, låga tallar. Skogen runtom glesnar mot myrkanten.",
+  "tags": [
+    "bog",
+    "mire",
+    "wetland",
+    "marsh",
+    "nature",
+    "water",
+    "nordic",
+    "open"
+  ],
+  "provides": {
+    "anchor": "<lager-id>",
+    "surface": "bog"
+  },
+  "params": {
+    "radius_m": {
+      "type": "num",
+      "min": 6,
+      "max": 120,
+      "default": 20
+    },
+    "near": {
+      "type": "string",
+      "default": "",
+      "doc": "rutt eller ankare myren ska ligga nära (tomt = fritt)"
+    },
+    "avoid": {
+      "type": "array",
+      "default": [],
+      "doc": "ankare myren ska hålla avstånd till"
+    },
+    "pools": {
+      "type": "int",
+      "min": 0,
+      "max": 20,
+      "default": 4,
+      "doc": "antal gölar"
+    },
+    "pine_count": {
+      "type": "int",
+      "min": 0,
+      "max": 200,
+      "default": 14,
+      "doc": "låga tallar på myren"
+    },
+    "tree_kind": {
+      "type": "string",
+      "default": "pine",
+      "ref": "kind"
+    },
+    "pool_kind": {
+      "type": "string",
+      "default": "water_pool",
+      "ref": "kind"
+    },
+    "depth_m": {
+      "type": "num",
+      "min": 0,
+      "max": 3,
+      "default": 0.5
+    },
+    "tree_variant_base": {
+      "type": "int",
+      "min": 0,
+      "max": 16,
+      "default": 4,
+      "doc": "första formvarianten (pine: 4-7 = låg myrtall)"
+    }
+  },
+  "outputs": "entiteter kind=<pool_kind> (data radius_m) och kind=<tree_kind>; ankare {pos, radius}; yta bog"
+}

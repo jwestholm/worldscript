@@ -58,6 +58,19 @@
       }
     },
     {
+      "use": "area.bog",
+      "id": "bog",
+      "params": {
+        "radius_m": 17,
+        "avoid": [
+          "clearing",
+          "yard"
+        ],
+        "pools": 4,
+        "pine_count": 14
+      }
+    },
+    {
       "use": "vegetation.forest",
       "id": "forest",
       "params": {

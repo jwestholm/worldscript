@@ -79,7 +79,7 @@ func _init() -> void:
 	for e in lay["entities"]:
 		if e["kind"] in ["spruce", "birch", "rock", "bush"] and ctx.inside(e["x"], e["z"]):
 			for s in ctx.surfaces:
-				if (s["line"] as Object).distance(e["x"], e["z"]) < float(s["width_m"]) * 0.5:
+				if not s.get("area", false) and (s["line"] as Object).distance(e["x"], e["z"]) < float(s["width_m"]) * 0.5:
 					bad += 1
 	_ok(bad == 0, "inga träd, stenar eller buskar på stig eller väg (%d)" % bad)
 	var cabin := Layout.find(lay, "yard/i0")
@@ -137,12 +137,12 @@ func _init() -> void:
 	_bad(world, func(r): r["season"] = "monsun", "okänd årstid")
 	_bad(world, func(r): r["environment"] = "mars", "okänd miljö")
 	_bad(world, func(r): r["layers"].append({"use": "teleporter"}), "okänd generator")
-	_bad(world, func(r): r["layers"][6]["params"]["tree_count"] = 99999, "tree_count utanför gränsen")
-	_bad(world, func(r): r["layers"][6]["params"]["tree_count"] = 12.5, "tree_count som decimaltal")
-	_bad(world, func(r): r["layers"][6]["params"]["species"] = [{"kind": "palm", "share": 1.0}], "okänd trädart")
+	_bad(world, func(r): r["layers"][7]["params"]["tree_count"] = 99999, "tree_count utanför gränsen")
+	_bad(world, func(r): r["layers"][7]["params"]["tree_count"] = 12.5, "tree_count som decimaltal")
+	_bad(world, func(r): r["layers"][7]["params"]["species"] = [{"kind": "palm", "share": 1.0}], "okänd trädart")
 	_bad(world, func(r): r["layers"][4]["params"]["from"] = "garage", "väg från ett lager som inte finns")
 	_bad(world, func(r): r["layers"][1]["id"] = "terrain", "dubbla lager-id")
-	_bad(world, func(r): r["layers"][7]["params"]["bogus"] = 1, "okänd parameter i ett lager")
+	_bad(world, func(r): r["layers"][8]["params"]["bogus"] = 1, "okänd parameter i ett lager")
 
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])

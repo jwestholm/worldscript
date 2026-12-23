@@ -119,21 +119,51 @@ func add_surface(type: String, line: Polyline, width_m: float, owner: String) ->
 	surfaces.append({"type": type, "line": line, "width_m": width_m, "owner": owner})
 
 
+## Ytområde (myr, damm, gräsmatta ...): oregelbunden cirkel. Signerat avstånd är negativt innanför.
+## wobble = [amp1, fas1, amp2, fas2] för kanten.
+func add_area_surface(type: String, center: Vector2, radius: float, owner: String, wobble: Array = [0.0, 0.0, 0.0, 0.0]) -> void:
+	surfaces.append({"type": type, "area": true, "center": center, "radius": radius, "wobble": wobble, "width_m": radius, "owner": owner})
+
+
+func surface_signed(s: Dictionary, x: float, z: float) -> float:
+	if s.get("area", false):
+		var d := Vector2(x, z) - (s["center"] as Vector2)
+		var w: Array = s["wobble"]
+		var a := atan2(d.y, d.x)
+		var r: float = float(s["radius"]) * (1.0 + float(w[0]) * sin(3.0 * a + float(w[1])) + float(w[2]) * sin(5.0 * a + float(w[3])))
+		return d.length() - r
+	return (s["line"] as Polyline).signed_distance(x, z)
+
+
+## Avstånd till ytan (0 innanför ett område).
+func surface_gap(s: Dictionary, x: float, z: float) -> float:
+	if s.get("area", false):
+		return maxf(0.0, surface_signed(s, x, z))
+	return maxf(0.0, (s["line"] as Polyline).distance(x, z) - float(s["width_m"]) * 0.5)
+
+
 ## Närmaste yta: [typ, signerat avstånd, bredd] eller ["", 1e6, 0].
+## Ligger punkten innanför ett eller flera områden vinner det minsta (göl i myr).
 func nearest_surface(x: float, z: float) -> Array:
 	var best := ["", 1e6, 0.0]
+	var inner: Array = []
+	var inner_r := 1e9
 	for s in surfaces:
-		var d := (s["line"] as Polyline).signed_distance(x, z)
-		if absf(d) < absf(best[1]):
+		var d := surface_signed(s, x, z)
+		if s.get("area", false) and d < 0.0:
+			if float(s["radius"]) < inner_r:
+				inner_r = float(s["radius"])
+				inner = [s["type"], d, s["width_m"]]
+		elif absf(d) < absf(best[1]):
 			best = [s["type"], d, s["width_m"]]
-	return best
+	return inner if not inner.is_empty() else best
 
 
 func surface_distance(type: String, x: float, z: float) -> float:
 	var best := 1e6
 	for s in surfaces:
 		if s["type"] == type:
-			best = minf(best, (s["line"] as Polyline).distance(x, z))
+			best = minf(best, absf(surface_signed(s, x, z)))
 	return best
 
 

@@ -37,12 +37,21 @@ func decorate(ctx: Object, style: Object, p: Dictionary) -> Array:
 					continue
 				else:
 					edge = 1.0 - smoothstep(sw * 0.65, sw * 1.4, sd)
+			var bog := false
+			if surf[0] == "water":
+				continue
+			elif surf[0] == "bog" and float(surf[1]) < 1.0:
+				bog = true
 			var w: float = ctx.field("canopy", x, z, 0.3)
 			var open := (1.0 - w) * (1.0 - w)
 			var pg := (0.06 + 0.55 * open + 0.45 * edge) * kg
 			var patch := smoothstep(0.38, 0.6, ctx.field("ground_variation", x * 1.9 + 31.0, z * 1.9 - 17.0, 0.5))
 			var pf := 0.5 * smoothstep(0.15, 0.45, w) * patch * kf
 			var pt := 0.06 * w * kt
+			if bog:
+				pg = 0.55 * kg
+				pf = 0.0
+				pt = 0.0
 			if mid_strip:
 				pg = 0.7 * kg
 				pf = 0.0

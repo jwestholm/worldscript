@@ -44,6 +44,6 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 
 static func _near_surface(ctx: Object, pos: Vector2, pad: float) -> bool:
 	for s in ctx.surfaces:
-		if (s["line"] as Object).distance(pos.x, pos.y) < float(s["width_m"]) * 0.5 + pad:
+		if ctx.surface_gap(s, pos.x, pos.y) < pad:
 			return true
 	return false
