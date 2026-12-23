@@ -54,6 +54,9 @@ var cur_view := 0
 var touring := false
 var tour_t := 0.0
 var feet_y := 0.0 # spelarens fötter (golv, trappa eller mark)
+var _torch_energy := 3.4
+var _flicker_t := 40.0
+var _flicker_left := 0.0
 var torch: SpotLight3D = null # ficklampan (demo.player.flashlight), L tänder/släcker
 var tour_name := "" # "" = demots "tour", annars en nyckel i demots "tours"
 
@@ -292,6 +295,54 @@ func _make_torch() -> SpotLight3D:
 	return l
 
 
+## Svävande damm runt spelaren: syns bara där ljus (ficklampan, fönster) faller.
+func _make_dust(amount: float) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.name = "Dust"
+	p.amount = int(700 * amount)
+	p.lifetime = 9.0
+	p.preprocess = 9.0
+	p.local_coords = false
+	p.visibility_aabb = AABB(Vector3(-5, -3, -8), Vector3(10, 6, 12))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(3.5, 1.6, 4.5)
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.0
+	pm.initial_velocity_max = 0.04
+	pm.gravity = Vector3(0, -0.004, 0)
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.6
+	pm.turbulence_noise_scale = 1.8
+	pm.turbulence_influence_min = 0.02
+	pm.turbulence_influence_max = 0.06
+	pm.scale_min = 0.5
+	pm.scale_max = 1.4
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	fade.add_point(0.2, Color(1, 1, 1, 1))
+	fade.add_point(0.8, Color(1, 1, 1, 1))
+	var gt := GradientTexture1D.new()
+	gt.gradient = fade
+	pm.color_ramp = gt
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.008, 0.008)
+	var m := StandardMaterial3D.new()
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(0.9, 0.86, 0.78, 0.55)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	q.material = m
+	p.draw_pass_1 = q
+	p.position = Vector3(0, 0, -2.5)
+	return p
+
+
 func _torch_step(delta: float) -> void:
 	if torch == null:
 		return
@@ -301,6 +352,20 @@ func _torch_step(delta: float) -> void:
 	var q := t.basis.get_rotation_quaternion().slerp(want.basis.get_rotation_quaternion(), 1.0 - exp(-9.0 * delta))
 	var sway := Vector3(sin(Time.get_ticks_msec() * 0.0011) * 0.004, sin(Time.get_ticks_msec() * 0.0017) * 0.003, 0)
 	torch.global_transform = Transform3D(Basis(q).rotated(want.basis.x, sway.y).rotated(want.basis.y, sway.x), want.origin)
+	# glappkontakt: då och då fladdrar lampan (demo.player.flashlight_flicker = ungefär antal gånger per minut)
+	var fl := float(demo.get("player", {}).get("flashlight_flicker", 0.0))
+	if fl <= 0.0 or cli["shot"] != "":
+		return
+	_flicker_t -= delta
+	if _flicker_t <= 0.0 and _flicker_left <= 0.0:
+		_flicker_left = randf_range(0.3, 1.1)
+		_flicker_t = randf_range(30.0, 90.0) / fl
+	if _flicker_left > 0.0:
+		_flicker_left -= delta
+		var on := randf() > 0.45 or _flicker_left <= 0.0
+		torch.light_energy = _torch_energy * (randf_range(0.6, 1.0) if on else randf_range(0.0, 0.08))
+	else:
+		torch.light_energy = _torch_energy
 
 func _setup_nodes() -> void:
 	cam = Camera3D.new()
@@ -311,6 +376,8 @@ func _setup_nodes() -> void:
 	if bool(demo.get("player", {}).get("flashlight", false)):
 		torch = _make_torch()
 		add_child(torch)
+	if float(demo.get("player", {}).get("dust", 0.0)) > 0.0:
+		cam.add_child(_make_dust(float(demo["player"]["dust"])))
 	audio = AudioDirector.new()
 	var args := OS.get_cmdline_user_args()
 	audio.enabled = not ("--mute" in args or "--shot" in args or "--bench" in args or "--dump-layout" in args) and DisplayServer.get_name() != "headless"

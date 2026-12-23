@@ -9,7 +9,9 @@
   "walk_mps": 1.7,
   "fly_mps": 10.0,
   "radius_m": 0.3,
-  "flashlight": true
+  "flashlight": true,
+  "dust": 1.0,
+  "flashlight_flicker": 1.0
  },
  "views": [
   {
