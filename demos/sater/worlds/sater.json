@@ -2414,6 +2414,21 @@
    }
   },
   {
+   "use": "decor.window_paint",
+   "id": "malade_fonster",
+   "params": {
+    "building": "fasta",
+    "rooms": [
+     "1_hall",
+     "1_dag"
+    ],
+    "share": 0.7,
+    "data": {
+     "condition": 0.7
+    }
+   }
+  },
+  {
    "use": "decor.graffiti",
    "id": "klotter",
    "params": {

@@ -58,7 +58,7 @@ Historia (för stämning, texter och skyltar):
 4. **[gjort] Puls och andning** (motor: engine/player/dread.gd, demons player.dread) — hjärtslag och andning som stiger med rädsla och
    mörker, smalare synfält, skakig lampa.
 5. **[gjort] Bildfel** (motor: shaders/dread.gdshader, styrs av rädslan och närheten till en gestalt) — gröna ränder och suddiga fläckar nära närvaron, som på fotona.
-6. **Miljön efter fotona** — tegel under putset ute, lejonfotsbadkaret i tegelrummet, portvaktens eltavlor,
+6. **[delvis] Miljön efter fotona** (gjort: lejonfotsbadkar 1912, celldörrar i grå plåt med glipa, målade fönster i dagrummet: content/kinds/window_paint, decor.window_paint) — tegel under putset ute, lejonfotsbadkaret i tegelrummet, portvaktens eltavlor,
    målade fönster vid entrén, celldörrar med glipa, översta våningens fönster med något i.
 
 ## Lusthuset (content/kinds/gazebo, världens lager "lusthus")

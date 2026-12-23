@@ -1,0 +1,12 @@
+{"catalog": 1, "id": "decor.window_paint", "type": "generator", "script": "generator.gd",
+ "summary": "Målade fönsterrutor i valda rum: en window_paint på insidan av varje fönster (eller en andel).",
+ "tags": ["window", "paint", "decor", "interior"],
+ "params": {
+  "building": {"type": "string"},
+  "kind": {"type": "string", "ref": "kind", "default": "window_paint"},
+  "rooms": {"type": "array", "default": [], "doc": "rums-id (sista delen)"},
+  "room_types": {"type": "array", "default": []},
+  "share": {"type": "num", "min": 0, "max": 1, "default": 1.0},
+  "data": {"type": "any", "default": {}}
+ },
+ "outputs": "entiteter <kind> med w, h, seed + data"}
