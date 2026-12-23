@@ -14,13 +14,14 @@ godot4 --path . --screen 1      # på projektorn
 godot4 --path . -- --tour       # guidad tur, årstiden byts varje varv
 ```
 
-**Ändra `recipes/forest.json` och spara medan spelet kör, så byggs skogen om.** Om receptet är felaktigt visas felet, och den senaste fungerande versionen ligger kvar.
+**Ändra `recipes/forest.json` och spara medan spelet kör, så byggs skogen om** i bakgrunden. Den gamla skogen ligger kvar tills den nya är klar, så bilden stannar inte. Om receptet är felaktigt visas felet, och den senaste fungerande versionen ligger kvar.
 
 Styrning:
 - WASD/pilar för att gå, klicka och använd musen för att titta, Shift för att springa.
 - F för att flyga (Space/C för upp och ner), T för guidad tur.
 - N/Shift+N byter seed, Q byter kvalitet, 1–4 ger fasta vyer.
-- F11 helskärm, F12 skärmdump (`shots/`), H döljer texten, Esc släpper musen eller avslutar.
+- **Esc eller Start** öppnar menyn: kvalitet, seed, årstid, vy, tur, helskärm, skärm (projektorn), text och avsluta. Menyn styrs med mus, piltangenter eller styrkors.
+- F11 helskärm, F12 skärmdump (`shots/`), H döljer texten.
 
 ## Arkitektur
 
@@ -54,7 +55,7 @@ Facit ligger i `tests/fixtures/layout_hashes.json`. Det skrivs om bara när gene
 ## Mät
 
 ```bash
-godot4 --path . -- --bench 15 --quality 2
+godot4 --path . -- --bench 15 --quality 2   # vsync av; lägg till --vsync för att låsa
 ```
 
 Resultat finns i [benchmarks/](benchmarks/).

@@ -44,6 +44,15 @@ var tour_t := 0.0
 const TOUR_LEN := 62.0
 const SEASONS := ["summer", "autumn", "winter"]
 
+# bakgrundsbygge
+var _job: Thread = null
+var _job_again := false
+
+# meny
+var menu: PanelContainer
+var menu_buttons := {}
+var cur_view := 1
+
 
 func _ready() -> void:
 	_load_profiles()
@@ -55,7 +64,6 @@ func _ready() -> void:
 	if not _load_recipe():
 		push_error(error_msg)
 	_rebuild()
-	_set_view(1)
 	if cli["shot"] != "":
 		_do_shot()
 	elif cli["bench"] > 0.0:
@@ -178,38 +186,73 @@ func _setup_nodes() -> void:
 	hud.add_theme_color_override("font_outline_color", Color.BLACK)
 	hud.add_theme_constant_override("outline_size", 4)
 	layer.add_child(hud)
+	_setup_menu(layer)
 
 
+## Startar ett bygge i en bakgrundstråd. Gamla världen ligger kvar tills den nya är klar.
 func _rebuild() -> void:
 	if recipe.is_empty():
 		return
-	var t0 := Time.get_ticks_msec()
+	if _job != null:
+		_job_again = true
+		return
 	var r: Dictionary = recipe.duplicate(true)
 	if season_override != "":
 		r["style"]["season"] = season_override
-	var g := ForestGen.new(r, seed_override)
+	var params := {"recipe": r, "seed": seed_override, "profile": _profile().duplicate(true), "t0": Time.get_ticks_msec()}
+	_job = Thread.new()
+	_job.start(_build_job.bind(params))
+
+
+## Körs i bakgrundstråden: skapar data, resurser och en fristående nodgren, rör inte scenträdet.
+static func _build_job(p: Dictionary) -> Dictionary:
+	var g := ForestGen.new(p["recipe"], p["seed"])
 	var lay := g.generate_layout()
-	var root := Presenter.build(g, lay, _profile())
+	var root := Presenter.build(g, lay, p["profile"])
+	return {"g": g, "lay": lay, "root": root, "hash": ForestGen.layout_hash(lay), "t0": p["t0"]}
+
+
+func _poll_job() -> void:
+	if _job == null or _job.is_alive():
+		return
+	var res: Dictionary = _job.wait_to_finish()
+	_job = null
+	_apply_build(res)
+	if _job_again:
+		_job_again = false
+		_rebuild()
+
+
+func _apply_build(res: Dictionary) -> void:
+	var first := gen == null
 	if world_root:
 		remove_child(world_root)
-		world_root.free()
-	world_root = root
+		world_root.queue_free()
+	world_root = res["root"]
 	add_child(world_root)
-	gen = g
-	layout = lay
-	layout_hash = ForestGen.layout_hash(lay)
+	gen = res["g"]
+	layout = res["lay"]
+	layout_hash = res["hash"]
 	var birch := 0
-	for e in lay["trees"]:
-		if e["kind"] == "birch" and gen.inside(e["x"], e["z"]):
-			birch += 1
 	var inside := 0
-	for e in lay["trees"]:
+	for e in layout["trees"]:
 		if gen.inside(e["x"], e["z"]):
 			inside += 1
-	counts = {"inside": inside, "birch": birch, "total": lay["trees"].size(), "rocks": lay["rocks"].size(), "bushes": lay["bushes"].size()}
+			if e["kind"] == "birch":
+				birch += 1
+	counts = {"inside": inside, "birch": birch, "total": layout["trees"].size(), "rocks": layout["rocks"].size(), "bushes": layout["bushes"].size()}
 	_apply_environment()
-	build_ms = Time.get_ticks_msec() - t0
+	build_ms = Time.get_ticks_msec() - int(res["t0"])
+	if first:
+		_set_view(1)
 	print("BUILD seed=%s season=%s quality=%s trees=%d (i parken %d) ms=%d hash=%s" % [gen.seed_text, gen.recipe["style"]["season"], quality_names[quality], counts["total"], inside, build_ms, layout_hash.substr(0, 12)])
+
+
+func _exit_tree() -> void:
+	if _job != null:
+		var res: Dictionary = _job.wait_to_finish()
+		_job = null
+		(res["root"] as Node).free()
 
 
 func _apply_environment() -> void:
@@ -255,6 +298,7 @@ func _apply_environment() -> void:
 func _set_view(v: int) -> void:
 	if gen == null:
 		return
+	cur_view = v
 	var s := gen.size
 	var pos: Vector3
 	var target: Vector3
@@ -301,6 +345,8 @@ func _set_view(v: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if menu.visible:
+			return
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * 0.0025
@@ -308,10 +354,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE:
-				if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-					Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-				else:
-					get_tree().quit()
+				_toggle_menu()
 			KEY_R:
 				if _load_recipe():
 					_rebuild()
@@ -344,6 +387,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_save_shot("")
 	elif event is InputEventJoypadButton and event.pressed:
 		match event.button_index:
+			JOY_BUTTON_START:
+				_toggle_menu()
 			JOY_BUTTON_Y:
 				_step_seed(1)
 			JOY_BUTTON_X:
@@ -362,11 +407,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _step_seed(d: int) -> void:
 	if gen == null:
 		return
-	seed_override = "0x%x" % ((gen.seed + d) & 0xFFFFFFFF)
+	var base := (seed_override if seed_override != "" else gen.seed_text).hex_to_int()
+	seed_override = "0x%x" % ((base + d) & 0xFFFFFFFF)
 	_rebuild()
 
 
 func _process(delta: float) -> void:
+	_poll_job()
 	poll_t += delta
 	if poll_t > 0.5:
 		poll_t = 0.0
@@ -380,7 +427,7 @@ func _process(delta: float) -> void:
 		return
 	if touring:
 		_tour_step(delta)
-	elif cli["bench"] <= 0.0:
+	elif cli["bench"] <= 0.0 and not menu.visible:
 		_move(delta)
 	_update_hud()
 
@@ -428,9 +475,9 @@ func _update_hud() -> void:
 	var style: Dictionary = gen.recipe["style"]
 	var t := "WorldScript E0  |  seed %s  |  %s  |  %s%s\n" % [gen.seed_text, SEASON_SV[style["season"]], quality_names[quality], ("  |  TUR (T avbryt)" if touring else ("  |  FLYG" if fly else ""))]
 	t += "träd %d i parken (björk %d) + %d i brynet · stenar %d · buskar %d\n" % [counts["inside"], counts["birch"], counts["total"] - counts["inside"], counts["rocks"], counts["bushes"]]
-	t += "bygge %d ms · %d fps · layout %s\n" % [build_ms, Engine.get_frames_per_second(), layout_hash.substr(0, 12)]
+	t += "bygge %d ms%s · %d fps · layout %s\n" % [build_ms, "  (bygger ny…)" if _job != null else "", Engine.get_frames_per_second(), layout_hash.substr(0, 12)]
 	t += "recept: %s (sparas -> byggs om)\n" % ProjectSettings.globalize_path(recipe_path)
-	t += "T tur · WASD gå · klick+mus titta · Shift spring · F flyg (Space/C) · N/Shift+N seed · Q kvalitet · 1-4 vyer · F11 helskärm · F12 bild · H dölj"
+	t += "Esc meny · T tur · WASD gå · klick+mus titta · Shift spring · F flyg (Space/C) · N/Shift+N seed · Q kvalitet · 1-4 vyer · F11 helskärm · F12 bild · H dölj"
 	if error_msg != "":
 		t += "\n\n⚠ " + error_msg + "\n(behåller förra fungerande versionen)"
 	hud.text = t
@@ -451,20 +498,33 @@ func _save_shot(path: String) -> String:
 
 func _do_shot() -> void:
 	hud_visible = false
+	while gen == null or _job != null:
+		await get_tree().process_frame
 	for i in 5:
 		await get_tree().process_frame
 	_set_view(cli["view"])
+	if "--menu" in OS.get_cmdline_user_args():
+		_toggle_menu()
 	for i in 40:
 		await get_tree().process_frame
 	_save_shot(cli["shot"])
 	get_tree().quit()
 
 
+## Kameran går längs stigen. Vsync stängs av (om inte --vsync) så att marginalen syns.
 func _do_bench() -> void:
 	var dur: float = cli["bench"]
+	var vsync := "--vsync" in OS.get_cmdline_user_args()
+	if not vsync:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	while gen == null or _job != null:
+		await get_tree().process_frame
 	for i in 30:
 		await get_tree().process_frame
 	var times := PackedFloat32Array()
+	var draws := 0.0
+	var prims := 0.0
+	var vram := 0.0
 	var t := 0.0
 	var s := gen.size
 	while t < dur:
@@ -477,14 +537,118 @@ func _do_bench() -> void:
 		cam.look_at(Vector3(x2, gen.height(x2, gen.path_z(x2)) + 1.5, gen.path_z(x2)), Vector3.UP)
 		await get_tree().process_frame
 		times.append(get_process_delta_time() * 1000.0)
+		draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+		vram = maxf(vram, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED))
+	var n := float(times.size())
 	var sorted := times.duplicate()
 	sorted.sort()
 	var pct := func(q: float) -> float: return sorted[clampi(int(q * (sorted.size() - 1)), 0, sorted.size() - 1)]
-	print("BENCH renderer=%s driver=%s gpu=%s quality=%s trees=%d frames=%d p50=%.1fms p95=%.1fms p99=%.1fms build=%dms" % [
+	var mean := 0.0
+	for v in times:
+		mean += v
+	mean /= n
+	print("BENCH renderer=%s driver=%s gpu=%s quality=%s vsync=%s seed=%s trees=%d frames=%d avg_fps=%.0f p50=%.1fms p95=%.1fms p99=%.1fms max=%.1fms draw_calls=%.0f primitives=%.0fk vram=%.0fMB ram_static=%.0fMB nodes=%d build=%dms" % [
 		RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name(),
-		RenderingServer.get_video_adapter_name(), quality_names[quality], counts["total"], times.size(),
-		pct.call(0.5), pct.call(0.95), pct.call(0.99), build_ms])
+		RenderingServer.get_video_adapter_name(), quality_names[quality], "on" if vsync else "off", gen.seed_text,
+		counts["total"], times.size(), 1000.0 / mean, pct.call(0.5), pct.call(0.95), pct.call(0.99), sorted[sorted.size() - 1],
+		draws / n, prims / n / 1000.0, vram / 1048576.0, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), build_ms])
 	get_tree().quit()
+
+
+# ---------- meny (Esc / Start) ----------
+
+func _setup_menu(layer: CanvasLayer) -> void:
+	menu = PanelContainer.new()
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	menu.add_child(vb)
+	var title := Label.new()
+	title.text = "WorldScript – meny"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 20)
+	vb.add_child(title)
+	for item in [["resume", "Fortsätt"], ["quality", ""], ["seed", "Ny seed"], ["season", ""], ["view", ""],
+			["tour", ""], ["fullscreen", ""], ["screen", ""], ["hud", "Visa/dölj text"], ["quit", "Avsluta"]]:
+		var b := Button.new()
+		b.text = item[1]
+		b.custom_minimum_size = Vector2(340, 38)
+		b.add_theme_font_size_override("font_size", 16)
+		b.pressed.connect(_on_menu.bind(item[0]))
+		vb.add_child(b)
+		menu_buttons[item[0]] = b
+	var hint := Label.new()
+	hint.text = "piltangenter/styrkors + Enter/A · Esc/Start stänger"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 12)
+	vb.add_child(hint)
+	menu.visible = false
+	layer.add_child(menu)
+
+
+func _toggle_menu() -> void:
+	if menu.visible:
+		menu.visible = false
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_refresh_menu()
+	menu.visible = true
+	menu.reset_size()
+	menu.position = (get_viewport().get_visible_rect().size - menu.size) * 0.5
+	(menu_buttons["resume"] as Button).grab_focus()
+
+
+func _refresh_menu() -> void:
+	var w := get_window()
+	var season: String = gen.recipe["style"]["season"] if gen else "summer"
+	menu_buttons["quality"].text = "Kvalitet: %s" % quality_names[quality]
+	menu_buttons["season"].text = "Årstid: %s%s" % [SEASON_SV[season], "" if season_override == "" else " (ej sparad i receptet)"]
+	menu_buttons["view"].text = "Vy: %d av 4" % cur_view
+	menu_buttons["tour"].text = "Guidad tur: %s" % ("på" if touring else "av")
+	menu_buttons["fullscreen"].text = "Helskärm: %s" % ("på" if w.mode == Window.MODE_FULLSCREEN else "av")
+	menu_buttons["screen"].text = "Skärm: %d av %d" % [w.current_screen + 1, DisplayServer.get_screen_count()]
+
+
+func _on_menu(id: String) -> void:
+	var w := get_window()
+	match id:
+		"resume":
+			menu.visible = false
+			return
+		"quality":
+			quality = (quality + 1) % quality_names.size()
+			_rebuild()
+		"seed":
+			_step_seed(1)
+		"season":
+			var cur: String = gen.recipe["style"]["season"] if gen else "summer"
+			season_override = SEASONS[(SEASONS.find(cur) + 1) % SEASONS.size()]
+			_rebuild()
+		"view":
+			if touring:
+				_stop_tour()
+			_set_view(cur_view % 4 + 1)
+		"tour":
+			if touring:
+				_stop_tour()
+			else:
+				_start_tour()
+		"fullscreen":
+			w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		"screen":
+			var fs := w.mode == Window.MODE_FULLSCREEN
+			if fs:
+				w.mode = Window.MODE_WINDOWED
+			w.current_screen = (w.current_screen + 1) % DisplayServer.get_screen_count()
+			if fs:
+				w.mode = Window.MODE_FULLSCREEN
+		"hud":
+			hud_visible = not hud_visible
+		"quit":
+			get_tree().quit()
+			return
+	_refresh_menu()
 
 
 # ---------- guidad tur: Claude styr kameran ----------
