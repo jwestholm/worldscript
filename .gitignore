@@ -1,0 +1,8 @@
+# Godot-cache och lokala artefakter
+.godot/
+*.import
+shots/
+export/
+*.tmp
+# gamla fristående skogstestet (lokal referens, ersatt av repots struktur)
+test/

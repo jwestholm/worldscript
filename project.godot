@@ -1,0 +1,15 @@
+; Godot 4.6 project file
+config_version=5
+
+[application]
+config/name="WorldScript"
+run/main_scene="res://player/main.tscn"
+config/features=PackedStringArray("4.6", "Forward Plus")
+
+[display]
+window/size/viewport_width=1024
+window/size/viewport_height=768
+
+[rendering]
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=2

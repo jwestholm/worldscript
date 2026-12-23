@@ -1,0 +1,60 @@
+# WorldScript
+
+**Game as document:** världar beskrivs som läsbara recept (JSON). Deterministiska generatorer gör om recepten till en logisk layout, och Godot presenterar och spelar den. Ingen AI behövs när spelet körs.
+
+Nu: **E0 – The Forest**, en seedad nordisk skog (gran och björk) som går att gå runt i. Se [docs/plan/WorldScript-masterplan-5.md](docs/plan/WorldScript-masterplan-5.md).
+
+## Kör
+
+Kräver Godot **4.6.3** (`godot4`), se [ADR 0001](docs/adr/0001-godot-4.6.3-forward-plus.md).
+
+```bash
+godot4 --path .                 # spela (1024×768)
+godot4 --path . --screen 1      # på projektorn
+godot4 --path . -- --tour       # guidad tur, årstiden byts varje varv
+```
+
+**Ändra `recipes/forest.json` och spara medan spelet kör, så byggs skogen om.** Om receptet är felaktigt visas felet, och den senaste fungerande versionen ligger kvar.
+
+Styrning:
+- WASD/pilar för att gå, klicka och använd musen för att titta, Shift för att springa.
+- F för att flyga (Space/C för upp och ner), T för guidad tur.
+- N/Shift+N byter seed, Q byter kvalitet, 1–4 ger fasta vyer.
+- F11 helskärm, F12 skärmdump (`shots/`), H döljer texten, Esc släpper musen eller avslutar.
+
+## Arkitektur
+
+```text
+recipes/*.json  ──►  generators/forest  ──►  ResolvedLayout  ──►  presentation/  ──►  player/
+ (WorldSpec)        (GeneratorContract:      (ID, art, plats,    (meshar, shaders,     (scen, kamera,
+                     generator.json)          hashbar data)       PresentationProfile)  HUD, omladdning)
+```
+
+| Mapp | Äger | Får inte |
+|---|---|---|
+| `recipes/` | Avsikt: seed, storlek, art-andelar, stil | Innehålla meshar eller nodvägar |
+| `generators/forest/` | Recept → layout, validering, kontrakt | Skapa Godot-noder och bero på kvalitet eller stil |
+| `presentation/` | Meshar, material, markdekor, kvalitetsprofiler (`profiles.json`) | Ändra layouten |
+| `player/` | Laddning, omladdning, input, kamera, HUD, mätning | Generera innehåll själv |
+| `tests/` | Determinism-facit och kontraktsprov | – |
+| `benchmarks/` | Mätmetod och resultat | – |
+| `docs/` | Plan, utvecklingskontrakt, beslutslogg (ADR) | – |
+
+Godot kräver en projektrot, så delarna är mappar i ett och samma projekt med tydliga gränser, inte separata motorer.
+
+## Testa
+
+```bash
+godot4 --headless --path . --script res://tests/run_tests.gd
+godot4 --headless --path . -- --dump-layout /tmp/layout.json [--seed 0x2a]
+```
+
+Facit ligger i `tests/fixtures/layout_hashes.json`. Det skrivs om bara när generatorn ändras medvetet (`-- --update-fixtures`), och då ska generatorns version höjas.
+
+## Mät
+
+```bash
+godot4 --path . -- --bench 15 --quality 2
+```
+
+Resultat finns i [benchmarks/](benchmarks/).

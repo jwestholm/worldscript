@@ -1,0 +1,26 @@
+{
+  "generator": "test.forest",
+  "generator_version": "0.1.0",
+  "rng_version": "hash32-v1",
+  "recipe": "res://recipes/forest.json",
+  "seeds": {
+    "0x17": {
+      "hash": "eea1ee88b539adacdf5438223b58f686ff2a889472268ed1fe2ebd375978756d",
+      "trees": 1918,
+      "rocks": 41,
+      "bushes": 521
+    },
+    "0x2a": {
+      "hash": "8dc585bbdd5348d29704370dbe28ad80ed7cb44dba1f996b6d7fe04a36b82af2",
+      "trees": 1869,
+      "rocks": 45,
+      "bushes": 522
+    },
+    "0xbeef": {
+      "hash": "b3aefa433ce8534062a6c7734760b3c49910f6fe02350505e0732e55571ccd2e",
+      "trees": 1858,
+      "rocks": 53,
+      "bushes": 550
+    }
+  }
+}

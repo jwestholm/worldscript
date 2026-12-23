@@ -1,0 +1,57 @@
+{
+  "contract_version": 1,
+  "id": "test.forest",
+  "version": "0.1.0",
+  "rng_version": "hash32-v1",
+  "description": "Nordisk blandskog (gran, björk) på ett höjdfält med stig och glänta. Recept + seed -> logisk layout.",
+  "deterministic": true,
+  "units": "m, y uppåt, x/z mark, origo i parkens hörn",
+  "recipe": {
+    "schema_version": {"type": "int", "min": 1, "max": 1},
+    "world_id": {"type": "string", "doc": "stabilt namn på världen"},
+    "generator": {
+      "id": {"type": "string", "doc": "måste vara test.forest"},
+      "version": {"type": "string"},
+      "rng_version": {"type": "string", "doc": "måste vara hash32-v1"}
+    },
+    "seed": {"type": "hex", "doc": "hexsträng, t.ex. \"0x17\" (JSON-tal blir flyttal i Godot)"},
+    "units": {"type": "enum", "values": ["m"]},
+    "size_m": {"type": "num", "min": 32, "max": 512, "doc": "gångbar yta, kvadrat"},
+    "cell_size_m": {"type": "num", "min": 8, "max": 128, "doc": "presentationsceller (culling), påverkar inte layouten"},
+    "terrain": {
+      "height_m": {"type": "num", "min": 0, "max": 40},
+      "frequency": {"type": "num", "min": 0.001, "max": 0.1},
+      "path_width_m": {"type": "num", "min": 0, "max": 10, "doc": "0 = ingen stig"}
+    },
+    "vegetation": {
+      "tree_count": {"type": "int", "min": 0, "max": 5000, "doc": "ungefärligt antal träd innanför kanten"},
+      "birch_share": {"type": "num", "min": 0, "max": 1},
+      "min_spacing_m": {"type": "num", "min": 1, "max": 10},
+      "variants_per_species": {"type": "int", "min": 1, "max": 8},
+      "clearing_radius_m": {"type": "num", "min": 0, "max": 40, "doc": "0 = ingen glänta"},
+      "border_density": {"type": "num", "min": 0, "max": 1, "doc": "skogsbryn utanför kanten"},
+      "rocks": {"type": "int", "min": 0, "max": 2000},
+      "bushes": {"type": "int", "min": 0, "max": 10000}
+    },
+    "style": {
+      "season": {"type": "enum", "values": ["summer", "autumn", "winter"], "doc": "endast presentation"},
+      "sun_elevation_deg": {"type": "num", "min": 2, "max": 85},
+      "sun_azimuth_deg": {"type": "num", "min": 0, "max": 360},
+      "fog_density": {"type": "num", "min": 0, "max": 0.1}
+    },
+    "wind": {
+      "strength": {"type": "num", "min": 0, "max": 2, "doc": "endast presentation"}
+    }
+  },
+  "outputs": {
+    "trees": "id (t:gx:gz), kind (spruce|birch), variant, x, y, z, scale, rot",
+    "rocks": "id (r:gx:gz), kind, variant, x, y, z, scale, rot",
+    "bushes": "id (b:gx:gz), kind, variant, x, y, z, scale, rot"
+  },
+  "guarantees": [
+    "Samma recept + seed + version ger samma layout och layout-hash.",
+    "Layouten beror inte på style, wind, cell_size_m eller kvalitetsprofil.",
+    "ID:n är rutnätskoordinater och oberoende av byggordning."
+  ],
+  "not_in_layout": "Markvegetation (gräs, ormbunkar, kvistar) är dekor i presentationen, se docs/adr/0002."
+}

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "world_id": "forest-test",
+  "generator": { "id": "test.forest", "version": "0.1.0", "rng_version": "hash32-v1" },
+  "seed": "0x17",
+  "units": "m",
+  "size_m": 128,
+  "cell_size_m": 32,
+  "terrain": { "height_m": 5.0, "frequency": 0.012, "path_width_m": 2.5 },
+  "vegetation": {
+    "tree_count": 600,
+    "birch_share": 0.35,
+    "min_spacing_m": 2.2,
+    "variants_per_species": 4,
+    "clearing_radius_m": 12,
+    "border_density": 0.5,
+    "rocks": 50,
+    "bushes": 500
+  },
+  "style": { "season": "summer", "sun_elevation_deg": 34, "sun_azimuth_deg": 215, "fog_density": 0.006 },
+  "wind": { "strength": 0.4 }
+}

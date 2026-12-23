@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "order": ["Low", "Medium", "High"],
+  "default": "Medium",
+  "profiles": {
+    "Low": {
+      "vis_range_m": {"default": 130, "grass": 35, "fern": 50, "twig": 25},
+      "cover_density": 0.55,
+      "shadow_splits": 2, "shadow_distance_m": 60,
+      "ssao": false, "volumetric_fog": false
+    },
+    "Medium": {
+      "vis_range_m": {"default": 170, "grass": 50, "fern": 70, "twig": 35},
+      "cover_density": 1.0,
+      "shadow_splits": 4, "shadow_distance_m": 90,
+      "ssao": true, "volumetric_fog": false
+    },
+    "High": {
+      "vis_range_m": {"default": 240, "grass": 70, "fern": 100, "twig": 50},
+      "cover_density": 1.35,
+      "shadow_splits": 4, "shadow_distance_m": 130,
+      "ssao": true, "volumetric_fog": true
+    }
+  }
+}
