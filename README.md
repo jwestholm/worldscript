@@ -2,48 +2,71 @@
 
 **Game as document:** världar beskrivs som läsbara recept (JSON). Deterministiska generatorer gör om recepten till en logisk layout, och Godot presenterar och spelar den. Ingen AI behövs när spelet körs.
 
-Nu: **E0 – The Forest**, en seedad nordisk skog (gran och björk) som går att gå runt i. Se [docs/plan/WorldScript-masterplan-5.md](docs/plan/WorldScript-masterplan-5.md).
+Nu: **E0.2 – motor och bibliotek.** Demot *Skogen vid stugan*: nordisk skog med stig och glänta, en gård med två stugor (falurött med vita knutar, rök ur skorstenen och ljus i fönstren) och en mörkblå kombi med svensk skylt, en skogsväg, ett jakttorn och en jägare som går omkring och vinkar när du kommer nära. Det finns åtta årstider. Se [docs/plan/WorldScript-masterplan-5.md](docs/plan/WorldScript-masterplan-5.md) och [ADR 0003](docs/adr/0003-motor-bibliotek-varld-demo.md).
 
 ## Kör
 
 Kräver Godot **4.6.3** (`godot4`), se [ADR 0001](docs/adr/0001-godot-4.6.3-forward-plus.md).
 
 ```bash
-godot4 --path .                 # spela (1024×768)
-godot4 --path . --screen 1      # på projektorn
-godot4 --path . -- --tour       # guidad tur, årstiden byts varje varv
+godot4 --path .                                  # spela demot (1024×768)
+godot4 --path . --screen 1                       # på projektorn
+godot4 --path . -- --tour                        # guidad tur, årstiden byts varje varv
+godot4 --path . -- --season season.winter_slush  # starta i en viss årstid
+godot4 --path . -- --world res://demos/skogen/worlds/skogen-vinter.json
 ```
 
-Recept: `recipes/forest.json` (sommar) och `recipes/forest-winter.json` (vinter, samma skog och samma layout, annan stil). Starta med ett visst recept med `-- --recipe res://recipes/forest-winter.json`.
-
-**Ändra receptet och spara medan spelet kör, så byggs skogen om** i bakgrunden. Den gamla skogen ligger kvar tills den nya är klar, så bilden stannar inte. Om receptet är felaktigt visas felet, och den senaste fungerande versionen ligger kvar.
+**Ändra världsdokumentet och spara medan spelet kör, så byggs världen om** i bakgrunden. Den gamla världen ligger kvar tills den nya är klar. Om dokumentet är felaktigt visas felet, och den senaste fungerande versionen ligger kvar.
 
 Styrning:
 - WASD/pilar för att gå, klicka och använd musen för att titta, Shift för att springa.
 - F för att flyga (Space/C för upp och ner), T för guidad tur.
-- N/Shift+N byter seed, Q byter kvalitet, 1–4 ger fasta vyer.
-- **Esc eller Start** öppnar menyn: recept (byter mellan alla dokument i `recipes/`), kvalitet, seed, årstid, vy, tur, helskärm, skärm (projektorn), text och avsluta. Menyn styrs med mus, piltangenter eller styrkors.
+- Y byter årstid, N/Shift+N byter seed, Q byter kvalitet, 1–8 ger demots vyer.
+- **Esc eller Start** öppnar menyn: värld, årstid, kvalitet, seed, vy, tur, helskärm, skärm, text och avsluta.
 - F11 helskärm, F12 skärmdump (`shots/`), H döljer texten.
 
 ## Arkitektur
 
 ```text
-recipes/*.json  ──►  generators/forest  ──►  ResolvedLayout  ──►  presentation/  ──►  player/
- (WorldSpec)        (GeneratorContract:      (ID, art, plats,    (meshar, shaders,     (scen, kamera,
-                     generator.json)          hashbar data)       PresentationProfile)  HUD, omladdning)
+demos/skogen/worlds/*.json ──► engine/pipeline ──► layout ──► engine/presentation ──► engine/player
+   (världsdokument:             kör lagren med      (entiteter,   (stil = miljö + årstid,   (kamera, meny,
+    lager, årstid, regler)      content/generators   ankare)       kinds ritar sig själva)  aktörer, regler)
 ```
 
-| Mapp | Äger | Får inte |
+| Lager | Mapp | Innehåll |
 |---|---|---|
-| `recipes/` | Avsikt: seed, storlek, art-andelar, stil | Innehålla meshar eller nodvägar |
-| `generators/forest/` | Recept → layout, validering, kontrakt | Skapa Godot-noder och bero på kvalitet eller stil |
-| `presentation/` | Meshar, material, markdekor, kvalitetsprofiler (`profiles.json`) | Ändra layouten |
-| `player/` | Laddning, omladdning, input, kamera, HUD, mätning | Generera innehåll själv |
-| `tests/` | Determinism-facit och kontraktsprov | – |
-| `benchmarks/` | Mätmetod och resultat | – |
-| `docs/` | Plan, utvecklingskontrakt, beslutslogg (ADR) | – |
+| Motor | `engine/core` | katalog (läser alla manifest i `content/`), schema, `hash32-v1`, layout |
+| | `engine/world`, `engine/pipeline` | världskontext (höjd, reserverade ytor, ankare, rutter, ytor, fält) och världsbyggaren |
+| | `engine/presentation` | stil, terräng, scenbyggare, atmosfär, geometrihjälpare, shaders, kvalitetsprofiler |
+| | `engine/actors`, `engine/script` | aktörssystem och deklarativa regler |
+| | `engine/player` | generisk spelare, läser ett demo-dokument |
+| Bibliotek | `content/generators` | terräng, stig, glänta, gård, skogsväg, utplacering, skog, spridning, aktörer |
+| | `content/kinds` | gran, björk, sten, buske, gräs, ormbunke, kvist, stig, skogsväg, stuga, kombi, jakttorn, jägare |
+| | `content/decorators`, `behaviors`, `seasons`, `environments` | markvegetation, patrullera och hälsa, 8 årstider, nordisk skog |
+| Värld/demo | `demos/skogen` | `demo.json` (vyer, tur) och `worlds/*.json` |
 
-Godot kräver en projektrot, så delarna är mappar i ett och samma projekt med tydliga gränser, inte separata motorer.
+Nytt innehåll är en ny mapp med `manifest.json` (id, typ, sammanfattning, taggar, parametrar med standardvärden) och ett skript, och motorn behöver inte ändras. Hela biblioteket kan skrivas ut maskinläsbart, som underlag för att framöver generera världar ur text:
+
+```bash
+godot4 --headless --path . -- --catalog /tmp/catalog.json
+```
+
+### Ett världsdokument i korthet
+
+```json
+{"schema_version": 3, "world_id": "skogen", "seed": "0x17", "size_m": 128,
+ "environment": "nordic_forest", "season": "summer",
+ "layers": [
+   {"use": "terrain.heightfield", "id": "terrain"},
+   {"use": "path.trail", "id": "trail"},
+   {"use": "settlement.yard", "id": "yard", "params": {"beside": "trail"}},
+   {"use": "vegetation.forest", "id": "forest", "params": {"tree_count": 600}},
+   {"use": "actor.spawn", "id": "hunter", "params": {"kind": "hunter", "route": "trail", "behavior": "behavior.patrol_greet"}}],
+ "rules": [{"id": "hunter_greets", "when": {"event": "player_near", "target": "hunter/0", "distance_m": 9},
+            "do": [{"action": "call", "target": "hunter/0", "method": "greet"}], "cooldown_s": 25}]}
+```
+
+Senare lager undviker tidigare lagers reserverade ytor: skogen växer inte på stigen, på gården eller runt tornet. Om du tar bort ett lager påverkas inte de andra lagrens slump.
 
 ## Exportera (fristående, offline)
 
@@ -54,16 +77,16 @@ godot4 --headless --path . --export-release "Linux" export/linux/worldscript.x86
 export/linux/worldscript.x86_64              # samma flaggor som ovan, t.ex. -- --tour
 ```
 
-Programmet är en enda fil på cirka 71 MB. Vid första start läggs alla recept (`recipes/*.json`) ut bredvid programmet, och de filerna är dokumenten: redigera och spara den, så byggs skogen om. Skärmdumpar hamnar i `shots/` bredvid programmet.
+Programmet är en enda fil på cirka 71 MB. Vid första start läggs alla världar ut i `worlds/` bredvid programmet, och de filerna är dokumenten: redigera och spara en, så byggs världen om. Skärmdumpar hamnar i `shots/` bredvid programmet.
 
 ## Testa
 
 ```bash
 godot4 --headless --path . --script res://tests/run_tests.gd
-godot4 --headless --path . -- --dump-layout /tmp/layout.json [--seed 0x2a]
+godot4 --headless --path . -- --dump-layout /tmp/layout.json [--seed 0x2a] [--world ...]
 ```
 
-Facit ligger i `tests/fixtures/layout_hashes.json`. Det skrivs om bara när generatorn ändras medvetet (`-- --update-fixtures`), och då ska generatorns version höjas.
+Facit ligger i `tests/fixtures/layout_hashes.json`. Det skrivs om bara när layouten ändras medvetet (`-- --update-fixtures`), och då ska `ENGINE_VERSION` höjas.
 
 ## Mät
 
