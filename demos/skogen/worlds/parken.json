@@ -7,6 +7,7 @@
   "margin_m": 40,
   "environment": "park",
   "season": "summer",
+  "soundscape": "forest_calm",
   "wind": {
     "strength": 0.3
   },

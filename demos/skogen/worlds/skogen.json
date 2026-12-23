@@ -6,6 +6,7 @@
   "size_m": 128,
   "environment": "nordic_forest",
   "season": "summer",
+  "soundscape": "forest_calm",
   "wind": {
     "strength": 0.4
   },

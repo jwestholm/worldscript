@@ -1,0 +1,20 @@
+{
+ "catalog": 1,
+ "id": "sound.crow",
+ "type": "sound",
+ "summary": "Kråka som kraxar.",
+ "tags": [
+  "bird",
+  "crow",
+  "caw",
+  "outdoor"
+ ],
+ "recipe": "caw",
+ "synth": {
+  "count": 2,
+  "hz": 520
+ },
+ "variants": 3,
+ "gain_db": -2,
+ "unit_m": 20
+}

@@ -180,6 +180,26 @@
    "indoor": true,
    "after_s": 120,
    "chance": 0.7
+  },
+  {
+   "sound": "sound.crow",
+   "every_s": [
+    40,
+    110
+   ],
+   "where": "outside",
+   "db": -8,
+   "day": true
+  },
+  {
+   "sound": "sound.owl",
+   "every_s": [
+    60,
+    140
+   ],
+   "where": "outside",
+   "db": -8,
+   "night": true
   }
  ],
  "event_gap_s": [

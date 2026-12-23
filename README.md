@@ -55,8 +55,8 @@ demos/skogen/worlds/*.json ──► engine/pipeline ──► layout ──► 
 | | `engine/player` | generisk spelare, läser ett demo-dokument |
 | Bibliotek | `content/generators` | terräng, stig, glänta, gård, skogsväg, utplacering, skog, spridning, aktörer |
 | | `content/kinds` | gran, björk, sten, buske, gräs, ormbunke, kvist, stig, skogsväg, stuga, kombi, jakttorn, jägare |
-| | `content/generators/building.plan`, `interior.furnish`, `decor.graffiti` | byggnad ur planlösning, inredning per rumstyp, klotter |
-| | `content/sounds`, `content/soundscapes` | 23 ljudrecept, ljudlandskapen övergivet sjukhus och lugn skog |
+| | `content/generators/building.plan`, `interior.furnish`, `decor.graffiti`, `wall.perimeter` | byggnad ur planlösning, inredning per rumstyp, klotter, murar och rastgårdar |
+| | `content/sounds`, `content/soundscapes` | 26 ljud, ljudlandskapen övergivet sjukhus och skog (fåglar på dagen, uggla på natten) |
 | | `content/decorators`, `behaviors`, `seasons`, `daytimes`, `environments` | markvegetation, patrullera och hälsa, 8 årstider, 4 tider på dygnet (`time_of_day`), nordisk skog och park |
 | Värld/demo | `demos/skogen` | `demo.json` (vyer, tur) och `worlds/*.json` |
 

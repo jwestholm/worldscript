@@ -41,6 +41,7 @@ var _log := "--audio-log" in OS.get_cmdline_user_args()
 var _last_mat := ""
 var _t_synth := 0
 var _next_event_t := 0.0
+var _speed := 0.0
 
 
 var _rec: AudioEffectRecord = null
@@ -287,8 +288,20 @@ func _footsteps(pos: Vector3, feet: Vector3) -> void:
 		return
 	var d := Vector2(pos.x - _last.x, pos.z - _last.z).length() + absf(pos.y - _last.y) * 0.6
 	_last = pos
+	var dt := maxf(get_process_delta_time(), 0.001)
+	_speed = lerpf(_speed, d / dt, 0.1)
+	# i luften (flyg, flygtur) eller fortare än man springer: inga steg
+	if ctx != null and ctx.has_method("ground"):
+		var gy: float = ctx.ground(feet.x, feet.z, feet.y)
+		if not is_nan(gy) and feet.y - gy > 0.7:
+			_dist = 0.0
+			return
+	if _speed > 6.0:
+		_dist = 0.0
+		return
 	_dist += d
-	var stride: float = scape.get("stride_m", 0.75)
+	# längre steg när man går fort
+	var stride: float = float(scape.get("stride_m", 0.75)) * clampf(_speed / 1.3, 1.0, 1.9)
 	if _dist < stride:
 		return
 	_dist = fmod(_dist, stride)
@@ -325,6 +338,9 @@ func _events(delta: float, cam: Camera3D) -> void:
 		if e.get("indoor", false) and not inside:
 			continue
 		if e.get("outdoor", false) and inside:
+			continue
+		var dk: float = style.dark if style else 0.0
+		if e.get("day", false) and dk > 0.6 or e.get("night", false) and dk < 0.6:
 			continue
 		if _t < float(e.get("after_s", 0.0)):
 			continue

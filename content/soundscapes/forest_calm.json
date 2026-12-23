@@ -2,7 +2,7 @@
  "catalog": 1,
  "id": "soundscape.forest_calm",
  "type": "soundscape",
- "summary": "Lugn skog: vind i träden, steg på stig, gräs och snö.",
+ "summary": "Skog: vind i träden, småfåglar och kråkor på dagen, uggla på natten, steg på stig, gräs och snö.",
  "tags": [
   "forest",
   "outdoor",
@@ -27,5 +27,52 @@
  },
  "footstep_db": -9,
  "stride_m": 0.78,
- "events": []
+ "events": [
+  {
+   "sound": "sound.bird_small",
+   "every_s": [
+    3,
+    10
+   ],
+   "where": "outside",
+   "db": -8,
+   "day": true,
+   "free": true
+  },
+  {
+   "sound": "sound.bird_small",
+   "every_s": [
+    6,
+    16
+   ],
+   "where": "near",
+   "db": -14,
+   "day": true,
+   "free": true
+  },
+  {
+   "sound": "sound.crow",
+   "every_s": [
+    25,
+    70
+   ],
+   "where": "outside",
+   "db": -6,
+   "day": true
+  },
+  {
+   "sound": "sound.owl",
+   "every_s": [
+    30,
+    80
+   ],
+   "where": "outside",
+   "db": -6,
+   "night": true
+  }
+ ],
+ "event_gap_s": [
+  4,
+  12
+ ]
 }

@@ -1,0 +1,20 @@
+{
+ "catalog": 1,
+ "id": "sound.owl",
+ "type": "sound",
+ "summary": "Uggla som hoar i mörkret.",
+ "tags": [
+  "bird",
+  "owl",
+  "night",
+  "outdoor",
+  "spooky"
+ ],
+ "recipe": "hoot",
+ "synth": {
+  "hz": 380
+ },
+ "variants": 2,
+ "gain_db": -4,
+ "unit_m": 20
+}

@@ -8,12 +8,14 @@
   3. **Kinden `building_shell` (presentation)** ritar skalet: väggar med förfall i shadern (färglager, puts, tegel, mögel, sot), golv per material, valv och undertak, fönster med galler, trappor, tak med brandhål och gavel. Den sätter också reflektionsprober per grupp av rum. Proberna delas där taket är öppet, så att himmelsljus bara når dit det faller in.
   4. **Inredning och förfall är egna lager.** `interior.furnish` har regler per rumstyp: vilken kind, chans, antal och placering vid vägg, fönster, hörn eller golv. `decor.graffiti` skriver texter på väggbitar. Båda läser byggnaden ur `ctx.structure`, så de fungerar för vilken `building.plan` som helst.
   5. **Ljud (motor, `engine/audio/`)** följer arkitektur-3 §4 i förenklad form:
-     - `synth.gd` har 14 procedurella recept: vind, drön, steg, droppe, smäll, knackning, knarr, metall, viskning, avlägsna steg, speldosa, andning, ylande och rasande puts. Recepten renderas deterministiskt i bakgrundstrådar och cachas i `user://synth_cache`. Det behövs inga ljudfiler och inga licenser.
+     - `synth.gd` har 17 procedurella recept: vind, drön, steg, droppe, smäll, knackning, knarr, metall, viskning, avlägsna steg, speldosa, andning, ylande, rasande puts, fågel, kråka och uggla. Recepten renderas deterministiskt i bakgrundstrådar och cachas i `user://synth_cache`. Det behövs inga ljudfiler och inga licenser.
      - Katalogtypen `sound` är ett recept med parametrar och varianter. Katalogtypen `soundscape` består av bäddar, fotsteg per golvmaterial och slumpade händelser med placering: `near`, `far_room`, `above`, `below`, `behind` eller `outside`.
      - `audio_director.gd` har två bussar: `WS_Amb` med lågpass, så att vinden dämpas inomhus, och `WS_World` med efterklang. Efterklangen följer rummets storlek och ytor (akustisk zon). Händelser bakom väggar lågpassas (`structure.blocked_line`).
      - Världen väljer sitt ljud med `"soundscape"`. Det är bara presentation, så layout-hashen påverkas inte.
-  6. **Regler:** `player_enters` på ett rumsankare gäller rummets yta och våning. Den nya handlingen `play {sound, where, db}` spelar ett ljud.
-  7. **Turer:** segmentet `rooms` tar en lista med rum. Motorn hittar själv dörrarna, och trappor via lopp och vilplan, mellan rummen. `look_around_deg` gör att kameran ser sig omkring under `hold`. Hela Säter-turen är skriven så, utan koordinater.
+  - Fler recept: fågel, kråka och uggla. Händelser kan begränsas till dag eller natt. Det finns ett slumpat glapp mellan händelserna (`event_gap_s`), och tystnaden är en del av stämningen. Fotstegen följer farten och tystnar i luften. Skogsvärldarna har ljudlandskapet `forest_calm`.
+  6. **Murar:** `wall.perimeter` bygger en mur längs en linje (följer marken, har grindar och kollision). Den reserverar ytan innanför och kan plantera egna träd där. Säter har en rastgård med fruktträd bakom paviljongen.
+  7. **Regler:** `player_enters` på ett rumsankare gäller rummets yta och våning. Den nya handlingen `play {sound, where, db}` spelar ett ljud.
+  8. **Turer:** segmentet `rooms` tar en lista med rum. Motorn hittar själv dörrarna, och trappor via lopp och vilplan, mellan rummen. `look_around_deg` gör att kameran ser sig omkring under `hold`. Hela Säter-turen är skriven så, utan koordinater.
 - **Avgränsningar:**
   - Rummen är rektanglar i ett rutnät. Sneda väggar och runda rum stöds inte än.
   - Ljudet är syntes i GDScript, inte samples. Kvaliteten räcker för stämning, men inte för röster eller musik.

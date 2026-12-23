@@ -6,9 +6,9 @@ extends RefCounted
 const Rng = preload("res://engine/core/rng.gd")
 
 const SR := 22050
-const VERSION := 1 # höj när ett recept ändras (ogiltigförklarar cachen)
+const VERSION := 2 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
-	"far_steps", "music_box", "breath", "moan", "trickle"]
+	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot"]
 
 
 static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloat32Array:
@@ -29,6 +29,9 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		"breath": x = _breath(p, rs)
 		"moan": x = _moan(p, rs)
 		"trickle": x = _trickle(p, rs)
+		"bird": x = _bird(p, rs)
+		"caw": x = _caw(p, rs)
+		"hoot": x = _hoot(p, rs)
 		_:
 			x = PackedFloat32Array()
 			x.resize(SR / 10)
@@ -442,4 +445,73 @@ static func _trickle(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 		_hit(x, u * dur, {"thump_hz": rs.rng(200, 600), "thump_d": 0.004, "noise_hz": rs.rng(1500, 5000), "noise_d": 0.006, "click": 0.4}, rs, rs.rng(0.1, 1.0) * (1.0 - u * 0.6))
 	if p.get("chunk", true):
 		_hit(x, 0.02, {"thump_hz": 80.0, "thump_d": 0.05, "noise_hz": 1200.0, "noise_d": 0.03, "click": 0.5}, rs, 1.0)
+	return x
+
+
+## Småfågel: en fras av snabba tonsvep (2–6 kHz) med amplitudmodulering. Varianten ger en egen "art".
+static func _bird(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var syl := int(p.get("syllables", 5)) + int(rs.rng(0.0, 4.0))
+	var x := _buf(syl * 0.16 + 0.6)
+	var base: float = float(p.get("hz", 3800.0)) * rs.rng(0.75, 1.3)
+	var shape := rs.rng(-1.0, 1.0) # svepets riktning för hela frasen
+	var t := 0.02
+	var ph := 0.0
+	for k in syl:
+		var d := rs.rng(0.04, 0.11)
+		var f0 := base * rs.rng(0.85, 1.15)
+		var sweep := rs.rng(0.25, 0.7) * (shape if rs.f() < 0.8 else -shape)
+		var trill := rs.rng(0.0, 1.0) < 0.3
+		var i0 := int(t * SR)
+		for i in mini(int(d * SR), x.size() - i0):
+			var u := float(i) / (d * SR)
+			var f := f0 * (1.0 + sweep * (u - 0.5)) * (1.0 + (0.08 * sin(TAU * 60.0 * u * d) if trill else 0.0))
+			ph += TAU * f / SR
+			x[i0 + i] += sin(ph) * pow(sin(PI * u), 1.5) * (1.0 + 0.3 * sin(TAU * 140.0 * u * d))
+		t += d + rs.rng(0.02, 0.09)
+	return x
+
+
+## Kråka: hes, surrande "kraa" i 1–4 stötar.
+static func _caw(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var n := int(p.get("count", 2)) + int(rs.rng(0.0, 2.99))
+	var x := _buf(n * 0.55 + 0.5)
+	var t := 0.02
+	for k in n:
+		var d := rs.rng(0.28, 0.42)
+		var f0: float = float(p.get("hz", 520.0)) * rs.rng(0.9, 1.1)
+		var i0 := int(t * SR)
+		var ph := 0.0
+		var s := PackedFloat32Array([0.0, 0.0, 0.0])
+		var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+		for i in mini(int(d * SR), x.size() - i0):
+			var u := float(i) / (d * SR)
+			var f := f0 * (1.0 + 0.25 * sin(PI * u) - 0.15 * u)
+			ph += TAU * f / SR
+			var buzz := 1.0 if fmod(ph, TAU) < 1.2 else -0.3 # pulståg = hes stämma
+			buzz += rs.rng(-0.5, 0.5)
+			_svf_step(s, buzz, _fc(1250.0), 0.25)
+			_svf_step(s2, buzz, _fc(2300.0), 0.3)
+			x[i0 + i] += (s[1] + s2[1] * 0.6) * pow(sin(PI * clampf(u * 1.15, 0.0, 1.0)), 0.6)
+		t += d + rs.rng(0.12, 0.25)
+	return x
+
+
+## Uggla: två–tre dova hoande toner med vibrato.
+static func _hoot(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var x := _buf(3.2)
+	var f0: float = float(p.get("hz", 380.0)) * rs.rng(0.92, 1.08)
+	var parts := [[0.0, 0.45, 1.0], [0.75, 0.25, 0.9], [1.15, 0.9, 0.95]]
+	for pt in parts:
+		var i0 := int(float(pt[0]) * SR)
+		var d: float = pt[1]
+		var ph := 0.0
+		for i in mini(int(d * SR), x.size() - i0):
+			var u := float(i) / (d * SR)
+			var f := f0 * float(pt[2]) * (1.0 + 0.012 * sin(TAU * 6.0 * u * d)) * (1.0 - 0.04 * u)
+			ph += TAU * f / SR
+			x[i0 + i] += (sin(ph) + 0.15 * sin(2.0 * ph)) * pow(sin(PI * u), 0.8)
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	for i in x.size():
+		_svf_step(s, rs.rng(-1.0, 1.0), _fc(f0), 0.3)
+		x[i] += s[1] * 0.04
 	return x

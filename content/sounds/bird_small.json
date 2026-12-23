@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "sound.bird_small",
+ "type": "sound",
+ "summary": "Småfågel som sjunger en kort fras (talgoxe, bofink-aktig; varianterna är olika arter).",
+ "tags": [
+  "bird",
+  "song",
+  "forest",
+  "day",
+  "outdoor"
+ ],
+ "recipe": "bird",
+ "synth": {
+  "syllables": 4,
+  "hz": 3800
+ },
+ "variants": 6,
+ "gain_db": -4,
+ "unit_m": 14
+}
