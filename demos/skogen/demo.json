@@ -152,5 +152,87 @@
         "s": 14
       }
     ]
+  },
+  "tours": {
+    "flyg": {
+      "cycle_seasons": true,
+      "segments": [
+        {
+          "do": "orbit",
+          "height": 55,
+          "radius_factor": 0.7,
+          "start_deg": 200,
+          "sweep_deg": 60,
+          "s": 8
+        },
+        {
+          "do": "fly",
+          "route": "trail",
+          "from": 0.0,
+          "to": 0.55,
+          "height": 14,
+          "ahead": 35,
+          "s": 20
+        },
+        {
+          "do": "goto",
+          "view": "Stugan",
+          "arc": 14,
+          "s": 6,
+          "hold": 1
+        },
+        {
+          "do": "orbit",
+          "around": "Stugan",
+          "radius_m": 20,
+          "height": 9,
+          "start_deg": 0,
+          "sweep_deg": 200,
+          "s": 14
+        },
+        {
+          "do": "goto",
+          "view": "Myren",
+          "arc": 18,
+          "s": 7,
+          "hold": 1
+        },
+        {
+          "do": "fly",
+          "route": "road",
+          "from": 0.0,
+          "to": 1.0,
+          "height": 16,
+          "ahead": 40,
+          "s": 18
+        },
+        {
+          "do": "orbit",
+          "around": "Jakttornet",
+          "radius_m": 16,
+          "height": 12,
+          "start_deg": 90,
+          "sweep_deg": 180,
+          "s": 12
+        },
+        {
+          "do": "fly",
+          "route": "trail",
+          "from": 0.55,
+          "to": 1.0,
+          "height": 22,
+          "ahead": 45,
+          "s": 14
+        },
+        {
+          "do": "orbit",
+          "height": 60,
+          "radius_factor": 0.75,
+          "start_deg": 0,
+          "sweep_deg": 200,
+          "s": 18
+        }
+      ]
+    }
   }
 }

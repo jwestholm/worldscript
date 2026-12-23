@@ -50,8 +50,9 @@ var eye_y := 0.0
 var cur_view := 0
 var touring := false
 var tour_t := 0.0
+var tour_name := "" # "" = demots "tour", annars en nyckel i demots "tours"
 
-var cli := {"shot": "", "view": 0, "dump": "", "catalog": "", "bench": 0.0, "tour": false}
+var cli := {"shot": "", "view": 0, "dump": "", "catalog": "", "bench": 0.0, "tour": false, "tour_name": ""}
 var _job: Thread = null
 var _job_again := false
 var menu: PanelContainer
@@ -83,7 +84,7 @@ func _ready() -> void:
 	elif cli["bench"] > 0.0:
 		_do_bench()
 	elif cli["tour"]:
-		_start_tour()
+		_start_tour(cli["tour_name"])
 
 
 func _parse_args() -> void:
@@ -122,6 +123,9 @@ func _parse_args() -> void:
 				i += 1
 			"--tour":
 				cli["tour"] = true
+				if v != "" and not v.begins_with("--"):
+					cli["tour_name"] = v
+					i += 1
 			"--bench":
 				cli["bench"] = float(v)
 				i += 1
@@ -400,6 +404,11 @@ func _unhandled_input(event: InputEvent) -> void:
 					_stop_tour()
 				else:
 					_start_tour()
+			KEY_G:
+				if touring:
+					_stop_tour()
+				else:
+					_start_tour(_first_named_tour())
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
 				_set_view(event.keycode - KEY_1)
 			KEY_H:
@@ -517,7 +526,7 @@ func _update_hud() -> void:
 	var season_label: String = style.season.get("label", style.season_id) if style else "?"
 	var view_name: String = _views()[cur_view]["name"] if not _views().is_empty() else ""
 	var t := "WorldScript  |  %s  |  seed %s  |  %s  |  %s  |  vy: %s%s\n" % [doc.get("title", doc.get("world_id", "")), layout["seed"], season_label,
-		quality_names[quality], view_name, ("  |  TUR (T avbryt)" if touring else ("  |  FLYG" if fly else ""))]
+		quality_names[quality], view_name, (("  |  TUR %s (T/G avbryt)" % tour_name) if touring else ("  |  FLYG" if fly else ""))]
 	var parts: Array = []
 	for k in counts:
 		parts.append("%s %d" % [k, counts[k]])
@@ -704,9 +713,10 @@ func _on_menu(id: String) -> void:
 
 # ---------- guidad tur (demots "tour") ----------
 
-func _start_tour() -> void:
+func _start_tour(name: String = "") -> void:
 	touring = true
 	tour_t = 0.0
+	tour_name = name if demo.get("tours", {}).has(name) else ""
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -718,8 +728,13 @@ func _stop_tour() -> void:
 	pitch = cam.rotation.x
 
 
+func _first_named_tour() -> String:
+	var ts: Dictionary = demo.get("tours", {})
+	return ts.keys()[0] if not ts.is_empty() else ""
+
+
 func _tour_step(delta: float) -> void:
-	var tour: Dictionary = demo.get("tour", {})
+	var tour: Dictionary = demo.get("tours", {}).get(tour_name, demo.get("tour", {})) if tour_name != "" else demo.get("tour", {})
 	var total := Camera.tour_length(tour)
 	if total <= 0.0:
 		_stop_tour()

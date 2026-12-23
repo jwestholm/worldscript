@@ -193,15 +193,49 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 			var vp := view_pose(v, ctx, layout, actors, demo) if not v.is_empty() else []
 			if vp.is_empty():
 				return prev
-			return _blend(prev, [vp[0], vp[1]], smoothstep(0.0, 1.0, u))
+			var g := _blend(prev, [vp[0], vp[1]], smoothstep(0.0, 1.0, u))
+			# "arc": flyg i en båge upp över träden på vägen dit
+			if g.size() == 2 and seg.has("arc"):
+				g[0] = (g[0] as Vector3) + Vector3(0, float(seg["arc"]) * sin(PI * u), 0)
+			return g
+		"fly":
+			# flyg längs en rutt på höjd över marken, blicken framåt och lite nedåt
+			var fr: Object = ctx.route(seg["route"])
+			if fr == null:
+				return prev
+			var span := inside_span(ctx, fr)
+			var h := float(seg.get("height", 15.0))
+			var ahead := float(seg.get("ahead", 30.0))
+			var d: float = lerpf(span.x, span.y, lerpf(float(seg.get("from", 0.0)), float(seg.get("to", 1.0)), u))
+			var p: Vector2 = fr.point_at(d)
+			var q: Vector2 = fr.point_at(minf(d + ahead, span.y + ahead))
+			var gh := _smooth_ground(ctx, p, 10.0)
+			var fp := [Vector3(p.x, gh + h, p.y), Vector3(q.x, _smooth_ground(ctx, q, 10.0) + h * float(seg.get("look_drop", 0.4)), q.y)]
+			return _blend(prev, fp, smoothstep(0.0, 0.3, u))
 		"orbit":
 			var s: float = ctx.size
 			var center := Vector3(s * 0.5, ctx.height(s * 0.5, s * 0.5), s * 0.5)
 			var rad := s * float(seg.get("radius_factor", 0.62))
-			var ang := deg_to_rad(float(seg.get("sweep_deg", 160.0))) * u
+			if seg.has("around"):
+				# kretsa runt det en namngiven vy tittar på
+				var av := _find_view(demo, seg["around"])
+				var ap := view_pose(av, ctx, layout, actors, demo) if not av.is_empty() else []
+				if ap.is_empty():
+					return prev
+				center = ap[1]
+				rad = float(seg.get("radius_m", 18.0))
+			var ang := deg_to_rad(float(seg.get("start_deg", 0.0))) + deg_to_rad(float(seg.get("sweep_deg", 160.0))) * u
 			var op := [center + Vector3(sin(ang) * rad, float(seg.get("height", 42.0)), cos(ang) * rad), center]
 			return _blend(prev, op, smoothstep(0.0, 0.3, u))
 	return prev
+
+
+static func _smooth_ground(ctx: Object, p: Vector2, r: float) -> float:
+	var h: float = ctx.height(p.x, p.y)
+	for k in 6:
+		var a := TAU * k / 6.0
+		h = maxf(h, ctx.height(p.x + cos(a) * r, p.y + sin(a) * r))
+	return h
 
 
 static func _blend(a: Array, b: Array, u: float) -> Array:

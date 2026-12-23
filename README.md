@@ -20,7 +20,7 @@ godot4 --path . -- --world res://demos/skogen/worlds/skogen-vinter.json
 
 Styrning:
 - WASD/pilar för att gå, klicka och använd musen för att titta, Shift för att springa.
-- F för att flyga (Space/C för upp och ner), T för guidad tur.
+- F för att flyga (Space/C för upp och ner), T för guidad tur, G för flygtur (`-- --tour flyg`).
 - Y byter årstid, N/Shift+N byter seed, Q byter kvalitet, 1–8 ger demots vyer.
 - **Esc eller Start** öppnar menyn: värld, årstid, kvalitet, seed, vy, tur, helskärm, skärm, text och avsluta.
 - F11 helskärm, F12 skärmdump (`shots/`), H döljer texten.
