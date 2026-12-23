@@ -1,0 +1,27 @@
+{
+ "catalog": 1,
+ "id": "sound.step_grass",
+ "type": "sound",
+ "summary": "Fotsteg i gräs och löv.",
+ "tags": [
+  "footstep",
+  "grass",
+  "leaves",
+  "outdoor",
+  "soft"
+ ],
+ "recipe": "step",
+ "synth": {
+  "thump_hz": 60,
+  "thump_d": 0.03,
+  "noise_hz": 1500,
+  "noise_d": 0.05,
+  "click": 0.0,
+  "toe": 0.6,
+  "grains": 14,
+  "grain_s": 0.1,
+  "grain_hz": 2400
+ },
+ "variants": 4,
+ "gain_db": -5
+}

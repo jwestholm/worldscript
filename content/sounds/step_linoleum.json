@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "sound.step_linoleum",
+ "type": "sound",
+ "summary": "Fotsteg på linoleum: mjukt klick.",
+ "tags": [
+  "footstep",
+  "linoleum"
+ ],
+ "recipe": "step",
+ "synth": {
+  "thump_hz": 120,
+  "thump_d": 0.03,
+  "noise_hz": 2200,
+  "noise_d": 0.015,
+  "click": 0.12,
+  "toe": 0.6
+ },
+ "variants": 4,
+ "gain_db": -2
+}

@@ -1,0 +1,20 @@
+{
+ "catalog": 1,
+ "id": "sound.music_box",
+ "type": "sound",
+ "summary": "En speldosa som spelar några toner och saktar in.",
+ "tags": [
+  "music box",
+  "melody",
+  "spooky",
+  "toy"
+ ],
+ "recipe": "music_box",
+ "synth": {
+  "notes": 10,
+  "root_hz": 587.3,
+  "slow": 0.07
+ },
+ "variants": 2,
+ "gain_db": -4
+}

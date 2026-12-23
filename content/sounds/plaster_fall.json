@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "sound.plaster_fall",
+ "type": "sound",
+ "summary": "Puts och grus som rasar ner.",
+ "tags": [
+  "debris",
+  "plaster",
+  "fall",
+  "decay"
+ ],
+ "recipe": "trickle",
+ "synth": {
+  "grains": 70,
+  "seconds": 1.6
+ },
+ "variants": 3,
+ "gain_db": -2
+}

@@ -1,0 +1,18 @@
+{
+ "catalog": 1,
+ "id": "sound.whisper",
+ "type": "sound",
+ "summary": "Otydlig viskning utan ord.",
+ "tags": [
+  "whisper",
+  "voice",
+  "spooky",
+  "close"
+ ],
+ "recipe": "whisper",
+ "synth": {
+  "seconds": 2.4
+ },
+ "variants": 4,
+ "gain_db": -6
+}

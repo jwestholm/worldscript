@@ -12,6 +12,7 @@ const Atmosphere = preload("res://engine/presentation/atmosphere.gd")
 const ActorSystem = preload("res://engine/actors/actor_system.gd")
 const Rules = preload("res://engine/script/rules.gd")
 const Camera = preload("res://engine/player/camera_rig.gd")
+const AudioDirector = preload("res://engine/audio/audio_director.gd")
 
 var demo_path := "res://demos/skogen/demo.json"
 var demo: Dictionary = {}
@@ -29,6 +30,7 @@ var style: Object = null
 var world_root: Node3D
 var actors := ActorSystem.new()
 var rules := Rules.new()
+var audio: Node = null
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -309,6 +311,10 @@ func _setup_nodes() -> void:
 	if bool(demo.get("player", {}).get("flashlight", false)):
 		torch = _make_torch()
 		add_child(torch)
+	audio = AudioDirector.new()
+	var args := OS.get_cmdline_user_args()
+	audio.enabled = not ("--mute" in args or "--shot" in args or "--bench" in args or "--dump-layout" in args) and DisplayServer.get_name() != "headless"
+	add_child(audio)
 	sun = DirectionalLight3D.new()
 	add_child(sun)
 	env = Environment.new()
@@ -387,7 +393,9 @@ func _apply_build(res: Dictionary) -> void:
 	counts = Layout.count_by_kind(layout)
 	Atmosphere.apply(env, sun, style)
 	actors.setup(world_root, ctx)
+	rules.audio = audio
 	rules.setup(res["doc"].get("rules", []), actors, layout["anchors"])
+	audio.setup(ctx, style, String(res["doc"].get("soundscape", "")), float(demo.get("player", {}).get("eye_m", 1.65)), hash(String(layout["seed"])))
 	build_ms = Time.get_ticks_msec() - int(res["t0"])
 	if first:
 		_set_view(cli["view"])
@@ -456,6 +464,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_L:
 				if torch:
 					torch.visible = not torch.visible
+			KEY_M:
+				audio.volume_db = 0.0 if audio.volume_db < -50.0 else -80.0
 			KEY_F:
 				fly = not fly
 			KEY_T:
@@ -609,8 +619,12 @@ func _update_hud() -> void:
 		parts.append("%s %d" % [k, counts[k]])
 	t += " · ".join(parts) + " · dekor %d\n" % stats.get("decor", 0)
 	t += "bygge %d ms%s · %d fps · layout %s\n" % [build_ms, "  (bygger ny…)" if _job != null else "", Engine.get_frames_per_second(), layout_hash.substr(0, 12)]
+	if audio and not audio.scape.is_empty():
+		var rn: String = String(audio.room_now.get("name", "ute")) if not audio.room_now.is_empty() else "ute"
+		t += "ljud: %s%s · %s · senast: %s%s\n" % [audio.scape_id.get_file(), "" if audio.ready_count() > 0 else " (syntetiserar…)", rn, audio.last_event,
+			"  (TYST)" if audio.volume_db < -50.0 else ""]
 	t += "värld: %s (sparas -> byggs om)\n" % ProjectSettings.globalize_path(world_path)
-	t += "Esc meny · T tur · G flygtur · WASD gå · klick+mus titta · Shift spring · F flyg · Y årstid · K tid på dygnet · N seed · Q kvalitet · 1-%d vyer · F12 bild · H dölj" % _views().size()
+	t += "Esc meny · T tur · G flygtur · WASD gå · klick+mus titta · Shift spring · F flyg · Y årstid · K tid på dygnet · N seed · Q kvalitet · 1-%d vyer · L lampa · M ljud · F12 bild · H dölj" % _views().size()
 	if error_msg != "":
 		t += "\n\n⚠ " + error_msg + "\n(behåller förra fungerande versionen)"
 	hud.text = t

@@ -1,0 +1,23 @@
+{
+ "catalog": 1,
+ "id": "sound.step_concrete",
+ "type": "sound",
+ "summary": "Fotsteg på betong/sten: torrt, hårt.",
+ "tags": [
+  "footstep",
+  "concrete",
+  "stone",
+  "hard"
+ ],
+ "recipe": "step",
+ "synth": {
+  "thump_hz": 95,
+  "thump_d": 0.035,
+  "noise_hz": 3200,
+  "noise_d": 0.022,
+  "click": 0.2,
+  "toe": 0.45
+ },
+ "variants": 4,
+ "gain_db": 0
+}

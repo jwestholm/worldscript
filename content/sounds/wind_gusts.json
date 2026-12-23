@@ -1,0 +1,20 @@
+{
+ "catalog": 1,
+ "id": "sound.wind_gusts",
+ "type": "sound",
+ "summary": "Vind i byar runt en byggnad, med svagt ylande.",
+ "tags": [
+  "wind",
+  "outdoor",
+  "ambience",
+  "loop"
+ ],
+ "recipe": "wind",
+ "synth": {
+  "loop": true,
+  "seconds": 22,
+  "howl": 0.35
+ },
+ "variants": 1,
+ "gain_db": 0
+}

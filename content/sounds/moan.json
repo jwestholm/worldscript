@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "sound.moan",
+ "type": "sound",
+ "summary": "Ylande genom en springa, eller något annat.",
+ "tags": [
+  "moan",
+  "howl",
+  "wind",
+  "spooky"
+ ],
+ "recipe": "moan",
+ "synth": {
+  "hz": 240,
+  "seconds": 5.5
+ },
+ "variants": 3,
+ "gain_db": -2
+}

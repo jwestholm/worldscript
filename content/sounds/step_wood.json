@@ -1,0 +1,23 @@
+{
+ "catalog": 1,
+ "id": "sound.step_wood",
+ "type": "sound",
+ "summary": "Fotsteg på trägolv: ihåligt dunk, ibland knarr.",
+ "tags": [
+  "footstep",
+  "wood",
+  "creak"
+ ],
+ "recipe": "step",
+ "synth": {
+  "thump_hz": 75,
+  "thump_d": 0.07,
+  "noise_hz": 1300,
+  "noise_d": 0.025,
+  "click": 0.2,
+  "toe": 0.5,
+  "creak": 0.6
+ },
+ "variants": 4,
+ "gain_db": 0
+}

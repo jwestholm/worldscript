@@ -1,0 +1,22 @@
+{
+ "catalog": 1,
+ "id": "sound.wind_soft",
+ "type": "sound",
+ "summary": "Mjuk vind i skog.",
+ "tags": [
+  "wind",
+  "forest",
+  "ambience",
+  "loop"
+ ],
+ "recipe": "wind",
+ "synth": {
+  "loop": true,
+  "seconds": 20,
+  "howl": 0.05,
+  "low_hz": 160,
+  "high_hz": 600
+ },
+ "variants": 1,
+ "gain_db": 0
+}

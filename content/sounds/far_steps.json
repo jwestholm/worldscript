@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "sound.far_steps",
+ "type": "sound",
+ "summary": "Steg i en korridor långt bort.",
+ "tags": [
+  "footsteps",
+  "distant",
+  "spooky",
+  "corridor"
+ ],
+ "recipe": "far_steps",
+ "synth": {
+  "count": 8,
+  "gap_s": 0.66
+ },
+ "variants": 3,
+ "gain_db": 0
+}

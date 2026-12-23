@@ -10,6 +10,7 @@
   "environment": {"type": "string", "doc": "katalog-id eller kortnamn av typen environment"},
   "season": {"type": "string", "doc": "katalog-id eller kortnamn av typen season (endast presentation)"},
   "time_of_day": {"type": "string", "default": "day", "doc": "katalog-id eller kortnamn av typen daytime (endast presentation)"},
+  "soundscape": {"type": "string", "default": "", "doc": "katalog-id eller kortnamn av typen soundscape; tom = tyst (endast presentation)"},
   "atmosphere": {
     "type": "object", "default": {}, "doc": "valfria överskrivningar av årstidens ljus (endast presentation)",
     "fields": {

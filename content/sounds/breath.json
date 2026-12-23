@@ -1,0 +1,15 @@
+{
+ "catalog": 1,
+ "id": "sound.breath",
+ "type": "sound",
+ "summary": "Andning, nära.",
+ "tags": [
+  "breath",
+  "close",
+  "spooky"
+ ],
+ "recipe": "breath",
+ "synth": {},
+ "variants": 2,
+ "gain_db": -6
+}

@@ -1,0 +1,20 @@
+{
+ "catalog": 1,
+ "id": "sound.floor_creak",
+ "type": "sound",
+ "summary": "Golvet knarrar under en osynlig fot.",
+ "tags": [
+  "floor",
+  "creak",
+  "wood",
+  "spooky"
+ ],
+ "recipe": "creak",
+ "synth": {
+  "seconds": 0.9,
+  "rate_hz": 70,
+  "res_hz": 520
+ },
+ "variants": 3,
+ "gain_db": 0
+}

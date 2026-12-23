@@ -1,0 +1,445 @@
+extends RefCounted
+## Procedurell ljudsyntes: recept (namn + parametrar + seed) -> PCM -> AudioStreamWAV.
+## Rent deterministiskt och utan externa ljudfiler. Körs i bakgrundstrådar (inga scen-noder här).
+## Ett recept är en statisk funktion som returnerar PackedFloat32Array (mono, SR).
+
+const Rng = preload("res://engine/core/rng.gd")
+
+const SR := 22050
+const VERSION := 1 # höj när ett recept ändras (ogiltigförklarar cachen)
+const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
+	"far_steps", "music_box", "breath", "moan", "trickle"]
+
+
+static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloat32Array:
+	var rs := Rng.Stream.new(seed_value)
+	var x: PackedFloat32Array
+	match recipe:
+		"wind": x = _wind(p, rs)
+		"drone": x = _drone(p, rs)
+		"step": x = _step(p, rs)
+		"drip": x = _drip(p, rs)
+		"slam": x = _slam(p, rs)
+		"knock": x = _knock(p, rs)
+		"creak": x = _creak(p, rs)
+		"metal": x = _metal(p, rs)
+		"whisper": x = _whisper(p, rs)
+		"far_steps": x = _far_steps(p, rs)
+		"music_box": x = _music_box(p, rs)
+		"breath": x = _breath(p, rs)
+		"moan": x = _moan(p, rs)
+		"trickle": x = _trickle(p, rs)
+		_:
+			x = PackedFloat32Array()
+			x.resize(SR / 10)
+	var lp: float = p.get("lp_hz", {"wind": 1800.0, "creak": 4500.0, "moan": 3000.0}.get(recipe, 0.0))
+	if lp > 0.0:
+		_lowpass(x, lp)
+	if p.get("loop", false):
+		x = _make_loop(x, int(float(p.get("xfade_s", 1.5)) * SR))
+	_normalize(x, float(p.get("peak", 0.9)))
+	return x
+
+
+static func to_wav(x: PackedFloat32Array, loop: bool) -> AudioStreamWAV:
+	var data := PackedByteArray()
+	data.resize(x.size() * 2)
+	for i in x.size():
+		data.encode_s16(i * 2, int(clampf(x[i], -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = SR
+	w.stereo = false
+	w.data = data
+	if loop:
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = x.size()
+	return w
+
+
+# ---------- hjälpare ----------
+
+static func _buf(seconds: float) -> PackedFloat32Array:
+	var x := PackedFloat32Array()
+	x.resize(int(seconds * SR))
+	return x
+
+
+static func _normalize(x: PackedFloat32Array, peak: float) -> void:
+	var m := 0.0
+	for v in x:
+		m = maxf(m, absf(v))
+	if m < 1e-6:
+		return
+	var k := peak / m
+	for i in x.size():
+		x[i] *= k
+
+
+static func _lowpass(x: PackedFloat32Array, hz: float) -> void:
+	var a := 1.0 - exp(-TAU * hz / SR)
+	var y1 := 0.0
+	var y2 := 0.0
+	for i in x.size():
+		y1 += a * (x[i] - y1)
+		y2 += a * (y1 - y2)
+		x[i] = y2
+
+
+## Gör en loop: svansen (xf prover) tonas in över början.
+static func _make_loop(x: PackedFloat32Array, xf: int) -> PackedFloat32Array:
+	xf = mini(xf, x.size() / 3)
+	var n := x.size() - xf
+	var y := PackedFloat32Array()
+	y.resize(n)
+	for i in n:
+		y[i] = x[i]
+	for i in xf:
+		var t := float(i) / xf
+		y[i] = x[i] * sqrt(t) + x[n + i] * sqrt(1.0 - t)
+	return y
+
+
+## State variable filter (Chamberlin). Tillstånd i en Array [low, band]. Returnerar [low, band, high].
+static func _svf_step(s: PackedFloat32Array, inp: float, f: float, q: float) -> void:
+	# f = 2 sin(pi fc / SR), q = 1/Q
+	var low := s[0] + f * s[1]
+	var high := inp - low - q * s[1]
+	var band := f * high + s[1]
+	s[0] = low
+	s[1] = band
+	s[2] = high
+
+
+static func _fc(hz: float) -> float:
+	return 2.0 * sin(PI * minf(hz, SR * 0.22) / SR)
+
+
+static func _env(t: float, a: float, d: float) -> float:
+	if t < 0.0:
+		return 0.0
+	if t < a:
+		return t / a
+	return exp(-(t - a) / d)
+
+
+## Ett "slag" med brus + resonanser in i x vid tiden t0. Används av steg, knackningar, smällar.
+static func _hit(x: PackedFloat32Array, t0: float, p: Dictionary, rs: Rng.Stream, amp: float) -> void:
+	var i0 := int(t0 * SR)
+	var thump_hz: float = float(p.get("thump_hz", 90.0)) * rs.rng(0.85, 1.15)
+	var thump_d: float = p.get("thump_d", 0.05)
+	var noise_hz: float = float(p.get("noise_hz", 2500.0)) * rs.rng(0.8, 1.2)
+	var noise_d: float = p.get("noise_d", 0.03)
+	var click: float = p.get("click", 0.3)
+	var grains := int(p.get("grains", 0))
+	var len_s: float = maxf(thump_d, noise_d) * 6.0 + 0.02 + float(p.get("grain_s", 0.0))
+	var n := mini(int(len_s * SR), x.size() - i0)
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var f := _fc(noise_hz)
+	var ph := 0.0
+	var fade := maxf(1.0, n * 0.25)
+	for i in n:
+		var t := float(i) / SR
+		var nz := rs.rng(-1.0, 1.0)
+		_svf_step(s, nz, f, 0.9)
+		var tail := minf(1.0, (n - i) / fade)
+		var v := s[1] * _env(t, 0.001, noise_d) * 1.4
+		var fr := thump_hz * (1.0 + 0.6 * exp(-t / 0.01))
+		ph += TAU * fr / SR
+		v += sin(ph) * _env(t, 0.002, thump_d)
+		if t < 0.003:
+			v += nz * click * (1.0 - t / 0.003)
+		x[i0 + i] += v * amp * tail
+	# korn: grus, puts, glas
+	if grains > 0:
+		var gs: float = p.get("grain_s", 0.12)
+		var gf := _fc(float(p.get("grain_hz", 3500.0)))
+		for g in grains:
+			var tg := t0 + rs.rng(0.0, gs) * rs.f()
+			var ig := int(tg * SR)
+			var ga := amp * rs.rng(0.15, 0.5)
+			var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+			for i in mini(int(0.012 * SR), x.size() - ig):
+				_svf_step(s2, rs.rng(-1.0, 1.0), gf, 0.5)
+				x[ig + i] += s2[1] * ga * exp(-float(i) / (0.0025 * SR))
+
+
+# ---------- recept ----------
+
+## Vind i byar: brus genom ett bandpass som svajar, ett svagt ylande.
+static func _wind(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var x := _buf(float(p.get("seconds", 18.0)))
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+	var lo: float = p.get("low_hz", 220.0)
+	var hi: float = p.get("high_hz", 900.0)
+	var howl: float = p.get("howl", 0.25)
+	var ph := [rs.rng(0, TAU), rs.rng(0, TAU), rs.rng(0, TAU)]
+	var br := 0.0
+	for i in x.size():
+		var t := float(i) / SR
+		var g := 0.55 + 0.25 * sin(TAU * 0.07 * t + ph[0]) + 0.2 * sin(TAU * 0.19 * t + ph[1]) * sin(TAU * 0.031 * t + ph[2])
+		g = clampf(g, 0.05, 1.0)
+		var nz := rs.rng(-1.0, 1.0)
+		br = br * 0.985 + nz * 0.15
+		_svf_step(s, br + nz * 0.2, _fc(lerpf(lo, hi, g * g)), 0.7)
+		_svf_step(s2, nz, _fc(lerpf(500.0, 820.0, g) * (1.0 + 0.03 * sin(TAU * 0.5 * t))), 0.04)
+		x[i] = (s[1] * 1.2 + s[0] * 0.5) * g + s2[1] * howl * g * g * g * 0.4
+	return x
+
+
+## Rumston / drön: låga svävande sinus och muller. Ger "något är fel"-känslan.
+static func _drone(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var x := _buf(float(p.get("seconds", 20.0)))
+	var base: float = p.get("base_hz", 46.0)
+	var parts := [[1.0, 1.0], [1.0137, 0.8], [1.498, 0.45], [2.01, 0.3], [2.996, 0.12], [4.03, 0.06]]
+	var ph := PackedFloat32Array()
+	for k in parts.size():
+		ph.append(rs.rng(0, TAU))
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var rumble: float = p.get("rumble", 0.5)
+	for i in x.size():
+		var t := float(i) / SR
+		var v := 0.0
+		for k in parts.size():
+			var pk: Array = parts[k]
+			ph[k] += TAU * base * float(pk[0]) / SR
+			v += sin(ph[k]) * float(pk[1]) * (0.7 + 0.3 * sin(TAU * (0.05 + 0.013 * k) * t + k))
+		_svf_step(s, rs.rng(-1.0, 1.0), _fc(120.0), 0.8)
+		x[i] = v * 0.35 + s[0] * rumble * 2.0
+	return x
+
+
+## Fotsteg: materialet styr dunsen, bruset och kornen. Hälen + tån.
+static func _step(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var x := _buf(0.5)
+	_hit(x, 0.005, p, rs, 1.0)
+	_hit(x, 0.005 + rs.rng(0.035, 0.06), p, rs, float(p.get("toe", 0.5)))
+	var creak: float = p.get("creak", 0.0)
+	if creak > 0.0 and rs.f() < 0.6:
+		var f0 := rs.rng(300.0, 600.0)
+		var ph := 0.0
+		for i in int(0.25 * SR):
+			var t := float(i) / SR
+			ph += TAU * f0 * (1.0 + 0.3 * t) / SR
+			var pulse := 1.0 if fmod(ph, TAU) < 0.6 else 0.0
+			x[int(0.03 * SR) + i] += pulse * creak * 0.15 * sin(PI * t / 0.25)
+	return x
+
+
+## Droppe: liten bubbla med stigande ton.
+static func _drip(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var x := _buf(0.4)
+	var f0: float = float(p.get("hz", 1100.0)) * rs.rng(0.7, 1.4)
+	var ph := 0.0
+	for i in x.size():
+		var t := float(i) / SR
+		ph += TAU * f0 * (1.0 + 2.5 * t / 0.05 if t < 0.05 else 3.5) / SR
+		x[i] = sin(ph) * _env(t, 0.0008, 0.025)
+	_hit(x, 0.0, {"thump_hz": 300.0, "thump_d": 0.005, "noise_hz": 5000.0, "noise_d": 0.004, "click": 0.6}, rs, 0.3)
+	return x
+
+
+## Dörrsmäll / tung duns: lågt dån, brett brus, efterskrammel.
+static func _slam(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var x := _buf(float(p.get("seconds", 1.6)))
+	_hit(x, 0.01, {"thump_hz": p.get("thump_hz", 55.0), "thump_d": 0.18, "noise_hz": p.get("noise_hz", 900.0), "noise_d": 0.09, "click": 0.8}, rs, 1.0)
+	var rattle: float = p.get("rattle", 0.4)
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	for i in int(0.6 * SR):
+		var t := float(i) / SR
+		_svf_step(s, rs.rng(-1.0, 1.0), _fc(2200.0), 0.4)
+		var am := 0.5 + 0.5 * sin(TAU * 31.0 * t) * sin(TAU * 13.0 * t + 1.0)
+		x[int(0.06 * SR) + i] += s[1] * am * rattle * _env(t, 0.01, 0.12)
+	return x
+
+
+## Knackningar: 2–5 slag på trä, ibland ojämnt.
+static func _knock(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var n := int(p.get("count", 3)) + (1 if rs.f() < 0.4 else 0)
+	var x := _buf(0.4 * n + 0.8)
+	var t := 0.02
+	for k in n:
+		_hit(x, t, {"thump_hz": p.get("thump_hz", 170.0), "thump_d": 0.045, "noise_hz": 1400.0, "noise_d": 0.018, "click": 0.5}, rs, rs.rng(0.7, 1.0))
+		t += float(p.get("gap_s", 0.3)) * rs.rng(0.8, 1.25)
+	return x
+
+
+## Knarr: stick-slip, pulståg genom en resonans, tonhöjden glider.
+static func _creak(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = float(p.get("seconds", 1.8)) * rs.rng(0.8, 1.2)
+	var x := _buf(dur + 0.3)
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+	var r0: float = float(p.get("rate_hz", 45.0)) * rs.rng(0.8, 1.2)
+	var res: float = float(p.get("res_hz", 850.0)) * rs.rng(0.85, 1.15)
+	var ph := 0.0
+	var c1 := rs.rng(0.0, TAU)
+	for i in int(dur * SR):
+		var t := float(i) / SR
+		var u := t / dur
+		var rate := r0 * (0.6 + 1.2 * sin(PI * u) + 0.25 * sin(TAU * 2.3 * u + c1)) * (1.0 + rs.rng(-0.08, 0.08))
+		ph += rate / SR
+		var imp := 0.0
+		if ph >= 1.0:
+			ph -= 1.0
+			imp = 1.0
+		_svf_step(s, imp, _fc(res * (1.0 + 0.2 * u)), 0.06)
+		_svf_step(s2, imp, _fc(res * 2.7), 0.1)
+		x[i] = (s[1] + s2[1] * 0.4) * sin(PI * u)
+	return x
+
+
+## Metall: oharmoniska delton (rör, säng, plåt) som klingar ut.
+static func _metal(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = p.get("seconds", 3.0)
+	var x := _buf(dur)
+	var f0: float = float(p.get("hz", 310.0)) * rs.rng(0.8, 1.25)
+	var ratios := [1.0, 2.76, 5.40, 8.93, 13.3]
+	var amps := [1.0, 0.6, 0.35, 0.2, 0.1]
+	for k in ratios.size():
+		var ph := rs.rng(0, TAU)
+		var fk: float = f0 * float(ratios[k]) * rs.rng(0.99, 1.01)
+		var dk: float = dur * 0.35 / (1.0 + k * 0.7)
+		for i in x.size():
+			var t := float(i) / SR
+			ph += TAU * fk / SR
+			x[i] += sin(ph) * float(amps[k]) * _env(t, 0.001, dk) * (1.0 + 0.08 * sin(TAU * 3.0 * t))
+	_hit(x, 0.0, {"thump_hz": f0 * 0.5, "thump_d": 0.02, "noise_hz": 4000.0, "noise_d": 0.01, "click": 1.0}, rs, 0.6)
+	return x
+
+
+## Viskning: brus genom två formanter som byter "stavelse"; väsljud emellanåt. Inga ord.
+static func _whisper(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = float(p.get("seconds", 2.4)) * rs.rng(0.8, 1.3)
+	var x := _buf(dur + 0.2)
+	var s1 := PackedFloat32Array([0.0, 0.0, 0.0])
+	var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+	var s3 := PackedFloat32Array([0.0, 0.0, 0.0])
+	var t_next := 0.0
+	var f1 := 600.0
+	var f2 := 1600.0
+	var tf1 := 600.0
+	var tf2 := 1600.0
+	var syl_a := 0.0
+	var sib := 0.0
+	var syl_len := 0.2
+	var syl_t := 0.0
+	for i in int(dur * SR):
+		var t := float(i) / SR
+		if t >= t_next:
+			syl_len = rs.rng(0.1, 0.26)
+			t_next = t + syl_len
+			syl_t = t
+			tf1 = rs.rng(350.0, 850.0)
+			tf2 = rs.rng(1100.0, 2400.0)
+			sib = 1.0 if rs.f() < 0.28 else 0.0
+			syl_a = rs.rng(0.4, 1.0) if rs.f() > 0.12 else 0.0
+		f1 += (tf1 - f1) * 0.002
+		f2 += (tf2 - f2) * 0.002
+		var nz := rs.rng(-1.0, 1.0)
+		_svf_step(s1, nz, _fc(f1), 0.12)
+		_svf_step(s2, nz, _fc(f2), 0.12)
+		_svf_step(s3, nz, _fc(6200.0), 0.3)
+		var u := (t - syl_t) / syl_len
+		var e := sin(PI * clampf(u, 0.0, 1.0))
+		var v := (s1[1] + s2[1] * 0.7) * syl_a * e * (1.0 - sib)
+		v += s3[1] * sib * e * 0.6
+		x[i] = v * sin(PI * t / dur)
+	return x
+
+
+## Avlägsna steg: en rad steg, långsamt, som närmar sig eller går bort. Lågpassade.
+static func _far_steps(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var n := int(p.get("count", 7))
+	var gap: float = p.get("gap_s", 0.62)
+	var x := _buf(n * gap + 1.0)
+	var approach := rs.f() < 0.5
+	var t := 0.05
+	for k in n:
+		var u := float(k) / maxf(1.0, n - 1)
+		var a := lerpf(0.3, 1.0, u) if approach else lerpf(1.0, 0.25, u)
+		_hit(x, t, {"thump_hz": 70.0, "thump_d": 0.06, "noise_hz": 700.0, "noise_d": 0.03, "click": 0.1}, rs, a)
+		_hit(x, t + 0.05, {"thump_hz": 90.0, "thump_d": 0.03, "noise_hz": 900.0, "noise_d": 0.015, "click": 0.05}, rs, a * 0.4)
+		t += gap * rs.rng(0.92, 1.1) * (1.0 + (0.6 if rs.f() < 0.12 else 0.0))
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	for i in x.size():
+		_svf_step(s, x[i], _fc(900.0), 0.9)
+		x[i] = s[0]
+	return x
+
+
+## Speldosa: en egen, slumpad melodi i moll som saktar in och dör ut. Tin-partialer 1, 5.4, 11.2.
+static func _music_box(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var notes := int(p.get("notes", 9))
+	var x := _buf(notes * 0.6 + 2.5)
+	var scale := [0, 2, 3, 5, 7, 8, 11, 12, 14, 15]
+	var root: float = p.get("root_hz", 523.25)
+	var t := 0.05
+	var step := 0.36
+	var deg := 4
+	for k in notes:
+		deg = clampi(deg + int(rs.rng(-3.0, 3.99)), 0, scale.size() - 1)
+		var f := root * pow(2.0, float(scale[deg]) / 12.0) * (1.0 + 0.004 * sin(k * 1.7))
+		var i0 := int(t * SR)
+		var ph1 := 0.0
+		var ph2 := 0.0
+		var ph3 := 0.0
+		for i in mini(int(1.6 * SR), x.size() - i0):
+			var tt := float(i) / SR
+			ph1 += TAU * f / SR
+			ph2 += TAU * f * 5.4 / SR
+			ph3 += TAU * f * 11.2 / SR
+			x[i0 + i] += (sin(ph1) * _env(tt, 0.001, 0.6) + sin(ph2) * 0.25 * _env(tt, 0.0005, 0.08) + sin(ph3) * 0.1 * _env(tt, 0.0003, 0.02)) * rs.rng(0.98, 1.0)
+		t += step
+		step *= 1.0 + float(p.get("slow", 0.06)) # mekanismen saktar in
+	return x
+
+
+## Andning nära: in (ljusare, stigande) och ut (mörkare).
+static func _breath(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var x := _buf(3.2)
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+	for i in x.size():
+		var t := float(i) / SR
+		var nz := rs.rng(-1.0, 1.0)
+		var inh := sin(PI * clampf(t / 1.1, 0.0, 1.0))
+		var exh := sin(PI * clampf((t - 1.5) / 1.4, 0.0, 1.0))
+		_svf_step(s, nz, _fc(1100.0 + 500.0 * t / 1.1), 0.5)
+		_svf_step(s2, nz, _fc(650.0), 0.6)
+		x[i] = s[1] * inh * inh * 0.7 + s2[1] * exh * exh
+	return x
+
+
+## Ylande / jämmer: resonant brus som glider långsamt, som vind genom en springa eller något värre.
+static func _moan(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = float(p.get("seconds", 5.0)) * rs.rng(0.8, 1.2)
+	var x := _buf(dur)
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+	var f0: float = float(p.get("hz", 260.0)) * rs.rng(0.85, 1.2)
+	var c := rs.rng(0, TAU)
+	for i in x.size():
+		var t := float(i) / SR
+		var u := t / dur
+		var f := f0 * (1.0 + 0.45 * sin(PI * u) + 0.08 * sin(TAU * 0.7 * t + c))
+		var nz := rs.rng(-1.0, 1.0)
+		_svf_step(s, nz, _fc(f), 0.025)
+		_svf_step(s2, nz, _fc(f * 2.02), 0.05)
+		x[i] = (s[1] + s2[1] * 0.3) * pow(sin(PI * u), 1.5)
+	return x
+
+
+## Rasande puts/grus: korn som faller tätare och glesare.
+static func _trickle(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = p.get("seconds", 1.6)
+	var x := _buf(dur + 0.3)
+	var n := int(p.get("grains", 60))
+	for k in n:
+		var u := pow(rs.f(), 1.6)
+		_hit(x, u * dur, {"thump_hz": rs.rng(200, 600), "thump_d": 0.004, "noise_hz": rs.rng(1500, 5000), "noise_d": 0.006, "click": 0.4}, rs, rs.rng(0.1, 1.0) * (1.0 - u * 0.6))
+	if p.get("chunk", true):
+		_hit(x, 0.02, {"thump_hz": 80.0, "thump_d": 0.05, "noise_hz": 1200.0, "noise_d": 0.03, "click": 0.5}, rs, 1.0)
+	return x

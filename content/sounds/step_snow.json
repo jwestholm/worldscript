@@ -1,0 +1,25 @@
+{
+ "catalog": 1,
+ "id": "sound.step_snow",
+ "type": "sound",
+ "summary": "Fotsteg i snö: knarrande skrap.",
+ "tags": [
+  "footstep",
+  "snow",
+  "winter"
+ ],
+ "recipe": "step",
+ "synth": {
+  "thump_hz": 55,
+  "thump_d": 0.03,
+  "noise_hz": 1100,
+  "noise_d": 0.06,
+  "click": 0.0,
+  "toe": 0.7,
+  "grains": 40,
+  "grain_s": 0.1,
+  "grain_hz": 1600
+ },
+ "variants": 4,
+ "gain_db": -4
+}

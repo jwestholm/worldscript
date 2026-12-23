@@ -7,6 +7,7 @@
  "environment": "nordic_forest",
  "season": "late_autumn",
  "time_of_day": "dusk",
+ "soundscape": "abandoned_asylum",
  "wind": {
   "strength": 0.6
  },
@@ -2054,5 +2055,150 @@
    }
   }
  ],
- "rules": []
+ "rules": [
+  {
+   "id": "hall_dorr",
+   "when": {
+    "event": "player_enters",
+    "anchor": "fasta/1_hall"
+   },
+   "once": true,
+   "do": [
+    {
+     "action": "play",
+     "sound": "sound.door_slam",
+     "where": "far_room",
+     "db": 3
+    }
+   ]
+  },
+  {
+   "id": "dagrum_speldosa",
+   "when": {
+    "event": "player_enters",
+    "anchor": "fasta/1_dag"
+   },
+   "once": true,
+   "do": [
+    {
+     "action": "play",
+     "sound": "sound.music_box",
+     "where": "far_room",
+     "db": -4
+    }
+   ]
+  },
+  {
+   "id": "trapp_steg",
+   "when": {
+    "event": "player_enters",
+    "anchor": "fasta/1_trapp"
+   },
+   "once": true,
+   "do": [
+    {
+     "action": "play",
+     "sound": "sound.far_steps",
+     "where": "above",
+     "db": 0
+    }
+   ]
+  },
+  {
+   "id": "ovre_knack",
+   "when": {
+    "event": "player_enters",
+    "anchor": "fasta/2_korr"
+   },
+   "once": true,
+   "do": [
+    {
+     "action": "play",
+     "sound": "sound.knock",
+     "where": "far_room",
+     "db": 0
+    }
+   ]
+  },
+  {
+   "id": "brand_duns",
+   "when": {
+    "event": "player_enters",
+    "anchor": "fasta/2_lak"
+   },
+   "once": true,
+   "do": [
+    {
+     "action": "play",
+     "sound": "sound.plaster_fall",
+     "where": "near",
+     "db": -2
+    }
+   ]
+  },
+  {
+   "id": "iso_viskning",
+   "when": {
+    "event": "player_enters",
+    "anchor": "fasta/2_iso2"
+   },
+   "cooldown_s": 40,
+   "do": [
+    {
+     "action": "play",
+     "sound": "sound.whisper",
+     "where": "behind",
+     "db": -10
+    }
+   ]
+  },
+  {
+   "id": "iso_andning",
+   "when": {
+    "event": "player_enters",
+    "anchor": "fasta/2_iso3"
+   },
+   "once": true,
+   "do": [
+    {
+     "action": "play",
+     "sound": "sound.breath",
+     "where": "behind",
+     "db": -12
+    }
+   ]
+  },
+  {
+   "id": "kulvert_metall",
+   "when": {
+    "event": "player_enters",
+    "anchor": "fasta/k_kulv"
+   },
+   "once": true,
+   "do": [
+    {
+     "action": "play",
+     "sound": "sound.metal_clang",
+     "where": "far_room",
+     "db": 0
+    }
+   ]
+  },
+  {
+   "id": "kulvert_steg",
+   "when": {
+    "event": "player_enters",
+    "anchor": "fasta/k_pann"
+   },
+   "once": true,
+   "do": [
+    {
+     "action": "play",
+     "sound": "sound.far_steps",
+     "where": "above",
+     "db": -2
+    }
+   ]
+  }
+ ]
 }

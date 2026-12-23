@@ -3,7 +3,9 @@ extends RefCounted
 ##   {"id", "when": {"event": ...}, "if"?: {...}, "do": [{"action": ...}], "once", "cooldown_s"}
 ## Händelser: start, timer {every_s}, player_near {target, distance_m}, player_enters {anchor, radius_m?}
 ## Villkor: {"flag": namn, "equals": värde}
-## Handlingar: call {target, method, args?}, set_flag {flag, value}, log {text}
+## Handlingar: call {target, method, args?}, set_flag {flag, value}, log {text},
+##   play {sound, where?: near|far_room|above|below|behind|outside|player|[x,y,z], db?}
+## player_enters på ett rumsankare (har "rect") gäller rummets golvyta och våningshöjd.
 ## Nya händelser/handlingar läggs till här (motor), aldrig i ett innehållsskript.
 
 const EVENTS := {
@@ -16,12 +18,14 @@ const ACTIONS := {
 	"call": ["target", "method"],
 	"set_flag": ["flag", "value"],
 	"log": ["text"],
+	"play": ["sound"],
 }
 
 var rules: Array = []
 var flags := {}
 var actors: Object = null # har get_actor(id) -> Object
 var anchors := {}
+var audio: Object = null # har play(sound, where, db)
 var messages: Array = [] # [text, kvarvarande sekunder]
 var _state: Array = []
 var _time := 0.0
@@ -93,9 +97,16 @@ func tick(delta: float, player: Vector3) -> void:
 				var an: Dictionary = anchors.get(w["anchor"], {})
 				if an.is_empty():
 					continue
-				var c: Array = an["pos"]
-				var rad: float = w.get("radius_m", an.get("radius", 5.0))
-				var now2 := Vector2(player.x, player.z).distance_to(Vector2(c[0], c[1])) < rad
+				var now2 := false
+				if an.has("rect"):
+					var ar: Array = an["rect"]
+					var ay: float = an.get("y", -1e9)
+					now2 = Rect2(ar[0], ar[1], ar[2] - ar[0], ar[3] - ar[1]).has_point(Vector2(player.x, player.z)) \
+						and player.y >= ay and player.y < ay + float(an.get("h", 1e9)) + 0.5
+				else:
+					var c: Array = an["pos"]
+					var rad: float = w.get("radius_m", an.get("radius", 5.0))
+					now2 = Vector2(player.x, player.z).distance_to(Vector2(c[0], c[1])) < rad
 				if now2 and not st["inside"]:
 					_fire(i)
 				st["inside"] = now2
@@ -120,6 +131,9 @@ func _fire(i: int) -> void:
 					obj.call_behavior(a["method"], a.get("args", []))
 			"set_flag":
 				flags[a["flag"]] = a["value"]
+			"play":
+				if audio != null and audio.has_method("play"):
+					audio.play(String(a["sound"]), a.get("where", "near"), float(a.get("db", -6.0)))
 			"log":
 				messages.append([String(a["text"]), 4.0])
 				print("RULE ", r["id"], ": ", a["text"])

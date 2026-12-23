@@ -1,0 +1,184 @@
+{
+ "catalog": 1,
+ "id": "soundscape.abandoned_asylum",
+ "type": "soundscape",
+ "summary": "Övergivet sjukhus: vind utanför, dån inne, droppar, knarr, smällar, steg långt bort, viskningar och en speldosa. Fotsteg efter golv.",
+ "tags": [
+  "abandoned",
+  "asylum",
+  "hospital",
+  "horror",
+  "spooky",
+  "indoor",
+  "building"
+ ],
+ "beds": [
+  {
+   "sound": "sound.wind_gusts",
+   "db_out": -9,
+   "db_in": -15
+  },
+  {
+   "sound": "sound.room_drone",
+   "db_out": -40,
+   "db_in": -19,
+   "bus": "world"
+  }
+ ],
+ "footsteps": {
+  "concrete": "sound.step_concrete",
+  "granite": "sound.step_concrete",
+  "linoleum": "sound.step_linoleum",
+  "wood": "sound.step_wood",
+  "tile": "sound.step_tile",
+  "debris": "sound.step_debris",
+  "asphalt": "sound.step_concrete",
+  "road": "sound.step_gravel",
+  "yard": "sound.step_gravel",
+  "gravel": "sound.step_gravel",
+  "trail": "sound.step_gravel",
+  "snow": "sound.step_snow",
+  "default": "sound.step_grass"
+ },
+ "footstep_db": -11,
+ "stride_m": 0.74,
+ "events": [
+  {
+   "sound": "sound.drip",
+   "every_s": [
+    2,
+    7
+   ],
+   "where": "near",
+   "db": -13,
+   "indoor": true
+  },
+  {
+   "sound": "sound.floor_creak",
+   "every_s": [
+    14,
+    34
+   ],
+   "where": "above",
+   "db": -4,
+   "indoor": true
+  },
+  {
+   "sound": "sound.door_creak",
+   "every_s": [
+    25,
+    60
+   ],
+   "where": "far_room",
+   "db": -4,
+   "indoor": true
+  },
+  {
+   "sound": "sound.door_slam",
+   "every_s": [
+    45,
+    110
+   ],
+   "where": "far_room",
+   "db": 2,
+   "first_s": 28
+  },
+  {
+   "sound": "sound.far_steps",
+   "every_s": [
+    50,
+    120
+   ],
+   "where": "far_room",
+   "db": -1,
+   "indoor": true,
+   "first_s": 40
+  },
+  {
+   "sound": "sound.knock",
+   "every_s": [
+    60,
+    150
+   ],
+   "where": "far_room",
+   "db": -2,
+   "indoor": true,
+   "after_s": 60
+  },
+  {
+   "sound": "sound.metal_clang",
+   "every_s": [
+    40,
+    100
+   ],
+   "where": "far_room",
+   "db": -6
+  },
+  {
+   "sound": "sound.plaster_fall",
+   "every_s": [
+    25,
+    70
+   ],
+   "where": "near",
+   "db": -8,
+   "indoor": true
+  },
+  {
+   "sound": "sound.thud",
+   "every_s": [
+    70,
+    160
+   ],
+   "where": "above",
+   "db": -2,
+   "indoor": true,
+   "after_s": 45
+  },
+  {
+   "sound": "sound.moan",
+   "every_s": [
+    35,
+    90
+   ],
+   "where": "outside",
+   "db": -6
+  },
+  {
+   "sound": "sound.whisper",
+   "every_s": [
+    90,
+    200
+   ],
+   "where": "behind",
+   "db": -15,
+   "indoor": true,
+   "after_s": 90,
+   "chance": 0.8
+  },
+  {
+   "sound": "sound.breath",
+   "every_s": [
+    150,
+    300
+   ],
+   "where": "behind",
+   "db": -17,
+   "indoor": true,
+   "after_s": 150,
+   "chance": 0.6
+  },
+  {
+   "sound": "sound.music_box",
+   "every_s": [
+    160,
+    320
+   ],
+   "where": "far_room",
+   "db": -6,
+   "indoor": true,
+   "after_s": 120,
+   "chance": 0.7
+  }
+ ]
+}

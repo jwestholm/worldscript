@@ -1,0 +1,25 @@
+{
+ "catalog": 1,
+ "id": "sound.step_gravel",
+ "type": "sound",
+ "summary": "Fotsteg på grus.",
+ "tags": [
+  "footstep",
+  "gravel",
+  "outdoor"
+ ],
+ "recipe": "step",
+ "synth": {
+  "thump_hz": 70,
+  "thump_d": 0.03,
+  "noise_hz": 1800,
+  "noise_d": 0.03,
+  "click": 0.1,
+  "toe": 0.5,
+  "grains": 30,
+  "grain_s": 0.12,
+  "grain_hz": 2800
+ },
+ "variants": 4,
+ "gain_db": -2
+}

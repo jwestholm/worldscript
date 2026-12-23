@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "sound.thud",
+ "type": "sound",
+ "summary": "Tung duns, som något som faller i rummet ovanför.",
+ "tags": [
+  "thud",
+  "impact",
+  "above",
+  "spooky"
+ ],
+ "recipe": "slam",
+ "synth": {
+  "thump_hz": 40,
+  "noise_hz": 350,
+  "rattle": 0.1,
+  "seconds": 1.2
+ },
+ "variants": 3,
+ "gain_db": 0
+}

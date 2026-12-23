@@ -124,6 +124,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 				if fid == order[-1]:
 					choles.append(rh)
 		var fm: String = r["floor_mat"] if r["floor_mat"] != "" else String(sc.get("floor", "concrete"))
+		r["sound_floor"] = fm # läses av ljudmotorn (fotsteg)
 		var fcol: Color = (sc.get("floor_color", Color(0.5, 0.5, 0.5)) as Color).srgb_to_linear()
 		var dust := clampf(float(r["decay"]) * 1.2, 0.0, 1.0)
 		for part in _subtract(rect, fholes):

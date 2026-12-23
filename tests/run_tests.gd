@@ -10,6 +10,8 @@ const Schema = preload("res://engine/core/schema.gd")
 const Style = preload("res://engine/presentation/style.gd")
 const SceneBuilder = preload("res://engine/presentation/scene_builder.gd")
 const Rules = preload("res://engine/script/rules.gd")
+const Synth = preload("res://engine/audio/synth.gd")
+const AudioDirector = preload("res://engine/audio/audio_director.gd")
 const WORLD := "res://demos/skogen/worlds/skogen.json"
 const FIXTURE := "res://tests/fixtures/layout_hashes.json"
 const SEEDS := ["0x17", "0x2a", "0xbeef"]
@@ -170,6 +172,57 @@ func _init() -> void:
 	_ok(stc.in_hole((kel["rect"] as Rect2).get_center().x, (kel["rect"] as Rect2).get_center().y), "källaren har hål i terrängen")
 	_ok(Layout.layout_hash(WorldBuilder.build(_read_json("res://demos/sater/worlds/sater.json"), "")["layout"]) == Layout.layout_hash(sat["layout"]), "byggnaden är deterministisk")
 
+	print("== ljud (syntes, katalog, akustik)")
+	var cat2: Object = Catalog.shared()
+	var bad_snd: Array = []
+	var t_snd := Time.get_ticks_msec()
+	for sm in cat2.of_type("sound"):
+		var sid: String = sm["id"]
+		if not (sm["recipe"] in Synth.RECIPES):
+			bad_snd.append(sid + " (okänt recept)")
+			continue
+		var xs := Synth.render(sm["recipe"], sm.get("synth", {}), hash(sid))
+		var peak := 0.0
+		for v in xs:
+			if is_nan(v):
+				peak = INF
+				break
+			peak = maxf(peak, absf(v))
+		if xs.size() < 1000 or peak > 0.95 or peak < 0.1:
+			bad_snd.append("%s (n %d, topp %.2f)" % [sid, xs.size(), peak])
+	_ok(bad_snd.is_empty(), "alla ljud renderas utan fel (%d ms) %s" % [Time.get_ticks_msec() - t_snd, ", ".join(bad_snd)])
+	_ok(Synth.render("step", {"grains": 10}, 7) == Synth.render("step", {"grains": 10}, 7), "syntesen är deterministisk")
+	_ok(Synth.render("step", {}, 7) != Synth.render("step", {}, 8), "olika seed ger olika varianter")
+	var bad_ref: Array = []
+	for sc in cat2.of_type("soundscape"):
+		var scid: String = sc["id"]
+		var refs: Array = []
+		for b in sc.get("beds", []):
+			refs.append(b["sound"])
+		for e in sc.get("events", []):
+			refs.append(e["sound"])
+		for k in sc.get("footsteps", {}):
+			refs.append(sc["footsteps"][k])
+		for r in refs:
+			if cat2.resolve(r, "sound") == "":
+				bad_ref.append("%s -> %s" % [scid, r])
+	_ok(bad_ref.is_empty(), "ljudlandskapen pekar på ljud som finns " + ", ".join(bad_ref))
+	var ad := AudioDirector.new()
+	var z_cell: Dictionary = ad.zone_for(stc.room("fasta/1_cellb2"))
+	var z_korr: Dictionary = ad.zone_for(stc.room("fasta/1_korr"))
+	var z_out: Dictionary = ad.zone_for({})
+	_ok(float(z_cell["size"]) < float(z_korr["size"]) and float(z_out["indoor"]) == 0.0 and float(z_korr["indoor"]) == 1.0, "akustik: cell mindre än korridor, ute är ute")
+	ad.free()
+	var rr := Rules.new()
+	var fired: Array = []
+	var fake := FakeAudio.new()
+	rr.audio = fake
+	rr.setup([{"id": "r", "when": {"event": "player_enters", "anchor": "rum"}, "do": [{"action": "play", "sound": "sound.knock"}]}], null,
+		{"rum": {"rect": [0, 0, 4, 3], "y": 4.0, "h": 3.0}})
+	rr.tick(0.1, Vector3(2, 1.6, 1))
+	rr.tick(0.1, Vector3(2, 5.6, 1))
+	_ok(fake.played == ["sound.knock"], "player_enters på rum (rect + våning) och handlingen play")
+
 	print("== regler")
 	_ok(Rules.validate(world["rules"], cat).is_empty(), "världens regler är giltiga")
 	_ok(not Rules.validate([{"id": "x", "when": {"event": "explode"}, "do": []}], cat).is_empty(), "okänd händelse avvisas")
@@ -196,6 +249,7 @@ func _init() -> void:
 	_bad(world, func(r): r["season"] = "monsun", "okänd årstid")
 	_bad(world, func(r): r["environment"] = "mars", "okänd miljö")
 	_bad(world, func(r): r["time_of_day"] = "polarnatt", "okänd tid på dygnet")
+	_bad(world, func(r): r["soundscape"] = "finns_inte", "okänt ljudlandskap")
 	_bad(world, func(r): r["layers"].append({"use": "teleporter"}), "okänd generator")
 	_bad(world, func(r): r["layers"][7]["params"]["tree_count"] = 99999, "tree_count utanför gränsen")
 	_bad(world, func(r): r["layers"][7]["params"]["tree_count"] = 12.5, "tree_count som decimaltal")
@@ -239,3 +293,11 @@ func _read_json(path: String) -> Dictionary:
 	if j.parse(FileAccess.get_file_as_string(path)) != OK or typeof(j.data) != TYPE_DICTIONARY:
 		return {}
 	return j.data
+
+
+class FakeAudio:
+	extends RefCounted
+	var played: Array = []
+
+	func play(sid: String, _where: Variant = "near", _db: float = -6.0) -> void:
+		played.append(sid)

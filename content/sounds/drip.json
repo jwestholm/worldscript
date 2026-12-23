@@ -1,0 +1,17 @@
+{
+ "catalog": 1,
+ "id": "sound.drip",
+ "type": "sound",
+ "summary": "Vattendroppe i ett tomt rum.",
+ "tags": [
+  "drip",
+  "water",
+  "indoor"
+ ],
+ "recipe": "drip",
+ "synth": {
+  "hz": 1150
+ },
+ "variants": 4,
+ "gain_db": -4
+}

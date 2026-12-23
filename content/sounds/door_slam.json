@@ -1,0 +1,20 @@
+{
+ "catalog": 1,
+ "id": "sound.door_slam",
+ "type": "sound",
+ "summary": "En dörr som slår igen någonstans.",
+ "tags": [
+  "door",
+  "slam",
+  "bang",
+  "spooky"
+ ],
+ "recipe": "slam",
+ "synth": {
+  "thump_hz": 55,
+  "noise_hz": 800,
+  "rattle": 0.45
+ },
+ "variants": 3,
+ "gain_db": 0
+}

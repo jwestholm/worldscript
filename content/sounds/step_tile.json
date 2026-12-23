@@ -1,0 +1,22 @@
+{
+ "catalog": 1,
+ "id": "sound.step_tile",
+ "type": "sound",
+ "summary": "Fotsteg på kakel: ljust klick.",
+ "tags": [
+  "footstep",
+  "tile",
+  "hard"
+ ],
+ "recipe": "step",
+ "synth": {
+  "thump_hz": 140,
+  "thump_d": 0.02,
+  "noise_hz": 4500,
+  "noise_d": 0.012,
+  "click": 0.32,
+  "toe": 0.4
+ },
+ "variants": 4,
+ "gain_db": -1
+}

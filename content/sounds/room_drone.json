@@ -1,0 +1,23 @@
+{
+ "catalog": 1,
+ "id": "sound.room_drone",
+ "type": "sound",
+ "summary": "Låg rumston: svävande dån i ett tomt hus.",
+ "tags": [
+  "drone",
+  "room tone",
+  "indoor",
+  "ambience",
+  "loop",
+  "dark"
+ ],
+ "recipe": "drone",
+ "synth": {
+  "loop": true,
+  "seconds": 24,
+  "base_hz": 44,
+  "rumble": 0.6
+ },
+ "variants": 1,
+ "gain_db": 0
+}

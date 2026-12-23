@@ -1,0 +1,31 @@
+{
+ "catalog": 1,
+ "id": "soundscape.forest_calm",
+ "type": "soundscape",
+ "summary": "Lugn skog: vind i träden, steg på stig, gräs och snö.",
+ "tags": [
+  "forest",
+  "outdoor",
+  "calm",
+  "nature"
+ ],
+ "beds": [
+  {
+   "sound": "sound.wind_soft",
+   "db_out": -12,
+   "db_in": -20
+  }
+ ],
+ "footsteps": {
+  "trail": "sound.step_gravel",
+  "road": "sound.step_gravel",
+  "gravel": "sound.step_gravel",
+  "yard": "sound.step_gravel",
+  "asphalt": "sound.step_concrete",
+  "snow": "sound.step_snow",
+  "default": "sound.step_grass"
+ },
+ "footstep_db": -9,
+ "stride_m": 0.78,
+ "events": []
+}

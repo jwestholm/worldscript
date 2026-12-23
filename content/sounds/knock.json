@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "sound.knock",
+ "type": "sound",
+ "summary": "Knackningar på en dörr eller vägg.",
+ "tags": [
+  "knock",
+  "door",
+  "wood",
+  "spooky"
+ ],
+ "recipe": "knock",
+ "synth": {
+  "count": 3,
+  "gap_s": 0.32
+ },
+ "variants": 3,
+ "gain_db": 0
+}

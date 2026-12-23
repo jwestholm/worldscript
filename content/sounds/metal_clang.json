@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "sound.metal_clang",
+ "type": "sound",
+ "summary": "Metall som slår mot metall: rör, sängram.",
+ "tags": [
+  "metal",
+  "clang",
+  "pipe",
+  "spooky"
+ ],
+ "recipe": "metal",
+ "synth": {
+  "hz": 300,
+  "seconds": 3.0
+ },
+ "variants": 3,
+ "gain_db": -2
+}

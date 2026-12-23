@@ -1,0 +1,436 @@
+extends Node
+## Ljudregissören (arkitektur-3 §4): bäddar (ambiens), akustiska zoner, fotsteg och händelser.
+## Läser en soundscape ur katalogen och världens struktur (rum, golv, väggar). Allt ljud
+## syntetiseras i bakgrunden (engine/audio/synth.gd) när en soundscape väljs; inget i layouten
+## ändras av ljud. Bussar: WS_Amb (lågpass, för bäddar) och WS_World (efterklang, för allt i världen).
+
+const Synth = preload("res://engine/audio/synth.gd")
+const Catalog = preload("res://engine/core/catalog.gd")
+
+const BUS_AMB := "WS_Amb"
+const BUS_WORLD := "WS_World"
+
+var scape: Dictionary = {}
+var scape_id := ""
+var ctx: Object = null
+var style: Object = null
+var eye := 1.65
+var enabled := true
+var volume_db := 0.0
+
+var streams := {} # sound id -> Array[AudioStreamWAV]
+var manifests := {} # sound id -> manifest
+var _group := -1
+var _jobs: Array = [] # [id, variant, recipe, params, seed, loop]
+var _results: Array = []
+var _mutex := Mutex.new()
+
+var _beds: Array = [] # [AudioStreamPlayer, bed-dict]
+var _step_players: Array = []
+var _step_i := 0
+var _dist := 0.0
+var _last := Vector3.INF
+var _timers: Array = []
+var _t := 0.0
+var _rng := RandomNumberGenerator.new()
+var _zone := {"size": 0.1, "wet": 0.04, "damp": 0.5, "lp": 20000.0, "indoor": 0.0}
+var _zone_now := {"size": 0.1, "wet": 0.04, "damp": 0.5, "lp": 20000.0, "indoor": 0.0}
+var room_now: Dictionary = {}
+var last_event := ""
+var _log := "--audio-log" in OS.get_cmdline_user_args()
+var _last_mat := ""
+var _t_synth := 0
+
+
+var _rec: AudioEffectRecord = null
+var _rec_path := ""
+
+
+func _ready() -> void:
+	_ensure_buses()
+	var args := OS.get_cmdline_user_args()
+	var ri := args.find("--audio-record")
+	if ri >= 0 and ri + 1 < args.size():
+		_rec_path = args[ri + 1]
+		_rec = AudioEffectRecord.new()
+		_rec.format = AudioStreamWAV.FORMAT_16_BITS
+		AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), _rec)
+		_rec.set_recording_active(true)
+	for i in 4:
+		var p := AudioStreamPlayer.new()
+		p.bus = BUS_WORLD
+		add_child(p)
+		_step_players.append(p)
+
+
+## Anropas efter varje bygge. Ny soundscape -> ny syntes; samma -> bara nya rum/golv.
+func setup(world_ctx: Object, world_style: Object, id: String, eye_h: float, seed_value: int) -> void:
+	ctx = world_ctx
+	style = world_style
+	eye = eye_h
+	_rng.seed = seed_value
+	if id == scape_id:
+		return
+	_stop_all()
+	scape_id = id
+	scape = {}
+	if id == "" or not enabled:
+		return
+	var cat: Object = Catalog.shared()
+	scape = cat.get_entry(cat.resolve(id, "soundscape"))
+	if scape.is_empty():
+		push_warning("okänd soundscape " + id)
+		return
+	var ids := {}
+	for b in scape.get("beds", []):
+		ids[b["sound"]] = true
+	for k in scape.get("footsteps", {}):
+		ids[scape["footsteps"][k]] = true
+	for e in scape.get("events", []):
+		ids[e["sound"]] = true
+	for extra in scape.get("preload", []):
+		ids[extra] = true
+	_jobs.clear()
+	for sid in ids:
+		var m: Dictionary = cat.get_entry(cat.resolve(sid, "sound"))
+		if m.is_empty():
+			push_warning("okänt ljud " + String(sid))
+			continue
+		manifests[sid] = m
+		if streams.has(sid):
+			continue
+		var syn: Dictionary = m.get("synth", {})
+		for v in int(m.get("variants", 1)):
+			_jobs.append([sid, v, String(m["recipe"]), syn, hash(String(sid)) + v * 7919, bool(syn.get("loop", false))])
+	_timers.clear()
+	for e in scape.get("events", []):
+		var ev: Array = e["every_s"]
+		_timers.append(float(e.get("first_s", _rng.randf_range(float(ev[0]), float(ev[1])))))
+	_results.clear()
+	_results.resize(_jobs.size())
+	if _jobs.is_empty():
+		_start_beds()
+		return
+	_t_synth = Time.get_ticks_msec()
+	_group = WorkerThreadPool.add_group_task(_render_job, _jobs.size(), -1, true, "synth")
+
+
+## En cachad fil per (recept, parametrar, seed, syntesversion) i user://synth_cache: andra starten är omedelbar.
+func _render_job(i: int) -> void:
+	var j: Array = _jobs[i]
+	var key := "%s|%s|%d|%d" % [j[2], JSON.stringify(j[3], "", true), j[4], Synth.VERSION]
+	var path := "user://synth_cache/%s.wav" % key.md5_text()
+	var w: AudioStreamWAV = null
+	if FileAccess.file_exists(path):
+		w = AudioStreamWAV.load_from_file(path)
+	if w == null or w.data.is_empty():
+		var x := Synth.render(j[2], j[3], j[4])
+		w = Synth.to_wav(x, false)
+		DirAccess.make_dir_recursive_absolute("user://synth_cache")
+		w.save_to_wav(path)
+	if j[5]:
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = w.data.size() / 2
+	_mutex.lock()
+	_results[i] = w
+	_mutex.unlock()
+
+
+func ready_count() -> int:
+	return streams.size()
+
+
+func _process(delta: float) -> void:
+	if _group >= 0:
+		if not WorkerThreadPool.is_group_task_completed(_group):
+			return
+		WorkerThreadPool.wait_for_group_task_completion(_group)
+		_group = -1
+		for i in _jobs.size():
+			var sid: String = _jobs[i][0]
+			if not streams.has(sid):
+				streams[sid] = []
+			(streams[sid] as Array).append(_results[i])
+		_results.clear()
+		_start_beds()
+		if _log:
+			print("AUDIO klart: %d ljud, %d varianter, %d ms" % [streams.size(), _jobs.size(), Time.get_ticks_msec() - _t_synth])
+	if scape.is_empty() or ctx == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	_t += delta
+	var pos := cam.global_position
+	var feet := pos - Vector3(0, eye, 0)
+	room_now = ctx.structure.room_at(feet.x, feet.z, feet.y + 0.3) if ctx.get("structure") != null else {}
+	_update_zone(delta)
+	_update_beds(delta)
+	_footsteps(pos, feet)
+	_events(delta, cam)
+
+
+# ---------- bussar och zoner ----------
+
+func _ensure_buses() -> void:
+	if AudioServer.get_bus_index(BUS_AMB) < 0:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, BUS_AMB)
+		AudioServer.set_bus_send(i, "Master")
+		var lp := AudioEffectLowPassFilter.new()
+		lp.cutoff_hz = 20000.0
+		AudioServer.add_bus_effect(i, lp)
+	if AudioServer.get_bus_index(BUS_WORLD) < 0:
+		AudioServer.add_bus()
+		var k := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(k, BUS_WORLD)
+		AudioServer.set_bus_send(k, "Master")
+		var rv := AudioEffectReverb.new()
+		rv.room_size = 0.2
+		rv.wet = 0.05
+		rv.dry = 1.0
+		rv.predelay_msec = 20.0
+		rv.hipass = 0.1
+		AudioServer.add_bus_effect(k, rv)
+
+
+## Akustisk profil för platsen: rummets storlek och ytor -> efterklang; inne -> dämpad vind.
+func zone_for(room: Dictionary) -> Dictionary:
+	if room.is_empty():
+		return {"size": 0.15, "wet": 0.05, "damp": 0.6, "lp": 20000.0, "indoor": 0.0}
+	var r: Rect2 = room["rect"]
+	var h: float = room.get("h", 3.0)
+	var longest := maxf(r.size.x, r.size.y)
+	var area := r.size.x * r.size.y
+	var size := clampf((sqrt(area) * 0.45 + longest * 0.16 + h * 0.25) / 10.0, 0.12, 0.95)
+	var floor_mat: String = room.get("sound_floor", "concrete")
+	var hard := 0.8 if floor_mat in ["concrete", "tile", "granite"] else 0.55
+	var t: String = room.get("type", "")
+	if t in ["ward", "office", "dayroom"]:
+		hard -= 0.1
+	if float(room.get("y", 0.0)) < -1.0:
+		hard += 0.15 # källare
+	var lp := 650.0 if not room.get("burnt", false) else 2500.0
+	return {"size": size, "wet": clampf(0.12 + 0.32 * hard * (0.4 + size), 0.05, 0.6), "damp": 1.0 - hard * 0.7, "lp": lp, "indoor": 1.0}
+
+
+func _update_zone(delta: float) -> void:
+	_zone = zone_for(room_now)
+	var k := 1.0 - exp(-delta * 2.5)
+	for key in _zone_now:
+		_zone_now[key] = lerpf(_zone_now[key], _zone[key], k)
+	var iw := AudioServer.get_bus_index(BUS_WORLD)
+	var rv := AudioServer.get_bus_effect(iw, 0) as AudioEffectReverb
+	if rv:
+		rv.room_size = _zone_now["size"]
+		rv.wet = _zone_now["wet"]
+		rv.damping = _zone_now["damp"]
+		rv.predelay_msec = 10.0 + 40.0 * float(_zone_now["size"])
+	var ia := AudioServer.get_bus_index(BUS_AMB)
+	var lpf := AudioServer.get_bus_effect(ia, 0) as AudioEffectLowPassFilter
+	if lpf:
+		lpf.cutoff_hz = _zone_now["lp"]
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Master"), volume_db)
+
+
+# ---------- bäddar ----------
+
+func _start_beds() -> void:
+	for b in scape.get("beds", []):
+		var list: Array = streams.get(b["sound"], [])
+		if list.is_empty():
+			continue
+		var p := AudioStreamPlayer.new()
+		p.stream = list[0]
+		p.bus = BUS_AMB if b.get("bus", "amb") == "amb" else BUS_WORLD
+		p.volume_db = -60.0
+		add_child(p)
+		p.play(_rng.randf() * (list[0] as AudioStreamWAV).get_length())
+		_beds.append([p, b])
+
+
+func _update_beds(delta: float) -> void:
+	var indoor: float = _zone_now["indoor"]
+	var dark: float = style.dark if style else 0.0
+	for pb in _beds:
+		var p: AudioStreamPlayer = pb[0]
+		var b: Dictionary = pb[1]
+		var target := lerpf(float(b.get("db_out", -12.0)), float(b.get("db_in", -12.0)), indoor) + float(b.get("db_dark", 0.0)) * dark
+		var lin := db_to_linear(p.volume_db)
+		lin = lerpf(lin, db_to_linear(target), 1.0 - exp(-delta * 1.2))
+		p.volume_db = linear_to_db(maxf(lin, 1e-5))
+
+
+# ---------- fotsteg ----------
+
+func floor_material(feet: Vector3) -> String:
+	if not room_now.is_empty():
+		var fm: String = room_now.get("sound_floor", "concrete")
+		if float(room_now.get("decay", 0.0)) > 0.35 and _rng.randf() < float(room_now.get("decay", 0.0)) * 0.6:
+			return "debris"
+		return fm
+	if style and style.get("snow_ground") and float(style.snow_ground) > 0.4:
+		return "snow"
+	if style and style.get("ground") and style.ground != null:
+		var s: Array = style.ground.surface(feet.x, feet.z)
+		if String(s[0]) != "" and float(s[1]) < float(s[2]) * 0.5 + 0.2:
+			return String(s[0])
+	return "grass"
+
+
+func _footsteps(pos: Vector3, feet: Vector3) -> void:
+	if _last == Vector3.INF or _last.distance_to(pos) > 3.0:
+		_last = pos
+		return
+	var d := Vector2(pos.x - _last.x, pos.z - _last.z).length() + absf(pos.y - _last.y) * 0.6
+	_last = pos
+	_dist += d
+	var stride: float = scape.get("stride_m", 0.75)
+	if _dist < stride:
+		return
+	_dist = fmod(_dist, stride)
+	var steps: Dictionary = scape.get("footsteps", {})
+	var mat := floor_material(feet)
+	if _log and mat != _last_mat:
+		print("AUDIO steg: %s (rum %s)" % [mat, room_now.get("id", "ute")])
+		_last_mat = mat
+	var sid: String = steps.get(mat, steps.get("default", ""))
+	var list: Array = streams.get(sid, [])
+	if list.is_empty():
+		return
+	var p: AudioStreamPlayer = _step_players[_step_i % _step_players.size()]
+	_step_i += 1
+	p.stream = list[_rng.randi() % list.size()]
+	p.pitch_scale = _rng.randf_range(0.9, 1.08)
+	var m: Dictionary = manifests.get(sid, {})
+	p.volume_db = float(scape.get("footstep_db", -8.0)) + float(m.get("gain_db", 0.0)) + _rng.randf_range(-2.0, 1.0)
+	p.play()
+
+
+# ---------- händelser ----------
+
+func _events(delta: float, cam: Camera3D) -> void:
+	var evs: Array = scape.get("events", [])
+	for i in evs.size():
+		_timers[i] -= delta
+		if _timers[i] > 0.0:
+			continue
+		var e: Dictionary = evs[i]
+		var ev: Array = e["every_s"]
+		_timers[i] = _rng.randf_range(float(ev[0]), float(ev[1]))
+		var inside := not room_now.is_empty()
+		if e.get("indoor", false) and not inside:
+			continue
+		if e.get("outdoor", false) and inside:
+			continue
+		if _t < float(e.get("after_s", 0.0)):
+			continue
+		if _rng.randf() > float(e.get("chance", 1.0)):
+			continue
+		play(e["sound"], e.get("where", "near"), float(e.get("db", -6.0)), cam)
+
+
+## Spelar ett ljud i världen. where: near | far_room | above | below | behind | outside | player | [x,y,z]
+func play(sid: String, where: Variant = "near", db: float = -6.0, cam: Camera3D = null) -> void:
+	var list: Array = streams.get(sid, [])
+	if list.is_empty():
+		return
+	if cam == null:
+		cam = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var pos := cam.global_position
+	var feet := pos - Vector3(0, eye, 0)
+	var at := _place(where, cam, feet)
+	if at == Vector3.INF:
+		return
+	var m: Dictionary = manifests.get(sid, {})
+	var p := AudioStreamPlayer3D.new()
+	p.stream = list[_rng.randi() % list.size()]
+	p.bus = BUS_WORLD
+	p.volume_db = db + float(m.get("gain_db", 0.0))
+	p.pitch_scale = _rng.randf_range(0.93, 1.05)
+	p.unit_size = float(m.get("unit_m", 4.0))
+	p.max_distance = 60.0
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	var blocked := false
+	if ctx and ctx.get("structure") != null:
+		blocked = ctx.structure.blocked_line(Vector2(feet.x, feet.z), Vector2(at.x, at.z), feet.y + 1.0) or absf(at.y - pos.y) > 2.5
+	p.attenuation_filter_cutoff_hz = 1400.0 if blocked else 9000.0
+	p.attenuation_filter_db = -18.0
+	add_child(p)
+	p.global_position = at
+	p.play()
+	p.finished.connect(p.queue_free)
+	last_event = "%s @ %s" % [sid.get_file(), where if where is String else "pos"]
+	if _log:
+		print("AUDIO t=%.1f %s at %s blocked=%s db=%.0f room=%s" % [_t, sid, at, blocked, p.volume_db, room_now.get("id", "ute")])
+
+
+func _place(where: Variant, cam: Camera3D, feet: Vector3) -> Vector3:
+	if where is Array:
+		return Vector3(where[0], where[1], where[2])
+	var fwd := -cam.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+	match where:
+		"player":
+			return cam.global_position
+		"behind":
+			var side := fwd.cross(Vector3.UP) * _rng.randf_range(-0.8, 0.8)
+			return cam.global_position - fwd * _rng.randf_range(1.2, 2.4) + side + Vector3(0, -0.15, 0)
+		"above":
+			return feet + Vector3(_rng.randf_range(-3, 3), 4.6, _rng.randf_range(-3, 3))
+		"below":
+			return feet + Vector3(_rng.randf_range(-3, 3), -2.6, _rng.randf_range(-3, 3))
+		"outside":
+			var a := _rng.randf() * TAU
+			return feet + Vector3(cos(a), 0.0, sin(a)) * _rng.randf_range(15.0, 40.0) + Vector3(0, 1.5, 0)
+		"far_room":
+			if ctx and ctx.get("structure") != null and not (ctx.structure.rooms as Array).is_empty():
+				var cands: Array = []
+				for r in ctx.structure.rooms:
+					var c: Vector2 = (r["rect"] as Rect2).get_center()
+					var dd := c.distance_to(Vector2(feet.x, feet.z))
+					if dd > 7.0 and dd < 32.0 and absf(float(r["y"]) - feet.y) < 5.0:
+						cands.append(r)
+				if not cands.is_empty():
+					var rr: Dictionary = cands[_rng.randi() % cands.size()]
+					var c2: Vector2 = (rr["rect"] as Rect2).get_center()
+					return Vector3(c2.x, float(rr["y"]) + 1.2, c2.y)
+			return Vector3.INF
+	# near
+	var a2 := _rng.randf() * TAU
+	return feet + Vector3(cos(a2), 0.0, sin(a2)) * _rng.randf_range(2.0, 6.0) + Vector3(0, _rng.randf_range(0.3, 2.6), 0)
+
+
+func _stop_all() -> void:
+	for pb in _beds:
+		(pb[0] as Node).queue_free()
+	_beds.clear()
+	for c in get_children():
+		if c is AudioStreamPlayer3D:
+			c.queue_free()
+	if _group >= 0:
+		WorkerThreadPool.wait_for_group_task_completion(_group)
+		_group = -1
+
+
+## Sparar inspelningen (--audio-record fil.wav): hela mixen, för att lyssna i efterhand eller jämföra.
+func save_recording() -> void:
+	if _rec == null or not _rec.is_recording_active():
+		return
+	_rec.set_recording_active(false)
+	var w := _rec.get_recording()
+	if w:
+		w.save_to_wav(_rec_path)
+		print("AUDIO inspelning: %s (%.1f s)" % [_rec_path, w.get_length()])
+
+
+func _exit_tree() -> void:
+	save_recording()
+	if _group >= 0:
+		WorkerThreadPool.wait_for_group_task_completion(_group)
+		_group = -1
