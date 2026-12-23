@@ -663,6 +663,8 @@ func _apply_build(res: Dictionary) -> void:
 	world_root = res["root"]
 	add_child(world_root)
 	ctx = res["ctx"]
+	if first and touring:
+		_print_tour_list()
 	layout = res["layout"]
 	style = res["style"]
 	stats = res["stats"]
@@ -1246,20 +1248,25 @@ func _start_tour(name: String = "") -> void:
 	tour_name = name if demo.get("tours", {}).has(name) else ""
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if ctx != null:
-		var tr: Dictionary = demo.get("tours", {}).get(tour_name, demo.get("tour", {})) if tour_name != "" else demo.get("tour", {})
-		print("TOUR %s: %.0f s" % [tour_name if tour_name != "" else "standard", Camera.tour_length(tr, ctx)])
-		if "--tour-list" in OS.get_cmdline_user_args():
-			var acc := 0.0
-			for i in (tr.get("segments", []) as Array).size():
-				var sg: Dictionary = tr["segments"][i]
-				var du := Camera.seg_duration(sg, ctx)
-				print("TOUR %2d %6.1f s  hold från %6.1f s  %s" % [i, acc, acc + du, String(sg.get("do", ""))])
-				if i == 0 and "--tour-points" in OS.get_cmdline_user_args():
-					for dd in ctx.structure.doors:
-						print("DOOR %s hinge=%s w=%.2f theta=%.2f state=%s y0=%.1f stuck=%s" % [dd.get("id", ""), dd["hinge"], float(dd["w"]), float(dd["theta"]), str(dd.get("state", "")), float(dd["y0"]), str(dd.get("stuck", dd.get("fixed", "")))])
-				if String(sg.get("do", "")) == "rooms" and "--tour-points" in OS.get_cmdline_user_args():
-					print("TOURPTS %d %s" % [i, str(Camera.rooms_points(ctx, sg))])
-				acc += du + float(sg.get("hold", 0.0))
+		_print_tour_list()
+
+
+## Turens längd (och med --tour-list varje segment): skrivs när världen finns (bygget går i en tråd).
+func _print_tour_list() -> void:
+	var tr: Dictionary = demo.get("tours", {}).get(tour_name, demo.get("tour", {})) if tour_name != "" else demo.get("tour", {})
+	print("TOUR %s: %.0f s" % [tour_name if tour_name != "" else "standard", Camera.tour_length(tr, ctx)])
+	if "--tour-list" in OS.get_cmdline_user_args():
+		var acc := 0.0
+		for i in (tr.get("segments", []) as Array).size():
+			var sg: Dictionary = tr["segments"][i]
+			var du := Camera.seg_duration(sg, ctx)
+			print("TOUR %2d %6.1f s  hold från %6.1f s  %s" % [i, acc, acc + du, String(sg.get("do", ""))])
+			if i == 0 and "--tour-points" in OS.get_cmdline_user_args():
+				for dd in ctx.structure.doors:
+					print("DOOR %s hinge=%s w=%.2f theta=%.2f state=%s y0=%.1f stuck=%s" % [dd.get("id", ""), dd["hinge"], float(dd["w"]), float(dd["theta"]), str(dd.get("state", "")), float(dd["y0"]), str(dd.get("stuck", dd.get("fixed", "")))])
+			if String(sg.get("do", "")) == "rooms" and "--tour-points" in OS.get_cmdline_user_args():
+				print("TOURPTS %d %s" % [i, str(Camera.rooms_points(ctx, sg))])
+			acc += du + float(sg.get("hold", 0.0))
 
 
 ## Slutskylten: stor text mitt i bilden som tonar fram över en mörknande bild.

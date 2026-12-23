@@ -251,7 +251,13 @@
     "ahead_m": 2.2,
     "look_drop": 0.96,
     "hold": 1.5,
-    "look_around_deg": 70
+    "look_around_deg": 70,
+    "haunt": [
+     {
+      "id": "haunt.mannen",
+      "t": 6.0
+     }
+    ]
    },
    {
     "do": "rooms",
@@ -441,7 +447,17 @@
     "ahead_m": 2.2,
     "look_drop": 0.96,
     "hold": 3,
-    "look_around_deg": 32
+    "look_around_deg": 32,
+    "haunt": [
+     {
+      "id": "haunt.door_changed",
+      "t": 30.0
+     },
+     {
+      "id": "haunt.door_changed",
+      "t": 40.0
+     }
+    ]
    },
    {
     "do": "rooms",
@@ -510,7 +526,13 @@
     "ahead_m": 2.2,
     "look_drop": 0.96,
     "hold": 8,
-    "search": "auto"
+    "search": "auto",
+    "haunt": [
+     {
+      "id": "haunt.mannen",
+      "t": 3.0
+     }
+    ]
    },
    {
     "do": "rooms",
@@ -654,7 +676,17 @@
     "ahead_m": 2.2,
     "look_drop": 0.96,
     "hold": 4,
-    "look_around_deg": 70
+    "look_around_deg": 70,
+    "haunt": [
+     {
+      "id": "haunt.door_changed",
+      "t": 12.0
+     },
+     {
+      "id": "haunt.mannen",
+      "t": 32.0
+     }
+    ]
    },
    {
     "do": "rooms",

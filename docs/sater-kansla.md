@@ -51,7 +51,7 @@ Historia (för stämning, texter och skyltar):
 1. **[gjort] Mannen** (motor: en "närvaro" som återkommer: figure presence/presence_d, creep, lean; händelserna
    haunt.mannen och haunt.mannen_kallare) — står still, tittar, rör sig bara när man inte ser
    honom, kommer närmare för varje gång, lutar huvudet. I källaren: rusar.
-2. **Det som har ändrats när man kommer tillbaka** (motor: tillstånd som ändras utom synhåll) — cellen som
+2. **[gjort, dörrar] Det som har ändrats när man kommer tillbaka** (minne av sedda dörrar, target seen_ago, door set flip; haunt.door_changed) (motor: tillstånd som ändras utom synhåll) — cellen som
    är öppen på vägen tillbaka, en stol som har flyttats, en dörr som var öppen är stängd.
 3. **[delvis] Källaren** — rörgator i taket (content/kinds/pipe_run, decor.pipes, lagret "ror"), lägre tak, ekande slag på rören, "huvudvärk" (tryck, sus, synfältet drar ihop
    sig, puls), skrik.

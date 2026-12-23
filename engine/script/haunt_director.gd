@@ -25,6 +25,8 @@ var enabled := true
 ## glimt för alla gestalter som inte själva säger något (bankens "figure_glimpse"): [syns, borta min, borta max] s
 var glimpse_default: Array = []
 var presence_count := {} ## närvaro -> hur många gånger den har visat sig
+var seen_doors := {} ## dörrindex -> [tid man såg den, läge då]
+var _seen_tick := 0.0
 var _stand_d := 0.0
 var auto := true # false: inga slumpade händelser (bara fire(id)), t.ex. vid verifiering
 var ctx: Object = null
@@ -142,6 +144,7 @@ func _process(delta: float) -> void:
 	if not enabled:
 		return
 	_t += delta
+	_remember_seen(delta, cam)
 	if not auto:
 		return
 	_since += delta
@@ -150,6 +153,30 @@ func _process(delta: float) -> void:
 	var per_min := 0.25 + 7.0 * tension * tension
 	if _t > (2.0 if storm else 15.0) and _rng.randf() < per_min / 60.0 * delta and _since > 4.0:
 		_try_fire(cam)
+
+
+## Minnet av vad man har sett: dörrar i synfältet (nära) med läge och tid, så att något kan ha ändrats när man
+## kommer tillbaka (target {"door": true, "seen_ago": [min s, max s]}, steg door med "set": "flip").
+func _remember_seen(delta: float, cam: Camera3D) -> void:
+	_seen_tick -= delta
+	if _seen_tick > 0.0 or ctx.get("structure") == null:
+		return
+	_seen_tick = 0.5
+	var eye := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	for i in ctx.structure.doors.size():
+		var d: Dictionary = ctx.structure.doors[i]
+		if d["fixed"]:
+			continue
+		var hp: Vector2 = d["hinge"]
+		var p := Vector3(hp.x, float(d["y0"]) + 1.2, hp.y)
+		if p.distance_to(eye) > 9.0 or absf(p.y - eye.y) > 1.6:
+			continue
+		if fwd.dot((p - eye).normalized()) < 0.6:
+			continue
+		if ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(p.x, p.z), eye.y - 0.2, 0.3):
+			continue
+		seen_doors[i] = [_t, float(d["theta"])]
 
 
 func _update_tension(delta: float) -> void:
@@ -267,7 +294,8 @@ func _pick_target(h: Dictionary, cam: Camera3D, feet: Vector3) -> Dictionary:
 			if bool(want_view) != seen:
 				continue
 		ok.append(c2)
-	if ok.is_empty() and _forcing and want_view != null:
+	# framtvingad: ta närmaste även om den inte syns (men aldrig för något som ska ha ändrats utom synhåll)
+	if ok.is_empty() and _forcing and want_view != null and not tdef.has("seen_ago"):
 		# framtvingad: ta närmaste även om den inte syns
 		var best := 1e9
 		for c3 in near_ok:
@@ -305,6 +333,15 @@ func target_list(h: Dictionary, feet: Vector3) -> Array:
 				continue
 			if want_vel > 0.0 and float(d["theta"]) > float(d["max"]) - 0.3:
 				continue
+			var sa: Array = tdef.get("seen_ago", [])
+			if not sa.is_empty():
+				var sd: Array = seen_doors.get(i, [])
+				if sd.is_empty() or _t - float(sd[0]) < float(sa[0]) or _t - float(sd[0]) > float(sa[1]):
+					continue
+				# bara om den då stod tydligt öppen eller stängd (annars märks ingen skillnad)
+				var mid := (float(d["min"]) + float(d["max"])) * 0.5
+				if absf(float(sd[1]) - mid) < (float(d["max"]) - float(d["min"])) * 0.25:
+					continue
 			var hp: Vector2 = d["hinge"]
 			list.append({"pos": Vector3(hp.x, float(d["y0"]) + 1.2, hp.y), "door": i})
 	elif tdef.has("window"):
@@ -355,7 +392,17 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			if nd and is_instance_valid(nd):
 				nd.haunt(st["name"], {"audio": audio, "rng": _rng, "ctx": ctx, "cam": cam, "manifest": nd.get_meta("haunt_manifest", {})})
 		"door":
-			if tg.has("door"):
+			if tg.has("door") and String(st.get("set", "")) != "":
+				# tyst och direkt: den som var öppen är stängd, den stängda står öppen (bara när man inte ser)
+				var dd: Dictionary = ctx.structure.doors[int(tg["door"])]
+				var was: float = (seen_doors.get(int(tg["door"]), [0.0, float(dd["theta"])]) as Array)[1]
+				var mid := (float(dd["min"]) + float(dd["max"])) * 0.5
+				var to := float(dd["min"]) if String(st["set"]) == "close" or (String(st["set"]) == "flip" and was > mid) else float(dd["max"]) * 0.85
+				dd["theta"] = to
+				dd["vel"] = 0.0
+				if hlog:
+					print("HAUNT ändrad dörr %s: %.2f -> %.2f" % [dd["id"], was, to])
+			elif tg.has("door"):
 				ctx.structure.nudge_door(int(tg["door"]), float(st.get("vel", -1.2)))
 		"torch":
 			if player and player.has_method("torch_event"):
@@ -493,7 +540,7 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	if f.has_method("set_running"):
 		f.set_running(spd > 2.2)
 	if hlog:
-		print("HAUNT figur %s från %s till %s" % [st.get("path", ""), path[0], path[-1]])
+		print("HAUNT figur %s från %s till %s (kamera %s)" % [st.get("path", ""), path[0], path[-1], cam.global_position])
 	_figures.append({"node": f, "path": path, "i": 1, "life": float(st.get("s", 6.0)), "vanish": bool(st.get("vanish_seen", false)), "vanish_turn": bool(st.get("vanish_turn", false)),
 		"chase": bool(st.get("chase", false)), "crumbs": [], "keep": float(st.get("keep_m", 2.2)),
 		"step_sound": String(st.get("step_sound", "")), "step_db": float(st.get("step_db", -4.0)),
