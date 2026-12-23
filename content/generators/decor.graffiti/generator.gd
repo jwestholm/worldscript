@@ -78,7 +78,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 			var nrm := (Vector2(0, -1) if side == "a" else Vector2(0, 1)) if hz else (Vector2(-1, 0) if side == "a" else Vector2(1, 0))
 			var pos := along + nrm * (float(pc["t"]) * 0.5 + 0.012)
 			var fy: float = float(pc["fy"]) if set_i != 1 else float(spec["g"]) - 0.3
-			var y := fy + rng.range_f(6 + set_i * 7, 0.8, 1.9, i)
+			var y := fy + rng.range_f(6 + set_i * 7, 1.05, 1.85, i)
 			if set_i == 2:
 				y = fy + rng.range_f(6 + set_i * 7, 0.7, 1.5, i)
 			var p3 := Vector3(pos.x, y, pos.y)

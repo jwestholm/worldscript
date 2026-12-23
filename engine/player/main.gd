@@ -315,7 +315,8 @@ func react_to(pos: Vector3, s: float) -> void:
 		_react_t = s
 		_react_dur = s
 	else:
-		pitch += 0.02
+		# fri gång: spelaren styr själv, så bara lampan fladdrar till
+		torch_event("flicker", 0.35)
 
 
 func torch_event(mode: String, s: float) -> void:
@@ -336,20 +337,31 @@ func _doors_step(dt: float) -> void:
 	if ctx.get("structure") == null or ctx.structure.doors.is_empty():
 		return
 	if touring:
+		# turen: knuffa upp dörrarna lite före kameran, så att bladen viker undan innan man är där
 		var fp := cam.position
-		ctx.structure.push_doors(Vector2(fp.x, fp.z), fp.y - float(demo.get("player", {}).get("eye_m", 1.7)), 0.32, dt, false)
+		var fw := -cam.global_transform.basis.z
+		var fy: float = fp.y - float(demo.get("player", {}).get("eye_m", 1.7))
+		for k in 2:
+			var q := Vector2(fp.x + fw.x * 0.45 * k, fp.z + fw.z * 0.45 * k)
+			ctx.structure.push_doors(q, fy, 0.5, dt, false)
 	for m in ctx.structure.step_doors(dt):
 		var did: String = m[0]
 		if float(_door_creak.get(did, 0.0)) <= 0.0:
 			var hp: Vector2 = m[1]
-			audio.door_moved(Vector3(hp.x, feet_y + 1.2, hp.y), float(m[2]))
+			audio.door_moved(Vector3(hp.x, float(m[3]) + 1.2, hp.y), float(m[2]))
 			_door_creak[did] = 2.5
 	for k in _door_creak.keys():
 		_door_creak[k] = float(_door_creak[k]) - dt
 	for d in ctx.structure.doors:
+		if d["fixed"]:
+			continue
+		var th: float = d["theta"]
+		if d.get("_shown", -99.0) == th:
+			continue
+		d["_shown"] = th
 		var hn: Node3D = door_nodes.get(d["id"])
-		if hn and not d["fixed"]:
-			hn.rotation.y = float(d["rot_sign"]) * float(d["theta"])
+		if hn:
+			hn.rotation.y = float(d["rot_sign"]) * th
 
 
 ## Svävande damm runt spelaren: syns bara där ljus (ficklampan, fönster) faller.
@@ -534,7 +546,9 @@ func _apply_build(res: Dictionary) -> void:
 	door_nodes.clear()
 	for d in ctx.structure.doors:
 		var parts: PackedStringArray = String(d["id"]).split(":")
-		var nd := world_root.find_child(parts[0].replace("/", "_"), true, false)
+		var nd := world_root.get_node_or_null("Objects/" + parts[0].replace("/", "_"))
+		if nd == null:
+			nd = world_root.find_child(parts[0].replace("/", "_"), true, false)
 		if nd:
 			var hn := nd.get_node_or_null("Hinge" + parts[1])
 			if hn:

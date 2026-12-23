@@ -172,6 +172,27 @@ func _init() -> void:
 	_ok(stc.in_hole((kel["rect"] as Rect2).get_center().x, (kel["rect"] as Rect2).get_center().y), "källaren har hål i terrängen")
 	_ok(Layout.layout_hash(WorldBuilder.build(_read_json("res://demos/sater/worlds/sater.json"), "")["layout"]) == Layout.layout_hash(sat["layout"]), "byggnaden är deterministisk")
 
+	# möbler som flyttas tar med sig kollisionen (ägare = entitetens id)
+	var bed_owner := ""
+	for wo in stc.walls:
+		if String(wo["owner"]).contains("_") and String(wo["owner"]).begins_with("inredning/"):
+			bed_owner = wo["owner"]
+			break
+	_ok(bed_owner != "", "fasta möbler har egen ägare i strukturen (%s)" % bed_owner)
+	if bed_owner != "":
+		var wa: Vector2 = Vector2.ZERO
+		for wq in stc.walls:
+			if wq["owner"] == bed_owner:
+				wa = wq["a"]
+				break
+		stc.move_owner(bed_owner, Transform2D(0.0, Vector2(0.5, 0.0)))
+		var moved_ok := false
+		for wm in stc.walls:
+			if wm["owner"] == bed_owner:
+				moved_ok = (wm["a"] as Vector2).distance_to(wa + Vector2(0.5, 0.0)) < 1e-3
+				break
+		_ok(moved_ok, "move_owner flyttar möbelns väggar")
+		stc.move_owner(bed_owner, Transform2D(0.0, Vector2(-0.5, 0.0)))
 	# rörliga dörrar: bladet viker undan för kroppen, men stoppar den i ändläget
 	var dyn: Dictionary = {}
 	for dd in stc.doors:
@@ -196,6 +217,15 @@ func _init() -> void:
 		var out2: Vector2 = stc.push_doors(body2, float(dyn["y0"]), 0.3, 0.016)
 		var q2 := Geometry2D.get_closest_point_to_segment(out2, dyn["hinge"], (dyn["hinge"] as Vector2) + S2.leaf_dir(dyn) * float(dyn["w"]))
 		_ok(out2.distance_to(q2) >= 0.29, "man kan inte gå igenom ett dörrblad")
+		# stängd dörr, man står på öppningssidan: dörren dras upp (ingen fälla)
+		dyn["theta"] = 0.0
+		dyn["vel"] = 0.0
+		dyn["pull"] = 0.0
+		var l3: Vector2 = S2.leaf_dir(dyn)
+		var body3: Vector2 = (dyn["hinge"] as Vector2) + l3 * float(dyn["w"]) * 0.6 + (dyn["n"] as Vector2) * 0.2
+		stc.push_doors(body3, float(dyn["y0"]), 0.3, 0.016)
+		_ok(float(dyn["vel"]) > 0.5, "en stängd dörr kan dras upp från öppningssidan")
+		dyn["vel"] = 0.0
 		dyn["theta"] = th_before
 	# rastgårdsmuren: stoppar, grinden går att passera, skogen växer inte innanför
 	var wpt := Vector2(50.0, 27.0)

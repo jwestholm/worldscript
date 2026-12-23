@@ -24,9 +24,9 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	d.texture_albedo = res[0]
 	d.size = Vector3(w, 0.3, h)
 	d.rotation.x = PI * 0.5 # projicera längs -z, in i väggen
-	d.rotation.y = float(p["slant"]) * 0.0
 	# textens mitt i origo: bilden har plats för rinningar nedanför
-	d.position = Vector3(0, h * 0.5 - mid_from_top, 0)
+	# bildens överkant pekar uppåt (+y) efter vridningen: textens mitt ligger mid_from_top under överkanten
+	d.position = Vector3(0, mid_from_top - h * 0.5, 0)
 	var dr := Node3D.new()
 	dr.rotation.z = float(p["slant"])
 	dr.add_child(d)

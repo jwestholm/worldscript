@@ -444,7 +444,7 @@ static func search_targets(seg: Dictionary, eye_p: Vector3, ctx: Object, layout:
 			if not lp.is_empty():
 				out.append((lp[0] as Vector3) + Vector3(0, float(it.get("h", 0.8)), 0))
 		return out
-	if seg.has("_search"):
+	if seg.get("_search_ctx", -1) == ctx.get_instance_id():
 		return seg["_search"]
 	var room: Dictionary = ctx.structure.room_at(eye_p.x, eye_p.z, eye_p.y - 1.0)
 	var skip := ["debris", "litter", "papers", "ceiling_lamp", "graffiti", "door"]
@@ -453,11 +453,15 @@ static func search_targets(seg: Dictionary, eye_p: Vector3, ctx: Object, layout:
 		for e in layout.get("entities", []):
 			if (e.get("data", {}) as Dictionary).get("room", "") == room["id"] and not (e["kind"] in skip):
 				var p := Vector3(e["x"], float(e["y"]) + 0.6, e["z"])
-				cand.append([atan2(p.x - eye_p.x, p.z - eye_p.z), p])
+				cand.append([atan2(p.x - eye_p.x, p.z - eye_p.z), p, p.distance_to(eye_p)])
+	# de närmaste, sedan i ordning runt betraktaren
+	cand.sort_custom(func(x, y): return x[2] < y[2])
+	cand = cand.slice(0, int(seg.get("search_max", 4)))
 	cand.sort_custom(func(x, y): return x[0] < y[0])
-	for c in cand.slice(0, int(seg.get("search_max", 4))):
+	for c in cand:
 		out.append(c[1])
 	seg["_search"] = out
+	seg["_search_ctx"] = ctx.get_instance_id()
 	return out
 
 

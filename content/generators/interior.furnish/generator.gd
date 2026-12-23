@@ -110,7 +110,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 				var y: float = room["y"]
 				out.append(Layout.entity("%s_%d_%d" % [String(room["id"]).get_file(), k, i], rule["kind"], var_i, pos.x, y, pos.y, rot, 1.0, data))
 				if km.get("solid", false):
-					_collide(ctx, pos, rot, hw, hd, y, float(km.get("height_m", 0.8)), lid)
+					# ägare = entitetens id, så att kollisionen kan följa med om föremålet flyttas
+					_collide(ctx, pos, rot, hw, hd, y, float(km.get("height_m", 0.8)), lid + "/" + String(out[-1]["id"]).get_file())
 	return out
 
 

@@ -27,6 +27,8 @@ var _mutex := Mutex.new()
 
 var _beds: Array = [] # [AudioStreamPlayer, bed-dict]
 var _step_players: Array = []
+var _pending: Array = [] # syntesjobb som väntar på nästa omgång
+var _beds_started := false
 var _step_i := 0
 var _dist := 0.0
 var _last := Vector3.INF
@@ -94,18 +96,13 @@ func setup(world_ctx: Object, world_style: Object, id: String, eye_h: float, see
 		ids[e["sound"]] = true
 	for extra in scape.get("preload", []):
 		ids[extra] = true
+	if scape.has("door_creak"):
+		ids[scape["door_creak"]] = true
 	_jobs.clear()
-	for sid in ids:
-		var m: Dictionary = cat.get_entry(cat.resolve(sid, "sound"))
-		if m.is_empty():
-			push_warning("okänt ljud " + String(sid))
-			continue
-		manifests[sid] = m
-		if streams.has(sid):
-			continue
-		var syn: Dictionary = m.get("synth", {})
-		for v in int(m.get("variants", 1)):
-			_jobs.append([sid, v, String(m["recipe"]), syn, hash(String(sid)) + v * 7919, bool(syn.get("loop", false))])
+	_pending.clear()
+	require(ids.keys())
+	_jobs = _pending.duplicate()
+	_pending.clear()
 	_timers.clear()
 	for e in scape.get("events", []):
 		var ev: Array = e["every_s"]
@@ -157,9 +154,19 @@ func _process(delta: float) -> void:
 				streams[sid] = []
 			(streams[sid] as Array).append(_results[i])
 		_results.clear()
-		_start_beds()
+		if not _beds_started:
+			_start_beds()
 		if _log:
 			print("AUDIO klart: %d ljud, %d varianter, %d ms" % [streams.size(), _jobs.size(), Time.get_ticks_msec() - _t_synth])
+		_jobs.clear()
+	if _group < 0 and not _pending.is_empty():
+		# fler ljud som behövs (händelsebanken): nästa omgång i bakgrunden
+		_jobs = _pending.duplicate()
+		_pending.clear()
+		_results.clear()
+		_results.resize(_jobs.size())
+		_t_synth = Time.get_ticks_msec()
+		_group = WorkerThreadPool.add_group_task(_render_job, _jobs.size(), -1, true, "synth")
 	if scape.is_empty() or ctx == null:
 		return
 	var cam := get_viewport().get_camera_3d()
@@ -242,6 +249,7 @@ func _update_zone(delta: float) -> void:
 # ---------- bäddar ----------
 
 func _start_beds() -> void:
+	_beds_started = true
 	for b in scape.get("beds", []):
 		var list: Array = streams.get(b["sound"], [])
 		if list.is_empty():
@@ -375,6 +383,31 @@ func _events(delta: float, cam: Camera3D) -> void:
 		play(e["sound"], e.get("where", "near"), float(e.get("db", -6.0)), cam)
 
 
+## Se till att ljuden finns (syntetiseras i bakgrunden om de inte redan gjorts). Händelsebanken anropar den.
+func require(sids: Array) -> void:
+	if not enabled:
+		return
+	var cat: Object = Catalog.shared()
+	for sid in sids:
+		var m: Dictionary = cat.get_entry(cat.resolve(String(sid), "sound"))
+		if m.is_empty():
+			push_warning("okänt ljud " + String(sid))
+			continue
+		manifests[sid] = m
+		if streams.has(sid):
+			continue
+		var queued := false
+		for j in _jobs + _pending:
+			if j[0] == sid:
+				queued = true
+				break
+		if queued:
+			continue
+		var syn: Dictionary = m.get("synth", {})
+		for v in int(m.get("variants", 1)):
+			_pending.append([sid, v, String(m["recipe"]), syn, hash(String(sid)) + v * 7919, bool(syn.get("loop", false))])
+
+
 ## En dörr har satts i rörelse: knarr (soundscape.door_creak), starkare ju fortare den går.
 func door_moved(at: Vector3, speed: float) -> void:
 	var sid: String = scape.get("door_creak", "")
@@ -462,6 +495,8 @@ func _stop_all() -> void:
 	for pb in _beds:
 		(pb[0] as Node).queue_free()
 	_beds.clear()
+	_beds_started = false
+	_pending.clear()
 	for c in get_children():
 		if c is AudioStreamPlayer3D:
 			c.queue_free()

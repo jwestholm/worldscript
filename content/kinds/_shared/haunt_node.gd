@@ -5,6 +5,9 @@ extends Node3D
 
 const Geo = preload("res://engine/presentation/geo.gd")
 
+## Ljuden effekterna använder (händelseregissören ser till att de syntetiseras)
+const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.floor_creak", "sound.glass_crack", "sound.light_hum", "sound.metal_clang", "sound.pipe_bang", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
+
 var busy := false
 
 
@@ -176,9 +179,19 @@ func _slide(env: Dictionary, sid: String, dist: float, turn: float, dur: float) 
 	_sound(env, sid, Vector3(0, 0.3, 0), -4.0)
 	var dirv := global_transform.basis.z * (1.0 if env["rng"].randf() < 0.5 else -1.0)
 	dirv.y = 0.0
+	var p0 := global_position
+	var r0 := rotation.y
+	var p1 := p0 + dirv.normalized() * dist
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(self, "global_position", global_position + dirv.normalized() * dist, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "rotation:y", rotation.y + turn, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "global_position", p1, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "rotation:y", r0 + turn, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# kollisionen följer med (fasta föremål har väggar i strukturen med entitetens id som ägare)
+	var ctx: Object = env.get("ctx")
+	if ctx != null and ctx.get("structure") != null and has_meta("entity"):
+		var c0 := Vector2(p0.x, p0.z)
+		# rotation.y i Godot vrider planet (x, z) åt motsatt håll mot Transform2D(x, y)
+		var xf := Transform2D(0.0, Vector2(p1.x, p1.z)) * Transform2D(-turn, Vector2.ZERO) * Transform2D(0.0, -c0)
+		ctx.structure.move_owner(String(get_meta("entity")["id"]), xf)
 
 
 ## En stol välter.

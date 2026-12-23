@@ -63,6 +63,21 @@ func setup(world_ctx: Object, root: Node3D, audio_dir: Object, main: Object, ids
 		if ids.is_empty() or _matches(h, ids):
 			haunts.append(h)
 	_collect(root, cat)
+	if audio and audio.has_method("require"):
+		var sids := {}
+		for hh in haunts:
+			for st in hh.get("steps", []):
+				if st.has("sound"):
+					sids[st["sound"]] = true
+		# föremålens effekter: skriptets konstant SOUNDS (motorn känner inte till innehållets skript)
+		for lst in targets.values():
+			for nd in lst:
+				var scr: Script = (nd as Object).get_script()
+				if scr:
+					for sx in scr.get_script_constant_map().get("SOUNDS", []):
+						sids[sx] = true
+				break
+		audio.require(sids.keys())
 	_figure_script = load("res://content/kinds/shadow_figure/figure.gd") if ResourceLoader.exists("res://content/kinds/shadow_figure/figure.gd") else null
 	mode = "lugnt"
 	_mode_left = _rng.randf_range(25.0, 45.0)
@@ -213,9 +228,19 @@ func _pick_target(h: Dictionary, cam: Camera3D, feet: Vector3) -> Dictionary:
 				var tp: Vector3 = pend.global_position - Vector3(0, 0.6, 0) if pend else (nd as Node3D).global_position + Vector3(0, float(tdef.get("lift", 1.0)), 0)
 				list.append({"pos": tp, "node": nd})
 	elif tdef.has("door"):
+		# dörrar som kan röra sig åt det håll händelsen vill (inte stänga en stängd dörr)
+		var want_vel := 0.0
+		for st0 in h.get("steps", []):
+			if st0.get("do", "") == "door":
+				want_vel = float(st0.get("vel", 0.0))
+				break
 		for i in ctx.structure.doors.size():
 			var d: Dictionary = ctx.structure.doors[i]
 			if d["fixed"]:
+				continue
+			if want_vel < 0.0 and float(d["theta"]) < float(d["min"]) + 0.3:
+				continue
+			if want_vel > 0.0 and float(d["theta"]) > float(d["max"]) - 0.3:
 				continue
 			var hp: Vector2 = d["hinge"]
 			list.append({"pos": Vector3(hp.x, float(d["y0"]) + 1.2, hp.y), "door": i})
@@ -248,7 +273,8 @@ func _pick_target(h: Dictionary, cam: Camera3D, feet: Vector3) -> Dictionary:
 		near_ok.append(c2)
 		if want_view != null:
 			var dirv := (p - eye).normalized()
-			var seen: bool = fwd.dot(dirv) > 0.8 and not ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(p.x, p.z), feet.y + 1.0)
+			# sikt i ögonhöjd (smalt band), så att ett fönsterbräde eller en säng inte räknas som vägg
+			var seen: bool = fwd.dot(dirv) > 0.8 and not ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(p.x, p.z), (eye.y + p.y) * 0.5, 0.3)
 			if bool(want_view) != seen:
 				continue
 		ok.append(c2)
@@ -359,16 +385,34 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 			var bot := _lane_pt(la, false)
 			return [top, _lane_pt(lb, false), mid, _lane_pt(la, true), bot, bot + (bot - _lane_pt(la, true)).normalized() * 2.0]
 		"stand":
-			var p := feet + fwd * _rng.randf_range(7.0, 11.0)
+			# så långt bort som sikten räcker (i en korridor långt, i ett litet rum nära dörren)
+			var dist := _visible_dist(eye, fwd, _rng.randf_range(7.0, 11.0))
+			if dist < 3.0:
+				return []
+			var p := feet + fwd * dist
 			return [p, p + fwd * 0.01]
 		"outside_run":
 			var a2 := _rng.randf() * TAU
 			var c3 := feet + Vector3(cos(a2), 0, sin(a2)) * 18.0
 			var d3 := c3 + side.rotated(Vector3.UP, _rng.randf_range(-0.5, 0.5)) * 16.0
 			return [Vector3(c3.x, ctx.height(c3.x, c3.z), c3.z), Vector3(d3.x, ctx.height(d3.x, d3.z), d3.z)]
-	# "cross": tvärs över korridoren/rummet en bit framför
-	var ahead := feet + fwd * _rng.randf_range(6.0, 10.0)
+	# "cross": tvärs över korridoren/rummet en bit framför, där man ser
+	var da := _visible_dist(eye, fwd, _rng.randf_range(6.0, 10.0))
+	if da < 3.0:
+		return []
+	var ahead := feet + fwd * da
 	return [ahead - side * 2.2, ahead + side * 2.2]
+
+
+## Hur långt (upp till want) man ser rakt fram i ögonhöjd, minus en halvmeter.
+func _visible_dist(eye: Vector3, fwd: Vector3, want: float) -> float:
+	var d := want
+	while d > 2.0:
+		var q := eye + fwd * d
+		if not ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(q.x, q.z), eye.y, 0.3):
+			return d - 0.5
+		d -= 1.0
+	return 0.0
 
 
 static func _lane_pt(ln: Dictionary, high: bool) -> Vector3:
@@ -401,7 +445,7 @@ func _move_figures(delta: float, cam: Camera3D) -> void:
 				var flat := Vector3(d.x, 0, d.z)
 				if flat.length() > 0.01:
 					nd.look_at(nd.global_position + flat, Vector3.UP, true)
-		var gone := float(f["life"]) <= 0.0 or int(f["i"]) >= path.size() and path.size() > 2
+		var gone: bool = float(f["life"]) <= 0.0 or (int(f["i"]) >= path.size() and nd.get_meta("speed", 0.0) > 0.05)
 		if f["vanish"]:
 			var to := (nd.global_position + Vector3(0, 1.2, 0) - cam.global_position).normalized()
 			# försvinner när man har tittat rakt på den en liten stund (lampan träffar)

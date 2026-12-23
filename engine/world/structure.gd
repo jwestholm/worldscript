@@ -19,6 +19,14 @@ func add_wall(a: Vector2, b: Vector2, y0: float, y1: float, t: float, owner: Str
 	var w := {"a": a, "b": b, "y0": y0, "y1": y1, "t": t, "owner": owner}
 	var i := walls.size()
 	walls.append(w)
+	_grid_add(i)
+
+
+func _grid_add(i: int) -> void:
+	var w: Dictionary = walls[i]
+	var a: Vector2 = w["a"]
+	var b: Vector2 = w["b"]
+	var t: float = w["t"]
 	var lo := Vector2(minf(a.x, b.x), minf(a.y, b.y)) - Vector2.ONE * (t + 1.0)
 	var hi := Vector2(maxf(a.x, b.x), maxf(a.y, b.y)) + Vector2.ONE * (t + 1.0)
 	for gx in range(floori(lo.x / CELL), floori(hi.x / CELL) + 1):
@@ -26,7 +34,21 @@ func add_wall(a: Vector2, b: Vector2, y0: float, y1: float, t: float, owner: Str
 			var k := Vector2i(gx, gz)
 			if not _wall_grid.has(k):
 				_wall_grid[k] = []
-			_wall_grid[k].append(i)
+			if not (i in _wall_grid[k]):
+				_wall_grid[k].append(i)
+
+
+## Flyttar väggarna som en ägare har (en möbel som glider eller välter): xf i planet.
+## Gamla rutnätsceller behåller index (ofarligt: push_out läser väggens aktuella läge).
+func move_owner(owner: String, xf: Transform2D, lift: float = 0.0) -> void:
+	for i in walls.size():
+		var w: Dictionary = walls[i]
+		if w["owner"] != owner:
+			continue
+		w["a"] = xf * (w["a"] as Vector2)
+		w["b"] = xf * (w["b"] as Vector2)
+		w["y1"] = float(w["y1"]) + lift
+		_grid_add(i)
 
 
 func add_walk(rect: Rect2, y0: float, y1: float, axis: String, owner: String) -> void:
@@ -113,11 +135,12 @@ func push_out(p: Vector2, y: float, r: float, body_h: float = 1.6) -> Vector2:
 
 
 ## Fri sikt längs en sträcka (för kamera och ljud), höjd y.
-func blocked_line(a: Vector2, b: Vector2, y: float) -> bool:
+func blocked_line(a: Vector2, b: Vector2, y: float, span: float = 2.0) -> bool:
 	var n := int(ceilf(a.distance_to(b) / 0.4))
 	for s in range(1, n):
 		var p := a.lerp(b, float(s) / n)
-		if push_out(p, y - 1.0, 0.05, 2.0) != p:
+		# väggar som når höjdbandet [y - span/2, y + span/2]
+		if push_out(p, y - span * 0.5 - 0.3, 0.05, span) != p:
 			return true
 	return false
 
@@ -175,7 +198,11 @@ func push_doors(p: Vector2, y: float, r: float, dt: float, block := true) -> Vec
 		if along < -r or along > w + r or absf(perp) >= r:
 			continue
 		var th0: float = d["theta"]
-		if not d["fixed"] and rho > r * 1.05 and along > 0.15:
+		# stängt blad och kroppen på öppningssidan: man drar upp dörren mot sig (annars kunde man bli instängd)
+		if not d["fixed"] and th0 <= float(d["min"]) + 0.08 and rel.dot(nrm) > 0.05 and along > 0.15 and float(d.get("pull", 0.0)) <= 0.0:
+			d["pull"] = 1.0
+			d["vel"] = maxf(float(d["vel"]), 1.6)
+		if not d["fixed"] and rho > r * 1.05 and along > 0.15 and float(d.get("pull", 0.0)) <= 0.0:
 			var phi := atan2(rel.dot(nrm), rel.dot(u))
 			var off := asin(clampf(r / rho, 0.0, 1.0))
 			var want: float = phi - off if perp > 0.0 else phi + off
@@ -184,6 +211,7 @@ func push_doors(p: Vector2, y: float, r: float, dt: float, block := true) -> Vec
 			if (perp > 0.0 and th < th0) or (perp < 0.0 and th > th0):
 				d["theta"] = th
 				d["vel"] = lerpf(float(d["vel"]), (th - th0) / maxf(dt, 0.001), 0.6)
+				d["pushed"] = true # kroppen styr bladet den här bilden: ingen tröghet förrän den släpper
 		if not block:
 			continue
 		# kvar i bladet (ändläge, fast blad, nära gångjärnet): skjut ut kroppen
@@ -198,11 +226,16 @@ func push_doors(p: Vector2, y: float, r: float, dt: float, block := true) -> Vec
 	return p
 
 
-## Tröghet och dämpning. Returnerar dörrar som rör sig fort (för knarr): [[id, hinge, fart]].
+## Tröghet och dämpning. Returnerar dörrar som rör sig fort (för knarr): [[id, gångjärn, fart, golv-y]].
 func step_doors(dt: float) -> Array:
 	var moving: Array = []
 	for d in doors:
 		if d["fixed"]:
+			continue
+		if float(d.get("pull", 0.0)) > 0.0:
+			d["pull"] = float(d["pull"]) - dt
+		if d.get("pushed", false):
+			d["pushed"] = false
 			continue
 		var v: float = d["vel"]
 		if absf(v) < 0.005:
@@ -216,7 +249,7 @@ func step_doors(dt: float) -> Array:
 		d["theta"] = th
 		d["vel"] = v
 		if absf(v) > 0.25:
-			moving.append([d["id"], d["hinge"], absf(v)])
+			moving.append([d["id"], d["hinge"], absf(v), d["y0"]])
 	return moving
 
 
