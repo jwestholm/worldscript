@@ -77,11 +77,12 @@ void fragment() {
 	}
 	// flagnande färg: lager under, puts, tegel
 	// tunna, skarpa flagkanter: den fina bruskomponenten ger taggiga kanter, övergångarna är smala
-	float n = fbm4(p * 1.1) * 0.75 + fbm2(p * 5.0) * 0.25;
+	// skalan: flagor på decimeter, i klungor på metern (som på bilderna från Säter), inte stora öar
+	float n = fbm4(p * 1.7) * 0.6 + fbm2(p * 6.5) * 0.3 + fbm2(p * 0.5 + 9.0) * 0.1;
 	// fukten tar färgen först: under taket, kring bröstningslisten och nertill vid golvet
 	float wet_zone = 0.07 * smoothstep(1.2, 0.0, below_ceil) + 0.05 * exp(-abs(wpos.y - upper.a) * 3.0) + 0.04 * smoothstep(0.6, 0.0, above);
 	n += wet_zone * step(0.02, decay);
-	float edge_n = fbm2(p * 26.0) * 0.025 + gnoise(p * 70.0) * 0.008;
+	float edge_n = fbm2(p * 26.0) * 0.04 + gnoise(p * 70.0) * 0.014;
 	float n2 = fbm4(p * 1.7 + 17.0) * 0.6 + n * 0.4;
 	float t1 = 1.0 - decay * 0.62;
 	float t2 = 1.0 - decay * 0.45;
@@ -93,9 +94,12 @@ void fragment() {
 	float l3 = smoothstep(t3 - aa2, t3 + aa2, n2 + edge_n) * l2;
 	if (mode < 2.5 || mode > 2.5) {
 		vec3 under = (mode > 0.5 && mode < 1.5) ? plaster * 1.08 : under_paint;
-		c = mix(c, under * (0.85 + 0.2 * fbm2(p * 3.0)), l1 * (mode > 2.5 ? 0.0 : 1.0));
+		// det som syns under är aldrig rent: damm, fukt och smuts har legat där i årtionden
+		vec3 under_dirty = mix(under, under * vec3(0.62, 0.6, 0.55), 0.35 + 0.3 * fbm2(p * 4.0));
+		under_dirty = mix(under_dirty, paint * 1.25, 0.45); // äldre lager var ofta samma kulör
+		c = mix(c, under_dirty * (0.85 + 0.2 * fbm2(p * 3.0)), l1 * (mode > 2.5 ? 0.0 : 1.0));
 		// tak: inga ljusa prickar, i stället mörka fuktfläckar där färgen släppt
-		vec3 l2c = mode > 2.5 ? c * vec3(0.7, 0.63, 0.52) : plaster * (0.8 + 0.3 * fbm2(p * 9.0));
+		vec3 l2c = mode > 2.5 ? c * vec3(0.7, 0.63, 0.52) : plaster * vec3(0.78, 0.76, 0.72) * (0.75 + 0.3 * fbm2(p * 9.0));
 		c = mix(c, l2c, l2);
 		float mortar;
 		vec3 bc = brick_col(p, mortar);

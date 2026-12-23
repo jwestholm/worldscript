@@ -301,7 +301,7 @@ func _make_torch() -> SpotLight3D:
 	l.light_color = Color(1.0, 0.93, 0.82)
 	l.light_energy = 3.4
 	l.spot_range = 24.0
-	l.spot_angle = 30.0
+	l.spot_angle = 48.0 # kärnan är smal i ljusbilden; resten är det svaga spillet som en riktig ficklampa har
 	l.spot_attenuation = 1.0
 	l.spot_angle_attenuation = 1.0
 	l.shadow_enabled = true
@@ -316,10 +316,11 @@ func _make_torch() -> SpotLight3D:
 	for y in n:
 		for x in n:
 			var r := Vector2(x - n * 0.5 + 0.5, y - n * 0.5 + 0.5).length() / (n * 0.5)
-			var core := exp(-pow(r / 0.3, 2.0))
-			var spill := 0.38 * exp(-pow(r / 0.68, 2.0))
-			var ring := 0.08 * exp(-pow((r - 0.42) / 0.05, 2.0))
-			var v := (core + spill + ring) * (1.0 - smoothstep(0.82, 1.0, r))
+			var core := exp(-pow(r / 0.19, 2.0))
+			var spill := 0.34 * exp(-pow(r / 0.42, 2.0))
+			var ring := 0.08 * exp(-pow((r - 0.26) / 0.035, 2.0))
+			var wide := 0.07 * exp(-pow(r / 0.85, 2.0))
+			var v := (core + spill + ring + wide) * (1.0 - smoothstep(0.86, 1.0, r))
 			v *= 0.93 + 0.07 * noise.get_noise_2d(x, y)
 			img.set_pixel(x, y, Color(v, v, v))
 	var tex := ImageTexture.create_from_image(img)
@@ -629,6 +630,7 @@ func _apply_build(res: Dictionary) -> void:
 			if hn:
 				door_nodes[d["id"]] = hn
 	audio.setup(ctx, style, String(res["doc"].get("soundscape", "")), float(demo.get("player", {}).get("eye_m", 1.65)), hash(String(layout["seed"])))
+	haunt.glimpse_default = demo.get("player", {}).get("figure_glimpse", [])
 	haunt.setup(ctx, world_root, audio, self, res["doc"].get("haunts", []), hash(String(layout["seed"])) + int(Time.get_ticks_usec() % 100000))
 	painter.collect(world_root)
 	reflections = Reflections.new()

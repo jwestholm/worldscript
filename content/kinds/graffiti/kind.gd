@@ -42,7 +42,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	dr.add_child(d)
 	root.add_child(dr)
 	d.albedo_mix = 1.0
-	d.modulate = Color(1, 1, 1, float(p.get("opacity", 0.92)))
+	# sprayfärg på en gammal vägg är aldrig helt vit: damm och år drar ner den
+	d.modulate = Color(0.8, 0.79, 0.76, float(p.get("opacity", 0.92)))
 	d.normal_fade = 0.6
 	d.upper_fade = 0.0
 	d.lower_fade = 0.0

@@ -20,6 +20,8 @@ const Reflections = preload("res://engine/presentation/reflections.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 
 var enabled := true
+## glimt för alla gestalter som inte själva säger något (bankens "figure_glimpse"): [syns, borta min, borta max] s
+var glimpse_default: Array = []
 var auto := true # false: inga slumpade händelser (bara fire(id)), t.ex. vid verifiering
 var ctx: Object = null
 var audio: Object = null
@@ -453,6 +455,7 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	f.global_position = path[0]
 	if bool(st.get("mirror_only", false)):
 		Reflections.reflection_only(f) # syns bara i speglar och glas
+		f.set_meta("mirror_only", true)
 	var spd: float = st.get("speed", 3.5)
 	f.set_meta("speed", spd)
 	if f.has_method("set_running"):
@@ -461,7 +464,8 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 		print("HAUNT figur %s från %s till %s" % [st.get("path", ""), path[0], path[-1]])
 	_figures.append({"node": f, "path": path, "i": 1, "life": float(st.get("s", 6.0)), "vanish": bool(st.get("vanish_seen", false)), "vanish_turn": bool(st.get("vanish_turn", false)),
 		"chase": bool(st.get("chase", false)), "crumbs": [], "keep": float(st.get("keep_m", 2.2)),
-		"step_sound": String(st.get("step_sound", "")), "step_db": float(st.get("step_db", -4.0))})
+		"step_sound": String(st.get("step_sound", "")), "step_db": float(st.get("step_db", -4.0)),
+		"glimpse": st.get("glimpse", glimpse_default), "gl_t": float((st.get("glimpse", glimpse_default) as Array)[0]) if not (st.get("glimpse", glimpse_default) as Array).is_empty() else 0.0})
 	if String(st.get("step_sound", "")) != "" and audio != null:
 		audio.require([String(st["step_sound"])])
 
@@ -667,6 +671,13 @@ func _move_figures(delta: float, cam: Camera3D) -> void:
 				var flat := Vector3(d.x, 0, d.z)
 				if flat.length() > 0.01:
 					nd.look_at(nd.global_position + flat, Vector3.UP, true)
+		# glimt: [syns s, borta min s, borta max s]: bara några bildrutor i taget, aldrig en tydlig gestalt
+		var gl: Variant = f.get("glimpse", [])
+		if gl is Array and (gl as Array).size() >= 3 and not nd.has_meta("mirror_only"):
+			f["gl_t"] = float(f["gl_t"]) - delta
+			if float(f["gl_t"]) <= 0.0:
+				nd.visible = not nd.visible
+				f["gl_t"] = float(gl[0]) if nd.visible else randf_range(float(gl[1]), float(gl[2]))
 		var gone: bool = float(f["life"]) <= 0.0 or (int(f["i"]) >= path.size() and nd.get_meta("speed", 0.0) > 0.05 and not f.get("chase", false))
 		if f.get("vanish_turn", false):
 			# borta så fort man vänder sig mot den (den fanns bara i spegeln)
