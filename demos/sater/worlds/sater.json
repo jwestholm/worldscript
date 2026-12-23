@@ -1707,13 +1707,15 @@
        "kind": "hospital_bed",
        "chance": 0.8,
        "place": "wall",
-       "variants": 3
+       "variants": 3,
+       "along_wall": true
       },
       {
        "kind": "table",
        "chance": 0.45,
        "place": "wall",
-       "variants": 2
+       "variants": 2,
+       "along_wall": true
       },
       {
        "kind": "chair",
@@ -1776,7 +1778,8 @@
         6
        ],
        "place": "wall",
-       "variants": 3
+       "variants": 3,
+       "along_wall": true
       },
       {
        "kind": "radiator",
@@ -1902,7 +1905,8 @@
       {
        "kind": "bathtub",
        "chance": 0.6,
-       "place": "wall"
+       "place": "wall",
+       "along_wall": true
       }
      ],
      "office": [
@@ -1920,7 +1924,8 @@
        "kind": "table",
        "chance": 0.9,
        "place": "wall",
-       "variants": 2
+       "variants": 2,
+       "along_wall": true
       },
       {
        "kind": "chair",
@@ -1989,7 +1994,8 @@
        "kind": "table",
        "chance": 0.6,
        "place": "wall",
-       "variants": 2
+       "variants": 2,
+       "along_wall": true
       },
       {
        "kind": "bookshelf",
@@ -2012,13 +2018,15 @@
        ],
        "chance": 0.8,
        "place": "ceiling",
-       "variants": 4
+       "variants": 4,
+       "in_lane": true
       },
       {
        "kind": "wheelchair",
        "chance": 0.4,
        "place": "wall",
-       "variants": 2
+       "variants": 2,
+       "in_lane": true
       },
       {
        "kind": "chair",
@@ -2028,19 +2036,24 @@
        ],
        "chance": 0.6,
        "place": "wall",
-       "variants": 3
+       "variants": 3,
+       "in_lane": true
       },
       {
        "kind": "hospital_bed",
        "chance": 0.25,
        "place": "wall",
-       "variants": 3
+       "variants": 3,
+       "along_wall": true,
+       "in_lane": true
       },
       {
        "kind": "table",
        "chance": 0.3,
        "place": "wall",
-       "variants": 2
+       "variants": 2,
+       "along_wall": true,
+       "in_lane": true
       }
      ],
      "stair": [],
@@ -2074,7 +2087,8 @@
       {
        "kind": "table",
        "chance": 0.6,
-       "place": "wall"
+       "place": "wall",
+       "along_wall": true
       }
      ],
      "storage": [
@@ -2167,7 +2181,7 @@
       "variants": 3
      }
     ],
-    "keep_clear_m": 0.55,
+    "keep_clear_m": 0.45,
     "by_room": {
      "2_cellb5": [
       {
@@ -2269,6 +2283,46 @@
      "KAOS",
      "UFO",
      "NOX"
+    ],
+    "blood_texts": [
+     "GÅ IVÄG",
+     "VÄND OM",
+     "DU SKA INTE VARA HÄR",
+     "FORTSÄTT SÅ DÖR DU",
+     "HJÄLP MIG",
+     "SLÄPP UT MIG",
+     "HAN SER DIG",
+     "DE ÄR KVAR",
+     "INGEN HÖR DIG",
+     "GÅ HEM",
+     "DÖD"
+    ],
+    "blood_share": 0.4,
+    "scratch_texts": [
+     "13",
+     "7",
+     "1957",
+     "1962",
+     "IIII",
+     "IIII II",
+     "IIIII IIIII III",
+     "RUM 4",
+     "NEJ",
+     "K.A.",
+     "LJUGER",
+     "3",
+     "22",
+     "1971",
+     "-",
+     "+ + +",
+     "?",
+     "HEM"
+    ],
+    "scratch_count": 140,
+    "blood_color": [
+     0.46,
+     0.04,
+     0.03
     ]
    }
   },

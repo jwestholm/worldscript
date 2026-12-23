@@ -1,37 +1,48 @@
 extends RefCounted
-## Graffiti: text som ligger på väggen (lokalt +z ut från väggen). En kärna och en svag sprayslöja.
+## Graffiti: målad text som projiceras på väggen (Decal), så att färgen följer väggens yta, flagor och ljus.
+## Lokalt: +z ut från väggen, origo på väggytan i textens mitt. Bilden målas av paint.gd (penseldrag,
+## rinningar, sprayslöja) och delas mellan lika texter i samma stil.
+
+const Paint = preload("res://content/kinds/graffiti/paint.gd")
 
 
-func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
+func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var root := Node3D.new()
 	var c: Array = p["color"]
 	var col := Color(c[0], c[1], c[2])
+	var st := int(p["style"])
 	var size: float = p["size"]
-	var font: Font = style.cached("graffiti_font:%d" % int(p["style"]), func() -> Font:
-		var f := SystemFont.new()
-		f.font_names = PackedStringArray(["DejaVu Sans", "Liberation Sans", "Noto Sans", "Sans"])
-		f.font_weight = 900 if int(p["style"]) != 1 else 500
-		f.font_italic = int(p["style"]) == 2
-		return f)
-	for layer in 2:
-		var l := Label3D.new()
-		l.text = p["text"]
-		l.font = font
-		l.font_size = 64
-		l.pixel_size = size / 64.0
-		l.shaded = true
-		l.double_sided = false
-		l.alpha_cut = Label3D.ALPHA_CUT_DISABLED
-		l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		l.rotation.z = float(p["slant"])
-		if layer == 0:
-			l.modulate = Color(col.r, col.g, col.b, 0.22)
-			l.outline_modulate = Color(col.r, col.g, col.b, 0.12)
-			l.outline_size = 22
-			l.position.z = 0.001
-		else:
-			l.modulate = Color(col.r, col.g, col.b, 0.92)
-			l.outline_size = 0
-			l.position.z = 0.003
-		root.add_child(l)
+	var key := "graffiti:%s:%d:%s:%d" % [p["text"], st, col.to_html(false), int(e.get("variant", 0))]
+	var res: Array = style.cached(key, func() -> Array:
+		var r: Array = Paint.render(p["text"], st, col, 1.0, hash(key))
+		var tex := ImageTexture.create_from_image(r[0])
+		return [tex, r[1], r[2], r[3]])
+	var w: float = float(res[1]) * size
+	var h: float = float(res[2]) * size
+	var mid_from_top: float = float(res[3]) * size
+	var d := Decal.new()
+	d.texture_albedo = res[0]
+	d.size = Vector3(w, 0.3, h)
+	d.rotation.x = PI * 0.5 # projicera längs -z, in i väggen
+	d.rotation.y = float(p["slant"]) * 0.0
+	# textens mitt i origo: bilden har plats för rinningar nedanför
+	d.position = Vector3(0, h * 0.5 - mid_from_top, 0)
+	var dr := Node3D.new()
+	dr.rotation.z = float(p["slant"])
+	dr.add_child(d)
+	root.add_child(dr)
+	d.albedo_mix = 1.0
+	d.modulate = Color(1, 1, 1, float(p.get("opacity", 0.92)))
+	d.normal_fade = 0.6
+	d.upper_fade = 0.0
+	d.lower_fade = 0.0
+	d.cull_mask = 1
 	return root
+
+
+## Hur bred texten blir i meter (för generatorn).
+static func width_of(text: String, size: float) -> float:
+	var units := 0.0
+	for ch in text:
+		units += 5.2 if ch != " " else 3.2
+	return (units + 4.0) / 6.0 * size

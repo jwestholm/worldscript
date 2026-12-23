@@ -53,40 +53,50 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 			for i in n:
 				if rng.f(2 * 1009 + i, ri, k) > float(rule.get("chance", 1.0)):
 					continue
-				var pose := _pose(rule.get("place", "floor"), rect, hw, hd, wall_t, wins, rng, ri, k, i)
-				if rule.has("at"):
-					# fast plats i rummet: at = [u, v] (andel av rummet), rot_deg = vridning
-					var uv: Array = rule["at"][mini(i, (rule["at"] as Array).size() - 1)] if (rule["at"] as Array)[0] is Array else rule["at"]
-					var rd: Variant = rule.get("rot_deg", 0.0)
-					var rdeg: float = float(rd[mini(i, (rd as Array).size() - 1)]) if rd is Array else float(rd)
-					pose = [rect.position + rect.size * Vector2(uv[0], uv[1]), deg_to_rad(rdeg)]
-				if pose.is_empty():
-					continue
-				var pos: Vector2 = pose[0]
-				var ok := rect.grow(-0.05).has_point(pos)
-				var fixed_at: bool = rule.has("at")
-				for dp in doors:
-					if pos.distance_to(dp) < maxf(hw, hd) + 0.75 and rule.get("place", "floor") != "ceiling":
-						ok = false
-				for sr in stairs:
-					if (sr as Rect2).has_point(pos) and room["type"] == "stair":
-						ok = false
-				var rad := maxf(hw, hd) * 0.8
+				var pos := Vector2.ZERO
+				var rad := 0.0
+				var pose: Array = []
 				var pl: String = rule.get("place", "floor")
-				if fixed_at:
-					ok = true
-				elif keep > 0.0 and pl != "center" and pl != "ceiling" and not rule.get("in_lane", false):
-					if pos.distance_to(rect.get_center()) < keep + rad * 0.7:
-						ok = false
-					for ln in lanes:
-						var cq := Geometry2D.get_closest_point_to_segment(pos, ln[0], ln[1])
-						if pos.distance_to(cq) < keep * 0.8 + rad * 0.6:
+				var ok := false
+				for attempt in (1 if rule.has("at") else 8):
+					var ci := i + attempt * 131
+					pose = _pose(pl, rect, hw, hd, wall_t, wins, rng, ri, k, ci, rule.get("along_wall", false))
+					if rule.has("at"):
+						# fast plats i rummet: at = [u, v] (andel av rummet), rot_deg = vridning
+						var uv: Array = rule["at"][mini(i, (rule["at"] as Array).size() - 1)] if (rule["at"] as Array)[0] is Array else rule["at"]
+						var rd: Variant = rule.get("rot_deg", 0.0)
+						var rdeg: float = float(rd[mini(i, (rd as Array).size() - 1)]) if rd is Array else float(rd)
+						pose = [rect.position + rect.size * Vector2(uv[0], uv[1]), deg_to_rad(rdeg)]
+					if pose.is_empty():
+						continue
+					pos = pose[0]
+					ok = rect.grow(-0.05).has_point(pos)
+					var fixed_at: bool = rule.has("at")
+					for dp in doors:
+						if pos.distance_to(dp) < maxf(hw, hd) + 0.75 and rule.get("place", "floor") != "ceiling":
 							ok = false
-				if pl == "ceiling":
-					rad = -100.0 # krockar inte med golvföremål
-				for q in placed:
-					if pos.distance_to(q[0]) < rad + float(q[1]):
-						ok = false
+					for sr in stairs:
+						if (sr as Rect2).has_point(pos) and room["type"] == "stair":
+							ok = false
+					rad = maxf(hw, hd) * 0.8
+					if fixed_at:
+						ok = true
+					elif keep > 0.0 and pl != "center" and pl != "ceiling" and not rule.get("in_lane", false):
+						# avstånd till föremålets kant (ungefär: mitten minus halva smala sidan)
+						var edge := minf(hw, hd)
+						if pos.distance_to(rect.get_center()) - edge < keep:
+							ok = false
+						for ln in lanes:
+							var cq := Geometry2D.get_closest_point_to_segment(pos, ln[0], ln[1])
+							if pos.distance_to(cq) - edge < keep * 0.8:
+								ok = false
+					if pl == "ceiling":
+						rad = -100.0 # krockar inte med golvföremål
+					for q in placed:
+						if pos.distance_to(q[0]) < rad + float(q[1]):
+							ok = false
+					if ok:
+						break
 				if not ok:
 					continue
 				placed.append([pos, rad])
@@ -105,8 +115,14 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 
 
 ## -> [Vector2, rot] eller []
-func _pose(place: String, r: Rect2, hw: float, hd: float, wall_t: float, wins: Array, rng: Rng, a: int, b: int, c: int) -> Array:
+func _pose(place: String, r: Rect2, hw: float, hd: float, wall_t: float, wins: Array, rng: Rng, a: int, b: int, c: int, along_wall := false) -> Array:
 	var inset := wall_t * 0.5 + 0.03
+	if along_wall and place == "wall":
+		# långsidan mot väggen: byt bredd och djup, vrid 90°
+		var pw := _pose("wall", r, hd, hw, wall_t, wins, rng, a, b, c)
+		if pw.is_empty():
+			return pw
+		return [pw[0], float(pw[1]) + PI * 0.5 * (1.0 if rng.f(21 * 1009 + c, a, b) < 0.5 else -1.0)]
 	match place:
 		"window":
 			if wins.is_empty():
