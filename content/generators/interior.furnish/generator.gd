@@ -114,6 +114,27 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 					boxes.append(_box(pos, float(pose[1]), hw, hd))
 				var data: Dictionary = (rule.get("data", {}) as Dictionary).duplicate(true)
 				data["room"] = room["id"]
+				# vary: {nyckel: [min, max] | [val, val, ...] | {val: vikt}}: varje föremål får sitt eget värde
+				var vary: Dictionary = rule.get("vary", {})
+				var vk := 0
+				for key in vary:
+					vk += 1
+					var vv: Variant = vary[key]
+					var fr := rng.f(3 * 1013 + vk * 31 + i, ri, k)
+					if vv is Dictionary:
+						var tot := 0.0
+						for opt in vv:
+							tot += float(vv[opt])
+						var acc := 0.0
+						for opt in vv:
+							acc += float(vv[opt]) / maxf(tot, 0.0001)
+							if fr <= acc:
+								data[key] = opt
+								break
+					elif vv is Array and (vv as Array).size() == 2 and typeof(vv[0]) in [TYPE_FLOAT, TYPE_INT] and typeof(vv[1]) in [TYPE_FLOAT, TYPE_INT]:
+						data[key] = snappedf(lerpf(float(vv[0]), float(vv[1]), fr), 0.01)
+					elif vv is Array and not (vv as Array).is_empty():
+						data[key] = vv[mini(int(fr * (vv as Array).size()), (vv as Array).size() - 1)]
 				if pl == "ceiling":
 					data["ceiling_h"] = room["h"]
 				var variants := int(rule.get("variants", km.get("variants", 1)))

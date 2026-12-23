@@ -1,0 +1,119 @@
+{
+ "schema_version": 1,
+ "doc": "Material som kan åldras (wear.gd + shaders/worn.gdshader). gloss = glans som ny, metal 0/1, under = det som syns när ytan flagnar, ages: hur slitaget visar sig (0..1 per sort).",
+ "materials": {
+  "porcelain": {
+   "gloss": 0.94,
+   "metal": 0,
+   "under": [
+    0.55,
+    0.52,
+    0.48
+   ],
+   "ages": {
+    "grime": 1.0,
+    "cracks": 0.8,
+    "chips": 0.4,
+    "yellow": 0.5,
+    "streak": 1.0
+   }
+  },
+  "enamel": {
+   "gloss": 0.9,
+   "metal": 0,
+   "under": [
+    0.08,
+    0.08,
+    0.09
+   ],
+   "ages": {
+    "grime": 1.0,
+    "chips": 1.0,
+    "yellow": 0.4,
+    "streak": 1.0
+   }
+  },
+  "chrome": {
+   "gloss": 0.78,
+   "metal": 0.85,
+   "under": [
+    0.4,
+    0.3,
+    0.2
+   ],
+   "ages": {
+    "grime": 0.6,
+    "rust": 0.8,
+    "chips": 0.3
+   }
+  },
+  "brass": {
+   "gloss": 0.6,
+   "metal": 0.85,
+   "under": [
+    0.2,
+    0.25,
+    0.18
+   ],
+   "ages": {
+    "grime": 0.8,
+    "rust": 0.5
+   }
+  },
+  "iron": {
+   "gloss": 0.35,
+   "metal": 1,
+   "under": [
+    0.3,
+    0.15,
+    0.06
+   ],
+   "ages": {
+    "grime": 0.6,
+    "rust": 1.0
+   }
+  },
+  "plastic": {
+   "gloss": 0.6,
+   "metal": 0,
+   "under": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "ages": {
+    "grime": 1.0,
+    "yellow": 1.0,
+    "cracks": 0.3
+   }
+  },
+  "paint": {
+   "gloss": 0.4,
+   "metal": 0,
+   "under": [
+    0.4,
+    0.38,
+    0.34
+   ],
+   "ages": {
+    "grime": 0.9,
+    "chips": 0.8,
+    "yellow": 0.3
+   }
+  },
+  "wood": {
+   "gloss": 0.3,
+   "metal": 0,
+   "under": [
+    0.3,
+    0.22,
+    0.15
+   ],
+   "ages": {
+    "grime": 0.8,
+    "chips": 0.5,
+    "cracks": 0.4
+   }
+  }
+ }
+}

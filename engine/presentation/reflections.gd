@@ -59,8 +59,10 @@ static func surface(c: Vector3, n: Vector3, up: Vector3, size: Vector2, kind := 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var p := [c - rr * hw - uu * hh, c + rr * hw - uu * hh, c + rr * hw + uu * hh, c - rr * hw + uu * hh]
-	for i in [0, 1, 2, 0, 2, 3]:
+	# Godot: framsidan är medurs sedd framifrån
+	for i in [0, 2, 1, 0, 3, 2]:
 		st.set_normal(nn)
+		st.set_uv(Vector2(float(i == 1 or i == 2), float(i >= 2)))
 		st.add_vertex(p[i])
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()

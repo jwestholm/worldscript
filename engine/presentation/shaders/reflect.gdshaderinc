@@ -35,7 +35,9 @@ float rf_wear(vec2 uv) {
 		return 0.0;
 	}
 	vec2 p = uv * half_size * 8.0;
-	float n = rf_noise(p) * 0.6 + rf_noise(p * 3.1) * 0.3 + rf_noise(p * 9.0) * 0.1;
+	// oktaverna vrids mot varandra, annars blir fläckarna rutiga
+	mat2 m = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	float n = rf_noise(p) * 0.55 + rf_noise(m * p * 2.7 + 1.3) * 0.28 + rf_noise(m * m * p * 7.9 + 4.1) * 0.17;
 	float edge = 1.0 - smoothstep(0.0, 0.12, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
 	return clamp(smoothstep(0.55, 0.85, n + edge * 0.45) * wear + n * wear * 0.25, 0.0, 1.0);
 }

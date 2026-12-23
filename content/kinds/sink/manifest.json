@@ -4,7 +4,7 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Handfat av porslin på väggen med rör.",
+ "summary": "Handfat på väggen, byggt efter epok (1912, 1950, 1970, 2026), färg och skick. Skålens form, kranar, vattenlås, konsoler och spegel följer epoken; slitaget (smuts, kalk- och rostränder under kranen, kantstötar, sprickor, gulnad) följer skicket.",
  "tags": [
   "sink",
   "bathroom",
@@ -18,7 +18,43 @@
  "solid": false,
  "height_m": 0.9,
  "variants": 2,
- "params": {},
+ "params": {
+  "era": {
+   "type": "enum",
+   "values": [
+    "1912",
+    "1950",
+    "1970",
+    "2026"
+   ],
+   "default": "1950",
+   "doc": "vilken tids handfat"
+  },
+  "color": {
+   "type": "any",
+   "default": "",
+   "doc": "färgnamn ur epokens colors, eller [r,g,b]; tomt = epokens första"
+  },
+  "condition": {
+   "type": "num",
+   "min": 0,
+   "max": 1,
+   "default": 0.3,
+   "doc": "0 nytt, 0.3 använt, 0.6 ovårdat, 0.85 förfallet, 1 förstört"
+  },
+  "mirror": {
+   "type": "bool",
+   "default": true,
+   "doc": "spegel ovanför"
+  },
+  "taps_missing": {
+   "type": "num",
+   "min": 0,
+   "max": 1,
+   "default": 0.0,
+   "doc": "chans att kranarna är bortskruvade (stöldgods)"
+  }
+ },
  "haunt": [
   "water",
   "mirror",
@@ -41,20 +77,275 @@
    -0.185
   ]
  },
- "reflect": [
-  {
-   "at": [
-    0,
-    1.35,
-    -0.176
-   ],
-   "size": [
-    0.4,
-    0.52
-   ],
-   "kind": "mirror",
-   "wear": 0.55,
-   "strength": 0.85
+ "eras": {
+  "1912": {
+   "doc": "Fajans eller flintgods. Fyrkantigt, tjock kant, stänkskydd mot väggen, gjutjärnskonsoler, två mässingskranar med kors, blyrör till ett S-lås. Liten spegel i träram.",
+   "bowl": {
+    "w": 0.56,
+    "d": 0.4,
+    "h": 0.2,
+    "r": 0.05,
+    "wall": 0.035,
+    "top": 0.82,
+    "splash": 0.14,
+    "material": "porcelain"
+   },
+   "colors": {
+    "vit": [
+     0.9,
+     0.89,
+     0.84
+    ],
+    "gräddvit": [
+     0.9,
+     0.86,
+     0.76
+    ]
+   },
+   "taps": {
+    "style": "cross_pair",
+    "material": "brass",
+    "color": [
+     0.72,
+     0.56,
+     0.3
+    ]
+   },
+   "trap": {
+    "style": "s",
+    "material": "iron",
+    "color": [
+     0.22,
+     0.22,
+     0.22
+    ],
+    "r": 0.022
+   },
+   "brackets": {
+    "material": "iron",
+    "color": [
+     0.2,
+     0.2,
+     0.2
+    ]
+   },
+   "mirror": {
+    "w": 0.34,
+    "h": 0.44,
+    "frame": 0.035,
+    "frame_material": "wood",
+    "frame_color": [
+     0.3,
+     0.2,
+     0.12
+    ]
+   }
+  },
+  "1950": {
+   "doc": "Vitt sanitetsporslin, rundade hörn, två krom-pelarkranar, förkromat flasklås, spegel utan ram med kromklämmor.",
+   "bowl": {
+    "w": 0.55,
+    "d": 0.42,
+    "h": 0.17,
+    "r": 0.09,
+    "wall": 0.025,
+    "top": 0.82,
+    "splash": 0.0,
+    "material": "porcelain"
+   },
+   "colors": {
+    "vit": [
+     0.92,
+     0.92,
+     0.9
+    ],
+    "ljusgrön": [
+     0.72,
+     0.82,
+     0.72
+    ],
+    "ljusblå": [
+     0.72,
+     0.8,
+     0.86
+    ]
+   },
+   "taps": {
+    "style": "pillar_pair",
+    "material": "chrome",
+    "color": [
+     0.8,
+     0.8,
+     0.82
+    ]
+   },
+   "trap": {
+    "style": "bottle",
+    "material": "chrome",
+    "color": [
+     0.75,
+     0.75,
+     0.77
+    ],
+    "r": 0.02
+   },
+   "brackets": {
+    "material": "iron",
+    "color": [
+     0.85,
+     0.85,
+     0.83
+    ]
+   },
+   "mirror": {
+    "w": 0.4,
+    "h": 0.52,
+    "frame": 0.0,
+    "clips": true
+   }
+  },
+  "1970": {
+   "doc": "Färgat porslin i tidens kulörer (orange, brunt, avokado), mjuk oval skål, blandare med två plastvred, vattenlås av vit plast, spegelskåp med plastram.",
+   "bowl": {
+    "w": 0.6,
+    "d": 0.46,
+    "h": 0.16,
+    "r": 0.16,
+    "wall": 0.022,
+    "top": 0.84,
+    "splash": 0.0,
+    "material": "porcelain"
+   },
+   "colors": {
+    "orange": [
+     0.86,
+     0.42,
+     0.12
+    ],
+    "brun": [
+     0.42,
+     0.26,
+     0.16
+    ],
+    "avokado": [
+     0.52,
+     0.56,
+     0.25
+    ],
+    "senapsgul": [
+     0.82,
+     0.64,
+     0.2
+    ],
+    "vit": [
+     0.92,
+     0.92,
+     0.9
+    ]
+   },
+   "taps": {
+    "style": "mixer_knobs",
+    "material": "chrome",
+    "color": [
+     0.8,
+     0.8,
+     0.82
+    ],
+    "knob_material": "plastic",
+    "knob_color": [
+     0.9,
+     0.9,
+     0.86
+    ]
+   },
+   "trap": {
+    "style": "bottle",
+    "material": "plastic",
+    "color": [
+     0.88,
+     0.88,
+     0.84
+    ],
+    "r": 0.024
+   },
+   "brackets": {
+    "material": "iron",
+    "color": [
+     0.85,
+     0.85,
+     0.83
+    ]
+   },
+   "mirror": {
+    "w": 0.46,
+    "h": 0.5,
+    "frame": 0.04,
+    "frame_material": "plastic",
+    "frame_color": [
+     0.92,
+     0.9,
+     0.85
+    ],
+    "cabinet": 0.11
+   }
+  },
+  "2026": {
+   "doc": "Tunt rektangulärt porslin med små radier, hög engreppsblandare, dolt vattenlås, stor spegel utan ram.",
+   "bowl": {
+    "w": 0.6,
+    "d": 0.42,
+    "h": 0.12,
+    "r": 0.02,
+    "wall": 0.012,
+    "top": 0.85,
+    "splash": 0.0,
+    "material": "porcelain"
+   },
+   "colors": {
+    "vit": [
+     0.95,
+     0.95,
+     0.94
+    ],
+    "matt svart": [
+     0.08,
+     0.08,
+     0.09
+    ]
+   },
+   "taps": {
+    "style": "lever",
+    "material": "chrome",
+    "color": [
+     0.82,
+     0.82,
+     0.84
+    ]
+   },
+   "trap": {
+    "style": "hidden",
+    "material": "chrome",
+    "color": [
+     0.8,
+     0.8,
+     0.82
+    ],
+    "r": 0.016
+   },
+   "brackets": {
+    "material": "iron",
+    "color": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "hidden": true
+   },
+   "mirror": {
+    "w": 0.6,
+    "h": 0.7,
+    "frame": 0.0
+   }
   }
- ]
+ }
 }
