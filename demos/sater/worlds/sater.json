@@ -1686,7 +1686,12 @@
      "wall_variety": {
       "intact": 0.22,
       "brick": 0.08
-     }
+     },
+     "interior_ambient_color": [
+      0.6,
+      0.63,
+      0.58
+     ]
     }
    }
   },
@@ -2218,13 +2223,13 @@
          0.53
         ],
         [
-         0.36,
-         0.22
+         0.44,
+         0.17
         ]
        ],
        "rot_deg": [
         180,
-        0
+        22
        ],
        "variants": 1
       },
@@ -2240,6 +2245,19 @@
       {
        "kind": "radiator",
        "place": "window"
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.38,
+        0.4
+       ],
+       "rot_deg": 12,
+       "variants": 1,
+       "data": {
+        "y_off": 0.765
+       },
+       "variant": 3
       }
      ]
     }

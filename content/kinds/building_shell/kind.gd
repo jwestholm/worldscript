@@ -806,7 +806,8 @@ func _interior_light(root: Node3D, spec: Dictionary, O: Vector3, style: Object, 
 			probe.interior = true
 			probe.update_mode = ReflectionProbe.UPDATE_ONCE
 			probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
-			probe.ambient_color = Color(0.62, 0.66, 0.72)
+			var ac: Array = bst.get("interior_ambient_color", [0.62, 0.66, 0.72])
+			probe.ambient_color = Color(ac[0], ac[1], ac[2])
 			probe.ambient_color_energy = amb * (1.0 + 4.0 * float(part[1])) * (0.5 if float(r["y"]) < g - 1.0 else 1.0)
 			probe.blend_distance = 0.05 if float(part[1]) == 0.0 else 1.0
 			probe.intensity = 0.3

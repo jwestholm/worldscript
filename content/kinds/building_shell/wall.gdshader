@@ -86,9 +86,11 @@ void fragment() {
 	float t1 = 1.0 - decay * 0.62;
 	float t2 = 1.0 - decay * 0.45;
 	float t3 = 1.0 - decay * ((mode > 0.5 && mode < 1.5) ? 0.5 : 0.3);
-	float l1 = smoothstep(t1 - 0.002, t1 + 0.002, n + edge_n);
-	float l2 = smoothstep(t2 - 0.002, t2 + 0.002, n2 + edge_n) * l1;
-	float l3 = smoothstep(t3 - 0.002, t3 + 0.002, n2 + edge_n) * l2;
+	float aa1 = max(0.002, fwidth(n + edge_n));
+	float l1 = smoothstep(t1 - aa1, t1 + aa1, n + edge_n);
+	float aa2 = max(0.002, fwidth(n2 + edge_n));
+	float l2 = smoothstep(t2 - aa2, t2 + aa2, n2 + edge_n) * l1;
+	float l3 = smoothstep(t3 - aa2, t3 + aa2, n2 + edge_n) * l2;
 	if (mode < 2.5 || mode > 2.5) {
 		vec3 under = (mode > 0.5 && mode < 1.5) ? plaster * 1.08 : under_paint;
 		c = mix(c, under * (0.85 + 0.2 * fbm2(p * 3.0)), l1 * (mode > 2.5 ? 0.0 : 1.0));
@@ -135,6 +137,8 @@ void fragment() {
 	// sot från branden: underifrån och uppåt, fläckigt
 	float s = soot * smoothstep(0.25, 0.75, fbm4(p * 0.7 + 50.0) + (wpos.y - floor_y) * 0.12);
 	c = mix(c, vec3(0.03, 0.028, 0.025), clamp(s, 0.0, 1.0));
+	// innertak: mörkare än väggarna (ljuset kommer från sidan, taket ligger i skugga och har sot och damm)
+	c *= 1.0 - 0.42 * smoothstep(0.3, 0.8, -wnrm.y);
 	ALBEDO = c;
 	ROUGHNESS = rough;
 	SPECULAR = 0.25;

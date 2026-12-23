@@ -99,7 +99,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 								if Rect2(float(hr[0]) + org.x, float(hr[1]) + org.y, float(hr[2]) - float(hr[0]), float(hr[3]) - float(hr[1])).grow(0.3).has_point(pos):
 									ok = false
 					for q in placed:
-						if pos.distance_to(q[0]) < rad + float(q[1]):
+						if pos.distance_to(q[0]) < rad + float(q[1]) and not fixed_at:
 							ok = false
 					if ok:
 						break
@@ -111,9 +111,9 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 				if pl == "ceiling":
 					data["ceiling_h"] = room["h"]
 				var variants := int(rule.get("variants", km.get("variants", 1)))
-				var var_i := int(rng.f(3 * 1009 + i, ri, k) * variants)
+				var var_i := int(rule["variant"]) if rule.has("variant") else int(rng.f(3 * 1009 + i, ri, k) * variants)
 				var rot: float = pose[1]
-				var y: float = room["y"]
+				var y: float = float(room["y"]) + float(data.get("y_off", 0.0)) # y_off: på ett bord, en hylla
 				out.append(Layout.entity("%s_%d_%d" % [String(room["id"]).get_file(), k, i], rule["kind"], var_i, pos.x, y, pos.y, rot, 1.0, data))
 				if km.get("solid", false):
 					# ägare = entitetens id, så att kollisionen kan följa med om föremålet flyttas

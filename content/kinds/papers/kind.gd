@@ -10,8 +10,10 @@ func node(e: Dictionary, _p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 
 
 static func _build(st: SurfaceTool, v: int, rs: Rng.Stream) -> void:
-	for i in 10 + v * 4:
-		var c := Vector3(rs.rng(-0.7, 0.7), 0.004 + i * 0.0006, rs.rng(-0.7, 0.7))
+	# variant 3: en liten bunt (på ett bord), annars utspridda på golvet
+	var spread := 0.16 if v == 3 else 0.7
+	for i in (5 if v == 3 else 10 + v * 4):
+		var c := Vector3(rs.rng(-spread, spread), 0.004 + i * 0.0006, rs.rng(-spread * 0.7, spread * 0.7))
 		var col := Color(0.7, 0.67, 0.58).darkened(rs.rng(0.1, 0.45)) # gulnat, smutsigt
 		if rs.rng(0.0, 1.0) < 0.15:
 			col = Color(0.72, 0.62, 0.42)

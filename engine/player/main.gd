@@ -318,7 +318,7 @@ func _indoor_fog(inside: bool, dt: float) -> void:
 	if f.size() < 4 or style == null:
 		return
 	if _fog_base.is_empty():
-		_fog_base = [env.fog_light_color, env.fog_density, env.volumetric_fog_albedo, env.volumetric_fog_density]
+		_fog_base = [env.fog_light_color, env.fog_density, env.volumetric_fog_albedo, env.volumetric_fog_density, env.ssao_intensity, env.ssao_radius]
 	_fog_in = move_toward(_fog_in, 1.0 if inside else 0.0, dt * 0.8) if cli["shot"] == "" else (1.0 if inside else 0.0)
 	var k := smoothstep(0.0, 1.0, _fog_in)
 	var c := Color(f[0], f[1], f[2])
@@ -326,6 +326,12 @@ func _indoor_fog(inside: bool, dt: float) -> void:
 	env.fog_density = lerpf(float(_fog_base[1]), float(f[3]), k)
 	env.volumetric_fog_albedo = (_fog_base[2] as Color).lerp(c, k)
 	env.volumetric_fog_density = lerpf(float(_fog_base[3]), float(f[3]) * 0.8, k)
+	# inne: tätare kontaktskuggor (möbler står på golvet) och lite mindre färg, tyngre
+	env.ssao_intensity = lerpf(float(_fog_base[4]), 2.6, k)
+	env.ssao_radius = lerpf(float(_fog_base[5]), 0.9, k)
+	env.ssao_detail = lerpf(0.5, 1.2, k)
+	env.adjustment_enabled = true
+	env.adjustment_saturation = lerpf(1.0, float(demo.get("player", {}).get("indoor_saturation", 1.0)), k)
 
 
 ## För händelseregissören: kameran vänder sig mot pos och söker av med lampan i s sekunder (på tur),
