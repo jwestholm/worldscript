@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "wheelchair", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Gammal rullstol av stålrör.", "tags": ["wheelchair", "hospital", "interior", "prop"], "footprint_m": [0.65, 0.9], "solid": true, "height_m": 0.9, "variants": 2, "params": {}}

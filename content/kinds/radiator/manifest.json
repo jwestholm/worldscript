@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "radiator", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Gjutjärnselement under fönstret.", "tags": ["radiator", "heating", "interior", "building"], "footprint_m": [1.0, 0.18], "solid": false, "height_m": 0.7, "variants": 2, "params": {}}

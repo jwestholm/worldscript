@@ -1,0 +1,16 @@
+{
+  "catalog": 1, "id": "decor.graffiti", "type": "generator", "script": "generator.gd",
+  "summary": "Graffiti och klotter på en byggnads väggar: texter och taggar i sprayfärg, inne (per rumstyp) och på fasaden.",
+  "tags": ["graffiti", "tags", "text", "urbex", "abandoned", "decay", "wall", "decal"],
+  "params": {
+    "building": {"type": "string", "layer_ref": true},
+    "count": {"type": "int", "min": 0, "max": 2000, "default": 60},
+    "exterior_count": {"type": "int", "min": 0, "max": 500, "default": 14},
+    "texts": {"type": "any", "default": ["DÖD", "HJÄLP"]},
+    "tags": {"type": "any", "default": ["KRAX", "ZEKO"], "doc": "kortare taggar, oftare och större"},
+    "colors": {"type": "any", "default": [[0.05, 0.05, 0.05], [0.8, 0.1, 0.1], [0.1, 0.35, 0.8], [0.1, 0.55, 0.3], [0.55, 0.2, 0.6]]},
+    "room_types": {"type": "any", "default": [], "doc": "tom = alla rumstyper"},
+    "kind": {"type": "string", "ref": "kind", "default": "graffiti"}
+  },
+  "outputs": "entiteter <kind> med data {text, color, size, slant}"
+}

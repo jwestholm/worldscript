@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "toilet", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Toalettstol av porslin (ibland trasig).", "tags": ["toilet", "bathroom", "interior"], "footprint_m": [0.45, 0.65], "solid": true, "height_m": 0.45, "variants": 2, "params": {}}

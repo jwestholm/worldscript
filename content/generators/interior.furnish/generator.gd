@@ -1,0 +1,122 @@
+extends RefCounted
+## interior.furnish: regler per rumstyp -> föremål i rummen. Läser byggnaden ur ctx.structure.
+
+const Rng = preload("res://engine/core/rng.gd")
+const Layout = preload("res://engine/core/layout.gd")
+const Catalog = preload("res://engine/core/catalog.gd")
+
+
+func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
+	var spec: Dictionary = ctx.structure.buildings.get(p["building"], {})
+	if spec.is_empty():
+		return []
+	var cat: Object = Catalog.shared()
+	var out: Array = []
+	var wall_t := 0.25
+	for ri in spec["rooms"].size():
+		var room: Dictionary = spec["rooms"][ri]
+		var rules: Array = (p["by_type"] as Dictionary).get(room["type"], []).duplicate()
+		rules.append_array(p["everywhere"])
+		var rect: Rect2 = room["rect"]
+		var doors: Array = []
+		for d in spec["doors"]:
+			if d["floor"] == room["floor"] and rect.grow(0.4).has_point(d["at"]):
+				doors.append(d["at"])
+		var wins: Array = []
+		for w in spec["windows"]:
+			if String(spec["lid"]) + "/" + String(w["room"]) == room["id"]:
+				wins.append(w)
+		var stairs: Array = []
+		for s in spec["stairs"]:
+			stairs.append((s["rect"] as Rect2).grow(0.6))
+		var placed: Array = [] # [pos, radius]
+		for k in rules.size():
+			var rule: Dictionary = rules[k]
+			var km: Dictionary = cat.get_entry(cat.resolve(rule["kind"], "kind"))
+			if km.is_empty():
+				continue
+			var fp: Array = km.get("footprint_m", [0.6, 0.6])
+			var hw := float(fp[0]) * 0.5
+			var hd := float(fp[1]) * 0.5
+			var cnt: Array = rule.get("count", [1, 1])
+			var n := int(cnt[0]) + int(rng.f(1, ri, k) * (int(cnt[1]) - int(cnt[0]) + 1))
+			for i in n:
+				if rng.f(2 * 1009 + i, ri, k) > float(rule.get("chance", 1.0)):
+					continue
+				var pose := _pose(rule.get("place", "floor"), rect, hw, hd, wall_t, wins, rng, ri, k, i)
+				if pose.is_empty():
+					continue
+				var pos: Vector2 = pose[0]
+				var ok := rect.grow(-0.05).has_point(pos)
+				for dp in doors:
+					if pos.distance_to(dp) < maxf(hw, hd) + 0.75:
+						ok = false
+				for sr in stairs:
+					if (sr as Rect2).has_point(pos) and room["type"] == "stair":
+						ok = false
+				var rad := maxf(hw, hd) * 0.8
+				for q in placed:
+					if pos.distance_to(q[0]) < rad + float(q[1]):
+						ok = false
+				if not ok:
+					continue
+				placed.append([pos, rad])
+				var data: Dictionary = (rule.get("data", {}) as Dictionary).duplicate(true)
+				data["room"] = room["id"]
+				var variants := int(rule.get("variants", km.get("variants", 1)))
+				var var_i := int(rng.f(3 * 1009 + i, ri, k) * variants)
+				var rot: float = pose[1]
+				var y: float = room["y"]
+				out.append(Layout.entity("%s_%d_%d" % [String(room["id"]).get_file(), k, i], rule["kind"], var_i, pos.x, y, pos.y, rot, 1.0, data))
+				if km.get("solid", false):
+					_collide(ctx, pos, rot, hw, hd, y, float(km.get("height_m", 0.8)), lid)
+	return out
+
+
+## -> [Vector2, rot] eller []
+func _pose(place: String, r: Rect2, hw: float, hd: float, wall_t: float, wins: Array, rng: Rng, a: int, b: int, c: int) -> Array:
+	var inset := wall_t * 0.5 + 0.03
+	match place:
+		"window":
+			if wins.is_empty():
+				return []
+			var w: Dictionary = wins[int(rng.f(10 * 1009 + c, a, b) * wins.size())]
+			var wc: Vector2 = w["c"]
+			var inward := Vector2(0, -float(w["out"])) if w["horizontal"] else Vector2(-float(w["out"]), 0)
+			var pos := wc + inward * (float(w["t"]) * 0.5 + hd + 0.04)
+			return [pos, atan2(inward.x, inward.y)]
+		"wall", "corner":
+			var side := int(rng.f(11 * 1009 + c, a, b) * 4.0)
+			var t := rng.f(12 * 1009 + c, a, b)
+			if place == "corner":
+				t = 0.0 if t < 0.5 else 1.0
+			var pos2: Vector2
+			var face: Vector2
+			match side:
+				0:
+					pos2 = Vector2(lerpf(r.position.x + hw + inset, r.end.x - hw - inset, t), r.position.y + inset + hd)
+					face = Vector2(0, 1)
+				1:
+					pos2 = Vector2(lerpf(r.position.x + hw + inset, r.end.x - hw - inset, t), r.end.y - inset - hd)
+					face = Vector2(0, -1)
+				2:
+					pos2 = Vector2(r.position.x + inset + hd, lerpf(r.position.y + hw + inset, r.end.y - hw - inset, t))
+					face = Vector2(1, 0)
+				_:
+					pos2 = Vector2(r.end.x - inset - hd, lerpf(r.position.y + hw + inset, r.end.y - hw - inset, t))
+					face = Vector2(-1, 0)
+			return [pos2, atan2(face.x, face.y)]
+		"center":
+			return [r.get_center() + Vector2(rng.range_f(13 * 1009 + c, -0.4, 0.4, a, b), rng.range_f(14 * 1009 + c, -0.4, 0.4, a, b)), rng.f(15 * 1009 + c, a, b) * TAU]
+	var m := maxf(hw, hd) + 0.2
+	if r.size.x < 2.0 * m or r.size.y < 2.0 * m:
+		return [r.get_center(), rng.f(16 * 1009 + c, a, b) * TAU]
+	return [Vector2(rng.range_f(17 * 1009 + c, r.position.x + m, r.end.x - m, a, b), rng.range_f(18 * 1009 + c, r.position.y + m, r.end.y - m, a, b)), rng.f(19 * 1009 + c, a, b) * TAU]
+
+
+static func _collide(ctx: Object, pos: Vector2, rot: float, hw: float, hd: float, y: float, h: float, lid: String) -> void:
+	var ax := Vector2(cos(rot), -sin(rot)) * hw
+	var az := Vector2(sin(rot), cos(rot)) * hd
+	var c := [pos - ax - az, pos + ax - az, pos + ax + az, pos - ax + az]
+	for i in 4:
+		ctx.structure.add_wall(c[i], c[(i + 1) % 4], y, y + h, 0.05, lid)

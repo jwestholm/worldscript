@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "papers", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Utspridda papper och journalblad på golvet.", "tags": ["paper", "litter", "abandoned", "floor"], "footprint_m": [1.4, 1.4], "solid": false, "height_m": 0.05, "variants": 3, "params": {}}

@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "fuse_box", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Elcentral på väggen: säkringar och mätare.", "tags": ["electric", "fuse", "wall", "interior", "building"], "footprint_m": [1.0, 0.25], "solid": false, "height_m": 1.8, "variants": 1, "params": {}}

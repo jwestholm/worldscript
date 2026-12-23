@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "hospital_bed", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Sjukhussäng av stålrör med madrass; varianter: bäddad, utan madrass, vält.", "tags": ["bed", "furniture", "hospital", "interior", "abandoned"], "footprint_m": [0.95, 2.0], "solid": true, "height_m": 0.6, "variants": 3, "params": {}}

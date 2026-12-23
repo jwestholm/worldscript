@@ -1,0 +1,21 @@
+extends RefCounted
+## Papper och journalblad utspridda på golvet.
+const Prop = preload("res://content/kinds/_shared/prop.gd")
+const Rng = preload("res://engine/core/rng.gd")
+const Geo = preload("res://engine/presentation/geo.gd")
+
+
+func node(e: Dictionary, _p: Dictionary, style: Object, _ctx: Object) -> Node3D:
+	return Prop.instance("papers", e, style, _build)
+
+
+static func _build(st: SurfaceTool, v: int, rs: Rng.Stream) -> void:
+	for i in 10 + v * 4:
+		var c := Vector3(rs.rng(-0.7, 0.7), 0.004 + i * 0.0006, rs.rng(-0.7, 0.7))
+		var col := Color(0.86, 0.84, 0.76).darkened(rs.rng(0.0, 0.35))
+		if rs.rng(0.0, 1.0) < 0.15:
+			col = Color(0.72, 0.62, 0.42)
+		var b := Basis(Vector3.UP, rs.rng(0, TAU)).rotated(Vector3(1, 0, 0), rs.rng(-0.06, 0.06))
+		Geo.box(st, c, Vector3(0.105, 0.0008, 0.148), col, b)
+		if rs.rng(0.0, 1.0) < 0.5:
+			Geo.box(st, c + b * Vector3(0, 0.001, 0.02), Vector3(0.08, 0.0006, 0.004), col.darkened(0.5), b)

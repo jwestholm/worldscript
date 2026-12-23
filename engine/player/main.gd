@@ -264,10 +264,10 @@ func _make_torch() -> SpotLight3D:
 	var l := SpotLight3D.new()
 	l.name = "Torch"
 	l.light_color = Color(1.0, 0.93, 0.82)
-	l.light_energy = 2.4
+	l.light_energy = 3.4
 	l.spot_range = 24.0
 	l.spot_angle = 26.0
-	l.spot_attenuation = 1.25
+	l.spot_attenuation = 1.0
 	l.spot_angle_attenuation = 1.6
 	l.shadow_enabled = true
 	l.shadow_blur = 0.6

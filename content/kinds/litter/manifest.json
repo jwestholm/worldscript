@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "litter", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Skräp: sprayburkar, flaskor, burkar.", "tags": ["litter", "cans", "bottles", "urbex", "floor"], "footprint_m": [0.8, 0.8], "solid": false, "height_m": 0.25, "variants": 3, "params": {}}

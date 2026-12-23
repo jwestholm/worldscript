@@ -1686,6 +1686,342 @@
    }
   },
   {
+   "use": "interior.furnish",
+   "id": "inredning",
+   "params": {
+    "building": "fasta",
+    "by_type": {
+     "cell": [
+      {
+       "kind": "hospital_bed",
+       "chance": 0.75,
+       "place": "wall",
+       "variants": 3
+      },
+      {
+       "kind": "chair",
+       "chance": 0.35,
+       "place": "floor"
+      },
+      {
+       "kind": "radiator",
+       "chance": 0.8,
+       "place": "window"
+      },
+      {
+       "kind": "mattress",
+       "chance": 0.25,
+       "place": "floor"
+      }
+     ],
+     "isolation": [
+      {
+       "kind": "mattress",
+       "chance": 0.9,
+       "place": "floor"
+      },
+      {
+       "kind": "papers",
+       "chance": 0.6,
+       "place": "floor"
+      }
+     ],
+     "ward": [
+      {
+       "kind": "hospital_bed",
+       "count": [
+        4,
+        6
+       ],
+       "place": "wall",
+       "variants": 3
+      },
+      {
+       "kind": "radiator",
+       "count": [
+        2,
+        3
+       ],
+       "place": "window"
+      },
+      {
+       "kind": "wheelchair",
+       "chance": 0.7,
+       "place": "floor"
+      },
+      {
+       "kind": "locker",
+       "count": [
+        1,
+        2
+       ],
+       "place": "wall"
+      }
+     ],
+     "dayroom": [
+      {
+       "kind": "chair",
+       "count": [
+        4,
+        8
+       ],
+       "place": "floor",
+       "variants": 3
+      },
+      {
+       "kind": "table",
+       "count": [
+        1,
+        2
+       ],
+       "place": "center",
+       "variants": 2
+      },
+      {
+       "kind": "radiator",
+       "count": [
+        2,
+        3
+       ],
+       "place": "window"
+      },
+      {
+       "kind": "wheelchair",
+       "chance": 0.5,
+       "place": "floor"
+      }
+     ],
+     "bath": [
+      {
+       "kind": "sink",
+       "count": [
+        1,
+        3
+       ],
+       "place": "wall",
+       "variants": 2
+      },
+      {
+       "kind": "toilet",
+       "count": [
+        0,
+        2
+       ],
+       "place": "wall",
+       "variants": 2
+      },
+      {
+       "kind": "bathtub",
+       "chance": 0.6,
+       "place": "wall"
+      }
+     ],
+     "office": [
+      {
+       "kind": "table",
+       "chance": 0.8,
+       "place": "center",
+       "variants": 2
+      },
+      {
+       "kind": "chair",
+       "count": [
+        1,
+        2
+       ],
+       "place": "floor",
+       "variants": 3
+      },
+      {
+       "kind": "locker",
+       "chance": 0.6,
+       "place": "wall",
+       "variants": 2
+      },
+      {
+       "kind": "papers",
+       "count": [
+        1,
+        2
+       ],
+       "place": "floor"
+      },
+      {
+       "kind": "fuse_box",
+       "chance": 0.35,
+       "place": "wall"
+      },
+      {
+       "kind": "radiator",
+       "chance": 0.7,
+       "place": "window"
+      }
+     ],
+     "hall": [
+      {
+       "kind": "chair",
+       "count": [
+        1,
+        2
+       ],
+       "place": "wall",
+       "variants": 3
+      },
+      {
+       "kind": "papers",
+       "chance": 0.8,
+       "place": "floor"
+      }
+     ],
+     "corridor": [
+      {
+       "kind": "wheelchair",
+       "chance": 0.4,
+       "place": "wall",
+       "variants": 2
+      },
+      {
+       "kind": "chair",
+       "chance": 0.4,
+       "place": "wall",
+       "variants": 3
+      },
+      {
+       "kind": "hospital_bed",
+       "chance": 0.25,
+       "place": "wall",
+       "variants": 3
+      }
+     ],
+     "stair": [],
+     "boiler": [
+      {
+       "kind": "locker",
+       "count": [
+        1,
+        2
+       ],
+       "place": "wall"
+      },
+      {
+       "kind": "fuse_box",
+       "count": [
+        1,
+        2
+       ],
+       "place": "wall"
+      }
+     ],
+     "storage": [
+      {
+       "kind": "hospital_bed",
+       "count": [
+        0,
+        3
+       ],
+       "place": "floor",
+       "variants": 3
+      },
+      {
+       "kind": "chair",
+       "count": [
+        1,
+        4
+       ],
+       "place": "floor",
+       "variants": 3
+      },
+      {
+       "kind": "locker",
+       "count": [
+        0,
+        2
+       ],
+       "place": "wall",
+       "variants": 2
+      },
+      {
+       "kind": "mattress",
+       "count": [
+        0,
+        2
+       ],
+       "place": "floor",
+       "variants": 2
+      }
+     ]
+    },
+    "everywhere": [
+     {
+      "kind": "debris",
+      "count": [
+       0,
+       2
+      ],
+      "place": "floor",
+      "variants": 4
+     },
+     {
+      "kind": "papers",
+      "chance": 0.4,
+      "place": "floor",
+      "variants": 3
+     },
+     {
+      "kind": "litter",
+      "chance": 0.3,
+      "place": "floor",
+      "variants": 3
+     }
+    ]
+   }
+  },
+  {
+   "use": "decor.graffiti",
+   "id": "klotter",
+   "params": {
+    "building": "fasta",
+    "count": 150,
+    "exterior_count": 26,
+    "texts": [
+     "DU ÄR ÖVERVAKAD",
+     "DÖD",
+     "HJÄLP MIG",
+     "GÅ HEM",
+     "VI SER DIG",
+     "1989",
+     "VAKNA",
+     "INGEN HÖR DIG",
+     "VÄND DIG OM",
+     "STANNA KVAR",
+     "RUM 13",
+     "DE ÄR KVAR",
+     "SLÄPP UT MIG",
+     "HAN SER DIG",
+     "LÄMNA OSS",
+     "VARFÖR?",
+     "FÖRLÅT",
+     "TYST!",
+     "↓ HÄR NERE",
+     "SOV GOTT"
+    ],
+    "tags": [
+     "KRAX",
+     "ZEKO",
+     "NMS",
+     "OHM",
+     "TAPE",
+     "VEX",
+     "RUBY",
+     "SÄTER",
+     "GRAVE",
+     "KAOS",
+     "UFO",
+     "NOX"
+    ]
+   }
+  },
+  {
    "use": "vegetation.forest",
    "id": "trad",
    "params": {

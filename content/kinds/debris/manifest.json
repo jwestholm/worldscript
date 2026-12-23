@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "debris", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Rasmassor: putsbitar, tegel, brädor, flagor.", "tags": ["debris", "rubble", "abandoned", "decay", "floor"], "footprint_m": [1.6, 1.6], "solid": false, "height_m": 0.4, "variants": 4, "params": {}}

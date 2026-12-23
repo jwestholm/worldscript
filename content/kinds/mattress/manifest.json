@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "mattress", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Smutsig madrass på golvet.", "tags": ["mattress", "bed", "abandoned", "floor"], "footprint_m": [0.85, 1.9], "solid": false, "height_m": 0.15, "variants": 2, "params": {}}

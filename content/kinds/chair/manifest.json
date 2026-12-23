@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "chair", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Stol (trä eller stålrör); varianter: stående, vält, trasig.", "tags": ["chair", "furniture", "interior"], "footprint_m": [0.45, 0.45], "solid": false, "height_m": 0.9, "variants": 3, "params": {}}

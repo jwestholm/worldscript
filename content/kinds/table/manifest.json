@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "table", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Enkelt bord av trä; varianter: helt, vält.", "tags": ["table", "furniture", "interior"], "footprint_m": [1.2, 0.7], "solid": true, "height_m": 0.75, "variants": 2, "params": {}}

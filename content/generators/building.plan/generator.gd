@@ -83,6 +83,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		w["b"] = (pc["b"] as Vector2) + o
 		w["y0"] = float(pc["y0"]) + g
 		w["y1"] = float(pc["y1"]) + g
+		w["fy"] = float(pc["fy"]) + g
+		w["cy"] = float(pc["cy"]) + g
 		spec["pieces"].append(w)
 		if pc["solid"]:
 			st.add_wall(w["a"], w["b"], w["y0"], w["y1"], float(pc["t"]), lid)

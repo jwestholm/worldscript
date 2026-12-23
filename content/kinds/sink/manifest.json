@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sink", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Handfat av porslin på väggen med rör.", "tags": ["sink", "bathroom", "interior", "hospital"], "footprint_m": [0.55, 0.45], "solid": false, "height_m": 0.9, "variants": 2, "params": {}}
