@@ -206,5 +206,13 @@
   7,
   24
  ],
- "door_creak": "sound.door_creak"
+ "door_creak": "sound.door_creak",
+ "creaky_floors": {
+  "wood": {
+   "sound": "sound.plank_creak",
+   "share": 0.16,
+   "db": -9,
+   "cell_m": 0.7
+  }
+ }
 }

@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "sound.plank_creak",
+ "type": "sound",
+ "summary": "En lös planka som knarrar när man kliver på den.",
+ "tags": [
+  "floor",
+  "wood",
+  "creak",
+  "plank"
+ ],
+ "recipe": "creak",
+ "synth": {
+  "seconds": 0.5,
+  "rate_hz": 75,
+  "res_hz": 620,
+  "lp_hz": 3200
+ },
+ "variants": 5,
+ "gain_db": 0
+}

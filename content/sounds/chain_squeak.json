@@ -13,7 +13,8 @@
  "synth": {
   "count": 4,
   "gap_s": 1.25,
-  "hz": 1500
+  "hz": 1500,
+  "lp_hz": 4000
  },
  "variants": 3,
  "gain_db": -10

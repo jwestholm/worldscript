@@ -6,7 +6,7 @@ extends RefCounted
 const Rng = preload("res://engine/core/rng.gd")
 
 const SR := 22050
-const VERSION := 3 # höj när ett recept ändras (ogiltigförklarar cachen)
+const VERSION := 4 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
 	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle"]
 
@@ -223,18 +223,47 @@ static func _drone(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 ## Fotsteg: materialet styr dunsen, bruset och kornen. Hälen + tån.
 static func _step(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 	var x := _buf(0.5)
-	_hit(x, 0.005, p, rs, 1.0)
-	_hit(x, 0.005 + rs.rng(0.035, 0.06), p, rs, float(p.get("toe", 0.5)))
+	# häl och tå, med lite olika styrka och avstånd varje gång
+	var heel := rs.rng(0.75, 1.0)
+	_hit(x, 0.005, p, rs, heel)
+	_hit(x, 0.005 + rs.rng(0.03, 0.075), p, rs, float(p.get("toe", 0.5)) * rs.rng(0.6, 1.2))
+	# trä: golvet klingar som en låda (ihålig resonans i plankorna och bjälklaget), inget metalliskt
+	var body: float = p.get("body_hz", 0.0)
+	if body > 0.0:
+		var src := x.duplicate()
+		var s1 := PackedFloat32Array([0.0, 0.0, 0.0])
+		var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+		var f1 := _fc(body * rs.rng(0.85, 1.15))
+		var f2 := _fc(body * rs.rng(2.3, 2.9))
+		for i in x.size():
+			_svf_step(s1, src[i], f1, 0.07)
+			_svf_step(s2, src[i], f2, 0.12)
+			x[i] = src[i] * 0.45 + s1[1] * 0.5 + s2[1] * 0.25
+	# knarr: friktion (stick-slip) genom en träresonans, kort
 	var creak: float = p.get("creak", 0.0)
-	if creak > 0.0 and rs.f() < 0.6:
-		var f0 := rs.rng(300.0, 600.0)
-		var ph := 0.0
-		for i in int(0.25 * SR):
-			var t := float(i) / SR
-			ph += TAU * f0 * (1.0 + 0.3 * t) / SR
-			var pulse := 1.0 if fmod(ph, TAU) < 0.6 else 0.0
-			x[int(0.03 * SR) + i] += pulse * creak * 0.15 * sin(PI * t / 0.25)
+	if creak > 0.0 and rs.f() < float(p.get("creak_chance", 0.6)):
+		_creak_into(x, int(0.03 * SR), rs.rng(0.15, 0.3), rs.rng(60.0, 120.0), rs.rng(450.0, 800.0), creak * 0.5, rs)
 	return x
+
+
+## Kort knarr (stick-slip) in i x från prov i0.
+static func _creak_into(x: PackedFloat32Array, i0: int, dur: float, rate: float, res: float, amp: float, rs: Rng.Stream) -> void:
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+	var ph := 0.0
+	var n := int(dur * SR)
+	for i in n:
+		if i0 + i >= x.size():
+			break
+		var u := float(i) / n
+		ph += rate * (0.7 + 0.8 * sin(PI * u)) * (1.0 + rs.rng(-0.15, 0.15)) / SR
+		var imp := 0.0
+		if ph >= 1.0:
+			ph -= 1.0
+			imp = rs.rng(0.6, 1.0)
+		_svf_step(s, imp, _fc(res * (1.0 + 0.15 * u)), 0.05)
+		_svf_step(s2, imp, _fc(res * 2.4), 0.09)
+		x[i0 + i] += (s[1] + s2[1] * 0.35) * sin(PI * u) * amp
 
 
 ## Droppe: liten bubbla med stigande ton.

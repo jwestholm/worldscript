@@ -12,7 +12,8 @@
  "recipe": "scrape",
  "synth": {
   "seconds": 0.8,
-  "res_hz": 380
+  "res_hz": 380,
+  "lp_hz": 2200
  },
  "variants": 4,
  "gain_db": -2

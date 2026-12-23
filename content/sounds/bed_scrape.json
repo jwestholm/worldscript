@@ -12,7 +12,8 @@
  "synth": {
   "seconds": 1.4,
   "res_hz": 900,
-  "rate_hz": 60
+  "rate_hz": 60,
+  "lp_hz": 2800
  },
  "variants": 3,
  "gain_db": -2

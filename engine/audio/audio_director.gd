@@ -88,6 +88,8 @@ func setup(world_ctx: Object, world_style: Object, id: String, eye_h: float, see
 		ids[b["sound"]] = true
 	for k in scape.get("footsteps", {}):
 		ids[scape["footsteps"][k]] = true
+	for k2 in scape.get("creaky_floors", {}):
+		ids[scape["creaky_floors"][k2]["sound"]] = true
 	for e in scape.get("events", []):
 		ids[e["sound"]] = true
 	for extra in scape.get("preload", []):
@@ -319,8 +321,25 @@ func _footsteps(pos: Vector3, feet: Vector3) -> void:
 	p.stream = list[_rng.randi() % list.size()]
 	p.pitch_scale = _rng.randf_range(0.9, 1.08)
 	var m: Dictionary = manifests.get(sid, {})
-	p.volume_db = float(scape.get("footstep_db", -8.0)) + float(m.get("gain_db", 0.0)) + _rng.randf_range(-2.0, 1.0)
+	# vänster och höger fot låter lite olika, och inget steg är exakt som det förra
+	var foot := 1.0 if _step_i % 2 == 0 else -1.0
+	p.pitch_scale *= 1.0 + 0.02 * foot
+	p.volume_db = float(scape.get("footstep_db", -8.0)) + float(m.get("gain_db", 0.0)) + _rng.randf_range(-2.5, 1.0) + 0.6 * foot
 	p.play()
+	# lösa plankor: vissa ställen i golvet knarrar alltid (samma ställe varje gång)
+	var cf: Dictionary = (scape.get("creaky_floors", {}) as Dictionary).get(mat, {})
+	if not cf.is_empty():
+		var cell := float(cf.get("cell_m", 0.7))
+		var hk := hash(Vector3i(floori(feet.x / cell), floori(feet.z / cell), roundi(feet.y)))
+		if float(absi(hk) % 1000) / 1000.0 < float(cf.get("share", 0.15)):
+			var cl: Array = streams.get(String(cf["sound"]), [])
+			if not cl.is_empty():
+				var q: AudioStreamPlayer = _step_players[_step_i % _step_players.size()]
+				_step_i += 1
+				q.stream = cl[absi(hk) % cl.size()]
+				q.pitch_scale = _rng.randf_range(0.92, 1.06)
+				q.volume_db = float(cf.get("db", -9.0)) + _rng.randf_range(-2.0, 1.0)
+				q.play()
 
 
 # ---------- händelser ----------
