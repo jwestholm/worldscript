@@ -139,6 +139,19 @@
     0.1,
     0.5
    ]
+  },
+  {
+   "name": "Rastgården",
+   "type": "point",
+   "from": [
+    45,
+    31
+   ],
+   "at": [
+    64,
+    44
+   ],
+   "target_height": 4.0
   }
  ],
  "tour": {

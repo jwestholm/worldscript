@@ -172,6 +172,17 @@ func _init() -> void:
 	_ok(stc.in_hole((kel["rect"] as Rect2).get_center().x, (kel["rect"] as Rect2).get_center().y), "källaren har hål i terrängen")
 	_ok(Layout.layout_hash(WorldBuilder.build(_read_json("res://demos/sater/worlds/sater.json"), "")["layout"]) == Layout.layout_hash(sat["layout"]), "byggnaden är deterministisk")
 
+	# rastgårdsmuren: stoppar, grinden går att passera, skogen växer inte innanför
+	var wpt := Vector2(50.0, 27.0)
+	_ok(stc.push_out(wpt + Vector2(0, 0.1), sx.height(50.0, 27.0), 0.3).distance_to(wpt + Vector2(0, 0.1)) > 0.2, "rastgårdsmuren stoppar")
+	var gpt := Vector2(60.0, 27.0)
+	_ok(stc.push_out(gpt, sx.height(60.0, 27.0), 0.3).distance_to(gpt) < 0.05, "grinden i muren går att gå igenom")
+	var inside_trees := 0
+	for e in sat["layout"]["entities"]:
+		if String(e["id"]).begins_with("trad/") and float(e["x"]) > 34.0 and float(e["x"]) < 86.0 and float(e["z"]) > 28.0 and float(e["z"]) < 43.0:
+			inside_trees += 1
+	_ok(inside_trees == 0, "ingen skog innanför muren (%d)" % inside_trees)
+
 	print("== ljud (syntes, katalog, akustik)")
 	var cat2: Object = Catalog.shared()
 	var bad_snd: Array = []

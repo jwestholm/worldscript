@@ -44,6 +44,11 @@ static func view_pose(v: Dictionary, ctx: Object, layout: Dictionary, actors: Ob
 			var f3 := Vector2(sin(act.yaw), cos(act.yaw))
 			var p3 := c3 + f3 * float(v.get("dist", 6.0))
 			return [_at(ctx, p3, float(v.get("height", eye))), _at(ctx, c3, float(v.get("target_height", 1.5))), false]
+		"point":
+			# från en punkt till en annan i världen, höjder över marken
+			var fp: Array = v["from"]
+			var tp: Array = v["at"]
+			return [_at(ctx, Vector2(fp[0], fp[1]), float(v.get("height", eye))), _at(ctx, Vector2(tp[0], tp[1]), float(v.get("target_height", eye))), false]
 		"room":
 			var rp := room_point(ctx, v["room"], v.get("at", [0.2, 0.5]))
 			var rl := room_point(ctx, v["room"], v.get("look", [0.8, 0.5]))

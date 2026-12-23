@@ -1,0 +1,65 @@
+{
+ "catalog": 1,
+ "id": "wall.perimeter",
+ "type": "generator",
+ "script": "generator.gd",
+ "summary": "Mur längs en linje (rastgård, kyrkogård, fängelsegård): följer marken, har grindöppningar och kollision. Kan plantera träd innanför.",
+ "tags": [
+  "wall",
+  "yard",
+  "enclosure",
+  "perimeter",
+  "fence",
+  "masonry",
+  "building"
+ ],
+ "params": {
+  "points": {
+   "type": "any",
+   "doc": "[[x, z], ...] i världskoordinater; muren går längs linjen"
+  },
+  "closed": {
+   "type": "bool",
+   "default": false
+  },
+  "height_m": {
+   "type": "num",
+   "min": 0.5,
+   "max": 12,
+   "default": 4.5
+  },
+  "thickness_m": {
+   "type": "num",
+   "min": 0.1,
+   "max": 2,
+   "default": 0.45
+  },
+  "gates": {
+   "type": "any",
+   "default": [],
+   "doc": "[[x, z, bredd], ...] öppningar"
+  },
+  "kind": {
+   "type": "string",
+   "ref": "kind",
+   "default": "perimeter_wall"
+  },
+  "decay": {
+   "type": "num",
+   "min": 0,
+   "max": 1,
+   "default": 0.5
+  },
+  "inside_trees": {
+   "type": "any",
+   "default": {},
+   "doc": "{kind, count, variants?, spacing_m?} innanför linjen (hörnpunkternas rektangel)"
+  },
+  "clear_inside": {
+   "type": "bool",
+   "default": true,
+   "doc": "inga träd eller föremål från senare lager innanför linjen (hörnpunkternas rektangel)"
+  }
+ },
+ "outputs": "en entitet <kind> (segmenten i data) och eventuellt träd"
+}

@@ -57,6 +57,7 @@ var feet_y := 0.0 # spelarens fötter (golv, trappa eller mark)
 var _torch_energy := 3.4
 var _flicker_t := 40.0
 var _flicker_left := 0.0
+var dust: GPUParticles3D = null # svävande damm, bara inomhus
 var torch: SpotLight3D = null # ficklampan (demo.player.flashlight), L tänder/släcker
 var tour_name := "" # "" = demots "tour", annars en nyckel i demots "tours"
 
@@ -337,6 +338,9 @@ func _make_dust(amount: float) -> GPUParticles3D:
 	m.albedo_color = Color(0.9, 0.86, 0.78, 0.55)
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 0.35
+	m.distance_fade_max_distance = 1.2
 	q.material = m
 	p.draw_pass_1 = q
 	p.position = Vector3(0, 0, -2.5)
@@ -377,7 +381,8 @@ func _setup_nodes() -> void:
 		torch = _make_torch()
 		add_child(torch)
 	if float(demo.get("player", {}).get("dust", 0.0)) > 0.0:
-		cam.add_child(_make_dust(float(demo["player"]["dust"])))
+		dust = _make_dust(float(demo["player"]["dust"]))
+		cam.add_child(dust)
 	audio = AudioDirector.new()
 	var args := OS.get_cmdline_user_args()
 	audio.enabled = not ("--mute" in args or "--shot" in args or "--bench" in args or "--dump-layout" in args) and DisplayServer.get_name() != "headless"
@@ -616,6 +621,9 @@ func _process(delta: float) -> void:
 	elif cli["bench"] <= 0.0 and not menu.visible:
 		_move(delta)
 	_torch_step(minf(delta, 0.1) if Engine.get_frames_drawn() > 2 else 1.0)
+	if dust != null and ctx.get("structure") != null:
+		var fp := cam.position - Vector3(0, float(demo.get("player", {}).get("eye_m", 1.7)), 0)
+		dust.visible = not ctx.structure.room_at(fp.x, fp.z, fp.y + 0.3).is_empty()
 	# långa bildrutor (shaderkompilering efter ett bygge) får inte teleportera aktörer
 	var sim := minf(delta, 0.1)
 	actors.tick(sim, cam.position)
