@@ -28,6 +28,26 @@
   12. **Inredning:** varje föremål får upp till 8 försök. Placeringen `ceiling` hänger taklampor jämnt längs rummet. `along_wall` ställer sängar med långsidan mot väggen. `keep_clear_m` håller mitten och stråken från dörrarna fria. `by_room` ger ett rum egna regler med fasta platser (`at`, `rot_deg`), som närvarorummet på övervåningen: säng, bord och två stolar, där turen sätter sig och tittar på den tomma stolen.
   13. **Graffiti målas:** `content/kinds/graffiti/paint.gd` har ett eget streckteckensnitt (A–Ö, siffror, tecken) som målas med penselstämplar i en bild: spray med slöja, blod med rinningar, hastiga taggar och ristade repor. Bilden läggs som en Decal på väggen och följer väggens flagor och ljus. Generatorn placerar texten så att den alltid ligger inom väggbiten. Den har också blodtexter och ristade nummer och streck.
   14. **Väggar och steg:** flagkanterna är tunna och taggiga. `style.wall_variety` gör en andel väggar hela och en andel till frilagt tegel. Trästeg är ett ihåligt dunk genom en golvresonans, med häl och tå som varierar och 7–8 varianter per underlag. `soundscape.creaky_floors` gör vissa ställen i trägolvet till lösa plankor som alltid knarrar.
+  15. **Väder (motor `engine/presentation/weather.gd`, innehåll `content/weathers/`):** katalogtypen `weather` (uppehåll, regn, åska) väljs med världsfältet `"weather"`, `--weather` eller menyn.
+     - Regnet är GPU-partiklar i en låda som följer kameran. En höjdfältskollision, som också följer kameran, gör att taket stoppar regnet, medan det regnar in under ett takhål. Nedslagen stänker.
+     - Blixten är ett eget riktat ljus med skuggor. Det blinkar en till tre gånger och lyser in genom fönstren, och himlen och omgivningsljuset lyser upp. Åskan kommer efter en fördröjning som beror på avståndet: en knall nära, muller långt bort. Signalen `flashed` och händelsesteget `strike` gör blixtarna användbara för andra system.
+     - Mulet väder gråar och mörkar himlen. Vädret lägger till ljudbäddar (smatter ute, trummande inne) och händelser (fler droppar) i ljudlandskapet. Syntesen har recepten `rain` och `thunder`.
+  16. **Vägplanering (motor `structure.gd`):** `nav_free`, `nav_line` och `find_path` (A* på 0,2 m-rutor och snörning) letar väg runt väggar, möbler och fasta dörrblad på samma våning. `leaf_blocks` säger om ett dörrblad skymmer sikten. Cachen töms när väggar läggs till eller flyttas.
+     - Turen planerar varje plan sträcka runt hinder och rundar hörnen.
+     - Turkameran är en kropp som kolliderar mot väggar, möbler och dörrblad. Den knuffar upp dörrarna i rörelseriktningen.
+     - `interior.furnish.min_passage_m` lämnar alltid en fri gång tvärs rummet.
+  17. **Turens nya rörelser:**
+     - `{"peek": rum}` i rutten ställer kameran framför rummets dörr. Segmentets `peek` öppnar dörren, kameran lutar sig in och tittar, och sedan stängs dörren. Dörrläget `shut` betyder stängd men går att öppna.
+     - `glance` kastar blicken bakåt.
+     - En `pos` efter ett rum leder ut genom närmaste ytterdörr.
+     - Huvudgungen ökar när man springer.
+  18. **Fler figurvägar och steg:**
+     - `corner`: framför fönstret i rummet man tittar in i, svart mot ljuset.
+     - `charge` med `chase`: springer mot en och följer kamerans spår, med egna fotsteg.
+     - `door_ext`: i ytterdörren.
+     - Steget `debris` får puts att falla från taket. Steget `clear` tar bort figurerna.
+  19. **Världar ärver:** `"extends": "sater.json"` börjar från en annan värld och skriver över fälten som står i filen. `sater_natt.json` är Säter på natten i åska.
+  20. **Verifiering:** `--haunt-verify <katalog>` ställer kameran vid varje händelses mål, avfyrar händelsen, sparar fyra bilder och skriver en rapport med steg, figurer och ljud. `--frames <katalog> <s>` och `--tour-from <s>` används för att granska förlopp i efterhand.
 - **Avgränsningar:**
   - Rummen är rektanglar i ett rutnät. Sneda väggar och runda rum stöds inte än.
   - Ljudet är syntes i GDScript, inte samples. Kvaliteten räcker för stämning, men inte för röster eller musik.

@@ -40,7 +40,9 @@ var _rng := RandomNumberGenerator.new()
 var _since := 0.0
 var _figure_script: Script = null
 var _forcing := false
-var force_target: Dictionary = {} # framtvingat mål för fire(id) (verifiering): annars väljs ett slumpat giltigt
+var force_target: Dictionary = {}
+var _last_snd := Vector3.INF # där händelsens senaste ljud spelades (react vänder sig dit)
+var _last_snd_t := -99.0 # framtvingat mål för fire(id) (verifiering): annars väljs ett slumpat giltigt
 
 const MODES := {
 	"lugnt": [0.0, 0.15, 50.0, 120.0],
@@ -293,6 +295,9 @@ func target_list(h: Dictionary, feet: Vector3) -> Array:
 		for b in ctx.structure.buildings.values():
 			for w in b.get("windows", []):
 				var c: Vector2 = w["c"]
+				# källarfönster tittar rakt in i marken: där syns ingen utanför
+				if float(w["y0"]) < ctx.height(c.x, c.y) + 0.2:
+					continue
 				list.append({"pos": Vector3(c.x, (float(w["y0"]) + float(w["y1"])) * 0.5, c.y), "window": w})
 	elif tdef.has("stairs"):
 		for b2 in ctx.structure.buildings.values():
@@ -325,7 +330,10 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			if at is String and at == "target":
 				at = [pos.x, pos.y, pos.z]
 			if audio:
-				audio.play(st["sound"], at, float(st.get("db", -6.0)))
+				var pl: Variant = audio.play(st["sound"], at, float(st.get("db", -6.0)))
+				if pl != null and is_instance_valid(pl):
+					_last_snd = (pl as Node3D).global_position
+					_last_snd_t = _t
 		"effect":
 			var nd: Node = tg.get("node")
 			if nd and is_instance_valid(nd):
@@ -338,7 +346,11 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 				player.torch_event(st.get("mode", "flicker"), float(st.get("s", 1.0)))
 		"react":
 			if player and player.has_method("react_to"):
-				player.react_to(pos, float(st.get("s", 3.0)))
+				# mot ljudet om det nyss hördes någon annanstans (andning bakom en), annars mot målet
+				var rp := pos
+				if st.get("at", "sound") == "sound" and _last_snd != Vector3.INF and _t - _last_snd_t < 3.0:
+					rp = _last_snd
+				player.react_to(rp, float(st.get("s", 3.0)))
 		"figure":
 			_spawn_figure(st, tg, cam)
 		"debris":

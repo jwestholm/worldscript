@@ -55,8 +55,8 @@ func _water(at: Vector3, env: Dictionary) -> void:
 	_sound(env, "sound.water_tap", at, -3.0)
 	var jet := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.011
-	cm.bottom_radius = 0.016
+	cm.top_radius = 0.016
+	cm.bottom_radius = 0.024
 	cm.height = 0.22
 	cm.radial_segments = 8
 	jet.mesh = cm
@@ -68,7 +68,7 @@ func _water(at: Vector3, env: Dictionary) -> void:
 	mat.metallic_specular = 1.0
 	mat.emission_enabled = true
 	mat.emission = Color(0.25, 0.2, 0.14)
-	mat.emission_energy_multiplier = 0.4
+	mat.emission_energy_multiplier = 1.2
 	jet.material_override = mat
 	jet.position = at - Vector3(0, 0.11, 0)
 	jet.scale = Vector3(1, 0.01, 1)

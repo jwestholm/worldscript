@@ -14,7 +14,11 @@ godot4 --path . -- --demo res://demos/sater/demo.json --tour   # guidad promenad
 godot4 --path . -- --demo res://demos/sater/demo.json --tour --audio-log --audio-record /tmp/sater.wav
 ```
 
-Huset spökar ur en bank med 91 händelser (`content/haunts/asylum.json`): kranar som börjar rinna, ansikten i speglar, lampor som gungar, böcker som faller, stolar som skrapar, dörrar som går igen, skuggor förbi fönstren och ner för källartrappan, och ljud bakom en som får kameran att snurra runt och söka med lampan. Det slumpas, så ingen tur blir den andra lik. Ibland är det tyst länge, ibland händer mycket på en gång. `--haunt-log` skriver ut vad som händer, och `--haunt-storm` gör det tätt (för att testa).
+Huset spökar ur en bank med 91 händelser (`content/haunts/asylum.json`): kranar som börjar rinna, ansikten i speglar, lampor som gungar, böcker som faller, stolar som skrapar, dörrar som går igen, skuggor förbi fönstren och ner för källartrappan, och ljud bakom en som får kameran att snurra runt och söka med lampan. Det slumpas, så ingen tur blir den andra lik. Ibland är det tyst länge, ibland händer mycket på en gång. `--haunt-log` skriver ut vad som händer, och `--haunt-storm` gör det tätt (för att testa). `--haunt-verify <katalog>` går igenom alla händelser en och en och sparar bilder och en rapport.
+
+Turen går runt möbler och lådor och genom dörrar, aldrig genom väggar. På vägen öppnar den en celldörr, tittar in och stänger den. Finalen är i kulverten: lampan dör, någon springer mot en, och man flyr ut ur huset.
+
+Väder: `--weather rain` eller `--weather storm` (eller menyn) ger regn som taket stoppar, och blixtar som lyser in genom fönstren med åska efter. Världen `sater_natt.json` (menyn: Värld) är Säter på natten i åska.
 
 Hörlurar rekommenderas. `--mute` stänger av ljudet. Första starten syntetiserar ljuden på några sekunder, och sedan ligger de i cachen.
 
