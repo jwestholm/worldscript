@@ -111,19 +111,48 @@ func _parse_args() -> void:
 ## I en export är res:// skrivskyddat. Receptet läggs ut bredvid programfilen första gången
 ## så att det går att redigera (och bevakas) precis som i projektet.
 func _use_external_recipe() -> void:
-	if not OS.has_feature("template") or recipe_path != "res://recipes/forest.json":
+	if not OS.has_feature("template") or not recipe_path.begins_with("res://recipes/"):
 		return
 	var dir := OS.get_executable_path().get_base_dir().path_join("recipes")
-	var ext := dir.path_join("forest.json")
-	if not FileAccess.file_exists(ext):
-		DirAccess.make_dir_recursive_absolute(dir)
+	DirAccess.make_dir_recursive_absolute(dir)
+	for name in DirAccess.get_files_at("res://recipes"):
+		if not name.ends_with(".json"):
+			continue
+		var ext := dir.path_join(name)
+		if FileAccess.file_exists(ext):
+			continue
 		var f := FileAccess.open(ext, FileAccess.WRITE)
 		if f == null:
-			return
-		f.store_string(FileAccess.get_file_as_string(recipe_path))
+			continue
+		f.store_string(FileAccess.get_file_as_string("res://recipes/" + name))
 		f.close()
-		print("RECIPE skrev standardreceptet till ", ext)
-	recipe_path = ext
+		print("RECIPE skrev ", ext)
+	recipe_path = dir.path_join(recipe_path.get_file())
+
+
+## Alla recept (dokument) i samma mapp som det aktuella.
+func _recipe_files() -> PackedStringArray:
+	var out := PackedStringArray()
+	for name in DirAccess.get_files_at(recipe_path.get_base_dir()):
+		if name.ends_with(".json"):
+			out.append(name)
+	out.sort()
+	return out
+
+
+func _next_recipe() -> void:
+	var files := _recipe_files()
+	if files.is_empty():
+		return
+	var i := files.find(recipe_path.get_file())
+	var prev := recipe_path
+	recipe_path = recipe_path.get_base_dir().path_join(files[(i + 1) % files.size()])
+	if _load_recipe():
+		seed_override = ""
+		season_override = ""
+		_rebuild()
+	else:
+		recipe_path = prev
 
 
 func _shots_dir() -> String:
@@ -596,7 +625,7 @@ func _setup_menu(layer: CanvasLayer) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 20)
 	vb.add_child(title)
-	for item in [["resume", "Fortsätt"], ["quality", ""], ["seed", "Ny seed"], ["season", ""], ["view", ""],
+	for item in [["resume", "Fortsätt"], ["recipe", ""], ["quality", ""], ["seed", "Ny seed"], ["season", ""], ["view", ""],
 			["tour", ""], ["fullscreen", ""], ["screen", ""], ["hud", "Visa/dölj text"], ["quit", "Avsluta"]]:
 		var b := Button.new()
 		b.text = item[1]
@@ -629,6 +658,8 @@ func _toggle_menu() -> void:
 func _refresh_menu() -> void:
 	var w := get_window()
 	var season: String = gen.recipe["style"]["season"] if gen else "summer"
+	var files := _recipe_files()
+	menu_buttons["recipe"].text = "Recept: %s (%d av %d)" % [recipe_path.get_file(), files.find(recipe_path.get_file()) + 1, files.size()]
 	menu_buttons["quality"].text = "Kvalitet: %s" % quality_names[quality]
 	menu_buttons["season"].text = "Årstid: %s%s" % [SEASON_SV[season], "" if season_override == "" else " (ej sparad i receptet)"]
 	menu_buttons["view"].text = "Vy: %d av 4" % cur_view
@@ -643,6 +674,8 @@ func _on_menu(id: String) -> void:
 		"resume":
 			menu.visible = false
 			return
+		"recipe":
+			_next_recipe()
 		"quality":
 			quality = (quality + 1) % quality_names.size()
 			_rebuild()

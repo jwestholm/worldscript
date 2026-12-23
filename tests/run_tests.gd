@@ -24,6 +24,16 @@ func _init() -> void:
 	_ok(c.get("rng_version") == ForestGen.RNG_VERSION, "kontraktets rng_version stämmer med koden")
 	_ok(ForestGen.validate(recipe).is_empty(), "standardreceptet är giltigt " + str(ForestGen.validate(recipe)))
 
+	print("== alla recept i recipes/")
+	for name in DirAccess.get_files_at("res://recipes"):
+		if name.ends_with(".json"):
+			var errs := ForestGen.validate(_read_json("res://recipes/" + name))
+			_ok(errs.is_empty(), "%s är giltigt %s" % [name, str(errs)])
+	var winter: Dictionary = _read_json("res://recipes/forest-winter.json")
+	if not winter.is_empty():
+		_ok(ForestGen.layout_hash(ForestGen.new(winter).generate_layout()) == ForestGen.layout_hash(ForestGen.new(recipe).generate_layout()),
+			"forest-winter.json har samma layout som forest.json (bara stilen skiljer)")
+
 	print("== determinism")
 	var results := {}
 	for sd in SEEDS:

@@ -60,11 +60,12 @@ static func palette(season: String) -> Dictionary:
 		p["litter"] = Color(0.78, 0.80, 0.86)
 		p["bush"] = Color(0.33, 0.26, 0.19)
 		p["moss"] = p["snow"]
-		p["fog"] = Color(0.80, 0.84, 0.90)
-		p["sky_top"] = Color(0.50, 0.62, 0.80)
-		p["sky_horizon"] = Color(0.86, 0.89, 0.93)
-		p["sun"] = Color(1.0, 0.95, 0.90)
-		p["sun_energy"] = 1.0
+		p["fog"] = Color(0.86, 0.86, 0.88)
+		p["sky_top"] = Color(0.42, 0.58, 0.82)
+		p["sky_horizon"] = Color(0.88, 0.88, 0.90)
+		p["sun"] = Color(1.0, 0.86, 0.70)
+		p["sun_energy"] = 2.2
+		p["ambient"] = 0.7
 		p["grass"] = Color(0.72, 0.68, 0.52)
 		p["grass_dry"] = Color(0.82, 0.78, 0.64)
 		p["needle_litter"] = Color(0.85, 0.87, 0.92)
@@ -262,7 +263,7 @@ static func card_texture(kind: String) -> ImageTexture:
 					var nl := r.rng(7.0, 11.0)
 					var sh := r.rng(0.7, 1.0)
 					_tex_line(img, p, p + nd * nl, 0.9, Color(sh, sh, sh))
-			_tex_line(img, a, b, st[2], Color(0.5, 0.42, 0.33))
+			_tex_line(img, a, b, st[2], Color(0.72, 0.66, 0.55))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
@@ -345,8 +346,10 @@ static func spruce(seed_value: int, pal: Dictionary, season: String) -> ArrayMes
 		var c_mid := nd.lerp(nl, 0.5) * shade
 		var c_rim := nl * shade
 		if winter:
-			c_mid = c_mid.lerp(snow, 0.3)
-			c_rim = c_rim.lerp(snow, 0.6)
+			# snö ligger ovanpå grenvåningen, kanten och riset under förblir mörkgröna
+			c_in = snow
+			c_mid = snow.darkened(0.05)
+			c_rim = c_rim.lerp(snow, 0.12)
 		var rim: Array = []
 		var rim_n: Array = []
 		var rim_c: Array = []
@@ -380,9 +383,9 @@ static func spruce(seed_value: int, pal: Dictionary, season: String) -> ArrayMes
 				var p := dir * md + Vector3(0, y - droop * (md / R) * 0.9 + 0.08, 0)
 				var along := (dir - Vector3.UP * (droop / R) * 0.7).normalized()
 				var sd := side.rotated(along, r.rng(-0.45, 0.45))
-				var cc := c_mid.lerp(c_rim, r.rng(0.4, 1.0)) * r.rng(1.0, 1.25)
-				if winter:
-					cc = cc.lerp(snow, 0.35)
+				var cc := nd.lerp(nl, 0.5).lerp(nl, r.rng(0.4, 1.0)) * shade * r.rng(1.0, 1.25)
+				if winter and r.f() < 0.3:
+					cc = cc.lerp(snow, 0.65)
 				_card(cards, p, sd * len * 0.42, along * len * 0.5, (dir * 0.6 + Vector3.UP * 0.8).normalized(), cc, 1.0)
 				card_n += 1
 	return _finish(wood, 1, leaf, 1, cards, card_n)
