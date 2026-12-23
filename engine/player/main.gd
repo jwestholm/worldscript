@@ -812,6 +812,15 @@ func _do_shot() -> void:
 		_start_tour(cli["tour_name"])
 		tour_t = float(ua[ti + 1]) - 0.6
 		_tour_snap = true
+	var hf := ua.find("--haunt-fire")
+	if hf >= 0 and hf + 1 < ua.size():
+		# bild av en händelse: utlös den och låt den spelas en stund
+		for i in 3:
+			await get_tree().process_frame
+		haunt.enabled = true
+		print("HAUNT fire %s -> %s" % [ua[hf + 1], haunt.fire(ua[hf + 1])])
+		haunt.enabled = false
+		haunt.set_process(true)
 	if "--menu" in OS.get_cmdline_user_args():
 		_toggle_menu()
 	var wait := 40

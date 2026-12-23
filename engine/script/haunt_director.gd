@@ -100,16 +100,19 @@ func _collect(n: Node, cat: Object) -> void:
 
 
 func _process(delta: float) -> void:
-	if not enabled or ctx == null or haunts.is_empty():
+	if ctx == null or haunts.is_empty():
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	# pågående händelser och figurer spelas klart även när slumpen är avstängd (bilder, --haunt-fire)
+	_run_active(delta, cam)
+	_move_figures(delta, cam)
+	if not enabled:
+		return
 	_t += delta
 	_since += delta
 	_update_tension(delta)
-	_run_active(delta, cam)
-	_move_figures(delta, cam)
 	# hur ofta: nästan aldrig i lugnet, tätt i stormen
 	var per_min := 0.25 + 7.0 * tension * tension
 	if _t > (2.0 if storm else 15.0) and _rng.randf() < per_min / 60.0 * delta and _since > 4.0:
@@ -201,7 +204,7 @@ func _pick_target(h: Dictionary, cam: Camera3D, feet: Vector3) -> Dictionary:
 		return {}
 	var tdef: Dictionary = h["target"]
 	var dist: Array = h.get("distance", [1.5, 12.0])
-	var want_view: Variant = h.get("in_view", null) if not _forcing else null
+	var want_view: Variant = h.get("in_view", null)
 	var list: Array = []
 	if tdef.has("effect"):
 		for nd in targets.get(tdef["effect"], []):
@@ -232,6 +235,7 @@ func _pick_target(h: Dictionary, cam: Camera3D, feet: Vector3) -> Dictionary:
 			var rc: Rect2 = r0["rect"]
 			list.append({"pos": Vector3(rc.get_center().x, float(r0["y"]) + 1.2, rc.get_center().y), "room": r0})
 	var ok: Array = []
+	var near_ok: Array = []
 	var eye := cam.global_position
 	var fwd := -cam.global_transform.basis.z
 	for c2 in list:
@@ -241,12 +245,21 @@ func _pick_target(h: Dictionary, cam: Camera3D, feet: Vector3) -> Dictionary:
 			continue
 		if h.get("same_floor", true) and absf(p.y - (feet.y + 1.2)) > 2.2 and not tdef.has("stairs"):
 			continue
+		near_ok.append(c2)
 		if want_view != null:
 			var dirv := (p - eye).normalized()
 			var seen: bool = fwd.dot(dirv) > 0.8 and not ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(p.x, p.z), feet.y + 1.0)
 			if bool(want_view) != seen:
 				continue
 		ok.append(c2)
+	if ok.is_empty() and _forcing and want_view != null:
+		# framtvingad: ta närmaste även om den inte syns
+		var best := 1e9
+		for c3 in near_ok:
+			var dd := (c3["pos"] as Vector3).distance_to(eye)
+			if dd < best:
+				best = dd
+				ok = [c3]
 	if ok.is_empty():
 		return {}
 	return ok[_rng.randi() % ok.size()]
@@ -303,6 +316,8 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	f.set_meta("speed", spd)
 	if f.has_method("set_running"):
 		f.set_running(spd > 2.2)
+	if hlog:
+		print("HAUNT figur %s från %s till %s" % [st.get("path", ""), path[0], path[-1]])
 	_figures.append({"node": f, "path": path, "i": 1, "life": float(st.get("s", 6.0)), "vanish": bool(st.get("vanish_seen", false))})
 
 
@@ -323,7 +338,7 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 			var hz: bool = w["horizontal"]
 			var outn := Vector2(0, float(w["out"])) if hz else Vector2(float(w["out"]), 0)
 			var along := Vector2(1, 0) if hz else Vector2(0, 1)
-			var base := c + outn * 3.0
+			var base := c + outn * 16.0 # så långt ut att man ser den genom fönstret även från en upphöjd våning
 			var gy: float = ctx.height(base.x, base.y)
 			var a := base - along * 7.0
 			var b := base + along * 7.0
@@ -389,8 +404,11 @@ func _move_figures(delta: float, cam: Camera3D) -> void:
 		var gone := float(f["life"]) <= 0.0 or int(f["i"]) >= path.size() and path.size() > 2
 		if f["vanish"]:
 			var to := (nd.global_position + Vector3(0, 1.2, 0) - cam.global_position).normalized()
+			# försvinner när man har tittat rakt på den en liten stund (lampan träffar)
 			if (-cam.global_transform.basis.z).dot(to) > 0.97:
-				gone = true
+				f["seen"] = float(f.get("seen", 0.0)) + delta
+				if float(f["seen"]) > 0.7:
+					gone = true
 		if gone:
 			nd.queue_free()
 			f["dead"] = true
