@@ -75,13 +75,14 @@ static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wea
 	var dk := Geo.begin()
 	var gl := Geo.begin()
 	var cx := dirx * lw * 0.5
-	var th := 0.022 if typ != "cell" else 0.028
+	var th := 0.022 if typ != "cell" else 0.03
 	var hl := h - 0.01
 	if typ == "cell" or typ == "double":
 		# titthål (cell) eller glasparti (pardörr)
-		var hx := 0.06 if typ == "cell" else lw * 0.3
-		var hy := 0.2 if typ == "cell" else 0.45
-		var hcy := 1.45 if typ == "cell" else 1.5
+		# cell: en smal stående glipa (fotona från Säter), pardörr: glasparti
+		var hx := 0.035 if typ == "cell" else lw * 0.3
+		var hy := 0.24 if typ == "cell" else 0.45
+		var hcy := 1.42 if typ == "cell" else 1.5
 		Geo.box(ls, Vector3(cx, (hcy - hy) * 0.5, 0), Vector3(lw * 0.5 - 0.01, (hcy - hy) * 0.5, th), col)
 		Geo.box(ls, Vector3(cx, (hl + hcy + hy) * 0.5, 0), Vector3(lw * 0.5 - 0.01, (hl - hcy - hy) * 0.5, th), col)
 		Geo.box(ls, Vector3(cx - dirx * (lw * 0.25 + hx * 0.5), hcy, 0), Vector3((lw * 0.5 - hx) * 0.5, hy, th), col)
