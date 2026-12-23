@@ -1064,6 +1064,12 @@ func _tour_step(delta: float) -> void:
 		rate = 16.0 if el < 0.45 else 5.0
 		var side := cam.global_transform.basis.x
 		look = _react_pos + side * sin(el * 2.1) * 1.4 * clampf(el - 0.45, 0.0, 1.0) + Vector3(0, sin(el * 3.3) * 0.35, 0)
+	# turen tittar inte brant uppåt (trappor mot ett brandhål i taket) eller rakt ner
+	var ld := look - cam.position
+	var flat := Vector2(ld.x, ld.z).length()
+	if flat > 0.01 and _react_t <= 0.0:
+		ld.y = clampf(ld.y, -flat * 0.9, flat * 0.36)
+		look = cam.position + ld
 	var want := cam.global_transform.looking_at(look, Vector3.UP).basis.get_rotation_quaternion()
 	var have := cam.global_transform.basis.get_rotation_quaternion()
 	cam.quaternion = want if snap else have.slerp(want, 1.0 - exp(-rate * delta))
