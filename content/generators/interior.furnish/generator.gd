@@ -30,6 +30,27 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		for w in spec["windows"]:
 			if String(spec["lid"]) + "/" + String(w["room"]) == room["id"]:
 				wins.append(w)
+		# väggtjocklek per sida (ytterväggar är tjockare än innerväggar): [min y, max y, min x, max x]
+		var side_t := [wall_t, wall_t, wall_t, wall_t]
+		for pc in spec["pieces"]:
+			if pc["kind"] != "wall" or absf(float(pc.get("fy", room["y"])) - float(room["y"])) > 0.5:
+				continue
+			var pa: Vector2 = pc["a"]
+			var pb: Vector2 = pc["b"]
+			var tt := float(pc["t"])
+			if pc["horizontal"]:
+				if minf(pa.x, pb.x) < rect.end.x - 0.3 and maxf(pa.x, pb.x) > rect.position.x + 0.3:
+					if absf(pa.y - rect.position.y) < 0.05:
+						side_t[0] = maxf(side_t[0], tt)
+					elif absf(pa.y - rect.end.y) < 0.05:
+						side_t[1] = maxf(side_t[1], tt)
+			else:
+				if minf(pa.y, pb.y) < rect.end.y - 0.3 and maxf(pa.y, pb.y) > rect.position.y + 0.3:
+					if absf(pa.x - rect.position.x) < 0.05:
+						side_t[2] = maxf(side_t[2], tt)
+					elif absf(pa.x - rect.end.x) < 0.05:
+						side_t[3] = maxf(side_t[3], tt)
+		_side_t = side_t
 		var stairs: Array = []
 		for s in spec["stairs"]:
 			stairs.append((s["rect"] as Rect2).grow(0.6))
@@ -81,6 +102,11 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 						if (sr as Rect2).has_point(pos) and room["type"] == "stair":
 							ok = false
 					rad = maxf(hw, hd) * 0.8
+					# avoid_windows: inte framför ett fönster (handfat med spegel, skåp, tavlor)
+					if rule.get("avoid_windows", false) and pl == "wall":
+						for wn in wins:
+							if pos.distance_to(wn["c"]) < float(wn["w"]) * 0.5 + maxf(hw, hd) + 0.3:
+								ok = false
 					if fixed_at:
 						ok = true
 					elif keep > 0.0 and pl != "center" and pl != "ceiling" and not rule.get("in_lane", false):
@@ -201,6 +227,7 @@ func _pose(place: String, r: Rect2, hw: float, hd: float, wall_t: float, wins: A
 				t = 0.0 if t < 0.5 else 1.0
 			var pos2: Vector2
 			var face: Vector2
+			inset = float(_side_t[side]) * 0.5 + 0.03
 			match side:
 				0:
 					pos2 = Vector2(lerpf(r.position.x + hw + inset, r.end.x - hw - inset, t), r.position.y + inset + hd)
@@ -229,6 +256,9 @@ func _pose(place: String, r: Rect2, hw: float, hd: float, wall_t: float, wins: A
 	if r.size.x < 2.0 * m or r.size.y < 2.0 * m:
 		return [r.get_center(), rng.f(16 * 1009 + c, a, b) * TAU]
 	return [Vector2(rng.range_f(17 * 1009 + c, r.position.x + m, r.end.x - m, a, b), rng.range_f(18 * 1009 + c, r.position.y + m, r.end.y - m, a, b)), rng.f(19 * 1009 + c, a, b) * TAU]
+
+
+var _side_t := [0.2, 0.2, 0.2, 0.2]
 
 
 static func _collide(ctx: Object, pos: Vector2, rot: float, hw: float, hd: float, y: float, h: float, lid: String) -> void:

@@ -1923,7 +1923,8 @@
        },
        "data": {
         "taps_missing": 0.35
-       }
+       },
+       "avoid_windows": true
       },
       {
        "kind": "toilet",

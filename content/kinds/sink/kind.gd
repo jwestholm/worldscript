@@ -169,10 +169,16 @@ static func _build(era: Dictionary, col: Color, cond: float, v: int, no_taps: bo
 			var tap2: SurfaceTool = part.call("tap", String(tp["material"]), _c(tp["color"]))
 			for sx in [-1.0, 1.0]:
 				for sy in [-1.0, 1.0]:
-					Geo.box(tap2, Vector3(sx * (mw - 0.01), MIRROR_Y + sy * mh, mz + 0.006), Vector3(0.012, 0.008, 0.005), Color.WHITE)
+					Geo.box(tap2, Vector3(sx * (mw - 0.012), MIRROR_Y + sy * (mh - 0.004), mz + 0.008), Vector3(0.02, 0.014, 0.006), Color.WHITE)
 		# speglarnas baksida (mörk platta), så att det inte lyser igenom
 		var back: SurfaceTool = part.call("trap", String(trap_d["material"]), _c(trap_d["color"]))
-		Geo.box(back, Vector3(0, MIRROR_Y, mz - 0.002), Vector3(mw, mh, 0.002), Color(0.2, 0.2, 0.2))
+		Geo.box(back, Vector3(0, MIRROR_Y, mz - 0.002), Vector3(mw + 0.012, mh + 0.012, 0.004), Color(0.2, 0.2, 0.2))
+		# hylla under spegeln (1950-tal: glas på kromkonsoler), så att man ser att det är en spegel
+		if mr.get("shelf", false):
+			var sh: SurfaceTool = part.call("tap", String(tp["material"]), _c(tp["color"]))
+			Geo.box(sh, Vector3(0, MIRROR_Y - mh - 0.05, WALL + 0.06), Vector3(mw * 0.9, 0.005, 0.06), Color.WHITE)
+			for sx in [-mw * 0.8, mw * 0.8]:
+				Geo.box(sh, Vector3(sx, MIRROR_Y - mh - 0.065, WALL + 0.04), Vector3(0.006, 0.012, 0.04), Color.WHITE)
 	# krossat: skärvor på golvet
 	if v == 1:
 		var rs := Geo.stream(hash(col.to_html()) + 17)

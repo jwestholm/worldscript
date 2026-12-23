@@ -373,4 +373,4 @@ func _bounce_step(cand: Array) -> void:
 	_bounce.global_position = pm
 	_bounce.look_at(pm + dm, Vector3.UP if absf(dm.y) < 0.95 else Vector3.FORWARD)
 	_bounce.spot_range = torch.spot_range
-	_bounce.light_energy = torch.light_energy * best * 0.75
+	_bounce.light_energy = torch.light_energy * best * 0.3 # en gammal spegel ger tillbaka en del, inte allt (annars bländar hela ytan)

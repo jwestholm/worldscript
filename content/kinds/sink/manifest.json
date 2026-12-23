@@ -201,7 +201,8 @@
     "w": 0.4,
     "h": 0.52,
     "frame": 0.0,
-    "clips": true
+    "clips": true,
+    "shelf": true
    }
   },
   "1970": {
@@ -344,7 +345,8 @@
    "mirror": {
     "w": 0.6,
     "h": 0.7,
-    "frame": 0.0
+    "frame": 0.0,
+    "shelf": false
    }
   }
  }

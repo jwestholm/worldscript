@@ -21,7 +21,7 @@
   },
   "by_type": {
    "type": "any",
-   "doc": "{rumstyp: [{kind, chance?, count?: [min,max], place?: wall|window|corner|floor|center|ceiling, data?, variants?, in_lane?}]}"
+   "doc": "{rumstyp: [{kind, chance?, count?: [min,max], place?: wall|window|corner|floor|center|ceiling, data?, variants?, in_lane?, avoid_windows?, vary?}]}"
   },
   "everywhere": {
    "type": "any",
