@@ -17,7 +17,7 @@ func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	Geo.cylinder(gl, Vector3(0, h - 0.36, 0), Vector3(0, h + 0.05, 0), 0.14, 10, Color(1, 1, 1))
 	var mesh := ArrayMesh.new()
 	Geo.commit(st, mesh, style.vc_mat("iron", 0.45))
-	var lit: bool = p["lit"]
+	var lit: bool = style.lamp_on(p["lit"])
 	Geo.commit(gl, mesh, style.cached("lamp_glass:%s" % lit, func() -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(1.0, 0.9, 0.7) if lit else Color(0.75, 0.75, 0.7)
@@ -34,9 +34,10 @@ func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	if lit:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.78, 0.5)
-		l.light_energy = 1.2
-		l.omni_range = 8.0
-		l.position = Vector3(0, h - 0.2, 0)
+		l.light_energy = 1.2 + 1.6 * style.dark
+		l.omni_range = 8.0 + 4.0 * style.dark
+		l.shadow_enabled = style.dark > 0.5
+		l.position = Vector3(0, h - 0.55, 0.0)
 		root.add_child(l)
 	root.set_meta("blocks", {"hw": 0.15, "hd": 0.15})
 	return root

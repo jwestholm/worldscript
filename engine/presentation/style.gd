@@ -11,6 +11,9 @@ const PROFILES := "res://engine/presentation/profiles.json"
 var env: Dictionary
 var season: Dictionary
 var season_id := ""
+var daytime: Dictionary
+var daytime_id := ""
+var dark := 0.0      # 0 = dag, 1 = natt (lampor, fönster)
 var pal := {}        # namn -> Color (sRGB)
 var atm := {}        # ljus, himmel, dimma
 var snow_ground := 0.0
@@ -51,12 +54,26 @@ func _setup(doc: Dictionary, quality_name: String, seed_value: int) -> void:
 		for k in src:
 			var c: Array = src[k]
 			pal[k] = Color(c[0], c[1], c[2])
-	for src in [env.get("atmosphere", {}), season.get("atmosphere", {}), doc.get("atmosphere", {})]:
+	daytime_id = cat.resolve(doc.get("time_of_day", "day"), "daytime")
+	daytime = cat.get_entry(daytime_id) if daytime_id != "" else {}
+	dark = float(daytime.get("dark", 0.0))
+	for src in [env.get("atmosphere", {}), season.get("atmosphere", {})]:
 		for k in src:
-			atm[k] = src[k]
-	for k in atm:
-		if typeof(atm[k]) == TYPE_ARRAY:
-			atm[k] = Color(atm[k][0], atm[k][1], atm[k][2])
+			atm[k] = _val(src[k])
+	# tid på dygnet: färger blandas mot årstidens (mix), tal ersätts, skalor multipliceras
+	var mix := float(daytime.get("mix", 1.0))
+	var dt_atm: Dictionary = daytime.get("atmosphere", {})
+	for k in dt_atm:
+		var v: Variant = _val(dt_atm[k])
+		if typeof(v) == TYPE_COLOR and typeof(atm.get(k)) == TYPE_COLOR:
+			atm[k] = (atm[k] as Color).lerp(v, mix)
+		else:
+			atm[k] = v
+	var sc: Dictionary = daytime.get("scale", {})
+	for k in sc:
+		atm[k] = float(atm.get(k, _SCALE_BASE.get(k, 1.0))) * float(sc[k])
+	for k in doc.get("atmosphere", {}):
+		atm[k] = _val(doc["atmosphere"][k])
 	snow_ground = float(season.get("snow_ground", 0.0))
 	snow_trees = float(season.get("snow_trees", 0.0))
 	wet = float(season.get("wet", 0.0))
@@ -68,6 +85,22 @@ func _setup(doc: Dictionary, quality_name: String, seed_value: int) -> void:
 	var profs := load_profiles()
 	quality = quality_name if profs["profiles"].has(quality_name) else profs["default"]
 	profile = profs["profiles"][quality]
+
+
+const _SCALE_BASE := {"sun_energy": 2.0, "ambient": 1.0, "fog_density": 0.006, "sky_energy": 1.0}
+
+
+static func _val(v: Variant) -> Variant:
+	if typeof(v) == TYPE_ARRAY:
+		return Color(v[0], v[1], v[2])
+	return v
+
+
+## Ska en lampa lysa? "auto" (standard) = när det är skymning eller mörkare.
+func lamp_on(lit: Variant) -> bool:
+	if typeof(lit) == TYPE_BOOL:
+		return lit
+	return dark >= 0.5 if String(lit) == "auto" else String(lit) == "on"
 
 
 func c(name: String, fallback: Color = Color.MAGENTA) -> Color:

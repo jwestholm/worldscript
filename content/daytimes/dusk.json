@@ -1,0 +1,45 @@
+{
+  "catalog": 1,
+  "id": "daytime.dusk",
+  "type": "daytime",
+  "label": "skymning",
+  "order": 3,
+  "summary": "Skymning: solnedgång i väster, orange horisont, lamporna tänds.",
+  "tags": [
+    "dusk",
+    "evening",
+    "sunset"
+  ],
+  "dark": 0.6,
+  "mix": 0.85,
+  "atmosphere": {
+    "sun_elevation_deg": 3,
+    "sun_azimuth_deg": 262,
+    "sun_color": [
+      1.0,
+      0.48,
+      0.26
+    ],
+    "sky_top": [
+      0.2,
+      0.26,
+      0.48
+    ],
+    "sky_horizon": [
+      0.96,
+      0.56,
+      0.36
+    ],
+    "fog_color": [
+      0.5,
+      0.42,
+      0.46
+    ],
+    "stars": 0.15
+  },
+  "scale": {
+    "sun_energy": 0.55,
+    "ambient": 0.42,
+    "fog_density": 1.2
+  }
+}

@@ -21,7 +21,7 @@ godot4 --path . -- --world res://demos/skogen/worlds/skogen-vinter.json
 Styrning:
 - WASD/pilar för att gå, klicka och använd musen för att titta, Shift för att springa.
 - F för att flyga (Space/C för upp och ner), T för guidad tur, G för flygtur (`-- --tour flyg`).
-- Y byter årstid, N/Shift+N byter seed, Q byter kvalitet, 1–8 ger demots vyer.
+- Y byter årstid, K byter tid på dygnet (gryning, dag, skymning, natt; `-- --time night`), N/Shift+N byter seed, Q byter kvalitet, 1–9 ger demots vyer.
 - **Esc eller Start** öppnar menyn: värld, årstid, kvalitet, seed, vy, tur, helskärm, skärm, text och avsluta.
 - F11 helskärm, F12 skärmdump (`shots/`), H döljer texten.
 
@@ -42,7 +42,7 @@ demos/skogen/worlds/*.json ──► engine/pipeline ──► layout ──► 
 | | `engine/player` | generisk spelare, läser ett demo-dokument |
 | Bibliotek | `content/generators` | terräng, stig, glänta, gård, skogsväg, utplacering, skog, spridning, aktörer |
 | | `content/kinds` | gran, björk, sten, buske, gräs, ormbunke, kvist, stig, skogsväg, stuga, kombi, jakttorn, jägare |
-| | `content/decorators`, `behaviors`, `seasons`, `environments` | markvegetation, patrullera och hälsa, 8 årstider, nordisk skog |
+| | `content/decorators`, `behaviors`, `seasons`, `daytimes`, `environments` | markvegetation, patrullera och hälsa, 8 årstider, 4 tider på dygnet (`time_of_day`), nordisk skog och park |
 | Värld/demo | `demos/skogen` | `demo.json` (vyer, tur) och `worlds/*.json` |
 
 Nytt innehåll är en ny mapp med `manifest.json` (id, typ, sammanfattning, taggar, parametrar med standardvärden) och ett skript, och motorn behöver inte ändras. Hela biblioteket kan skrivas ut maskinläsbart, som underlag för att framöver generera världar ur text:

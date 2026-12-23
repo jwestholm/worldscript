@@ -30,6 +30,8 @@ static func validate(doc: Variant) -> PackedStringArray:
 		errs.append("environment: okänd miljö \"%s\"" % doc["environment"])
 	if cat.resolve(doc["season"], "season") == "":
 		errs.append("season: okänd årstid \"%s\"" % doc["season"])
+	if cat.resolve(doc.get("time_of_day", "day"), "daytime") == "":
+		errs.append("time_of_day: okänd tid på dygnet \"%s\"" % doc.get("time_of_day"))
 	var seen := {}
 	for i in (doc["layers"] as Array).size():
 		var layer: Dictionary = doc["layers"][i]

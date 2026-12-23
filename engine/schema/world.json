@@ -9,12 +9,14 @@
   "cell_size_m": {"type": "num", "min": 8, "max": 128, "default": 32, "doc": "presentationsceller, påverkar inte layouten"},
   "environment": {"type": "string", "doc": "katalog-id eller kortnamn av typen environment"},
   "season": {"type": "string", "doc": "katalog-id eller kortnamn av typen season (endast presentation)"},
+  "time_of_day": {"type": "string", "default": "day", "doc": "katalog-id eller kortnamn av typen daytime (endast presentation)"},
   "atmosphere": {
     "type": "object", "default": {}, "doc": "valfria överskrivningar av årstidens ljus (endast presentation)",
     "fields": {
       "sun_elevation_deg": {"type": "num", "min": -10, "max": 90, "optional": true},
       "sun_azimuth_deg": {"type": "num", "min": 0, "max": 360, "optional": true},
-      "fog_density": {"type": "num", "min": 0, "max": 0.1, "optional": true}
+      "fog_density": {"type": "num", "min": 0, "max": 0.1, "optional": true},
+      "exposure": {"type": "num", "min": 0.2, "max": 4, "optional": true}
     }
   },
   "wind": {"type": "object", "default": {"strength": 0.4}, "fields": {"strength": {"type": "num", "min": 0, "max": 2, "default": 0.4}}},

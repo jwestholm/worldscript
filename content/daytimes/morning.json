@@ -1,0 +1,44 @@
+{
+  "catalog": 1,
+  "id": "daytime.morning",
+  "type": "daytime",
+  "label": "gryning",
+  "order": 1,
+  "summary": "Gryning: låg varm sol från öster, morgondis.",
+  "tags": [
+    "morning",
+    "dawn",
+    "mist"
+  ],
+  "dark": 0.15,
+  "mix": 0.7,
+  "atmosphere": {
+    "sun_elevation_deg": 7,
+    "sun_azimuth_deg": 110,
+    "sun_color": [
+      1.0,
+      0.78,
+      0.58
+    ],
+    "sky_top": [
+      0.46,
+      0.6,
+      0.84
+    ],
+    "sky_horizon": [
+      0.98,
+      0.82,
+      0.68
+    ],
+    "fog_color": [
+      0.86,
+      0.82,
+      0.8
+    ]
+  },
+  "scale": {
+    "sun_energy": 0.75,
+    "ambient": 0.8,
+    "fog_density": 1.7
+  }
+}

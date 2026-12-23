@@ -1,0 +1,16 @@
+{
+  "catalog": 1,
+  "id": "daytime.day",
+  "type": "daytime",
+  "label": "dag",
+  "order": 2,
+  "summary": "Dag: årstidens eget ljus, oförändrat.",
+  "tags": [
+    "day",
+    "light"
+  ],
+  "dark": 0.0,
+  "mix": 0.0,
+  "atmosphere": {},
+  "scale": {}
+}

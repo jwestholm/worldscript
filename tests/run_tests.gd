@@ -6,6 +6,7 @@ extends SceneTree
 const Catalog = preload("res://engine/core/catalog.gd")
 const Layout = preload("res://engine/core/layout.gd")
 const WorldBuilder = preload("res://engine/pipeline/world_builder.gd")
+const Schema = preload("res://engine/core/schema.gd")
 const Style = preload("res://engine/presentation/style.gd")
 const SceneBuilder = preload("res://engine/presentation/scene_builder.gd")
 const Rules = preload("res://engine/script/rules.gd")
@@ -95,8 +96,9 @@ func _init() -> void:
 	w3["atmosphere"] = {"fog_density": 0.05, "sun_elevation_deg": 10}
 	w3["wind"] = {"strength": 1.5}
 	w3["cell_size_m"] = 16
+	w3["time_of_day"] = "night"
 	_ok(Layout.layout_hash(WorldBuilder.build(w3, "0x17")["layout"]) == results["0x17"]["hash"],
-		"årstid, atmosfär, vind och cellstorlek ändrar inte layout-hashen")
+		"årstid, tid på dygnet, atmosfär, vind och cellstorlek ändrar inte layout-hashen")
 	_ok(Layout.layout_hash(WorldBuilder.build(_read_json("res://demos/skogen/worlds/skogen-vinter.json"), "0x17")["layout"]).length() == 64, "vintervärlden bygger")
 
 	print("== presentation för alla årstider")
@@ -110,6 +112,17 @@ func _init() -> void:
 		_ok(root.get_node_or_null("Terrain") != null and root.get_node("Objects").get_child_count() >= 4 and root.get_node("Actors").get_child_count() == 1,
 			"%s: terräng, byggnader och jägare byggs" % m["id"])
 		root.free()
+
+	print("== tid på dygnet")
+	var dts: Array = cat.of_type("daytime")
+	_ok(dts.size() >= 4, "minst fyra tider på dygnet (%d)" % dts.size())
+	var st_day: Object = Style.make(Schema.with_defaults(world, WorldBuilder.world_schema()), "Low", 1)
+	var wn: Dictionary = world.duplicate(true)
+	wn["time_of_day"] = "night"
+	var st_night: Object = Style.make(Schema.with_defaults(wn, WorldBuilder.world_schema()), "Low", 1)
+	_ok(st_day.dark == 0.0 and st_night.dark >= 0.9, "dag ljus, natt mörk")
+	_ok(float(st_night.a("sun_energy", 2.0)) < float(st_day.a("sun_energy", 2.0)) * 0.3, "svagare ljus på natten")
+	_ok(not st_day.lamp_on("auto") and st_night.lamp_on("auto") and st_day.lamp_on("on") and not st_night.lamp_on(false), "lampor: auto/on/off")
 
 	print("== fler miljöer: myr och park")
 	_ok(c17.has("water_pool") and c17.has("pine"), "skogen har en myr med gölar och tallar")
@@ -150,6 +163,7 @@ func _init() -> void:
 	_bad(world, func(r): r["seed"] = 23, "seed som tal i stället för hexsträng")
 	_bad(world, func(r): r["season"] = "monsun", "okänd årstid")
 	_bad(world, func(r): r["environment"] = "mars", "okänd miljö")
+	_bad(world, func(r): r["time_of_day"] = "polarnatt", "okänd tid på dygnet")
 	_bad(world, func(r): r["layers"].append({"use": "teleporter"}), "okänd generator")
 	_bad(world, func(r): r["layers"][7]["params"]["tree_count"] = 99999, "tree_count utanför gränsen")
 	_bad(world, func(r): r["layers"][7]["params"]["tree_count"] = 12.5, "tree_count som decimaltal")

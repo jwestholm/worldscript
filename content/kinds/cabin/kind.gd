@@ -93,8 +93,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 			if (w[1] as Vector3).z > 0.5:
 				var l := OmniLight3D.new()
 				l.light_color = Color(1.0, 0.72, 0.42)
-				l.light_energy = 0.9
-				l.omni_range = 4.5
+				l.light_energy = 0.9 + 1.4 * style.dark
+				l.omni_range = 4.5 + 3.0 * style.dark
 				l.position = (w[0] as Vector3) + (w[1] as Vector3) * 0.9
 				root.add_child(l)
 	if p["smoke"]:
@@ -138,12 +138,13 @@ static func _door(vc: SurfaceTool, at: Vector3, n: Vector3) -> void:
 
 static func _glass_mat(style: Object, lit: bool) -> Material:
 	return style.cached("cabin_glass:%s" % lit, func() -> StandardMaterial3D:
+		var boost: float = 1.0 + 1.5 * style.dark
 		var m := StandardMaterial3D.new()
 		if lit:
 			m.albedo_color = Color(0.9, 0.7, 0.45)
 			m.emission_enabled = true
 			m.emission = Color(1.0, 0.68, 0.36)
-			m.emission_energy_multiplier = 2.2
+			m.emission_energy_multiplier = 2.2 * boost
 			m.roughness = 0.3
 		else:
 			m.albedo_color = Color(0.05, 0.07, 0.09)
@@ -215,6 +216,7 @@ static func _smoke(style: Object) -> GPUParticles3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(1, 1, 1).darkened(0.7 * style.dark)
 	m.albedo_texture = style.texture("puff", _puff_texture)
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	m.roughness = 1.0

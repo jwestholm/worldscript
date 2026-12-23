@@ -8,7 +8,14 @@ static func apply(env: Environment, sun: DirectionalLight3D, style: Object) -> v
 	sky_mat.sky_top_color = style.a("sky_top")
 	sky_mat.sky_horizon_color = style.a("sky_horizon")
 	sky_mat.ground_horizon_color = style.a("sky_horizon")
-	sky_mat.ground_bottom_color = (style.c("ground_a") as Color).darkened(0.6)
+	sky_mat.ground_bottom_color = (style.c("ground_a") as Color).darkened(0.6 + 0.35 * style.dark)
+	sky_mat.sky_energy_multiplier = float(style.a("sky_energy", 1.0))
+	sky_mat.ground_energy_multiplier = float(style.a("sky_energy", 1.0))
+	sky_mat.sun_angle_max = lerpf(30.0, 4.0, style.dark)
+	var stars := float(style.a("stars", 0.0))
+	if stars > 0.0:
+		sky_mat.sky_cover = style.texture("stars", func() -> Texture2D: return _star_texture(style.seed))
+		sky_mat.sky_cover_modulate = Color(1, 1, 1, stars)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
@@ -16,7 +23,7 @@ static func apply(env: Environment, sun: DirectionalLight3D, style: Object) -> v
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = float(style.a("ambient", 1.0))
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.1
+	env.tonemap_exposure = float(style.a("exposure", 1.1))
 	env.fog_enabled = true
 	env.fog_light_color = style.a("fog_color")
 	env.fog_density = float(style.a("fog_density", 0.006))
@@ -26,7 +33,7 @@ static func apply(env: Environment, sun: DirectionalLight3D, style: Object) -> v
 	env.ssao_radius = 1.5
 	env.ssao_intensity = 1.6
 	env.glow_enabled = true
-	env.glow_intensity = 0.25
+	env.glow_intensity = 0.25 + 0.5 * style.dark
 	env.volumetric_fog_enabled = bool(p["volumetric_fog"])
 	env.volumetric_fog_density = float(style.a("fog_density", 0.006)) * 0.8
 	env.volumetric_fog_albedo = style.a("fog_color")
@@ -37,3 +44,23 @@ static func apply(env: Environment, sun: DirectionalLight3D, style: Object) -> v
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if int(p["shadow_splits"]) == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = float(p["shadow_distance_m"])
 	sun.shadow_blur = 1.5
+
+
+## Stjärnhimmel som panorama (ekvirektangulär), bara ovanför horisonten.
+static func _star_texture(seed_value: int) -> Texture2D:
+	var w := 2048
+	var h := 1024
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	for i in 2600:
+		var y := int(h * 0.5 * (1.0 - sqrt(rng.randf())))   # tätare mot zenit, inget under horisonten
+		var x := rng.randi_range(0, w - 1)
+		var b := pow(rng.randf(), 3.0)
+		var c := Color(0.85 + 0.15 * rng.randf(), 0.88 + 0.1 * rng.randf(), 1.0, 0.25 + 0.75 * b)
+		img.set_pixel(x, y, c)
+		if b > 0.7:
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				img.set_pixel(posmod(x + o.x, w), clampi(y + o.y, 0, h - 1), Color(c.r, c.g, c.b, c.a * 0.35))
+	return ImageTexture.create_from_image(img)

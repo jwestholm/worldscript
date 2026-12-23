@@ -67,10 +67,7 @@
         "start_m": 4,
         "side": "both",
         "gap_m": 0.35,
-        "face": "along",
-        "data": {
-          "lit": false
-        }
+        "face": "along"
       }
     },
     {
@@ -83,10 +80,7 @@
         "start_m": 6,
         "side": "right",
         "gap_m": 0.35,
-        "face": "along",
-        "data": {
-          "lit": false
-        }
+        "face": "along"
       }
     },
     {

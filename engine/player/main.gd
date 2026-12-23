@@ -19,6 +19,7 @@ var world_path := ""
 var doc: Dictionary = {}
 var seed_override := ""
 var season_override := ""
+var time_override := ""
 var quality := 1
 var quality_names: Array = []
 
@@ -103,6 +104,9 @@ func _parse_args() -> void:
 			"--seed":
 				seed_override = v
 				i += 1
+			"--time":
+				time_override = v
+				i += 1
 			"--season":
 				season_override = v
 				i += 1
@@ -186,6 +190,7 @@ func _next_world() -> void:
 	if _load_world():
 		seed_override = ""
 		season_override = ""
+		time_override = ""
 		_rebuild()
 	else:
 		world_path = prev
@@ -294,6 +299,8 @@ func _rebuild() -> void:
 	var d: Dictionary = doc.duplicate(true)
 	if season_override != "":
 		d["season"] = season_override
+	if time_override != "":
+		d["time_of_day"] = time_override
 	_job = Thread.new()
 	_job.start(_build_job.bind({"doc": d, "seed": seed_override, "quality": quality_names[quality], "t0": Time.get_ticks_msec()}))
 
@@ -397,6 +404,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_rebuild()
 			KEY_Y:
 				_next_season()
+			KEY_K:
+				_next_time()
 			KEY_F:
 				fly = not fly
 			KEY_T:
@@ -440,6 +449,16 @@ func _step_seed(d: int) -> void:
 		return
 	var base := (seed_override if seed_override != "" else String(layout["seed"])).hex_to_int()
 	seed_override = "0x%x" % ((base + d) & 0xFFFFFFFF)
+	_rebuild()
+
+
+func _next_time() -> void:
+	var list: Array = Catalog.shared().of_type("daytime")
+	if list.is_empty() or style == null:
+		return
+	list.sort_custom(func(a, b): return int(a.get("order", 0)) < int(b.get("order", 0)))
+	var i: int = list.map(func(m): return m["id"]).find(style.daytime_id)
+	time_override = list[(i + 1) % list.size()]["id"]
 	_rebuild()
 
 
@@ -524,6 +543,8 @@ func _update_hud() -> void:
 	if not hud_visible:
 		return
 	var season_label: String = style.season.get("label", style.season_id) if style else "?"
+	if style and style.daytime_id != "daytime.day":
+		season_label += ", " + String(style.daytime.get("label", style.daytime_id))
 	var view_name: String = _views()[cur_view]["name"] if not _views().is_empty() else ""
 	var t := "WorldScript  |  %s  |  seed %s  |  %s  |  %s  |  vy: %s%s\n" % [doc.get("title", doc.get("world_id", "")), layout["seed"], season_label,
 		quality_names[quality], view_name, (("  |  TUR %s (T/G avbryt)" % tour_name) if touring else ("  |  FLYG" if fly else ""))]
@@ -533,7 +554,7 @@ func _update_hud() -> void:
 	t += " · ".join(parts) + " · dekor %d\n" % stats.get("decor", 0)
 	t += "bygge %d ms%s · %d fps · layout %s\n" % [build_ms, "  (bygger ny…)" if _job != null else "", Engine.get_frames_per_second(), layout_hash.substr(0, 12)]
 	t += "värld: %s (sparas -> byggs om)\n" % ProjectSettings.globalize_path(world_path)
-	t += "Esc meny · T tur · WASD gå · klick+mus titta · Shift spring · F flyg · Y årstid · N seed · Q kvalitet · 1-%d vyer · F12 bild · H dölj" % _views().size()
+	t += "Esc meny · T tur · G flygtur · WASD gå · klick+mus titta · Shift spring · F flyg · Y årstid · K tid på dygnet · N seed · Q kvalitet · 1-%d vyer · F12 bild · H dölj" % _views().size()
 	if error_msg != "":
 		t += "\n\n⚠ " + error_msg + "\n(behåller förra fungerande versionen)"
 	hud.text = t
@@ -627,7 +648,7 @@ func _setup_menu(layer: CanvasLayer) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 20)
 	vb.add_child(title)
-	for item in [["resume", "Fortsätt"], ["world", ""], ["season", ""], ["quality", ""], ["seed", "Ny seed"], ["view", ""],
+	for item in [["resume", "Fortsätt"], ["world", ""], ["season", ""], ["time", ""], ["quality", ""], ["seed", "Ny seed"], ["view", ""],
 			["tour", ""], ["fullscreen", ""], ["screen", ""], ["hud", "Visa/dölj text"], ["quit", "Avsluta"]]:
 		var b := Button.new()
 		b.text = item[1]
@@ -663,6 +684,8 @@ func _refresh_menu() -> void:
 	menu_buttons["world"].text = "Värld: %s (%d av %d)" % [world_path.get_file(), files.find(world_path.get_file()) + 1, files.size()]
 	var sl: String = style.season.get("label", style.season_id) if style else "?"
 	menu_buttons["season"].text = "Årstid: %s%s" % [sl, "" if season_override == "" else " (ej sparad i världen)"]
+	var tl: String = style.daytime.get("label", style.daytime_id) if style else "?"
+	menu_buttons["time"].text = "Tid på dygnet: %s%s" % [tl, "" if time_override == "" else " (ej sparad i världen)"]
 	menu_buttons["quality"].text = "Kvalitet: %s" % quality_names[quality]
 	menu_buttons["view"].text = "Vy: %s (%d av %d)" % [_views()[cur_view]["name"] if not _views().is_empty() else "-", cur_view + 1, _views().size()]
 	menu_buttons["tour"].text = "Guidad tur: %s" % ("på" if touring else "av")
@@ -680,6 +703,8 @@ func _on_menu(id: String) -> void:
 			_next_world()
 		"season":
 			_next_season()
+		"time":
+			_next_time()
 		"quality":
 			quality = (quality + 1) % quality_names.size()
 			_rebuild()
@@ -744,6 +769,8 @@ func _tour_step(delta: float) -> void:
 		tour_t = 0.0
 		if tour.get("cycle_seasons", false):
 			_next_season()
+		if tour.get("cycle_times", false):
+			_next_time()
 	var pose: Array = Camera.tour_pose(tour, tour_t, ctx, layout, actors, demo)
 	var p: Vector3 = pose[0]
 	p.y = maxf(p.y, ctx.height(p.x, p.z) + 1.2)
