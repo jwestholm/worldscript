@@ -15,13 +15,17 @@ func decorate(ctx: Object, style: Object, p: Dictionary) -> Array:
 	var kf := float(p["fern"]) * float(cm.get("fern", 1.0)) * q
 	var kt := float(p["twig"]) * float(cm.get("twig", 1.0)) * q
 	var road_grass: bool = style.road_mode == "gravel"
-	for gx in n:
+	var rows: Array = []
+	rows.resize(n)
+	var row_fn := func(gx: int) -> void:
+		var row: Array = []
 		for gz in n:
 			var x := (gx + 0.5) * s + (rng.f(61, gx, gz) - 0.5) * 0.9 * s
 			var z := (gz + 0.5) * s + (rng.f(62, gx, gz) - 0.5) * 0.9 * s
 			if not ctx.inside(x, z) or ctx.blocked(x, z, "cover"):
 				continue
-			var surf: Array = ctx.nearest_surface(x, z)
+			var g: Object = style.ground
+			var surf: Array = g.surface(x, z) if g else ctx.nearest_surface(x, z)
 			var edge := 0.0
 			var mid_strip := false
 			var sw: float = surf[2]
@@ -45,7 +49,7 @@ func decorate(ctx: Object, style: Object, p: Dictionary) -> Array:
 				shore = true
 			elif surf[0] == "bog" and float(surf[1]) < 1.0:
 				bog = true
-			var w: float = ctx.field("canopy", x, z, 0.3)
+			var w: float = g.canopy_at(x, z) if g else ctx.field("canopy", x, z, 0.3)
 			var open := (1.0 - w) * (1.0 - w)
 			var pg := (0.06 + 0.55 * open + 0.45 * edge) * kg
 			var patch := smoothstep(0.38, 0.6, ctx.field("ground_variation", x * 1.9 + 31.0, z * 1.9 - 17.0, 0.5))
@@ -78,6 +82,12 @@ func decorate(ctx: Object, style: Object, p: Dictionary) -> Array:
 				sc *= 1.6
 			if mid_strip:
 				sc *= 0.6
-			out.append({"id": "decor:%d:%d" % [gx, gz], "kind": kind, "variant": rng.pick(64, 4, gx, gz),
-				"x": x, "y": ctx.height(x, z), "z": z, "scale": sc, "rot": rng.f(66, gx, gz) * TAU})
+			row.append({"id": "decor:%d:%d" % [gx, gz], "kind": kind, "variant": rng.pick(64, 4, gx, gz),
+				"x": x, "y": g.height(x, z) if g else ctx.height(x, z), "z": z, "scale": sc, "rot": rng.f(66, gx, gz) * TAU})
+
+		rows[gx] = row
+	var task := WorkerThreadPool.add_group_task(row_fn, n, -1, true, "ground_cover")
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	for r in rows:
+		out.append_array(r)
 	return out

@@ -5,6 +5,58 @@ extends RefCounted
 
 const GROUND_SHADER = preload("res://engine/presentation/shaders/ground.gdshader")
 const Catalog = preload("res://engine/core/catalog.gd")
+const GroundGrid = preload("res://engine/presentation/ground_grid.gd")
+
+
+static func _row(ctx: Object, style: Object, painters: Dictionary, n_snow: FastNoiseLite, x0: float, step: float, n: int, iz: int) -> Array:
+	var hs := PackedFloat32Array()
+	var snow := PackedFloat32Array()
+	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var can := PackedFloat32Array()
+	var st: Array = []
+	var sd := PackedFloat32Array()
+	var sw := PackedFloat32Array()
+	var sa := PackedByteArray()
+	var ga: Color = style.c("ground_a")
+	var gb: Color = style.c("ground_b")
+	var lc: Color = style.c("litter")
+	var sg: float = style.snow_ground
+	var z := x0 + iz * step
+	for ix in n:
+		var x := x0 + ix * step
+		var h: float = ctx.height(x, z)
+		var d: float = ctx.field("canopy", x, z, 0.3)
+		var c := ga.lerp(gb, ctx.field("ground_variation", x, z, 0.5))
+		c = c.lerp(lc, smoothstep(0.15, 0.7, d) * 0.75)
+		c = c.darkened(0.18 * d)
+		var on_way := 0.0
+		var snow_mul := 1.0
+		var s: Array = ctx.nearest_surface(x, z)
+		if s[0] != "" and painters.has(s[0]):
+			var r: Dictionary = painters[s[0]].ground(style, float(s[1]), float(s[2]), x, z, c)
+			c = r.get("color", c)
+			on_way = r.get("way", 0.0)
+			snow_mul = r.get("snow", 1.0)
+			h += float(r.get("dh", 0.0))
+		# snö: hel täckning eller fläckar (i tö ligger snön kvar längst i skuggan under träden)
+		var sn := 0.0
+		if sg >= 0.999:
+			sn = 1.0
+		elif sg > 0.0:
+			var v := 0.5 + 0.5 * n_snow.get_noise_2d(x, z) + (d - 0.4) * 0.12
+			sn = smoothstep(1.0 - sg - 0.08, 1.0 - sg + 0.08, v)
+		sn *= snow_mul
+		snow.append(sn)
+		hs.append(h + sn * 0.06)
+		cols.append(c)
+		uvs.append(Vector2(sn, on_way))
+		can.append(d)
+		st.append(s[0])
+		sd.append(float(s[1]))
+		sw.append(float(s[2]))
+		sa.append(1 if s[3] else 0)
+	return [hs, snow, cols, uvs, can, st, sd, sw, sa]
 
 
 static func surface_painters() -> Dictionary:
@@ -20,57 +72,39 @@ static func build(ctx: Object, style: Object, step: float = 1.0) -> MeshInstance
 	var painters := surface_painters()
 	var x0: float = -ctx.margin
 	var n := int((ctx.size + 2.0 * ctx.margin) / step) + 1
-	var hs := PackedFloat32Array()
-	hs.resize(n * n)
-	var snow := PackedFloat32Array()
-	snow.resize(n * n)
-	var cols := PackedColorArray()
-	cols.resize(n * n)
-	var uvs := PackedVector2Array()
-	uvs.resize(n * n)
 	var n_snow := FastNoiseLite.new()
 	n_snow.seed = style.seed & 0x7FFFFFFF
 	n_snow.frequency = 0.05
 	n_snow.fractal_octaves = 3
-	var ga: Color = style.c("ground_a")
-	var gb: Color = style.c("ground_b")
-	var lc: Color = style.c("litter")
-	var rc: Color = style.c("rock")
+	# en rad per uppgift, parallellt (världskontexten läses bara)
+	var rows: Array = []
+	rows.resize(n)
+	var row_fn := func(iz: int) -> void:
+		rows[iz] = _row(ctx, style, painters, n_snow, x0, step, n, iz)
+	var task := WorkerThreadPool.add_group_task(row_fn, n, -1, true, "terrain")
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	var hs := PackedFloat32Array()
+	var snow := PackedFloat32Array()
+	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var grid := GroundGrid.new()
+	grid.x0 = x0
+	grid.step = step
+	grid.n = n
+	for r in rows:
+		hs.append_array(r[0])
+		snow.append_array(r[1])
+		cols.append_array(r[2])
+		uvs.append_array(r[3])
+		grid.canopy.append_array(r[4])
+		grid.stype.append_array(r[5])
+		grid.sdist.append_array(r[6])
+		grid.swidth.append_array(r[7])
+		grid.sarea.append_array(r[8])
+	grid.h = hs
+	style.ground = grid
 	var sc: Color = style.c("snow")
-	var sg: float = style.snow_ground
-	for iz in n:
-		for ix in n:
-			var i := iz * n + ix
-			var x := x0 + ix * step
-			var z := x0 + iz * step
-			var h: float = ctx.height(x, z)
-			var d: float = ctx.field("canopy", x, z, 0.3)
-			var c := ga.lerp(gb, ctx.field("ground_variation", x, z, 0.5))
-			c = c.lerp(lc, smoothstep(0.15, 0.7, d) * 0.75)
-			c = c.darkened(0.18 * d)
-			var wild := 1.0
-			var on_way := 0.0
-			var snow_mul := 1.0
-			var s: Array = ctx.nearest_surface(x, z)
-			if s[0] != "" and painters.has(s[0]):
-				var r: Dictionary = painters[s[0]].ground(style, float(s[1]), float(s[2]), x, z, c)
-				c = r.get("color", c)
-				wild = r.get("wild", 1.0)
-				on_way = r.get("way", 0.0)
-				snow_mul = r.get("snow", 1.0)
-				h += float(r.get("dh", 0.0))
-			# snö: hel täckning eller fläckar (i tö ligger snön kvar längst i skuggan under träden)
-			var sn := 0.0
-			if sg >= 0.999:
-				sn = 1.0
-			elif sg > 0.0:
-				var v := 0.5 + 0.5 * n_snow.get_noise_2d(x, z) + (d - 0.4) * 0.12
-				sn = smoothstep(1.0 - sg - 0.08, 1.0 - sg + 0.08, v)
-			sn *= snow_mul
-			snow[i] = sn
-			hs[i] = h + sn * 0.06
-			cols[i] = c
-			uvs[i] = Vector2(sn, on_way)
+	var rc: Color = style.c("rock")
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	verts.resize(n * n)

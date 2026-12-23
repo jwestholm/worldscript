@@ -24,6 +24,7 @@ var wind := 0.4
 var profile: Dictionary
 var quality := ""
 var seed := 0
+var ground: Object = null # markrutnät (ground_grid.gd), sätts av terrängbygget
 var _mats := {}
 var _tex := {}
 
