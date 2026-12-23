@@ -520,7 +520,7 @@
       "type": "isolation",
       "scheme": "cell_blue",
       "windows": "high",
-      "decay": 0.85,
+      "decay": 0.6,
       "name": "Isoleringscell 1"
      },
      {
@@ -535,7 +535,7 @@
       "type": "isolation",
       "scheme": "cell_blue",
       "windows": "high",
-      "decay": 0.85,
+      "decay": 0.6,
       "name": "Isoleringscell 2"
      },
      {
@@ -550,7 +550,7 @@
       "type": "isolation",
       "scheme": "cell_blue",
       "windows": "high",
-      "decay": 0.85,
+      "decay": 0.6,
       "name": "Isoleringscell 3"
      },
      {
@@ -1682,7 +1682,7 @@
      "bars": true,
      "broken_glass": 0.55,
      "interior_ambient": 0.05,
-     "window_fill": 1.0
+     "window_fill": 0.5
     }
    }
   },
@@ -2140,7 +2140,7 @@
    "id": "iso_viskning",
    "when": {
     "event": "player_enters",
-    "anchor": "fasta/2_iso2"
+    "anchor": "fasta/2_iso1"
    },
    "cooldown_s": 40,
    "do": [

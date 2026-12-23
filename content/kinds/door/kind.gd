@@ -55,14 +55,22 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		Geo.box(ls, Vector3(dirx * (lw - 0.09), 1.05, th + 0.01), Vector3(0.025, 0.11, 0.008), Color(0.62, 0.63, 0.64))
 		Geo.box(ls, Vector3(cx, 0.15, th + 0.002), Vector3(lw * 0.5 - 0.02, 0.14, 0.002), col.darkened(0.35))
 		var mesh := ArrayMesh.new()
-		Geo.commit(ls, mesh, style.vc_mat("door", 0.75))
+		Geo.commit(ls, mesh, _paint_mat(style, 0.72))
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		hinge.add_child(mi)
 	var mesh2 := ArrayMesh.new()
-	Geo.commit(st, mesh2, style.vc_mat("door_frame", 0.8))
+	Geo.commit(st, mesh2, _paint_mat(style, 0.8))
 	Geo.commit(dark, mesh2, style.vc_mat("door_dark", 1.0))
 	var mi2 := MeshInstance3D.new()
 	mi2.mesh = mesh2
 	root.add_child(mi2)
 	return root
+
+
+static func _paint_mat(style: Object, rough: float) -> ShaderMaterial:
+	return style.cached("door_paint:%.2f" % rough, func() -> ShaderMaterial:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://content/kinds/door/door.gdshader")
+		m.set_shader_parameter("rough", rough)
+		return m)

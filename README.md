@@ -4,6 +4,18 @@
 
 Nu: **E0.2 – motor och bibliotek.** Demot *Skogen vid stugan*: nordisk skog med stig och glänta, en gård med två stugor (falurött med vita knutar, rök ur skorstenen och ljus i fönstren) och en mörkblå kombi med svensk skylt, en skogsväg, ett jakttorn och en jägare som går omkring och vinkar när du kommer nära. Det finns åtta årstider. Se [docs/plan/WorldScript-masterplan-5.md](docs/plan/WorldScript-masterplan-5.md) och [ADR 0003](docs/adr/0003-motor-bibliotek-varld-demo.md).
 
+### Demo: Säters fasta paviljong (interiörer och ljud)
+
+En gång genom ett övergivet mentalsjukhus: Säters sjukhus fasta paviljong (Ture Stenberg, 1912, stängd 1989, brandskadad 2002, riven 2023). Exteriören är gjord efter foton. Planlösningen är en rekonstruktion, se [ADR 0004](docs/adr/0004-byggnader-interiorer-ljud.md). Turen går från entrén genom hallen och korridorerna, in i celler, salen, badrummen och dagrummet, uppför trappan till övervåningen med brandskadan och isoleringscellerna, och ner i kulverten och pannrummet (cirka 9 minuter). Ljudet syntetiseras i motorn: fotsteg per golv, vind, drön, efterklang efter rummets storlek, och händelser i andra rum (smällar, knarr, steg, knackningar, en speldosa, viskningar bakom dig).
+
+```bash
+godot4 --path . -- --demo res://demos/sater/demo.json          # gå själv (ficklampa: L, ljud av/på: M)
+godot4 --path . -- --demo res://demos/sater/demo.json --tour   # guidad promenad genom huset
+godot4 --path . -- --demo res://demos/sater/demo.json --tour --audio-log --audio-record /tmp/sater.wav
+```
+
+Hörlurar rekommenderas. `--mute` stänger av ljudet. Första starten syntetiserar ljuden på några sekunder, och sedan ligger de i cachen.
+
 ## Kör
 
 Kräver Godot **4.6.3** (`godot4`), se [ADR 0001](docs/adr/0001-godot-4.6.3-forward-plus.md).
@@ -39,9 +51,12 @@ demos/skogen/worlds/*.json ──► engine/pipeline ──► layout ──► 
 | | `engine/world`, `engine/pipeline` | världskontext (höjd, reserverade ytor, ankare, rutter, ytor, fält) och världsbyggaren |
 | | `engine/presentation` | stil, terräng, scenbyggare, atmosfär, geometrihjälpare, shaders, kvalitetsprofiler |
 | | `engine/actors`, `engine/script` | aktörssystem och deklarativa regler |
+| | `engine/world/structure.gd`, `engine/audio` | byggnaders väggar, golv, trappor och rum; procedurell ljudsyntes och ljudregissör |
 | | `engine/player` | generisk spelare, läser ett demo-dokument |
 | Bibliotek | `content/generators` | terräng, stig, glänta, gård, skogsväg, utplacering, skog, spridning, aktörer |
 | | `content/kinds` | gran, björk, sten, buske, gräs, ormbunke, kvist, stig, skogsväg, stuga, kombi, jakttorn, jägare |
+| | `content/generators/building.plan`, `interior.furnish`, `decor.graffiti` | byggnad ur planlösning, inredning per rumstyp, klotter |
+| | `content/sounds`, `content/soundscapes` | 23 ljudrecept, ljudlandskapen övergivet sjukhus och lugn skog |
 | | `content/decorators`, `behaviors`, `seasons`, `daytimes`, `environments` | markvegetation, patrullera och hälsa, 8 årstider, 4 tider på dygnet (`time_of_day`), nordisk skog och park |
 | Värld/demo | `demos/skogen` | `demo.json` (vyer, tur) och `worlds/*.json` |
 

@@ -216,22 +216,170 @@ static func push_out(world_root: Node3D, p: Vector2, r: float) -> Vector2:
 
 # ---------- tur ----------
 
-static func tour_length(tour: Dictionary) -> float:
+static func tour_length(tour: Dictionary, ctx: Object = null) -> float:
 	var t := 0.0
 	for seg in tour.get("segments", []):
-		t += float(seg.get("s", 0.0)) + float(seg.get("hold", 0.0))
+		t += seg_duration(seg, ctx) + float(seg.get("hold", 0.0))
 	return t
+
+
+## Längd i sekunder: "s", eller för "rooms" utan "s": vägens längd / speed_mps.
+static func seg_duration(seg: Dictionary, ctx: Object) -> float:
+	if seg.has("s"):
+		return float(seg["s"])
+	if seg.get("do", "") == "rooms" and ctx != null:
+		var pts := rooms_points(ctx, seg)
+		var total := 0.0
+		for i in pts.size() - 1:
+			total += (pts[i] as Vector3).distance_to(pts[i + 1])
+		return maxf(1.0, total / float(seg.get("speed_mps", 1.0)))
+	return 1.0
+
+
+## Punkterna för en "rooms"-promenad: rum i ordning; dörrar och trappor emellan hittas i byggnaden.
+## route: "byggnad/rum" | {"room", "at": [u, v]} | {"pos": [x, z]} (ute). Cachas per bygge.
+static func rooms_points(ctx: Object, seg: Dictionary) -> Array:
+	if seg.get("_ctx", -1) == ctx.get_instance_id():
+		return seg["_pts"]
+	var pts: Array = []
+	var cur: Dictionary = {}
+	var cur_pos := Vector3.INF
+	var route: Array = seg.get("route", [])
+	for k in route.size():
+		var item: Variant = route[k]
+		var rid := ""
+		var at: Array = []
+		if item is String:
+			rid = item
+		elif item is Dictionary and (item as Dictionary).has("room"):
+			rid = item["room"]
+			at = item.get("at", [])
+		elif item is Dictionary and (item as Dictionary).has("pos"):
+			var pp: Array = item["pos"]
+			var gy: float = ctx.ground(float(pp[0]), float(pp[1]))
+			cur_pos = Vector3(pp[0], gy, pp[1])
+			pts.append(cur_pos)
+			cur = {}
+			continue
+		var r: Dictionary = ctx.structure.room(rid)
+		if r.is_empty():
+			push_warning("tur: okänt rum " + rid)
+			continue
+		if cur.is_empty() and cur_pos != Vector3.INF:
+			pts.append_array(_enter_from_outside(ctx, r, cur_pos))
+		elif not cur.is_empty() and cur["id"] != r["id"]:
+			pts.append_array(_transition(ctx, cur, r))
+		if not at.is_empty():
+			pts.append(room_point(ctx, rid, at)[0])
+		elif cur.is_empty() and cur_pos == Vector3.INF or k == route.size() - 1:
+			pts.append(room_point(ctx, rid, [0.5, 0.5])[0])
+		cur = r
+		cur_pos = Vector3.INF
+	seg["_pts"] = pts
+	seg["_ctx"] = ctx.get_instance_id()
+	return pts
+
+
+static func _building_of(ctx: Object, r: Dictionary) -> Dictionary:
+	return ctx.structure.buildings.get(String(r["id"]).get_base_dir(), {})
+
+
+static func _door_points(d: Dictionary, a: Dictionary, off: float) -> Array:
+	var at: Vector2 = d["at"]
+	var n := Vector2(0, 1) if d.get("horizontal", true) else Vector2(1, 0)
+	var ca: Vector2 = (a["rect"] as Rect2).get_center()
+	if (ca - at).dot(n) < 0.0:
+		n = -n
+	var y: float = d["y"]
+	return [Vector3(at.x + n.x * off, y, at.y + n.y * off), Vector3(at.x - n.x * off, y, at.y - n.y * off)]
+
+
+static func _transition(ctx: Object, a: Dictionary, b: Dictionary) -> Array:
+	var spec := _building_of(ctx, a)
+	if absf(float(a["y"]) - float(b["y"])) < 0.5:
+		var ra: Rect2 = (a["rect"] as Rect2).grow(0.5)
+		var rb: Rect2 = (b["rect"] as Rect2).grow(0.5)
+		var best: Dictionary = {}
+		for d in spec.get("doors", []):
+			if d["floor"] == a["floor"] and ra.has_point(d["at"]) and rb.has_point(d["at"]) and d.get("state", "open") != "closed":
+				best = d
+				break
+		if best.is_empty():
+			push_warning("tur: ingen dörr mellan %s och %s" % [a["id"], b["id"]])
+			return []
+		return _door_points(best, a, 0.7)
+	# trappa mellan våningarna
+	for s in spec.get("stairs", []):
+		var sr: Rect2 = s["rect"]
+		if not ((a["rect"] as Rect2).intersects(sr) and (b["rect"] as Rect2).intersects(sr)):
+			continue
+		var lid: String = String(a["id"]).get_base_dir()
+		var ref := lid + "/" + String(s["id"])
+		var up: bool = s["from"] == a["floor"] and s["to"] == b["floor"]
+		var down: bool = s["to"] == a["floor"] and s["from"] == b["floor"]
+		if not (up or down):
+			continue
+		var la: Dictionary = s["lanes"][0]
+		var lb: Dictionary = s["lanes"][1]
+		var bottom: Vector3 = stair_point(ctx, ref, "bottom")[0]
+		var top: Vector3 = stair_point(ctx, ref, "top")[0]
+		var landing: Vector3 = stair_point(ctx, ref, "landing")[0]
+		var approach := bottom + _low_dir(la) * 1.0
+		var leave := top - _low_dir(lb) * 1.0
+		var seq := [approach, bottom, landing, top, leave]
+		if down:
+			seq.reverse()
+		return seq
+	push_warning("tur: ingen trappa mellan %s och %s" % [a["id"], b["id"]])
+	return []
+
+
+## Riktning mot loppets nedre ände.
+static func _low_dir(ln: Dictionary) -> Vector3:
+	match String(ln["axis"]):
+		"z": return Vector3(0, 0, -1)
+		"-z": return Vector3(0, 0, 1)
+		"x": return Vector3(-1, 0, 0)
+	return Vector3(1, 0, 0)
+
+
+static func _enter_from_outside(ctx: Object, r: Dictionary, from: Vector3) -> Array:
+	var spec := _building_of(ctx, r)
+	var best: Dictionary = {}
+	var bd := INF
+	var rr: Rect2 = (r["rect"] as Rect2).grow(0.6)
+	for d in spec.get("doors", []):
+		if d.get("ext", false) and rr.has_point(d["at"]):
+			var dd: float = (d["at"] as Vector2).distance_to(Vector2(from.x, from.z))
+			if dd < bd:
+				bd = dd
+				best = d
+	if best.is_empty():
+		return []
+	var dp := _door_points(best, r, 0.7)
+	var outside: Vector3 = dp[1]
+	var n := (outside - (dp[0] as Vector3)).normalized()
+	var o2 := outside + n * 2.6
+	var o2y: float = ctx.ground(o2.x, o2.z, outside.y)
+	return [Vector3(o2.x, o2y if not is_nan(o2y) else outside.y, o2.z), Vector3(outside.x, outside.y, outside.z), dp[0]]
 
 
 static func tour_pose(tour: Dictionary, t: float, ctx: Object, layout: Dictionary, actors: Object, demo: Dictionary) -> Array:
 	var prev: Array = []
 	var acc := 0.0
 	for seg in tour.get("segments", []):
-		var dur := float(seg.get("s", 1.0))
+		var dur := seg_duration(seg, ctx)
 		var hold := float(seg.get("hold", 0.0))
 		var local := t - acc
 		var pose := _seg_pose(seg, clampf(local, 0.0, dur), dur, prev, ctx, layout, actors, demo)
 		if local < dur + hold:
+			# se sig omkring medan man står still: vänster, höger, tillbaka
+			if local > dur and seg.has("look_around_deg") and pose.size() == 2:
+				var w := (local - dur) / maxf(hold, 0.01)
+				var ang := deg_to_rad(float(seg["look_around_deg"])) * sin(TAU * w) * smoothstep(0.0, 0.15, w) * (1.0 - smoothstep(0.85, 1.0, w))
+				var eye_p: Vector3 = pose[0]
+				var d: Vector3 = (pose[1] as Vector3) - eye_p
+				pose = [eye_p, eye_p + d.rotated(Vector3.UP, ang) + Vector3(0, float(seg.get("look_up", 0.0)) * sin(PI * w), 0)]
 			return pose
 		prev = _seg_pose(seg, dur, dur, prev, ctx, layout, actors, demo)
 		acc += dur + hold
@@ -259,9 +407,11 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 			if g.size() == 2 and seg.has("arc"):
 				g[0] = (g[0] as Vector3) + Vector3(0, float(seg["arc"]) * sin(PI * u), 0)
 			return g
-		"path":
+		"path", "rooms":
 			# gå genom punkter (rum, trappor) i ögonhöjd, blicken mot en punkt längre fram
 			var pts: Array = []
+			if seg["do"] == "rooms":
+				pts = rooms_points(ctx, seg)
 			for pt in seg.get("points", []):
 				var q := _path_point(ctx, pt)
 				if not q.is_empty():

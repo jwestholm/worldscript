@@ -746,26 +746,38 @@ func _interior_light(root: Node3D, spec: Dictionary, O: Vector3, style: Object, 
 	var dk: float = style.dark
 	var amb := float(bst.get("interior_ambient", 0.06)) * (1.0 - 0.75 * dk)
 	# prober över rader av rum: omgivningsljuset inne blir svagt, fasaden utanför påverkas inte
+	var sky_holes: Array = []
+	for h in (spec["roof"] as Dictionary).get("holes", []):
+		var o2: Vector2 = spec["origin"]
+		sky_holes.append(Rect2(float(h[0]) + o2.x, float(h[1]) + o2.y, float(h[2]) - float(h[0]), float(h[3]) - float(h[1])))
 	for r in _probe_groups(spec["rooms"]):
-		var rc: Rect2 = (r["rect"] as Rect2).grow(0.16)
-		var probe := ReflectionProbe.new()
-		probe.size = Vector3(rc.size.x, float(r["h"]) + 0.25, rc.size.y)
-		probe.position = Vector3(rc.get_center().x, float(r["y"]) + float(r["h"]) * 0.5, rc.get_center().y) - O
-		probe.interior = true
-		probe.update_mode = ReflectionProbe.UPDATE_ONCE
-		probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
-		var open_sky := 0.0
-		for h in (spec["roof"] as Dictionary).get("holes", []):
-			var o2: Vector2 = spec["origin"]
-			var hr := Rect2(float(h[0]) + o2.x, float(h[1]) + o2.y, float(h[2]) - float(h[0]), float(h[3]) - float(h[1]))
-			if r["floor"] == spec["order"][-1] and hr.intersects(rc):
-				open_sky = hr.intersection(rc).get_area() / maxf(rc.get_area(), 0.01)
-		probe.ambient_color = Color(0.62, 0.66, 0.72)
-		probe.ambient_color_energy = amb * (1.0 + 5.0 * open_sky) * (0.5 if float(r["y"]) < g - 1.0 else 1.0)
-		probe.blend_distance = 0.05
-		probe.intensity = 0.3
-		probe.max_distance = 30.0
-		root.add_child(probe)
+		var rc0: Rect2 = (r["rect"] as Rect2).grow(0.16)
+		# under ett takhål: egen prob med himmelsljus; resten av rummet förblir mörkt
+		var parts: Array = [[rc0, 0.0]]
+		if r["floor"] == spec["order"][-1]:
+			var hit: Array = sky_holes.filter(func(hr: Rect2) -> bool: return hr.intersects(rc0))
+			if not hit.is_empty():
+				parts.clear()
+				for q in _subtract(rc0, hit):
+					parts.append([q, 0.0])
+				for hr2 in hit:
+					parts.append([(hr2 as Rect2).intersection(rc0), 1.0])
+		for part in parts:
+			var rc: Rect2 = part[0]
+			if rc.size.x < 0.3 or rc.size.y < 0.3:
+				continue
+			var probe := ReflectionProbe.new()
+			probe.size = Vector3(rc.size.x, float(r["h"]) + 0.25, rc.size.y)
+			probe.position = Vector3(rc.get_center().x, float(r["y"]) + float(r["h"]) * 0.5, rc.get_center().y) - O
+			probe.interior = true
+			probe.update_mode = ReflectionProbe.UPDATE_ONCE
+			probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+			probe.ambient_color = Color(0.62, 0.66, 0.72)
+			probe.ambient_color_energy = amb * (1.0 + 4.0 * float(part[1])) * (0.5 if float(r["y"]) < g - 1.0 else 1.0)
+			probe.blend_distance = 0.05 if float(part[1]) == 0.0 else 1.0
+			probe.intensity = 0.3
+			probe.max_distance = 30.0
+			root.add_child(probe)
 	var day := 1.0 - dk
 	var fill := float(bst.get("window_fill", 0.9)) * day
 	if fill <= 0.02:

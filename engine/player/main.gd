@@ -650,6 +650,11 @@ func _do_shot() -> void:
 	for i in 5:
 		await get_tree().process_frame
 	_set_view(cli["view"])
+	var ua := OS.get_cmdline_user_args()
+	var ti := ua.find("--tour-at")
+	if ti >= 0 and ti + 1 < ua.size():
+		_start_tour(cli["tour_name"])
+		tour_t = float(ua[ti + 1]) - 0.6
 	if "--menu" in OS.get_cmdline_user_args():
 		_toggle_menu()
 	var wait := 40
@@ -813,6 +818,9 @@ func _start_tour(name: String = "") -> void:
 	tour_t = 0.0
 	tour_name = name if demo.get("tours", {}).has(name) else ""
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if ctx != null:
+		var tr: Dictionary = demo.get("tours", {}).get(tour_name, demo.get("tour", {})) if tour_name != "" else demo.get("tour", {})
+		print("TOUR %s: %.0f s" % [tour_name if tour_name != "" else "standard", Camera.tour_length(tr, ctx)])
 
 
 func _stop_tour() -> void:
@@ -831,11 +839,13 @@ func _first_named_tour() -> String:
 
 func _tour_step(delta: float) -> void:
 	var tour: Dictionary = demo.get("tours", {}).get(tour_name, demo.get("tour", {})) if tour_name != "" else demo.get("tour", {})
-	var total := Camera.tour_length(tour)
+	var total := Camera.tour_length(tour, ctx)
 	if total <= 0.0:
 		_stop_tour()
 		return
 	tour_t += delta
+	if "--fps-log" in OS.get_cmdline_user_args() and int(tour_t / 10.0) != int((tour_t - delta) / 10.0):
+		print("FPS t=%.0f %d" % [tour_t, Engine.get_frames_per_second()])
 	if tour_t >= total:
 		tour_t = 0.0
 		if tour.get("cycle_seasons", false):
