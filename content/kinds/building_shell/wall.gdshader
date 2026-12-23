@@ -78,6 +78,9 @@ void fragment() {
 	// flagnande färg: lager under, puts, tegel
 	// tunna, skarpa flagkanter: den fina bruskomponenten ger taggiga kanter, övergångarna är smala
 	float n = fbm4(p * 1.1) * 0.75 + fbm2(p * 5.0) * 0.25;
+	// fukten tar färgen först: under taket, kring bröstningslisten och nertill vid golvet
+	float wet_zone = 0.07 * smoothstep(1.2, 0.0, below_ceil) + 0.05 * exp(-abs(wpos.y - upper.a) * 3.0) + 0.04 * smoothstep(0.6, 0.0, above);
+	n += wet_zone * step(0.02, decay);
 	float edge_n = fbm2(p * 26.0) * 0.025 + gnoise(p * 70.0) * 0.008;
 	float n2 = fbm4(p * 1.7 + 17.0) * 0.6 + n * 0.4;
 	float t1 = 1.0 - decay * 0.62;
@@ -89,25 +92,34 @@ void fragment() {
 	if (mode < 2.5 || mode > 2.5) {
 		vec3 under = (mode > 0.5 && mode < 1.5) ? plaster * 1.08 : under_paint;
 		c = mix(c, under * (0.85 + 0.2 * fbm2(p * 3.0)), l1 * (mode > 2.5 ? 0.0 : 1.0));
-		c = mix(c, plaster * (0.8 + 0.3 * fbm2(p * 9.0)), l2);
+		// tak: inga ljusa prickar, i stället mörka fuktfläckar där färgen släppt
+		vec3 l2c = mode > 2.5 ? c * vec3(0.7, 0.63, 0.52) : plaster * (0.8 + 0.3 * fbm2(p * 9.0));
+		c = mix(c, l2c, l2);
 		float mortar;
 		vec3 bc = brick_col(p, mortar);
 		c = mix(c, bc, l3 * step(0.45, decay) * (mode > 2.5 ? 0.0 : 1.0));
-		bump = l1 * 0.3 + l2 * 0.5 + l3 * 0.6;
+		bump = (l1 * 0.3 + l2 * 0.5 + l3 * 0.6) * (mode > 2.5 ? 0.15 : 1.0);
 		// mörk kant där färgen släppt
 		float rim1 = smoothstep(t1 - 0.006, t1, n + edge_n) - smoothstep(t1 - 0.002, t1 + 0.002, n + edge_n);
 		float rim2 = (smoothstep(t2 - 0.006, t2, n2 + edge_n) - smoothstep(t2 - 0.002, t2 + 0.002, n2 + edge_n)) * l1;
 		float rim = max(rim1, 0.0) * step(0.02, decay) + max(rim2, 0.0);
 		c *= 1.0 - 0.4 * clamp(rim, 0.0, 1.0);
+		// färgen som släpper lyfter i kanten: en ljus läpp precis utanför skuggan
+		float lift = smoothstep(t1 - 0.012, t1 - 0.006, n + edge_n) - smoothstep(t1 - 0.006, t1 - 0.003, n + edge_n);
+		c += vec3(0.12) * max(lift, 0.0) * step(0.02, decay) * step(mode, 2.5);
 	}
 	// frilagt tegel: putsen har fallit, rester av puts och färg upptill och i fläckar
 	if (mode > 3.5) {
 		float mortar2;
 		vec3 bc2 = brick_col(p, mortar2);
-		float keep = smoothstep(0.58, 0.6, fbm4(p * 0.9 + 3.0) + edge_n + smoothstep(0.6, 0.0, below_ceil) * 0.4);
-		c = mix(bc2 * (0.85 + 0.25 * fbm2(p * 4.0)), c, keep);
-		bump = mix(1.0 - mortar2 * 0.8, bump, keep);
-		rough = 0.92;
+		// stora, oregelbundna hål i putsen, mest nertill och mitt på väggen; brusten putskant runt
+		float hn = fbm4(p * 0.55 + 3.0) + edge_n * 1.5 - smoothstep(0.8, 0.0, below_ceil) * 0.25;
+		float hole = smoothstep(0.545, 0.55, hn);
+		float lip = smoothstep(0.52, 0.545, hn) - hole;
+		c = mix(c, plaster * 0.75, lip);
+		c = mix(c, bc2 * (0.8 + 0.25 * fbm2(p * 4.0)) * (1.0 - 0.3 * smoothstep(0.55, 0.62, hn)), hole);
+		bump = mix(bump, 1.0 - mortar2 * 0.8, hole) + lip * 0.4;
+		rough = mix(rough, 0.92, hole);
 	}
 	// smuts nertill, fuktränder uppifrån, mögel i hörn
 	float grime = (1.0 - smoothstep(0.0, 0.5 + 0.4 * fbm2(p * 2.0), above)) * 0.35;

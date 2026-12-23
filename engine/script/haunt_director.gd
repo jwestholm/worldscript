@@ -389,7 +389,10 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 			var dist := _visible_dist(eye, fwd, _rng.randf_range(7.0, 11.0))
 			if dist < 3.0:
 				return []
-			var p := feet + fwd * dist
+			# lite vid sidan, halvt i mörkret, inte mitt i bild
+			var p := feet + fwd * dist + side * _rng.randf_range(0.6, 1.4) * (1.0 if _rng.randf() < 0.5 else -1.0)
+			if ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(p.x, p.z), eye.y, 0.3):
+				p = feet + fwd * dist
 			return [p, p + fwd * 0.01]
 		"outside_run":
 			var a2 := _rng.randf() * TAU

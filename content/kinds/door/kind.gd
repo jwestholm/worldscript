@@ -73,6 +73,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wear: float, rs: Object, style: Object) -> MeshInstance3D:
 	var ls := Geo.begin()
 	var dk := Geo.begin()
+	var gl := Geo.begin()
 	var cx := dirx * lw * 0.5
 	var th := 0.022 if typ != "cell" else 0.028
 	var hl := h - 0.01
@@ -88,13 +89,15 @@ static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wea
 		if typ == "cell":
 			# luckan: ibland borta (mörkt hål), annars en plåt med ram
 			if rs.f() < 0.6:
-				Geo.box(dk, Vector3(cx, hcy, 0), Vector3(hx, hy, th * 0.5), Color(0.02, 0.02, 0.02))
+				pass # luckan borta: ett öppet hål man ser igenom
 			else:
 				Geo.box(ls, Vector3(cx, hcy, th * 0.3), Vector3(hx, hy, 0.004), col.darkened(0.3))
 			# matlucka nedtill
 			Geo.box(ls, Vector3(cx, 0.75, th + 0.003), Vector3(0.16, 0.09, 0.004), col.darkened(0.25))
 		else:
-			Geo.box(dk, Vector3(cx, hcy, 0), Vector3(hx, hy, 0.004), Color(0.08, 0.09, 0.09))
+			# glas: smutsigt, lite blankt (ibland krossat: bara ett hål)
+			if rs.f() < 0.7:
+				Geo.box(gl, Vector3(cx, hcy, 0), Vector3(hx, hy, 0.003), Color(0.32, 0.34, 0.32, 0.45))
 	else:
 		Geo.box(ls, Vector3(cx, hl * 0.5, 0), Vector3(lw * 0.5 - 0.01, hl * 0.5, th), col)
 		# speglar (fyllningar) på båda sidor
@@ -112,6 +115,13 @@ static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wea
 	var mesh := ArrayMesh.new()
 	Geo.commit(ls, mesh, _paint_mat(style, 0.72))
 	Geo.commit(dk, mesh, style.vc_mat("door_dark", 1.0))
+	Geo.commit(gl, mesh, style.cached("door_glass", func() -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 0.12
+		m.metallic_specular = 0.8
+		return m))
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	return mi

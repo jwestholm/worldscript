@@ -262,7 +262,7 @@ func _side_attr(scheme_name: String, decay: float, burnt: bool, pc: Dictionary, 
 	var share_brick := float(_variety.get("brick", 0.0))
 	if u < share_intact:
 		decay *= 0.12
-	elif u < share_intact + share_brick and mode == 0:
+	elif u < share_intact + share_brick and mode == 0 and (pc["a"] as Vector2).distance_to(pc["b"]) > 2.2:
 		mode = MODES["brick"]
 	lo2.a = decay
 	var up2: Color = (sc["upper"] as Color).srgb_to_linear()

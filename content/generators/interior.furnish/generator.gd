@@ -92,6 +92,12 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 								ok = false
 					if pl == "ceiling":
 						rad = -100.0 # krockar inte med golvföremål
+						# inget tak att hänga i: översta våningen under ett hål i taket (brandskadan)
+						if room["floor"] == spec["order"][-1]:
+							var org: Vector2 = spec["origin"]
+							for hr in (spec["roof"] as Dictionary).get("holes", []):
+								if Rect2(float(hr[0]) + org.x, float(hr[1]) + org.y, float(hr[2]) - float(hr[0]), float(hr[3]) - float(hr[1])).grow(0.3).has_point(pos):
+									ok = false
 					for q in placed:
 						if pos.distance_to(q[0]) < rad + float(q[1]):
 							ok = false

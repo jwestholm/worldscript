@@ -49,8 +49,10 @@ void fragment() {
 	// damm, putsflagor, fukt
 	float dd = fbm4(p * 0.35 + 11.0);
 	c = mix(c, vec3(0.55, 0.52, 0.47) * (0.85 + 0.3 * gnoise(p * 20.0)), smoothstep(0.35, 0.8, dd) * dust);
-	float flakes = step(0.82, gnoise(p * 9.0)) * dust;
-	c = mix(c, vec3(0.78, 0.76, 0.7), flakes * 0.7);
+	// putsflagor: små, gråbruna, i drivor (inte jämnt strött konfetti)
+	float drift = smoothstep(0.5, 0.72, fbm2(p * 0.7 + 23.0));
+	float flakes = step(0.86, gnoise(p * 21.0)) * dust * drift;
+	c = mix(c, vec3(0.5, 0.47, 0.42) * (0.8 + 0.3 * gnoise(p * 60.0)), flakes * 0.6);
 	float wet = smoothstep(0.68, 0.74, fbm4(p * 0.25 + 70.0));
 	c *= 1.0 - wet * 0.35;
 	rough = mix(rough, 0.15, wet * 0.85);

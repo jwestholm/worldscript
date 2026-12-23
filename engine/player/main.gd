@@ -39,7 +39,9 @@ var _react_pos := Vector3.ZERO
 var _torch_off := 0.0
 var _bob_d := 0.0 # gången sträcka (huvudgung)
 var _tour_base := Vector3.ZERO
-var _tour_snap := false # nästa turbild utan utjämning (bilder mitt i turen)
+var _tour_snap := false
+var _fog_base: Array = [] # dimman ute (återställs vid bygge)
+var _fog_in := 0.0 # nästa turbild utan utjämning (bilder mitt i turen)
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -283,28 +285,47 @@ func _make_torch() -> SpotLight3D:
 	l.light_color = Color(1.0, 0.93, 0.82)
 	l.light_energy = 3.4
 	l.spot_range = 24.0
-	l.spot_angle = 26.0
+	l.spot_angle = 30.0
 	l.spot_attenuation = 1.0
-	l.spot_angle_attenuation = 1.6
+	l.spot_angle_attenuation = 1.0
 	l.shadow_enabled = true
 	l.shadow_blur = 0.6
 	l.light_volumetric_fog_energy = 0.6
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1))
-	g.set_color(1, Color(0, 0, 0))
-	g.add_point(0.32, Color(0.95, 0.95, 0.95))
-	g.add_point(0.42, Color(0.55, 0.55, 0.55))
-	g.add_point(0.62, Color(0.75, 0.75, 0.75))
-	g.add_point(0.8, Color(0.25, 0.25, 0.25))
-	var tex := GradientTexture2D.new()
-	tex.gradient = g
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	tex.width = 256
-	tex.height = 256
+	# ljusbild: mjuk het kärna, en svag reflektorring, ojämnheter från glaset och lite smuts
+	var n := 192
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 7
+	noise.frequency = 0.05
+	for y in n:
+		for x in n:
+			var r := Vector2(x - n * 0.5 + 0.5, y - n * 0.5 + 0.5).length() / (n * 0.5)
+			var core := exp(-pow(r / 0.3, 2.0))
+			var spill := 0.38 * exp(-pow(r / 0.68, 2.0))
+			var ring := 0.08 * exp(-pow((r - 0.42) / 0.05, 2.0))
+			var v := (core + spill + ring) * (1.0 - smoothstep(0.82, 1.0, r))
+			v *= 0.93 + 0.07 * noise.get_noise_2d(x, y)
+			img.set_pixel(x, y, Color(v, v, v))
+	var tex := ImageTexture.create_from_image(img)
 	l.light_projector = tex
 	return l
+
+
+## Inomhus är dimman mörk och tätare: avståndet försvinner i mörker i stället för att bli ljust pastell
+## (demo.player.indoor_fog = [r, g, b, täthet]). Övergången går mjukt när man går in eller ut.
+func _indoor_fog(inside: bool, dt: float) -> void:
+	var f: Array = demo.get("player", {}).get("indoor_fog", [])
+	if f.size() < 4 or style == null:
+		return
+	if _fog_base.is_empty():
+		_fog_base = [env.fog_light_color, env.fog_density, env.volumetric_fog_albedo, env.volumetric_fog_density]
+	_fog_in = move_toward(_fog_in, 1.0 if inside else 0.0, dt * 0.8) if cli["shot"] == "" else (1.0 if inside else 0.0)
+	var k := smoothstep(0.0, 1.0, _fog_in)
+	var c := Color(f[0], f[1], f[2])
+	env.fog_light_color = (_fog_base[0] as Color).lerp(c, k)
+	env.fog_density = lerpf(float(_fog_base[1]), float(f[3]), k)
+	env.volumetric_fog_albedo = (_fog_base[2] as Color).lerp(c, k)
+	env.volumetric_fog_density = lerpf(float(_fog_base[3]), float(f[3]) * 0.8, k)
 
 
 ## För händelseregissören: kameran vänder sig mot pos och söker av med lampan i s sekunder (på tur),
@@ -540,6 +561,7 @@ func _apply_build(res: Dictionary) -> void:
 	layout_hash = res["hash"]
 	counts = Layout.count_by_kind(layout)
 	Atmosphere.apply(env, sun, style)
+	_fog_base = []
 	actors.setup(world_root, ctx)
 	rules.audio = audio
 	rules.setup(res["doc"].get("rules", []), actors, layout["anchors"])
@@ -709,9 +731,12 @@ func _process(delta: float) -> void:
 		_move(delta)
 	_doors_step(minf(delta, 0.1))
 	_torch_step(minf(delta, 0.1) if Engine.get_frames_drawn() > 2 else 1.0)
-	if dust != null and ctx.get("structure") != null:
+	if ctx.get("structure") != null:
 		var fp := cam.position - Vector3(0, float(demo.get("player", {}).get("eye_m", 1.7)), 0)
-		dust.visible = not ctx.structure.room_at(fp.x, fp.z, fp.y + 0.3).is_empty()
+		var inside: bool = not ctx.structure.room_at(fp.x, fp.z, fp.y + 0.9).is_empty()
+		if dust != null:
+			dust.visible = inside
+		_indoor_fog(inside, minf(delta, 0.1))
 	# långa bildrutor (shaderkompilering efter ett bygge) får inte teleportera aktörer
 	var sim := minf(delta, 0.1)
 	actors.tick(sim, cam.position)

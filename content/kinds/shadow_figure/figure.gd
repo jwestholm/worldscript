@@ -19,6 +19,8 @@ func _ready() -> void:
 	var body := Node3D.new()
 	add_child(body)
 	_part(body, _capsule(0.17, 0.75), Vector3(0, 1.32, 0), Vector3(1.0, 1.0, 0.65))
+	# lång rock ner till knäna: inget ljus mellan höfterna
+	_part(body, _capsule(0.2, 0.95), Vector3(0, 0.98, 0), Vector3(1.0, 1.0, 0.62))
 	_part(body, _sphere(0.115), Vector3(0, 1.86, 0.02), Vector3(0.95, 1.12, 1.0))
 	_part(body, _capsule(0.05, 0.16), Vector3(0, 1.72, 0), Vector3.ONE)
 	for sx in [-1.0, 1.0]:
