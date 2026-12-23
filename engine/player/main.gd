@@ -455,8 +455,10 @@ func _process(delta: float) -> void:
 		_tour_step(delta)
 	elif cli["bench"] <= 0.0 and not menu.visible:
 		_move(delta)
-	actors.tick(delta, cam.position)
-	rules.tick(delta, cam.position)
+	# långa bildrutor (shaderkompilering efter ett bygge) får inte teleportera aktörer
+	var sim := minf(delta, 0.1)
+	actors.tick(sim, cam.position)
+	rules.tick(sim, cam.position)
 	_update_hud()
 
 

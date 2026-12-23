@@ -59,11 +59,27 @@ static func view_pose(v: Dictionary, ctx: Object, layout: Dictionary, actors: Ob
 	return []
 
 
+## t = 0..1 längs den del av rutten som ligger inne på den gångbara ytan.
 static func route_pose(ctx: Object, r: Object, t: float, ahead: float, eye: float) -> Array:
-	var d: float = r.length * t
+	var span := inside_span(ctx, r)
+	var d: float = lerpf(span.x, span.y, t)
 	var p: Vector2 = r.point_at(d)
 	var q: Vector2 = r.point_at(d + ahead)
 	return [_at(ctx, p, eye), _at(ctx, q, eye - 0.2)]
+
+
+static func inside_span(ctx: Object, r: Object) -> Vector2:
+	var a := -1.0
+	var b := 0.0
+	var d := 0.0
+	while d <= r.length:
+		var p: Vector2 = r.point_at(d)
+		if ctx.inside(p.x, p.y, 2.0):
+			if a < 0.0:
+				a = d
+			b = d
+		d += 1.0
+	return Vector2(maxf(a, 0.0), b)
 
 
 static func _at(ctx: Object, p: Vector2, h: float) -> Vector3:

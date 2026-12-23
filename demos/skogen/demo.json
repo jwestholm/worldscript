@@ -4,27 +4,122 @@
   "summary": "Demo av WorldScript-motorn: nordisk skog med stig, glänta, gård med stugor och bil, skogsväg, jakttorn och en jägare som vinkar. Alla årstider.",
   "worlds_dir": "worlds",
   "start_world": "skogen.json",
-  "player": {"eye_m": 1.7, "walk_mps": 4.0, "fly_mps": 15.0, "radius_m": 0.35},
+  "player": {
+    "eye_m": 1.7,
+    "walk_mps": 4.0,
+    "fly_mps": 15.0,
+    "radius_m": 0.35
+  },
   "views": [
-    {"name": "Stigen", "type": "route", "route": "trail", "t": 0.12, "ahead_m": 12},
-    {"name": "Gläntan", "type": "anchor", "anchor": "clearing", "dist_factor": 1.7, "height": 1.7, "target_height": 2.0},
-    {"name": "Stugan", "type": "entity", "id": "yard/i0", "dist": 14, "angle_deg": 25, "height": 1.7, "target_height": 2.0},
-    {"name": "Bilen", "type": "entity", "id": "yard/i2", "dist": 5.5, "angle_deg": 150, "height": 1.6, "target_height": 0.8},
-    {"name": "Jakttornet", "type": "entity", "id": "tower/0", "dist": 11, "angle_deg": 0, "height": 1.7, "target_height": 3.0},
-    {"name": "Jägaren", "type": "actor", "id": "hunter/0", "dist": 6, "height": 1.7, "target_height": 1.5},
-    {"name": "Översikt", "type": "overview", "height": 38},
-    {"name": "Skogsmark", "type": "ground", "height": 3.0}
+    {
+      "name": "Stigen",
+      "type": "route",
+      "route": "trail",
+      "t": 0.05,
+      "ahead_m": 12
+    },
+    {
+      "name": "Gläntan",
+      "type": "anchor",
+      "anchor": "clearing",
+      "dist_factor": 1.7,
+      "height": 1.7,
+      "target_height": 2.0
+    },
+    {
+      "name": "Stugan",
+      "type": "entity",
+      "id": "yard/i0",
+      "dist": 14,
+      "angle_deg": 25,
+      "height": 1.7,
+      "target_height": 2.0
+    },
+    {
+      "name": "Bilen",
+      "type": "entity",
+      "id": "yard/i2",
+      "dist": 5.5,
+      "angle_deg": 150,
+      "height": 1.6,
+      "target_height": 0.8
+    },
+    {
+      "name": "Jakttornet",
+      "type": "entity",
+      "id": "tower/0",
+      "dist": 11,
+      "angle_deg": 0,
+      "height": 1.7,
+      "target_height": 3.0
+    },
+    {
+      "name": "Jägaren",
+      "type": "actor",
+      "id": "hunter/0",
+      "dist": 6,
+      "height": 1.7,
+      "target_height": 1.5
+    },
+    {
+      "name": "Översikt",
+      "type": "overview",
+      "height": 38
+    },
+    {
+      "name": "Skogsmark",
+      "type": "ground",
+      "height": 3.0
+    }
   ],
   "tour": {
     "cycle_seasons": true,
     "segments": [
-      {"do": "walk", "route": "trail", "from": 0.06, "to": 0.36, "s": 16},
-      {"do": "goto", "view": "Stugan", "s": 5, "hold": 4},
-      {"do": "goto", "view": "Bilen", "s": 4, "hold": 3},
-      {"do": "walk", "route": "trail", "from": 0.42, "to": 0.55, "s": 7},
-      {"do": "goto", "view": "Gläntan", "s": 5, "hold": 3},
-      {"do": "goto", "view": "Jakttornet", "s": 4, "hold": 3},
-      {"do": "orbit", "height": 42, "radius_factor": 0.62, "sweep_deg": 160, "s": 14}
+      {
+        "do": "walk",
+        "route": "trail",
+        "from": 0.02,
+        "to": 0.38,
+        "s": 16
+      },
+      {
+        "do": "goto",
+        "view": "Stugan",
+        "s": 5,
+        "hold": 4
+      },
+      {
+        "do": "goto",
+        "view": "Bilen",
+        "s": 4,
+        "hold": 3
+      },
+      {
+        "do": "walk",
+        "route": "trail",
+        "from": 0.45,
+        "to": 0.6,
+        "s": 7
+      },
+      {
+        "do": "goto",
+        "view": "Gläntan",
+        "s": 5,
+        "hold": 3
+      },
+      {
+        "do": "goto",
+        "view": "Jakttornet",
+        "s": 4,
+        "hold": 3
+      },
+      {
+        "do": "orbit",
+        "height": 42,
+        "radius_factor": 0.62,
+        "sweep_deg": 160,
+        "s": 14
+      }
     ]
   }
 }

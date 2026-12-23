@@ -10,18 +10,26 @@ uniform float wet = 0.0;
 varying vec3 wpos;
 varying vec2 masks;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vnoise(vec2 p) {
+float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+vec2 grad(vec2 p) { float a = hash(p) * 6.2831853; return vec2(cos(a), sin(a)); }
+// gradientbrus (Perlin-typ): inga raka kanter som värdebrus på grovt rutnät
+float gnoise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+	vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	float a = dot(grad(i), f);
+	float b = dot(grad(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
+	float c = dot(grad(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
+	float d = dot(grad(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
+	return 0.5 + 0.7 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
+float vnoise(vec2 p) { return gnoise(p); }
 float fbm(vec2 p) {
 	float a = 0.5;
 	float s = 0.0;
-	for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + 17.0; a *= 0.5; }
-	return s;
+	mat2 rot = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	for (int i = 0; i < 4; i++) { s += a * gnoise(p); p = rot * p * 2.03 + 17.0; a *= 0.5; }
+	return s / 0.9375;
 }
 
 void vertex() {
@@ -33,17 +41,19 @@ void fragment() {
 	float near = clamp(1.0 - length(VERTEX) / 45.0, 0.0, 1.0);
 	float wild = COLOR.a;
 	float snow = masks.x;
-	float m = fbm(wpos.xz * 0.3);
-	float d = fbm(wpos.xz * 2.2);
-	float sp = vnoise(wpos.xz * 14.0);
+	vec2 wp = wpos.xz + vec2(300.0);
+	vec2 warp = vec2(fbm(wp * 0.11 + 3.0), fbm(wp * 0.11 - 7.0)) - 0.5;
+	float m = fbm(wp * 0.3 + warp * 2.5);
+	float d = fbm(wp * 2.2);
+	float sp = vnoise(wp * 14.0);
 	vec3 c = COLOR.rgb;
-	float moss = smoothstep(0.53, 0.62, m) * wild * moss_amount * (1.0 - snow);
+	float moss = smoothstep(0.5, 0.66, m) * wild * moss_amount * (1.0 - snow);
 	c = mix(c, litter_color * (0.7 + 0.5 * d), 0.4 * wild * (1.0 - moss) * moss_amount * (1.0 - snow));
 	c = mix(c, moss_color * (0.85 + 0.6 * d), moss);
 	c *= mix(0.78 + 0.44 * d, 0.94 + 0.1 * d, snow);
 	c = mix(c, litter_color, step(0.8, sp) * 0.45 * wild * near * (1.0 - moss) * (1.0 - snow));
 	// väta: mörkare mark, pölar i svackor på stigar och vägar
-	float puddle = smoothstep(0.62, 0.7, fbm(wpos.xz * 0.45 + 5.0)) * wet * masks.y * (1.0 - snow);
+	float puddle = smoothstep(0.62, 0.7, fbm(wp * 0.45 + 5.0)) * wet * masks.y * (1.0 - snow);
 	c *= 1.0 - 0.28 * wet * (1.0 - snow);
 	c = mix(c, c * 0.55, puddle);
 	ALBEDO = c;
@@ -53,7 +63,7 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = mix(0.2, 0.5, max(snow, puddle));
 	// glitter i snön
-	float gl = step(0.985, hash(floor(wpos.xz * 40.0))) * snow * near;
+	float gl = step(0.985, hash(floor(wp * 40.0))) * snow * near;
 	EMISSION = vec3(gl) * 0.6;
 	float h = (d * 0.6 + moss * 0.5 + sp * 0.15 * near) * bump_strength * 0.05 * (1.0 - 0.7 * snow) * (1.0 - puddle);
 	vec3 dpdx = dFdx(VERTEX);

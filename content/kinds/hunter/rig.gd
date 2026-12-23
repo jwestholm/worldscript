@@ -37,6 +37,13 @@ func build(style: Object, p: Dictionary) -> void:
 	_part(neck, _capsule(0.05, 0.12), skin, Vector3(0, 0.02, 0))
 	_part(head, _sphere(0.105, 0.13), skin, Vector3(0, 0.1, 0.0))
 	_part(head, _box(Vector3(0.03, 0.045, 0.04)), skin, Vector3(0, 0.08, 0.105))
+	var eye := _flat(style, "eye", Color(0.06, 0.05, 0.05), 0.4)
+	var beard := _flat(style, "beard", Color(0.32, 0.22, 0.14), 0.95)
+	for ex in [-0.036, 0.036]:
+		_part(head, _sphere(0.013, 0.013), eye, Vector3(ex, 0.115, 0.093))
+		_part(head, _box(Vector3(0.035, 0.008, 0.01)), beard, Vector3(ex, 0.137, 0.097))
+	_part(head, _box(Vector3(0.13, 0.07, 0.08)), beard, Vector3(0, 0.035, 0.065))
+	_part(head, _box(Vector3(0.06, 0.012, 0.01)), beard, Vector3(0, 0.067, 0.107))
 	_part(head, _sphere(0.112, 0.08), hat, Vector3(0, 0.16, -0.005), Vector3(1.0, 1.0, 1.0))
 	_part(head, _cyl(0.113, 0.05), hat, Vector3(0, 0.14, -0.005))
 	for s in [-1.0, 1.0]:

@@ -285,3 +285,55 @@ static func image(n: int, fill: Color) -> Image:
 static func to_texture(img: Image) -> ImageTexture:
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
+
+
+## Rundad rektangel i XY-planet (vid z), medsols från +X nedåt. -> [punkter, normaler]
+static func rounded_ring(z: float, hw: float, y0: float, y1: float, r: float, seg: int) -> Array:
+	r = minf(r, minf(hw, (y1 - y0) * 0.5) - 0.001)
+	var cy := (y0 + y1) * 0.5
+	var hh := (y1 - y0) * 0.5
+	var pts: Array = []
+	var nrm: Array = []
+	# hörn: höger-ned, vänster-ned, vänster-upp, höger-upp (vinkel räknas från +X mot -Y)
+	var corners := [Vector2(hw - r, -hh + r), Vector2(-hw + r, -hh + r), Vector2(-hw + r, hh - r), Vector2(hw - r, hh - r)]
+	for c in 4:
+		for k in seg + 1:
+			var a := (float(c) + float(k) / float(seg)) * PI * 0.5
+			var n := Vector2(cos(a), -sin(a))
+			var q: Vector2 = corners[c] + n * r
+			pts.append(Vector3(q.x, cy + q.y, z))
+			nrm.append(Vector3(n.x, n.y, 0))
+	return [pts, nrm]
+
+
+## Kropp ur tvärsnitt längs +Z: sections = [[z, halv bredd, y0, y1, hörnradie], ...].
+static func loft(st: SurfaceTool, sections: Array, col: Color, seg: int = 3, caps: bool = true) -> void:
+	var rings: Array = []
+	for s in sections:
+		rings.append(rounded_ring(s[0], s[1], s[2], s[3], s[4], seg))
+	var cols: Array = []
+	for i in (rings[0][0] as Array).size():
+		cols.append(col)
+	for k in rings.size() - 1:
+		var a: Array = rings[k]
+		var b: Array = rings[k + 1]
+		# normal lutar efter hur profilen smalnar av
+		var dz: float = sections[k + 1][0] - sections[k][0]
+		var na: Array = []
+		var nb: Array = []
+		for i in (a[0] as Array).size():
+			var dp: Vector3 = (b[0][i] as Vector3) - (a[0][i] as Vector3)
+			var n0: Vector3 = a[1][i]
+			var tilt := -Vector2(dp.x, dp.y).dot(Vector2(n0.x, n0.y)) / maxf(absf(dz), 0.01)
+			na.append((n0 + Vector3(0, 0, tilt)).normalized())
+			nb.append((n0 + Vector3(0, 0, tilt)).normalized())
+		strip(st, a[0], na, cols, b[0], nb, cols, col.a)
+	if caps:
+		var last: Array = rings[rings.size() - 1]
+		var first: Array = rings[0]
+		var sl: Array = sections[sections.size() - 1]
+		var sf: Array = sections[0]
+		var cl := Vector3(0, (float(sl[2]) + float(sl[3])) * 0.5, sl[0])
+		var cf := Vector3(0, (float(sf[2]) + float(sf[3])) * 0.5, sf[0])
+		cap_top(st, last[0], (last[0] as Array).map(func(_x): return Vector3.FORWARD * -1.0), cols, cl, Vector3(0, 0, 1), col, col.a)
+		cap_bottom(st, cf, Vector3(0, 0, -1), col, first[0], (first[0] as Array).map(func(_x): return Vector3(0, 0, -1)), cols, col.a)

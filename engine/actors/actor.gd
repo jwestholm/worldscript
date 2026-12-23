@@ -55,7 +55,7 @@ func turn_toward(dir: Vector2, rate: float, delta: float) -> float:
 		return 0.0
 	var want := atan2(dir.x, dir.y)
 	var diff := wrapf(want - yaw, -PI, PI)
-	yaw += clampf(diff, -rate * delta, rate * delta)
+	yaw = wrapf(yaw + clampf(diff, -rate * delta, rate * delta), -PI, PI)
 	return absf(wrapf(want - yaw, -PI, PI))
 
 
