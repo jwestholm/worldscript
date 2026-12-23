@@ -1,0 +1,61 @@
+# Säter: känsla, berättelse och referenser
+
+Underlag till Säter-demot (`demos/sater/`). Spelet hämtar sin känsla från genren, inte från ett annat spel:
+klaustrofobi, utsatthet och elaka skräcktrick. Inga fiender än, men miljön ska förbereda strid
+(trånga passager, saker man kan plocka upp, platser man inte vill bli trängd på).
+
+## Känslan
+
+- **Liten människa.** Höga, långa korridorer som försvinner i mörker; låga, trånga kulvertar där taket trycker.
+  Lampan når inte fram. Man ser aldrig hela rummet.
+- **Iakttagen.** Den vanligaste upplevelsen i berättelserna: "kändes som man var iakttagen". Saker ska ha
+  flyttats när man vänder tillbaka. Ljud en våning upp.
+- **Mannen.** En gestalt som är där hela tiden, lugn, aldrig hotfull i början. Han står och tittar, en bit
+  bort. Man litar inte på honom. Han kommer närmare för varje gång. I källaren slår han om.
+- **Källaren är värst.** Trångt, rör längs taket, någon som slår på rören så det ekar, huvudvärk (sus,
+  tryck, synfältet drar ihop sig), skrik av ångest.
+- **Elakt.** Jumpscares som kommer när man precis har lugnat sig. Tystnad före. Falska larm. Ljud bakom en.
+
+## Ur referenserna (Facebook-inlägg och Wikimedia-foton)
+
+Miljö:
+- Exteriör: gult puts som flagnat så att rött tegel syns, rödbrunt tegeltak, mittgavel med runt fönster,
+  igenvuxna buskar ända fram till fasaden, grusgång, mörk himmel.
+- Rum med frilagt tegel, graffiti på väggarna, ett ensamt badkar på lejonfötter mitt i ett rum fullt av bråte.
+- Spröjsade dubbelfönster med galler, rostiga, flagnande vit och blå färg.
+- Portvaktens rum: oåtkomligt, ett rum med eltavlor och reläpaneler, bakom en tegelvalvsport med målade blommor.
+- Celldörrar i grå plåt med en smal stående glipa.
+- Källaren: tjocka isolerade rör på upphängningar, smulig betong, trångt.
+- Entrén: fönsterrutor målade med färgglada bilder.
+- Ett lusthus i skogen innanför muren (rastgården), äppelträd på rastgården, en mur sedan 1950-talet.
+- I närheten: kyrkogården.
+
+Berättelser (folktro, inget verifierat):
+- Skrik av ångest från källaren; ansikten i fönstren.
+- En cell som var stängd när man gick förbi var öppen när man kom tillbaka.
+- Något rörde sig i ett fönster på översta våningen, sett från rastgården.
+- En dörr stängdes en våning upp; småprat högst upp på den härjade våningen.
+- Någon slog på rören i källaren, högt, det ekade. "Vi åkte då."
+- Röster ute på gårdens baksida, som från ett dagis som inte finns.
+- Huvudvärk direkt i källaren. Foton med gröna ränder; ett suddigt fönster i ett annars skarpt foto.
+- En gestalt på det brandskadade taket.
+- Sorg och ångest i väggarna, "väggarna kunde prata".
+
+Historia (för stämning, texter och skyltar):
+- Öppnade 29 maj 1912, tretton patienter från kriminalavdelningen i Växjö. "Fast" betydde rymningssäker.
+- Trästaketet runt rastgården ersattes av en mur på 1950-talet. Stängd 1989, sedan tom och avspärrad.
+  Rivningen började april 2023.
+
+## Plan
+
+1. **Mannen** (motor: en "närvaro" som återkommer) — står still, tittar, rör sig bara när man inte ser
+   honom, kommer närmare för varje gång, lutar huvudet. I källaren: rusar.
+2. **Det som har ändrats när man kommer tillbaka** (motor: tillstånd som ändras utom synhåll) — cellen som
+   är öppen på vägen tillbaka, en stol som har flyttats, en dörr som var öppen är stängd.
+3. **Källaren** — rörgator i taket, lägre tak, ekande slag på rören, "huvudvärk" (tryck, sus, synfältet drar ihop
+   sig, puls), skrik.
+4. **Puls och andning** (motor: spelarens tillstånd) — hjärtslag och andning som stiger med rädsla och
+   mörker, smalare synfält, skakig lampa.
+5. **Bildfel** (motor: efterbehandling) — gröna ränder och suddiga fläckar nära närvaron, som på fotona.
+6. **Miljön efter fotona** — tegel under putset ute, lejonfotsbadkaret i tegelrummet, portvaktens eltavlor,
+   målade fönster vid entrén, celldörrar med glipa, översta våningens fönster med något i.
