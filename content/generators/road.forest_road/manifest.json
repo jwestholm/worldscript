@@ -1,0 +1,12 @@
+{
+  "catalog": 1, "id": "road.forest_road", "type": "generator", "script": "generator.gd",
+  "summary": "Grusad skogsväg från ett ankare (t.ex. en gård) ut ur världen. Utseendet följer årstiden: grus och lågt gräs, plogad på vintern.",
+  "tags": ["road", "gravel", "forest_road", "vehicle", "route", "outdoor"],
+  "provides": {"route": "<lager-id>", "surface": "road"},
+  "params": {
+    "from": {"type": "string", "default": "yard", "layer_ref": true, "doc": "ankaret vägen börjar vid"},
+    "width_m": {"type": "num", "min": 2, "max": 10, "default": 3.6},
+    "bend_m": {"type": "num", "min": 0, "max": 40, "default": 9}
+  },
+  "outputs": "entitet kind=forest_road (data: width_m, points); rutt och yta med lagrets id"
+}

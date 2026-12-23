@@ -1,0 +1,14 @@
+{
+  "catalog": 1, "id": "area.clearing", "type": "generator", "script": "generator.gd",
+  "summary": "En öppen glänta en bit vid sidan av en rutt. Ger ett ankare med lagrets id.",
+  "tags": ["clearing", "open", "meadow", "area", "forest", "anchor"],
+  "provides": {"anchor": "<lager-id>"},
+  "params": {
+    "radius_m": {"type": "num", "min": 2, "max": 60, "default": 12},
+    "beside": {"type": "string", "default": "trail", "layer_ref": true, "doc": "rutten gläntan ligger vid"},
+    "at_min": {"type": "num", "min": 0, "max": 1, "default": 0.35},
+    "at_max": {"type": "num", "min": 0, "max": 1, "default": 0.65},
+    "side": {"type": "enum", "values": ["random", "left", "right"], "default": "random"}
+  },
+  "outputs": "inga entiteter; ankare {pos, radius, side} och en reserverad yta som håller träden borta"
+}

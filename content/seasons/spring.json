@@ -1,0 +1,96 @@
+{
+  "catalog": 1,
+  "id": "season.spring",
+  "type": "season",
+  "label": "vår",
+  "order": 3,
+  "summary": "Vår: snörester i skuggan, musöron på björkarna, fjolårsgräs med nytt grönt, blött.",
+  "tags": [
+    "spring",
+    "thaw",
+    "fresh"
+  ],
+  "snow_ground": 0.06,
+  "snow_trees": 0,
+  "wet": 0.4,
+  "leaf": 0.35,
+  "moss": 0.85,
+  "cover": {
+    "grass": 0.7,
+    "fern": 0.15,
+    "twig": 0.9
+  },
+  "road_mode": "gravel",
+  "palette": {
+    "leaf_a": [
+      0.62,
+      0.78,
+      0.22
+    ],
+    "leaf_b": [
+      0.5,
+      0.7,
+      0.18
+    ],
+    "ground_a": [
+      0.33,
+      0.33,
+      0.17
+    ],
+    "ground_b": [
+      0.46,
+      0.45,
+      0.22
+    ],
+    "grass": [
+      0.5,
+      0.58,
+      0.25
+    ],
+    "grass_dry": [
+      0.62,
+      0.56,
+      0.36
+    ],
+    "fern": [
+      0.4,
+      0.58,
+      0.18
+    ],
+    "litter": [
+      0.36,
+      0.27,
+      0.16
+    ],
+    "bush": [
+      0.3,
+      0.4,
+      0.14
+    ],
+    "road_mid": [
+      0.46,
+      0.48,
+      0.28
+    ]
+  },
+  "atmosphere": {
+    "sky_top": [
+      0.32,
+      0.54,
+      0.88
+    ],
+    "sky_horizon": [
+      0.78,
+      0.84,
+      0.9
+    ],
+    "sun_color": [
+      1.0,
+      0.95,
+      0.86
+    ],
+    "sun_energy": 2.1,
+    "sun_elevation_deg": 30,
+    "fog_density": 0.004
+  }
+}

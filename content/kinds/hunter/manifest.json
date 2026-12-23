@@ -1,0 +1,11 @@
+{"catalog": 1, "id": "hunter", "type": "kind", "script": "kind.gd", "render": "node", "actor": true,
+ "summary": "Jägare (humanoid): rödrutig flanellskjorta, jeans, mössa, kängor, jaktgevär. Animationer: idle, walk, wave, look.",
+ "tags": ["actor", "human", "person", "hunter", "npc", "rifle", "civilian"],
+ "footprint_m": [0.6, 0.6],
+ "animations": ["idle", "walk", "wave", "look"],
+ "params": {
+   "shirt": {"type": "string", "default": "red_flannel"},
+   "pants": {"type": "string", "default": "jeans"},
+   "hat": {"type": "string", "default": "orange_beanie"},
+   "rifle": {"type": "bool", "default": true}
+ }}

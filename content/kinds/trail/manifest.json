@@ -1,0 +1,14 @@
+{
+ "catalog": 1,
+ "id": "trail",
+ "type": "kind",
+ "render": "surface",
+ "surface": "trail",
+ "summary": "Nedtrampad stig (ritas i marken).",
+ "tags": [
+  "path",
+  "trail",
+  "surface"
+ ],
+ "script": "kind.gd"
+}

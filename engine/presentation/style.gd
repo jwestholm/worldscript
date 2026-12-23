@@ -1,0 +1,137 @@
+extends RefCounted
+## Stil = miljö + årstid + dokumentets atmosfär + kvalitetsprofil. Endast presentation:
+## inget här påverkar layouten. Håller också en materialcache för ett bygge.
+
+const Catalog = preload("res://engine/core/catalog.gd")
+const Rng = preload("res://engine/core/rng.gd")
+const TREE_SHADER = preload("res://engine/presentation/shaders/trees.gdshader")
+const CARD_SHADER = preload("res://engine/presentation/shaders/cards.gdshader")
+const PROFILES := "res://engine/presentation/profiles.json"
+
+var env: Dictionary
+var season: Dictionary
+var season_id := ""
+var pal := {}        # namn -> Color (sRGB)
+var atm := {}        # ljus, himmel, dimma
+var snow_ground := 0.0
+var snow_trees := 0.0
+var wet := 0.0
+var leaf := 1.0
+var moss := 1.0
+var cover := {}
+var road_mode := "gravel"
+var wind := 0.4
+var profile: Dictionary
+var quality := ""
+var seed := 0
+var _mats := {}
+var _tex := {}
+
+
+static func load_profiles() -> Dictionary:
+	var j := JSON.new()
+	j.parse(FileAccess.get_file_as_string(PROFILES))
+	return j.data
+
+
+static func make(doc: Dictionary, quality_name: String, seed_value: int) -> RefCounted:
+	var s: RefCounted = load("res://engine/presentation/style.gd").new()
+	s._setup(doc, quality_name, seed_value)
+	return s
+
+
+func _setup(doc: Dictionary, quality_name: String, seed_value: int) -> void:
+	var cat: Catalog = Catalog.shared()
+	env = cat.get_entry(cat.resolve(doc["environment"], "environment"))
+	season_id = cat.resolve(doc["season"], "season")
+	season = cat.get_entry(season_id)
+	seed = seed_value
+	for src in [env.get("palette", {}), season.get("palette", {})]:
+		for k in src:
+			var c: Array = src[k]
+			pal[k] = Color(c[0], c[1], c[2])
+	for src in [env.get("atmosphere", {}), season.get("atmosphere", {}), doc.get("atmosphere", {})]:
+		for k in src:
+			atm[k] = src[k]
+	for k in atm:
+		if typeof(atm[k]) == TYPE_ARRAY:
+			atm[k] = Color(atm[k][0], atm[k][1], atm[k][2])
+	snow_ground = float(season.get("snow_ground", 0.0))
+	snow_trees = float(season.get("snow_trees", 0.0))
+	wet = float(season.get("wet", 0.0))
+	leaf = float(season.get("leaf", 1.0))
+	moss = float(env.get("moss", 1.0)) * float(season.get("moss", 1.0))
+	cover = season.get("cover", {})
+	road_mode = season.get("road_mode", "gravel")
+	wind = float(doc.get("wind", {}).get("strength", 0.4))
+	var profs := load_profiles()
+	quality = quality_name if profs["profiles"].has(quality_name) else profs["default"]
+	profile = profs["profiles"][quality]
+
+
+func c(name: String, fallback: Color = Color.MAGENTA) -> Color:
+	return pal.get(name, fallback)
+
+
+func a(name: String, fallback: Variant = null) -> Variant:
+	return atm.get(name, fallback)
+
+
+## Fast frö för en kinds meshvarianter (samma i alla årstider: samma träd, annan dräkt).
+func mesh_seed(kind: String, variant: int) -> int:
+	return Rng.hash32(seed ^ Rng.hash_str(kind) ^ Rng.mul32(variant + 1, 0x9E3779B1))
+
+
+# ---------- material ----------
+
+func cached(key: String, make_fn: Callable) -> Variant:
+	if not _mats.has(key):
+		_mats[key] = make_fn.call()
+	return _mats[key]
+
+
+func tree_mat() -> ShaderMaterial:
+	return cached("tree", func() -> ShaderMaterial:
+		var m := ShaderMaterial.new()
+		m.shader = TREE_SHADER
+		m.set_shader_parameter("wind_strength", wind)
+		return m)
+
+
+## Bladkort: tex_fn() -> Texture2D ritas en gång per nyckel.
+func card_mat(key: String, tex_fn: Callable, wind_mul: float = 1.0, sway_height: float = 16.0, alpha_cut: float = 0.4) -> ShaderMaterial:
+	return cached("card:" + key, func() -> ShaderMaterial:
+		var m := ShaderMaterial.new()
+		m.shader = CARD_SHADER
+		m.set_shader_parameter("card_tex", texture(key, tex_fn))
+		m.set_shader_parameter("wind_strength", wind * wind_mul)
+		m.set_shader_parameter("sway_height", sway_height)
+		m.set_shader_parameter("alpha_cut", alpha_cut)
+		return m)
+
+
+func texture(key: String, tex_fn: Callable) -> Texture2D:
+	if not _tex.has(key):
+		_tex[key] = tex_fn.call()
+	return _tex[key]
+
+
+## Enkelt vertexfärgsmaterial (stenar, kvistar, byggnader). Våt årstid = blankare.
+func vc_mat(key: String = "vc", roughness: float = 0.92) -> StandardMaterial3D:
+	return cached("vc:%s" % key, func() -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.roughness = lerpf(roughness, roughness * 0.6, wet)
+		return m)
+
+
+## Vertexfärg * textur (t.ex. panel, plåt), textur upprepas i världs-UV.
+func tex_mat(key: String, tex_fn: Callable, roughness: float = 0.85, metallic: float = 0.0) -> StandardMaterial3D:
+	return cached("tex:%s" % key, func() -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.albedo_texture = texture(key, tex_fn)
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		m.roughness = roughness
+		m.metallic = metallic
+		return m)

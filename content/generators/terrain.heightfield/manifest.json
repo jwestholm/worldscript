@@ -1,0 +1,13 @@
+{
+  "catalog": 1, "id": "terrain.heightfield", "type": "generator", "script": "generator.gd",
+  "summary": "Kuperad naturmark av brus, med en terrängkant som reser sig utanför den gångbara ytan.",
+  "tags": ["terrain", "ground", "outdoor", "nature", "hills", "forest", "field"],
+  "provides": {"terrain": true, "fields": ["ground_variation"]},
+  "params": {
+    "height_m": {"type": "num", "min": 0, "max": 60, "default": 5, "doc": "höjdskillnad"},
+    "frequency": {"type": "num", "min": 0.001, "max": 0.1, "default": 0.012, "doc": "kullarnas täthet"},
+    "detail_m": {"type": "num", "min": 0, "max": 3, "default": 0.35, "doc": "småojämnheter"},
+    "edge_rise_m": {"type": "num", "min": 0, "max": 60, "default": 16, "doc": "hur mycket marken reser sig utanför kanten (döljer världens slut)"}
+  },
+  "outputs": "inga entiteter; sätter världens terräng och fältet ground_variation"
+}

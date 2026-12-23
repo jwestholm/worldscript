@@ -1,0 +1,12 @@
+{"catalog": 1, "id": "decorator.ground_cover", "type": "decorator", "script": "decorator.gd",
+ "summary": "Markvegetation som dekor (ADR 0002): gräs i ljus och vid kanter, ormbunkar fläckvis i halvskugga, kvistar under tät skog, lågt gräs mitt på grusvägar. Tätheten följer årstid och kvalitetsprofil.",
+ "tags": ["decor", "ground_cover", "grass", "fern", "twig", "vegetation"],
+ "params": {
+   "spacing_m": {"type": "num", "min": 0.3, "max": 5, "default": 0.75},
+   "grass_kind": {"type": "string", "default": "grass", "ref": "kind"},
+   "fern_kind": {"type": "string", "default": "fern", "ref": "kind"},
+   "twig_kind": {"type": "string", "default": "twig", "ref": "kind"},
+   "grass": {"type": "num", "min": 0, "max": 3, "default": 1},
+   "fern": {"type": "num", "min": 0, "max": 3, "default": 1},
+   "twig": {"type": "num", "min": 0, "max": 3, "default": 1}
+ }}

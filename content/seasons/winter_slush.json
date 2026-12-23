@@ -1,0 +1,120 @@
+{
+  "catalog": 1,
+  "id": "season.winter_slush",
+  "type": "season",
+  "label": "vinter med slask",
+  "order": 2,
+  "summary": "Töväder: fläckvis smutsig snö, blöt mörk mark, slask på vägen, mulet.",
+  "tags": [
+    "winter",
+    "slush",
+    "thaw",
+    "wet",
+    "grey",
+    "overcast"
+  ],
+  "snow_ground": 0.45,
+  "snow_trees": 0.1,
+  "wet": 1,
+  "leaf": 0,
+  "moss": 0.5,
+  "cover": {
+    "grass": 0.35,
+    "fern": 0,
+    "twig": 0.6
+  },
+  "road_mode": "slush",
+  "palette": {
+    "ground_a": [
+      0.24,
+      0.24,
+      0.17
+    ],
+    "ground_b": [
+      0.33,
+      0.31,
+      0.22
+    ],
+    "litter": [
+      0.24,
+      0.19,
+      0.13
+    ],
+    "grass": [
+      0.46,
+      0.42,
+      0.28
+    ],
+    "grass_dry": [
+      0.55,
+      0.5,
+      0.36
+    ],
+    "snow": [
+      0.8,
+      0.82,
+      0.84
+    ],
+    "path": [
+      0.3,
+      0.25,
+      0.2
+    ],
+    "road": [
+      0.42,
+      0.4,
+      0.37
+    ],
+    "road_track": [
+      0.3,
+      0.28,
+      0.26
+    ],
+    "road_mid": [
+      0.62,
+      0.63,
+      0.64
+    ],
+    "bush": [
+      0.28,
+      0.24,
+      0.18
+    ],
+    "needle_dark": [
+      0.06,
+      0.14,
+      0.08
+    ],
+    "moss_ground": [
+      0.3,
+      0.4,
+      0.14
+    ]
+  },
+  "atmosphere": {
+    "sky_top": [
+      0.55,
+      0.58,
+      0.62
+    ],
+    "sky_horizon": [
+      0.72,
+      0.73,
+      0.74
+    ],
+    "sun_energy": 0.8,
+    "sun_color": [
+      0.95,
+      0.95,
+      1.0
+    ],
+    "ambient": 1.2,
+    "fog_color": [
+      0.7,
+      0.72,
+      0.74
+    ],
+    "fog_density": 0.014,
+    "sun_elevation_deg": 15
+  }
+}

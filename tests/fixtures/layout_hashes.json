@@ -1,26 +1,51 @@
 {
-  "generator": "test.forest",
-  "generator_version": "0.2.0",
-  "rng_version": "hash32-v1",
-  "recipe": "res://recipes/forest.json",
+  "engine_version": "0.3.0",
+  "world": "res://demos/skogen/worlds/skogen.json",
   "seeds": {
     "0x17": {
-      "hash": "791170c5e8592736f02a3d5be3e87bef358ceccda670507a4692ad5b1bda32c9",
-      "trees": 1913,
-      "rocks": 40,
-      "bushes": 501
+      "hash": "95b78e79ed0de112d41015f8d632b4663c3106e09beb4dedcdc25800049aa2a2",
+      "counts": {
+        "trail": 1,
+        "cabin": 2,
+        "car_estate": 1,
+        "forest_road": 1,
+        "hunting_tower": 1,
+        "spruce": 1220,
+        "birch": 643,
+        "rock": 47,
+        "bush": 498,
+        "hunter": 1
+      }
     },
     "0x2a": {
-      "hash": "2a9900ff51603d0148b0c272e7bb958acfac49fe7dc08d692dc696d2d3de6aa3",
-      "trees": 1868,
-      "rocks": 41,
-      "bushes": 492
+      "hash": "08397dad7e3790f864f9bcbbd7623d96cd79bf97950a3bf7ab1605744b85e633",
+      "counts": {
+        "trail": 1,
+        "cabin": 2,
+        "car_estate": 1,
+        "forest_road": 1,
+        "hunting_tower": 1,
+        "spruce": 1183,
+        "birch": 681,
+        "rock": 43,
+        "bush": 483,
+        "hunter": 1
+      }
     },
     "0xbeef": {
-      "hash": "ed9b6f2946d29264f0b96e4801af13e139d43f4247e28f3b68e167baf2eba791",
-      "trees": 1836,
-      "rocks": 47,
-      "bushes": 514
+      "hash": "939d8a28265b6e8a418c1780dc8d5966f767c5ebb5b71007c3ec50569513f56d",
+      "counts": {
+        "trail": 1,
+        "cabin": 2,
+        "car_estate": 1,
+        "forest_road": 1,
+        "hunting_tower": 1,
+        "birch": 658,
+        "spruce": 1259,
+        "rock": 50,
+        "bush": 467,
+        "hunter": 1
+      }
     }
   }
 }

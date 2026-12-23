@@ -1,0 +1,40 @@
+{
+  "schema_version": {"type": "int", "min": 3, "max": 3, "doc": "världsdokumentets format"},
+  "world_id": {"type": "string", "doc": "stabilt namn på världen"},
+  "title": {"type": "string", "default": ""},
+  "seed": {"type": "hex", "doc": "hexsträng, t.ex. \"0x17\""},
+  "units": {"type": "enum", "values": ["m"], "default": "m"},
+  "size_m": {"type": "num", "min": 16, "max": 1024, "doc": "gångbar yta (kvadrat)"},
+  "margin_m": {"type": "num", "min": 0, "max": 200, "default": 48, "doc": "terräng utanför den gångbara ytan"},
+  "cell_size_m": {"type": "num", "min": 8, "max": 128, "default": 32, "doc": "presentationsceller, påverkar inte layouten"},
+  "environment": {"type": "string", "doc": "katalog-id eller kortnamn av typen environment"},
+  "season": {"type": "string", "doc": "katalog-id eller kortnamn av typen season (endast presentation)"},
+  "atmosphere": {
+    "type": "object", "default": {}, "doc": "valfria överskrivningar av årstidens ljus (endast presentation)",
+    "fields": {
+      "sun_elevation_deg": {"type": "num", "min": -10, "max": 90, "optional": true},
+      "sun_azimuth_deg": {"type": "num", "min": 0, "max": 360, "optional": true},
+      "fog_density": {"type": "num", "min": 0, "max": 0.1, "optional": true}
+    }
+  },
+  "wind": {"type": "object", "default": {"strength": 0.4}, "fields": {"strength": {"type": "num", "min": 0, "max": 2, "default": 0.4}}},
+  "layers": {
+    "type": "array", "doc": "körs i ordning; senare lager undviker tidigare lagers reserverade ytor",
+    "items": {"type": "object", "fields": {
+      "use": {"type": "string", "doc": "generatorns katalog-id"},
+      "id": {"type": "string", "optional": true, "doc": "lagrets namn (standard: use); andra lager refererar till det"},
+      "params": {"type": "any", "default": {}}
+    }}
+  },
+  "rules": {
+    "type": "array", "default": [], "doc": "deklarativa regler: när <händelse> [om <villkor>] gör <handlingar>",
+    "items": {"type": "object", "fields": {
+      "id": {"type": "string"},
+      "when": {"type": "any"},
+      "if": {"type": "any", "optional": true},
+      "do": {"type": "array"},
+      "once": {"type": "bool", "default": false},
+      "cooldown_s": {"type": "num", "min": 0, "default": 0}
+    }}
+  }
+}

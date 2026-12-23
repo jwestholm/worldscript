@@ -1,0 +1,14 @@
+{
+  "catalog": 1, "id": "structure.place", "type": "generator", "script": "generator.gd",
+  "summary": "Ställer ut ett eller flera fasta objekt av en kind (jakttorn, bod, staty, container ...) vid ett ankare eller fritt i världen.",
+  "tags": ["structure", "place", "prop", "landmark", "tower", "building"],
+  "params": {
+    "kind": {"type": "string", "ref": "kind"},
+    "count": {"type": "int", "min": 1, "max": 50, "default": 1},
+    "near": {"type": "string", "default": "", "doc": "ankare att stå i kanten av (tomt = fritt)"},
+    "edge_offset_m": {"type": "num", "min": -50, "max": 50, "default": 1.5, "doc": "avstånd utanför ankarets radie"},
+    "face": {"type": "enum", "values": ["anchor", "random", "away"], "default": "anchor"},
+    "data": {"type": "any", "default": {}}
+  },
+  "outputs": "entiteter kind=<kind> med data + hw/hd"
+}

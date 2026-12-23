@@ -1,0 +1,169 @@
+extends RefCounted
+## Kameravyer och tur ur demo-dokumentet. Vyer pekar på saker i världen med namn
+## (rutt, ankare, entitet, aktör), aldrig på koordinater, så de fungerar för alla frön.
+
+const Layout = preload("res://engine/core/layout.gd")
+
+
+## -> [position, mål, flyg] eller [] om vyn inte går att lösa.
+static func view_pose(v: Dictionary, ctx: Object, layout: Dictionary, actors: Object, demo: Dictionary) -> Array:
+	var s: float = ctx.size
+	var eye := float(demo.get("player", {}).get("eye_m", 1.7))
+	match v.get("type", ""):
+		"route":
+			var r: Object = ctx.route(v["route"])
+			if r == null:
+				return []
+			var pr := route_pose(ctx, r, float(v.get("t", 0.1)), float(v.get("ahead_m", 12.0)), eye)
+			return [pr[0], pr[1], false]
+		"anchor":
+			var a: Dictionary = ctx.anchor(v["anchor"])
+			if a.is_empty():
+				return []
+			var c: Vector2 = a["pos"]
+			var away := (c - Vector2(s * 0.5, s * 0.5)).normalized()
+			if away == Vector2.ZERO:
+				away = Vector2(1, 0)
+			var p := c + away * float(a["radius"]) * float(v.get("dist_factor", 1.7))
+			return [_at(ctx, p, float(v.get("height", eye))), _at(ctx, c, float(v.get("target_height", 2.0))), false]
+		"entity":
+			var e := Layout.find(layout, v["id"])
+			if e.is_empty():
+				return []
+			var c2 := Vector2(e["x"], e["z"])
+			var f := Vector2(sin(float(e["rot"])), cos(float(e["rot"]))).rotated(-deg_to_rad(float(v.get("angle_deg", 0.0))))
+			var p2 := c2 + f * float(v.get("dist", 10.0))
+			return [_at(ctx, p2, float(v.get("height", eye))), _at(ctx, c2, float(v.get("target_height", 1.5))), false]
+		"actor":
+			var act: Object = actors.get_actor(v["id"]) if actors else null
+			if act == null:
+				return []
+			var c3: Vector2 = act.pos
+			var f3 := Vector2(sin(act.yaw), cos(act.yaw))
+			var p3 := c3 + f3 * float(v.get("dist", 6.0))
+			return [_at(ctx, p3, float(v.get("height", eye))), _at(ctx, c3, float(v.get("target_height", 1.5))), false]
+		"overview":
+			var h := float(v.get("height", 38.0))
+			return [Vector3(s * 0.5, ctx.height(s * 0.5, s) + h, s * 1.02), Vector3(s * 0.5, 0.0, s * 0.45), true]
+		"ground":
+			var best := Vector2(s * 0.5, s * 0.5)
+			var bscore := -99.0
+			for ix in range(10, int(s) - 10, 3):
+				for iz in range(10, int(s) - 10, 3):
+					var sc := -absf(ctx.field("canopy", ix, iz, 0.5) - 0.45)
+					if sc > bscore and (ctx.nearest_surface(ix, iz)[1] as float) > 6.0 and _clear(layout, ix, iz, 4.0):
+						bscore = sc
+						best = Vector2(ix, iz)
+			var tq := best + Vector2(5.0, 2.0)
+			return [_at(ctx, best, float(v.get("height", 3.0))), _at(ctx, tq, 0.0), true]
+	return []
+
+
+static func route_pose(ctx: Object, r: Object, t: float, ahead: float, eye: float) -> Array:
+	var d: float = r.length * t
+	var p: Vector2 = r.point_at(d)
+	var q: Vector2 = r.point_at(d + ahead)
+	return [_at(ctx, p, eye), _at(ctx, q, eye - 0.2)]
+
+
+static func _at(ctx: Object, p: Vector2, h: float) -> Vector3:
+	return Vector3(p.x, ctx.height(p.x, p.y) + h, p.y)
+
+
+static func _clear(layout: Dictionary, x: float, z: float, r: float) -> bool:
+	for e in layout["entities"]:
+		var dx: float = float(e["x"]) - x
+		var dz: float = float(e["z"]) - z
+		if dx * dx + dz * dz < r * r:
+			return false
+	return true
+
+
+## Skjut ut spelaren ur fasta objekt (meta "blocks" = halva fotavtrycket).
+static func push_out(world_root: Node3D, p: Vector2, r: float) -> Vector2:
+	if world_root == null:
+		return p
+	var objs := world_root.get_node_or_null("Objects")
+	if objs == null:
+		return p
+	for n in objs.get_children():
+		var b: Dictionary = n.get_meta("blocks", {})
+		if b.is_empty():
+			continue
+		var nd := n as Node3D
+		var rot := nd.rotation.y
+		var c := Vector2(nd.position.x, nd.position.z)
+		var l := (p - c).rotated(rot)
+		var hw: float = float(b["hw"]) + r
+		var hd: float = float(b["hd"]) + r
+		if absf(l.x) < hw and absf(l.y) < hd:
+			if hw - absf(l.x) < hd - absf(l.y):
+				l.x = signf(l.x) * hw
+			else:
+				l.y = signf(l.y) * hd
+			p = c + l.rotated(-rot)
+	return p
+
+
+# ---------- tur ----------
+
+static func tour_length(tour: Dictionary) -> float:
+	var t := 0.0
+	for seg in tour.get("segments", []):
+		t += float(seg.get("s", 0.0)) + float(seg.get("hold", 0.0))
+	return t
+
+
+static func tour_pose(tour: Dictionary, t: float, ctx: Object, layout: Dictionary, actors: Object, demo: Dictionary) -> Array:
+	var prev: Array = []
+	var acc := 0.0
+	for seg in tour.get("segments", []):
+		var dur := float(seg.get("s", 1.0))
+		var hold := float(seg.get("hold", 0.0))
+		var local := t - acc
+		var pose := _seg_pose(seg, clampf(local, 0.0, dur), dur, prev, ctx, layout, actors, demo)
+		if local < dur + hold:
+			return pose
+		prev = _seg_pose(seg, dur, dur, prev, ctx, layout, actors, demo)
+		acc += dur + hold
+	return prev if not prev.is_empty() else [Vector3.ZERO, Vector3.FORWARD]
+
+
+static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: Object, layout: Dictionary, actors: Object, demo: Dictionary) -> Array:
+	var eye := float(demo.get("player", {}).get("eye_m", 1.7))
+	var u := lt / maxf(dur, 0.001)
+	match seg.get("do", ""):
+		"walk":
+			var r: Object = ctx.route(seg["route"])
+			if r == null:
+				return prev
+			var tt := lerpf(float(seg["from"]), float(seg["to"]), u)
+			var wp := route_pose(ctx, r, tt, 9.0, eye)
+			return _blend(prev, wp, smoothstep(0.0, 0.25, u))
+		"goto":
+			var v := _find_view(demo, seg["view"])
+			var vp := view_pose(v, ctx, layout, actors, demo) if not v.is_empty() else []
+			if vp.is_empty():
+				return prev
+			return _blend(prev, [vp[0], vp[1]], smoothstep(0.0, 1.0, u))
+		"orbit":
+			var s: float = ctx.size
+			var center := Vector3(s * 0.5, ctx.height(s * 0.5, s * 0.5), s * 0.5)
+			var rad := s * float(seg.get("radius_factor", 0.62))
+			var ang := deg_to_rad(float(seg.get("sweep_deg", 160.0))) * u
+			var op := [center + Vector3(sin(ang) * rad, float(seg.get("height", 42.0)), cos(ang) * rad), center]
+			return _blend(prev, op, smoothstep(0.0, 0.3, u))
+	return prev
+
+
+static func _blend(a: Array, b: Array, u: float) -> Array:
+	if a.is_empty():
+		return b
+	return [(a[0] as Vector3).lerp(b[0], u), (a[1] as Vector3).lerp(b[1], u)]
+
+
+static func _find_view(demo: Dictionary, name: String) -> Dictionary:
+	for v in demo.get("views", []):
+		if v["name"] == name:
+			return v
+	return {}

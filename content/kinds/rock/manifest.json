@@ -1,0 +1,3 @@
+{"catalog": 1, "id": "rock", "type": "kind", "script": "kind.gd", "render": "instanced",
+ "summary": "Mossig sten/flyttblock.", "tags": ["rock", "stone", "boulder", "nature", "cover"],
+ "placement": {"sink_m": 0.15, "squash_y": 0.7}, "footprint_m": [1.6, 1.6]}

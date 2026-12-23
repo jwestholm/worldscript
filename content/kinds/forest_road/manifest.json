@@ -1,0 +1,14 @@
+{
+ "catalog": 1,
+ "id": "forest_road",
+ "type": "kind",
+ "render": "surface",
+ "surface": "road",
+ "summary": "Grusväg med hjulspår (ritas i marken; plogad vintertid).",
+ "tags": [
+  "road",
+  "gravel",
+  "surface"
+ ],
+ "script": "kind.gd"
+}

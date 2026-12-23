@@ -1,0 +1,123 @@
+{
+  "schema_version": 3,
+  "world_id": "skogen-vinter",
+  "title": "Skogen vid stugan – vinter",
+  "seed": "0x17",
+  "size_m": 128,
+  "environment": "nordic_forest",
+  "season": "winter",
+  "wind": {
+    "strength": 0.25
+  },
+  "layers": [
+    {
+      "use": "terrain.heightfield",
+      "id": "terrain",
+      "params": {
+        "height_m": 5
+      }
+    },
+    {
+      "use": "path.trail",
+      "id": "trail",
+      "params": {
+        "width_m": 2.5
+      }
+    },
+    {
+      "use": "area.clearing",
+      "id": "clearing",
+      "params": {
+        "radius_m": 12,
+        "beside": "trail"
+      }
+    },
+    {
+      "use": "settlement.yard",
+      "id": "yard",
+      "params": {
+        "beside": "trail",
+        "avoid": [
+          "clearing"
+        ]
+      }
+    },
+    {
+      "use": "road.forest_road",
+      "id": "road",
+      "params": {
+        "from": "yard"
+      }
+    },
+    {
+      "use": "structure.place",
+      "id": "tower",
+      "params": {
+        "kind": "hunting_tower",
+        "near": "clearing"
+      }
+    },
+    {
+      "use": "vegetation.forest",
+      "id": "forest",
+      "params": {
+        "tree_count": 600
+      }
+    },
+    {
+      "use": "scatter.objects",
+      "id": "rocks",
+      "params": {
+        "kind": "rock",
+        "count": 50,
+        "spacing_m": 7,
+        "scale_min": 0.4,
+        "scale_max": 1.8,
+        "scale_pow": 2
+      }
+    },
+    {
+      "use": "scatter.objects",
+      "id": "bushes",
+      "params": {
+        "kind": "bush",
+        "count": 500,
+        "spacing_m": 2.5,
+        "prefer": "mid_canopy",
+        "scale_min": 0.7,
+        "scale_max": 1.3
+      }
+    },
+    {
+      "use": "actor.spawn",
+      "id": "hunter",
+      "params": {
+        "kind": "hunter",
+        "route": "trail",
+        "behavior": "behavior.patrol_greet"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "hunter_greets",
+      "when": {
+        "event": "player_near",
+        "target": "hunter/0",
+        "distance_m": 9
+      },
+      "do": [
+        {
+          "action": "call",
+          "target": "hunter/0",
+          "method": "greet"
+        },
+        {
+          "action": "log",
+          "text": "Jägaren stannar och vinkar åt dig"
+        }
+      ],
+      "cooldown_s": 25
+    }
+  ]
+}

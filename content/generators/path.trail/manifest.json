@@ -1,0 +1,13 @@
+{
+  "catalog": 1, "id": "path.trail", "type": "generator", "script": "generator.gd",
+  "summary": "En slingrande gångstig tvärs över världen. Ger en rutt som andra lager och aktörer kan använda.",
+  "tags": ["path", "trail", "route", "walk", "outdoor", "forest"],
+  "provides": {"route": "<lager-id>", "surface": "trail"},
+  "params": {
+    "width_m": {"type": "num", "min": 0.5, "max": 8, "default": 2.5},
+    "wiggle": {"type": "num", "min": 0, "max": 0.4, "default": 0.2, "doc": "stor slingring (andel av världens storlek)"},
+    "wiggle_fine": {"type": "num", "min": 0, "max": 0.2, "default": 0.05},
+    "depth_m": {"type": "num", "min": 0, "max": 1, "default": 0.12, "doc": "hur mycket stigen är nedtrampad"}
+  },
+  "outputs": "entitet kind=trail (data: width_m, points); rutt och yta med lagrets id"
+}

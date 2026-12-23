@@ -1,10 +1,15 @@
 extends SceneTree
-## WorldScript E0-tester (utan fönster):
+## WorldScript-tester (utan fönster):
 ##   godot4 --headless --path . --script res://tests/run_tests.gd
-##   ... -- --update-fixtures   skriver om facit (bara när generatorn medvetet ändrats)
+##   ... -- --update-fixtures   skriver om facit (bara när layouten medvetet ändrats)
 
-const ForestGen = preload("res://generators/forest/forest_gen.gd")
-const RECIPE := "res://recipes/forest.json"
+const Catalog = preload("res://engine/core/catalog.gd")
+const Layout = preload("res://engine/core/layout.gd")
+const WorldBuilder = preload("res://engine/pipeline/world_builder.gd")
+const Style = preload("res://engine/presentation/style.gd")
+const SceneBuilder = preload("res://engine/presentation/scene_builder.gd")
+const Rules = preload("res://engine/script/rules.gd")
+const WORLD := "res://demos/skogen/worlds/skogen.json"
 const FIXTURE := "res://tests/fixtures/layout_hashes.json"
 const SEEDS := ["0x17", "0x2a", "0xbeef"]
 
@@ -14,74 +19,132 @@ var failed := 0
 
 func _init() -> void:
 	var update := "--update-fixtures" in OS.get_cmdline_user_args()
-	var recipe: Dictionary = _read_json(RECIPE)
+	var cat: Catalog = Catalog.shared()
+	var world: Dictionary = _read_json(WORLD)
 
-	print("== kontrakt och recept")
-	var c := ForestGen.contract()
-	_ok(not c.is_empty(), "generator.json går att läsa")
-	_ok(c.get("id") == ForestGen.GENERATOR_ID, "kontraktets id stämmer med koden")
-	_ok(c.get("version") == ForestGen.GENERATOR_VERSION, "kontraktets version stämmer med koden")
-	_ok(c.get("rng_version") == ForestGen.RNG_VERSION, "kontraktets rng_version stämmer med koden")
-	_ok(ForestGen.validate(recipe).is_empty(), "standardreceptet är giltigt " + str(ForestGen.validate(recipe)))
+	print("== katalog")
+	_ok(cat.errors.is_empty(), "alla manifest är giltiga " + str(cat.errors))
+	for t in ["generator", "kind", "decorator", "behavior", "season", "environment"]:
+		_ok(not cat.of_type(t).is_empty(), "katalogen har minst en %s" % t)
+	_ok(cat.of_type("season").size() == 8, "åtta årstider")
+	for m in cat.of_type("generator"):
+		var g: Object = cat.instance(m["id"])
+		_ok(g != null and g.has_method("run"), "%s har run()" % m["id"])
+	for m in cat.of_type("kind"):
+		var r: String = m.get("render", "")
+		if not m.has("script"):
+			continue
+		var k: Object = cat.instance(m["id"])
+		var need: String = {"instanced": "mesh", "node": "node", "surface": "ground"}.get(r, "")
+		_ok(need != "" and k.has_method(need), "kind %s (%s) har %s()" % [m["id"], r, need])
+	var desc := cat.describe()
+	_ok(desc.size() == cat.entries.size() and JSON.stringify(desc).length() > 1000, "describe() ger en maskinläsbar katalog")
+	_ok(cat.find("kind", ["building", "house"]).size() > 0 and cat.find("kind", ["building", "house"])[0]["id"] == "cabin", "sök på taggar hittar stugan")
 
-	print("== alla recept i recipes/")
-	for name in DirAccess.get_files_at("res://recipes"):
+	print("== världsdokument")
+	for name in DirAccess.get_files_at("res://demos/skogen/worlds"):
 		if name.ends_with(".json"):
-			var errs := ForestGen.validate(_read_json("res://recipes/" + name))
-			_ok(errs.is_empty(), "%s är giltigt %s" % [name, str(errs)])
-	var winter: Dictionary = _read_json("res://recipes/forest-winter.json")
-	if not winter.is_empty():
-		_ok(ForestGen.layout_hash(ForestGen.new(winter).generate_layout()) == ForestGen.layout_hash(ForestGen.new(recipe).generate_layout()),
-			"forest-winter.json har samma layout som forest.json (bara stilen skiljer)")
+			var errs := WorldBuilder.validate(_read_json("res://demos/skogen/worlds/" + name))
+			_ok(errs.is_empty(), "%s är giltig %s" % [name, str(errs)])
 
 	print("== determinism")
 	var results := {}
 	for sd in SEEDS:
-		var a := ForestGen.new(recipe, sd).generate_layout()
-		var b := ForestGen.new(recipe, sd).generate_layout()
-		var ha := ForestGen.layout_hash(a)
-		_ok(ha == ForestGen.layout_hash(b), "seed %s: två körningar ger samma hash" % sd)
+		var a: Dictionary = WorldBuilder.build(world, sd)["layout"]
+		var b: Dictionary = WorldBuilder.build(world, sd)["layout"]
+		var ha := Layout.layout_hash(a)
+		_ok(ha == Layout.layout_hash(b), "seed %s: två körningar ger samma hash" % sd)
 		_ok(_ids_unique(a), "seed %s: alla ID:n är unika" % sd)
-		results[sd] = {"hash": ha, "trees": a["trees"].size(), "rocks": a["rocks"].size(), "bushes": a["bushes"].size()}
+		results[sd] = {"hash": ha, "counts": Layout.count_by_kind(a)}
 	_ok(results["0x17"]["hash"] != results["0x2a"]["hash"] and results["0x2a"]["hash"] != results["0xbeef"]["hash"], "olika seeds ger olika layout")
+	var c17: Dictionary = results["0x17"]["counts"]
+	for k in ["cabin", "car_estate", "hunting_tower", "hunter", "trail", "forest_road", "spruce", "birch", "rock", "bush"]:
+		_ok(c17.has(k), "layouten innehåller %s" % k)
+
+	print("== lagren är oberoende")
+	var w2: Dictionary = world.duplicate(true)
+	w2["layers"] = (w2["layers"] as Array).filter(func(l): return l.get("id", "") != "hunter")
+	var lay_full: Dictionary = WorldBuilder.build(world, "0x17")["layout"]
+	var lay_less: Dictionary = WorldBuilder.build(w2, "0x17")["layout"]
+	_ok(lay_less["entities"].size() == lay_full["entities"].size() - 1, "att ta bort aktörslagret tar bara bort jägaren")
+	var trees_full: int = lay_full["entities"].filter(func(e): return e["kind"] == "spruce").size()
+	var trees_less: int = lay_less["entities"].filter(func(e): return e["kind"] == "spruce").size()
+	_ok(trees_full == trees_less, "skogen påverkas inte av att aktörslagret tas bort")
+
+	print("== reserverade ytor respekteras")
+	var built := WorldBuilder.build(world, "0x17")
+	var ctx: Object = built["ctx"]
+	var lay: Dictionary = built["layout"]
+	var bad := 0
+	for e in lay["entities"]:
+		if e["kind"] in ["spruce", "birch", "rock", "bush"] and ctx.inside(e["x"], e["z"]):
+			for s in ctx.surfaces:
+				if (s["line"] as Object).distance(e["x"], e["z"]) < float(s["width_m"]) * 0.5:
+					bad += 1
+	_ok(bad == 0, "inga träd, stenar eller buskar på stig eller väg (%d)" % bad)
+	var cabin := Layout.find(lay, "yard/i0")
+	var near := 0
+	for e in lay["entities"]:
+		if e["kind"] in ["spruce", "birch"] and Vector2(e["x"], e["z"]).distance_to(Vector2(cabin["x"], cabin["z"])) < 5.0:
+			near += 1
+	_ok(near == 0, "inga träd inom 5 m från stugan (%d)" % near)
 
 	print("== presentation påverkar inte layouten")
-	var r2: Dictionary = recipe.duplicate(true)
-	r2["style"]["season"] = "winter"
-	r2["style"]["fog_density"] = 0.05
-	r2["style"]["sun_elevation_deg"] = 10
-	r2["wind"]["strength"] = 1.5
-	r2["cell_size_m"] = 16
-	var h2 := ForestGen.layout_hash(ForestGen.new(r2, "0x17").generate_layout())
-	_ok(h2 == results["0x17"]["hash"], "årstid, dimma, sol, vind och cellstorlek ändrar inte layout-hashen")
+	var w3: Dictionary = world.duplicate(true)
+	w3["season"] = "winter_slush"
+	w3["atmosphere"] = {"fog_density": 0.05, "sun_elevation_deg": 10}
+	w3["wind"] = {"strength": 1.5}
+	w3["cell_size_m"] = 16
+	_ok(Layout.layout_hash(WorldBuilder.build(w3, "0x17")["layout"]) == results["0x17"]["hash"],
+		"årstid, atmosfär, vind och cellstorlek ändrar inte layout-hashen")
+	_ok(Layout.layout_hash(WorldBuilder.build(_read_json("res://demos/skogen/worlds/skogen-vinter.json"), "0x17")["layout"]).length() == 64, "vintervärlden bygger")
+
+	print("== presentation för alla årstider")
+	for m in cat.of_type("season"):
+		var ws: Dictionary = world.duplicate(true)
+		ws["season"] = m["id"]
+		var b2 := WorldBuilder.build(ws, "0x17")
+		var st: Object = Style.make(b2["doc"], "Low", b2["ctx"].rng.value)
+		var sc := SceneBuilder.build(b2["ctx"], b2["layout"], st)
+		var root: Node3D = sc["root"]
+		_ok(root.get_node_or_null("Terrain") != null and root.get_node("Objects").get_child_count() >= 4 and root.get_node("Actors").get_child_count() == 1,
+			"%s: terräng, byggnader och jägare byggs" % m["id"])
+		root.free()
+
+	print("== regler")
+	_ok(Rules.validate(world["rules"], cat).is_empty(), "världens regler är giltiga")
+	_ok(not Rules.validate([{"id": "x", "when": {"event": "explode"}, "do": []}], cat).is_empty(), "okänd händelse avvisas")
+	_ok(not Rules.validate([{"id": "x", "when": {"event": "start"}, "do": [{"action": "call"}]}], cat).is_empty(), "handling utan mål avvisas")
 
 	print("== facit (%s)" % FIXTURE)
 	if update:
 		var f := FileAccess.open(FIXTURE, FileAccess.WRITE)
-		f.store_string(JSON.stringify({
-			"generator": ForestGen.GENERATOR_ID, "generator_version": ForestGen.GENERATOR_VERSION,
-			"rng_version": ForestGen.RNG_VERSION, "recipe": RECIPE, "seeds": results}, "  ", false))
+		f.store_string(JSON.stringify({"engine_version": WorldBuilder.ENGINE_VERSION, "world": WORLD, "seeds": results}, "  ", false))
 		f.close()
 		print("  facit uppdaterat")
 	else:
 		var fx: Dictionary = _read_json(FIXTURE)
 		_ok(not fx.is_empty(), "facit finns")
 		if not fx.is_empty():
-			_ok(fx["generator_version"] == ForestGen.GENERATOR_VERSION, "facit gäller samma generatorversion")
+			_ok(fx.get("engine_version", "") == WorldBuilder.ENGINE_VERSION, "facit gäller samma motorversion")
 			for sd in SEEDS:
 				_ok(fx["seeds"].has(sd) and fx["seeds"][sd]["hash"] == results[sd]["hash"], "seed %s matchar facit" % sd)
 
-	print("== felaktiga recept avvisas")
-	_bad(recipe, func(r): r["extra"] = 1, "okänt fält")
-	_bad(recipe, func(r): r.erase("seed"), "saknad seed")
-	_bad(recipe, func(r): r["seed"] = 23, "seed som tal i stället för hexsträng")
-	_bad(recipe, func(r): r["vegetation"]["tree_count"] = 99999, "tree_count utanför gränsen")
-	_bad(recipe, func(r): r["vegetation"]["tree_count"] = 12.5, "tree_count som decimaltal")
-	_bad(recipe, func(r): r["vegetation"]["birch_share"] = "mycket", "birch_share som text")
-	_bad(recipe, func(r): r["style"]["season"] = "spring", "okänd årstid")
-	_bad(recipe, func(r): r["generator"]["id"] = "other.forest", "fel generator-id")
-	_bad(recipe, func(r): r["terrain"] = 5, "sektion som inte är ett objekt")
+	print("== felaktiga världar avvisas")
+	_bad(world, func(r): r["extra"] = 1, "okänt fält")
+	_bad(world, func(r): r.erase("seed"), "saknad seed")
+	_bad(world, func(r): r["seed"] = 23, "seed som tal i stället för hexsträng")
+	_bad(world, func(r): r["season"] = "monsun", "okänd årstid")
+	_bad(world, func(r): r["environment"] = "mars", "okänd miljö")
+	_bad(world, func(r): r["layers"].append({"use": "teleporter"}), "okänd generator")
+	_bad(world, func(r): r["layers"][6]["params"]["tree_count"] = 99999, "tree_count utanför gränsen")
+	_bad(world, func(r): r["layers"][6]["params"]["tree_count"] = 12.5, "tree_count som decimaltal")
+	_bad(world, func(r): r["layers"][6]["params"]["species"] = [{"kind": "palm", "share": 1.0}], "okänd trädart")
+	_bad(world, func(r): r["layers"][4]["params"]["from"] = "garage", "väg från ett lager som inte finns")
+	_bad(world, func(r): r["layers"][1]["id"] = "terrain", "dubbla lager-id")
+	_bad(world, func(r): r["layers"][7]["params"]["bogus"] = 1, "okänd parameter i ett lager")
 
+	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -89,32 +152,29 @@ func _init() -> void:
 func _bad(base: Dictionary, mutate: Callable, what: String) -> void:
 	var r: Dictionary = base.duplicate(true)
 	mutate.call(r)
-	var errs := ForestGen.validate(r)
-	_ok(not errs.is_empty(), "avvisar %s  %s" % [what, str(errs)])
+	var errs := WorldBuilder.validate(r)
+	_ok(not errs.is_empty(), "avvisar %s %s" % [what, str(errs)])
 
 
-func _ids_unique(layout: Dictionary) -> bool:
+func _ids_unique(lay: Dictionary) -> bool:
 	var seen := {}
-	for kind in ["trees", "rocks", "bushes"]:
-		for e in layout[kind]:
-			if seen.has(e["id"]):
-				return false
-			seen[e["id"]] = true
+	for e in lay["entities"]:
+		if seen.has(e["id"]):
+			return false
+		seen[e["id"]] = true
 	return true
 
 
 func _ok(cond: bool, what: String) -> void:
 	if cond:
 		passed += 1
-		print("  ok   " + what)
+		print("  ok   ", what)
 	else:
 		failed += 1
-		print("  FEL  " + what)
+		print("  FEL  ", what)
 
 
 func _read_json(path: String) -> Dictionary:
-	if not FileAccess.file_exists(path):
-		return {}
 	var j := JSON.new()
 	if j.parse(FileAccess.get_file_as_string(path)) != OK or typeof(j.data) != TYPE_DICTIONARY:
 		return {}

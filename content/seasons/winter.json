@@ -1,0 +1,87 @@
+{
+  "catalog": 1,
+  "id": "season.winter",
+  "type": "season",
+  "label": "vinter",
+  "order": 1,
+  "summary": "Vinter: snötäckt mark, snö på grenarna, kala björkar, plogad väg, lågt varmt ljus.",
+  "tags": [
+    "winter",
+    "snow",
+    "cold",
+    "white"
+  ],
+  "snow_ground": 1,
+  "snow_trees": 1,
+  "wet": 0,
+  "leaf": 0,
+  "moss": 0,
+  "cover": {
+    "grass": 0.2,
+    "fern": 0,
+    "twig": 0
+  },
+  "road_mode": "plowed",
+  "palette": {
+    "grass": [
+      0.72,
+      0.68,
+      0.52
+    ],
+    "grass_dry": [
+      0.82,
+      0.78,
+      0.64
+    ],
+    "bush": [
+      0.33,
+      0.26,
+      0.19
+    ],
+    "road": [
+      0.8,
+      0.82,
+      0.86
+    ],
+    "road_track": [
+      0.66,
+      0.68,
+      0.72
+    ],
+    "road_mid": [
+      0.86,
+      0.88,
+      0.92
+    ],
+    "path": [
+      0.7,
+      0.71,
+      0.74
+    ]
+  },
+  "atmosphere": {
+    "sky_top": [
+      0.42,
+      0.58,
+      0.82
+    ],
+    "sky_horizon": [
+      0.88,
+      0.88,
+      0.9
+    ],
+    "sun_color": [
+      1.0,
+      0.86,
+      0.7
+    ],
+    "sun_energy": 2.2,
+    "ambient": 0.7,
+    "fog_color": [
+      0.86,
+      0.86,
+      0.88
+    ],
+    "sun_elevation_deg": 20
+  }
+}

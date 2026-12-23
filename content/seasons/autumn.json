@@ -1,0 +1,106 @@
+{
+  "catalog": 1,
+  "id": "season.autumn",
+  "type": "season",
+  "label": "höst",
+  "order": 7,
+  "summary": "Höst: gula och orange björkar, rostbruna ormbunkar, fuktig mark.",
+  "tags": [
+    "autumn",
+    "fall",
+    "yellow",
+    "orange",
+    "colorful"
+  ],
+  "snow_ground": 0,
+  "snow_trees": 0,
+  "wet": 0.3,
+  "leaf": 0.85,
+  "moss": 1,
+  "cover": {
+    "grass": 0.9,
+    "fern": 0.9,
+    "twig": 1.2
+  },
+  "road_mode": "gravel",
+  "palette": {
+    "leaf_a": [
+      0.9,
+      0.66,
+      0.12
+    ],
+    "leaf_b": [
+      0.8,
+      0.36,
+      0.07
+    ],
+    "bush": [
+      0.5,
+      0.3,
+      0.09
+    ],
+    "ground_a": [
+      0.34,
+      0.27,
+      0.12
+    ],
+    "ground_b": [
+      0.46,
+      0.34,
+      0.13
+    ],
+    "litter": [
+      0.5,
+      0.3,
+      0.1
+    ],
+    "grass": [
+      0.6,
+      0.55,
+      0.26
+    ],
+    "grass_dry": [
+      0.74,
+      0.62,
+      0.32
+    ],
+    "fern": [
+      0.7,
+      0.4,
+      0.12
+    ],
+    "moss_ground": [
+      0.32,
+      0.38,
+      0.12
+    ],
+    "needle_litter": [
+      0.56,
+      0.32,
+      0.12
+    ],
+    "road_mid": [
+      0.5,
+      0.44,
+      0.22
+    ]
+  },
+  "atmosphere": {
+    "fog_color": [
+      0.76,
+      0.72,
+      0.64
+    ],
+    "sun_color": [
+      1.0,
+      0.82,
+      0.58
+    ],
+    "sky_horizon": [
+      0.86,
+      0.78,
+      0.64
+    ],
+    "sun_elevation_deg": 24
+  }
+}

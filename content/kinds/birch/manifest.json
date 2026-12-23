@@ -1,0 +1,4 @@
+{"catalog": 1, "id": "birch", "type": "kind", "script": "kind.gd", "render": "instanced",
+ "summary": "Björk: vit stam med svarta fläckar, ljus lövkrona som följer årstiden (kal vintertid).",
+ "tags": ["tree", "deciduous", "birch", "nordic", "forest", "vegetation"],
+ "placement": {"sink_m": 0.15}, "wind": true, "footprint_m": [1, 1]}

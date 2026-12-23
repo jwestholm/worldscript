@@ -1,0 +1,91 @@
+{
+  "catalog": 1,
+  "id": "season.late_summer",
+  "type": "season",
+  "label": "sensommar",
+  "order": 6,
+  "summary": "Sensommar: mörkare löv, gulnande torrt gräs, gyllene lågt ljus.",
+  "tags": [
+    "late_summer",
+    "dry",
+    "golden",
+    "warm"
+  ],
+  "snow_ground": 0,
+  "snow_trees": 0,
+  "wet": 0,
+  "leaf": 1,
+  "moss": 0.9,
+  "cover": {
+    "grass": 1.2,
+    "fern": 1.2,
+    "twig": 1
+  },
+  "road_mode": "gravel",
+  "palette": {
+    "leaf_a": [
+      0.3,
+      0.44,
+      0.13
+    ],
+    "leaf_b": [
+      0.2,
+      0.34,
+      0.1
+    ],
+    "grass": [
+      0.52,
+      0.54,
+      0.24
+    ],
+    "grass_dry": [
+      0.7,
+      0.62,
+      0.32
+    ],
+    "fern": [
+      0.26,
+      0.42,
+      0.12
+    ],
+    "ground_a": [
+      0.32,
+      0.36,
+      0.14
+    ],
+    "ground_b": [
+      0.48,
+      0.46,
+      0.2
+    ],
+    "bush": [
+      0.16,
+      0.27,
+      0.09
+    ],
+    "road_mid": [
+      0.52,
+      0.5,
+      0.26
+    ]
+  },
+  "atmosphere": {
+    "sun_color": [
+      1.0,
+      0.86,
+      0.66
+    ],
+    "sun_elevation_deg": 26,
+    "fog_color": [
+      0.8,
+      0.8,
+      0.76
+    ],
+    "sky_horizon": [
+      0.8,
+      0.8,
+      0.78
+    ],
+    "fog_density": 0.007
+  }
+}

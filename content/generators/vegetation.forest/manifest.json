@@ -1,0 +1,24 @@
+{
+  "catalog": 1, "id": "vegetation.forest", "type": "generator", "script": "generator.gd",
+  "summary": "Skog av valfria trädarter (kinds) med naturlig täthetsvariation och ett skogsbryn runt kanten. Undviker tidigare lagers reserverade ytor.",
+  "tags": ["forest", "trees", "vegetation", "nature", "woods"],
+  "provides": {"fields": ["canopy"]},
+  "params": {
+    "tree_count": {"type": "int", "min": 0, "max": 20000, "default": 600, "doc": "ungefärligt antal träd på den gångbara ytan"},
+    "min_spacing_m": {"type": "num", "min": 1, "max": 20, "default": 2.2},
+    "variants": {"type": "int", "min": 1, "max": 8, "default": 4, "doc": "formvarianter per art"},
+    "border_density": {"type": "num", "min": 0, "max": 1, "default": 0.5, "doc": "täthet i brynet utanför kanten"},
+    "border_m": {"type": "num", "min": 0, "max": 100, "default": 28},
+    "density_frequency": {"type": "num", "min": 0.001, "max": 0.2, "default": 0.025},
+    "species": {
+      "type": "array", "doc": "arter; share = andel, patch = hur fläckvis arten växer (0..1)",
+      "default": [{"kind": "spruce", "share": 0.65, "patch": 0}, {"kind": "birch", "share": 0.35, "patch": 1}],
+      "items": {"type": "object", "fields": {
+        "kind": {"type": "string", "ref": "kind"},
+        "share": {"type": "num", "min": 0, "max": 1},
+        "patch": {"type": "num", "min": 0, "max": 1, "default": 0}
+      }}
+    }
+  },
+  "outputs": "entiteter kind=<art> (variant, skala, rotation); fältet canopy (0..1)"
+}

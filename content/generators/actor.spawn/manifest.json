@@ -1,0 +1,16 @@
+{
+  "catalog": 1, "id": "actor.spawn", "type": "generator", "script": "generator.gd",
+  "summary": "Placerar ut aktörer (människor, djur ...) av en kind med ett beteende. Startpunkten är logisk layout; rörelsen sköts av beteendet när spelet kör.",
+  "tags": ["actor", "npc", "character", "human", "animal", "spawn"],
+  "params": {
+    "kind": {"type": "string", "ref": "kind"},
+    "count": {"type": "int", "min": 1, "max": 100, "default": 1},
+    "route": {"type": "string", "default": "", "doc": "rutt aktören startar på (tomt = fri position)"},
+    "start_min": {"type": "num", "min": 0, "max": 1, "default": 0.15},
+    "start_max": {"type": "num", "min": 0, "max": 1, "default": 0.45},
+    "behavior": {"type": "string", "ref": "behavior"},
+    "behavior_params": {"type": "any", "default": {}},
+    "look": {"type": "any", "default": {}, "doc": "utseende (kindens parametrar, t.ex. kläder)"}
+  },
+  "outputs": "entiteter kind=<kind> (data: behavior, behavior_params, route, start_m, look)"
+}

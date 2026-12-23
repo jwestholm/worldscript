@@ -1,0 +1,193 @@
+{
+  "catalog": 1,
+  "id": "environment.nordic_forest",
+  "type": "environment",
+  "summary": "Nordisk barrblandskog: gran och björk, mossa, ormbunkar, blåbärsris-känsla. Grundpalett som årstiderna justerar.",
+  "tags": [
+    "forest",
+    "nordic",
+    "swedish",
+    "boreal",
+    "nature",
+    "outdoor",
+    "spruce",
+    "birch"
+  ],
+  "palette": {
+    "bark": [
+      0.33,
+      0.24,
+      0.17
+    ],
+    "bark_dark": [
+      0.22,
+      0.16,
+      0.11
+    ],
+    "needle_dark": [
+      0.07,
+      0.17,
+      0.08
+    ],
+    "needle_light": [
+      0.21,
+      0.35,
+      0.15
+    ],
+    "birch_bark": [
+      0.86,
+      0.85,
+      0.8
+    ],
+    "birch_dark": [
+      0.14,
+      0.13,
+      0.12
+    ],
+    "leaf_a": [
+      0.38,
+      0.54,
+      0.16
+    ],
+    "leaf_b": [
+      0.24,
+      0.4,
+      0.11
+    ],
+    "bush": [
+      0.17,
+      0.3,
+      0.1
+    ],
+    "rock": [
+      0.46,
+      0.46,
+      0.44
+    ],
+    "moss": [
+      0.28,
+      0.38,
+      0.12
+    ],
+    "ground_a": [
+      0.28,
+      0.36,
+      0.13
+    ],
+    "ground_b": [
+      0.44,
+      0.47,
+      0.18
+    ],
+    "path": [
+      0.42,
+      0.34,
+      0.24
+    ],
+    "litter": [
+      0.3,
+      0.23,
+      0.13
+    ],
+    "snow": [
+      0.92,
+      0.94,
+      0.98
+    ],
+    "grass": [
+      0.42,
+      0.55,
+      0.2
+    ],
+    "grass_dry": [
+      0.62,
+      0.58,
+      0.3
+    ],
+    "fern": [
+      0.28,
+      0.48,
+      0.14
+    ],
+    "twig": [
+      0.35,
+      0.27,
+      0.19
+    ],
+    "moss_ground": [
+      0.36,
+      0.56,
+      0.13
+    ],
+    "needle_litter": [
+      0.45,
+      0.32,
+      0.2
+    ],
+    "road": [
+      0.52,
+      0.47,
+      0.39
+    ],
+    "road_track": [
+      0.43,
+      0.39,
+      0.33
+    ],
+    "road_mid": [
+      0.38,
+      0.46,
+      0.2
+    ]
+  },
+  "atmosphere": {
+    "sky_top": [
+      0.3,
+      0.5,
+      0.82
+    ],
+    "sky_horizon": [
+      0.74,
+      0.8,
+      0.85
+    ],
+    "fog_color": [
+      0.78,
+      0.82,
+      0.84
+    ],
+    "sun_color": [
+      1.0,
+      0.92,
+      0.78
+    ],
+    "sun_energy": 2.0,
+    "ambient": 1.1,
+    "fog_density": 0.006,
+    "sun_elevation_deg": 34,
+    "sun_azimuth_deg": 215
+  },
+  "moss": 0.75,
+  "layer_defaults": {
+    "vegetation.forest": {
+      "species": [
+        {
+          "kind": "spruce",
+          "share": 0.65,
+          "patch": 0
+        },
+        {
+          "kind": "birch",
+          "share": 0.35,
+          "patch": 1
+        }
+      ]
+    }
+  },
+  "decorators": [
+    {
+      "use": "decorator.ground_cover",
+      "params": {}
+    }
+  ]
+}

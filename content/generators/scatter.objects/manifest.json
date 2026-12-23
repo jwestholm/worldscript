@@ -1,0 +1,16 @@
+{
+  "catalog": 1, "id": "scatter.objects", "type": "generator", "script": "generator.gd",
+  "summary": "Sprider ut föremål av en kind (stenar, buskar, lådor, bråte ...) över ytan, utanför reserverade ytor.",
+  "tags": ["scatter", "props", "rocks", "bushes", "debris", "clutter"],
+  "params": {
+    "kind": {"type": "string", "ref": "kind"},
+    "count": {"type": "int", "min": 0, "max": 20000, "default": 50, "doc": "ungefärligt antal"},
+    "spacing_m": {"type": "num", "min": 0.5, "max": 50, "default": 5},
+    "variants": {"type": "int", "min": 1, "max": 8, "default": 4},
+    "prefer": {"type": "enum", "values": ["any", "mid_canopy", "open", "dense"], "default": "any"},
+    "scale_min": {"type": "num", "min": 0.05, "max": 10, "default": 0.8},
+    "scale_max": {"type": "num", "min": 0.05, "max": 10, "default": 1.2},
+    "scale_pow": {"type": "num", "min": 0.2, "max": 5, "default": 1}
+  },
+  "outputs": "entiteter kind=<kind>"
+}

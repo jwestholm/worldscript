@@ -1,0 +1,731 @@
+extends Node3D
+## Spelaren: läser ett demo-dokument (vyer, tur, världar) och ett världsdokument,
+## bygger världen i bakgrunden och låter dig gå runt. Världsdokumentet bevakas:
+## spara det så byggs världen om ("game as document"). Inget innehåll är hårdkodat här.
+
+const Catalog = preload("res://engine/core/catalog.gd")
+const Layout = preload("res://engine/core/layout.gd")
+const WorldBuilder = preload("res://engine/pipeline/world_builder.gd")
+const Style = preload("res://engine/presentation/style.gd")
+const SceneBuilder = preload("res://engine/presentation/scene_builder.gd")
+const Atmosphere = preload("res://engine/presentation/atmosphere.gd")
+const ActorSystem = preload("res://engine/actors/actor_system.gd")
+const Rules = preload("res://engine/script/rules.gd")
+const Camera = preload("res://engine/player/camera_rig.gd")
+
+var demo_path := "res://demos/skogen/demo.json"
+var demo: Dictionary = {}
+var world_path := ""
+var doc: Dictionary = {}
+var seed_override := ""
+var season_override := ""
+var quality := 1
+var quality_names: Array = []
+
+var ctx: Object = null
+var layout: Dictionary = {}
+var style: Object = null
+var world_root: Node3D
+var actors := ActorSystem.new()
+var rules := Rules.new()
+var cam: Camera3D
+var sun: DirectionalLight3D
+var env: Environment
+var hud: Label
+var msg_label: Label
+var hud_visible := true
+
+var last_mtime := 0
+var poll_t := 0.0
+var error_msg := ""
+var build_ms := 0
+var layout_hash := ""
+var counts := {}
+var stats := {}
+
+var yaw := 0.0
+var pitch := 0.0
+var fly := false
+var eye_y := 0.0
+var cur_view := 0
+var touring := false
+var tour_t := 0.0
+
+var cli := {"shot": "", "view": 0, "dump": "", "catalog": "", "bench": 0.0, "tour": false}
+var _job: Thread = null
+var _job_again := false
+var menu: PanelContainer
+var menu_buttons := {}
+
+
+func _ready() -> void:
+	var profs := Style.load_profiles()
+	quality_names = profs["order"]
+	quality = maxi(quality_names.find(profs["default"]), 0)
+	_parse_args()
+	if cli["catalog"] != "":
+		_dump_catalog()
+		return
+	if not _load_demo():
+		push_error(error_msg)
+		get_tree().quit(1)
+		return
+	_use_external_worlds()
+	if cli["dump"] != "":
+		_dump_layout()
+		return
+	_setup_nodes()
+	if not _load_world():
+		push_error(error_msg)
+	_rebuild()
+	if cli["shot"] != "":
+		_do_shot()
+	elif cli["bench"] > 0.0:
+		_do_bench()
+	elif cli["tour"]:
+		_start_tour()
+
+
+func _parse_args() -> void:
+	var a := OS.get_cmdline_user_args()
+	var i := 0
+	while i < a.size():
+		var k: String = a[i]
+		var v: String = a[i + 1] if i + 1 < a.size() else ""
+		match k:
+			"--demo":
+				demo_path = v
+				i += 1
+			"--world":
+				world_path = v
+				i += 1
+			"--seed":
+				seed_override = v
+				i += 1
+			"--season":
+				season_override = v
+				i += 1
+			"--quality":
+				quality = clampi(int(v), 0, quality_names.size() - 1)
+				i += 1
+			"--shot":
+				cli["shot"] = v
+				i += 1
+			"--view":
+				cli["view"] = maxi(int(v) - 1, 0)
+				i += 1
+			"--dump-layout":
+				cli["dump"] = v
+				i += 1
+			"--catalog":
+				cli["catalog"] = v
+				i += 1
+			"--tour":
+				cli["tour"] = true
+			"--bench":
+				cli["bench"] = float(v)
+				i += 1
+		i += 1
+
+
+# ---------- dokument ----------
+
+func _load_demo() -> bool:
+	var j := JSON.new()
+	if j.parse(FileAccess.get_file_as_string(demo_path)) != OK or typeof(j.data) != TYPE_DICTIONARY:
+		error_msg = "kan inte läsa demot " + demo_path
+		return false
+	demo = j.data
+	if world_path == "":
+		world_path = demo_path.get_base_dir().path_join(demo["worlds_dir"]).path_join(demo["start_world"])
+	return true
+
+
+## I en export är res:// skrivskyddat: världarna läggs ut bredvid programmet första gången.
+func _use_external_worlds() -> void:
+	if not OS.has_feature("template") or not world_path.begins_with("res://"):
+		return
+	var src := world_path.get_base_dir()
+	var dir := OS.get_executable_path().get_base_dir().path_join("worlds")
+	DirAccess.make_dir_recursive_absolute(dir)
+	for name in DirAccess.get_files_at(src):
+		if not name.ends_with(".json"):
+			continue
+		var ext := dir.path_join(name)
+		if FileAccess.file_exists(ext):
+			continue
+		var f := FileAccess.open(ext, FileAccess.WRITE)
+		if f == null:
+			continue
+		f.store_string(FileAccess.get_file_as_string(src.path_join(name)))
+		f.close()
+		print("WORLD skrev ", ext)
+	world_path = dir.path_join(world_path.get_file())
+
+
+func _world_files() -> PackedStringArray:
+	var out := PackedStringArray()
+	for name in DirAccess.get_files_at(world_path.get_base_dir()):
+		if name.ends_with(".json"):
+			out.append(name)
+	out.sort()
+	return out
+
+
+func _next_world() -> void:
+	var files := _world_files()
+	if files.is_empty():
+		return
+	var i := files.find(world_path.get_file())
+	var prev := world_path
+	world_path = world_path.get_base_dir().path_join(files[(i + 1) % files.size()])
+	if _load_world():
+		seed_override = ""
+		season_override = ""
+		_rebuild()
+	else:
+		world_path = prev
+
+
+func _load_world() -> bool:
+	if not FileAccess.file_exists(world_path):
+		error_msg = "Hittar inte världen: " + world_path
+		return false
+	last_mtime = FileAccess.get_modified_time(world_path)
+	var j := JSON.new()
+	if j.parse(FileAccess.get_file_as_string(world_path)) != OK:
+		error_msg = "JSON-fel rad %d: %s" % [j.get_error_line(), j.get_error_message()]
+		return false
+	var errs := WorldBuilder.validate(j.data)
+	if not errs.is_empty():
+		error_msg = "Fel i världen: " + "; ".join(errs)
+		return false
+	doc = j.data
+	error_msg = ""
+	return true
+
+
+func _seasons() -> Array:
+	var list: Array = Catalog.shared().of_type("season")
+	list.sort_custom(func(a, b): return int(a.get("order", 0)) < int(b.get("order", 0)))
+	return list
+
+
+func _shots_dir() -> String:
+	if OS.has_feature("template"):
+		return OS.get_executable_path().get_base_dir().path_join("shots")
+	return ProjectSettings.globalize_path("res://shots")
+
+
+func _dump_layout() -> void:
+	if not _load_world():
+		printerr(error_msg)
+		get_tree().quit(1)
+		return
+	var t0 := Time.get_ticks_msec()
+	var res := WorldBuilder.build(doc, seed_override)
+	var ms := Time.get_ticks_msec() - t0
+	var lay: Dictionary = res["layout"]
+	var h := Layout.layout_hash(lay)
+	var f := FileAccess.open(cli["dump"], FileAccess.WRITE)
+	f.store_string(JSON.stringify({"layout_hash": h, "layout": lay}, " ", false))
+	f.close()
+	print("LAYOUT world=%s seed=%s counts=%s hash=%s ms=%d" % [lay["world_id"], lay["seed"], str(Layout.count_by_kind(lay)), h, ms])
+	get_tree().quit()
+
+
+func _dump_catalog() -> void:
+	var cat: Object = Catalog.shared()
+	var f := FileAccess.open(cli["catalog"], FileAccess.WRITE)
+	f.store_string(JSON.stringify({"catalog": cat.describe(), "world_schema": WorldBuilder.world_schema(),
+		"rules": {"events": Rules.EVENTS, "actions": Rules.ACTIONS}}, " ", false))
+	f.close()
+	print("CATALOG entries=%d errors=%d -> %s" % [cat.entries.size(), cat.errors.size(), cli["catalog"]])
+	for e in cat.errors:
+		printerr(e)
+	get_tree().quit(1 if not cat.errors.is_empty() else 0)
+
+
+# ---------- scen ----------
+
+func _setup_nodes() -> void:
+	cam = Camera3D.new()
+	cam.fov = 70.0
+	cam.near = 0.1
+	cam.far = 400.0
+	add_child(cam)
+	sun = DirectionalLight3D.new()
+	add_child(sun)
+	env = Environment.new()
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	hud = Label.new()
+	hud.position = Vector2(10, 8)
+	hud.add_theme_font_size_override("font_size", 14)
+	hud.add_theme_color_override("font_outline_color", Color.BLACK)
+	hud.add_theme_constant_override("outline_size", 4)
+	layer.add_child(hud)
+	msg_label = Label.new()
+	msg_label.add_theme_font_size_override("font_size", 20)
+	msg_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	msg_label.add_theme_constant_override("outline_size", 5)
+	msg_label.anchor_left = 0.5
+	msg_label.anchor_right = 0.5
+	msg_label.anchor_top = 0.8
+	msg_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	msg_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(msg_label)
+	_setup_menu(layer)
+
+
+func _rebuild() -> void:
+	if doc.is_empty():
+		return
+	if _job != null:
+		_job_again = true
+		return
+	var d: Dictionary = doc.duplicate(true)
+	if season_override != "":
+		d["season"] = season_override
+	_job = Thread.new()
+	_job.start(_build_job.bind({"doc": d, "seed": seed_override, "quality": quality_names[quality], "t0": Time.get_ticks_msec()}))
+
+
+## Bakgrundstråd: data, resurser och en fristående nodgren. Rör inte scenträdet.
+static func _build_job(p: Dictionary) -> Dictionary:
+	var res := WorldBuilder.build(p["doc"], p["seed"])
+	var c: Object = res["ctx"]
+	var st: Object = Style.make(res["doc"], p["quality"], c.rng.value)
+	var scene := SceneBuilder.build(c, res["layout"], st)
+	return {"ctx": c, "layout": res["layout"], "doc": res["doc"], "style": st, "root": scene["root"], "stats": scene["stats"],
+		"hash": Layout.layout_hash(res["layout"]), "t0": p["t0"]}
+
+
+func _poll_job() -> void:
+	if _job == null or _job.is_alive():
+		return
+	var res: Dictionary = _job.wait_to_finish()
+	_job = null
+	_apply_build(res)
+	if _job_again:
+		_job_again = false
+		_rebuild()
+
+
+func _apply_build(res: Dictionary) -> void:
+	var first := ctx == null
+	if world_root:
+		remove_child(world_root)
+		world_root.queue_free()
+	world_root = res["root"]
+	add_child(world_root)
+	ctx = res["ctx"]
+	layout = res["layout"]
+	style = res["style"]
+	stats = res["stats"]
+	layout_hash = res["hash"]
+	counts = Layout.count_by_kind(layout)
+	Atmosphere.apply(env, sun, style)
+	actors.setup(world_root, ctx)
+	rules.setup(res["doc"].get("rules", []), actors, layout["anchors"])
+	build_ms = Time.get_ticks_msec() - int(res["t0"])
+	if first:
+		_set_view(cli["view"])
+	print("BUILD world=%s seed=%s season=%s quality=%s entities=%d decor=%d ms=%d hash=%s" % [layout["world_id"], layout["seed"],
+		style.season_id, style.quality, layout["entities"].size(), stats["decor"], build_ms, layout_hash.substr(0, 12)])
+
+
+func _exit_tree() -> void:
+	if _job != null:
+		var res: Dictionary = _job.wait_to_finish()
+		_job = null
+		(res["root"] as Node).free()
+
+
+# ---------- vyer och styrning ----------
+
+func _views() -> Array:
+	return demo.get("views", [])
+
+
+func _set_view(i: int) -> void:
+	if ctx == null or _views().is_empty():
+		return
+	cur_view = posmod(i, _views().size())
+	var pose: Array = Camera.view_pose(_views()[cur_view], ctx, layout, actors, demo)
+	if pose.is_empty():
+		return
+	cam.position = pose[0]
+	eye_y = pose[0].y
+	cam.look_at(pose[1], Vector3.UP)
+	yaw = cam.rotation.y
+	pitch = cam.rotation.x
+	fly = pose[2]
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if menu.visible:
+			return
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		yaw -= event.relative.x * 0.0025
+		pitch = clampf(pitch - event.relative.y * 0.0025, -1.45, 1.45)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_ESCAPE:
+				_toggle_menu()
+			KEY_R:
+				if _load_world():
+					_rebuild()
+			KEY_N:
+				_step_seed(-1 if event.shift_pressed else 1)
+			KEY_Q:
+				quality = (quality + 1) % quality_names.size()
+				_rebuild()
+			KEY_Y:
+				_next_season()
+			KEY_F:
+				fly = not fly
+			KEY_T:
+				if touring:
+					_stop_tour()
+				else:
+					_start_tour()
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
+				_set_view(event.keycode - KEY_1)
+			KEY_H:
+				hud_visible = not hud_visible
+			KEY_F11:
+				var w := get_window()
+				w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+			KEY_F12:
+				_save_shot("")
+	elif event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_START:
+				_toggle_menu()
+			JOY_BUTTON_Y:
+				_next_season()
+			JOY_BUTTON_X:
+				quality = (quality + 1) % quality_names.size()
+				_rebuild()
+			JOY_BUTTON_BACK:
+				fly = not fly
+			JOY_BUTTON_DPAD_RIGHT:
+				_set_view(cur_view + 1)
+			JOY_BUTTON_DPAD_LEFT:
+				_set_view(cur_view - 1)
+
+
+func _step_seed(d: int) -> void:
+	if ctx == null:
+		return
+	var base := (seed_override if seed_override != "" else String(layout["seed"])).hex_to_int()
+	seed_override = "0x%x" % ((base + d) & 0xFFFFFFFF)
+	_rebuild()
+
+
+func _next_season() -> void:
+	var list: Array = _seasons()
+	if list.is_empty() or style == null:
+		return
+	var i: int = list.map(func(m): return m["id"]).find(style.season_id)
+	season_override = list[(i + 1) % list.size()]["id"]
+	_rebuild()
+
+
+func _process(delta: float) -> void:
+	_poll_job()
+	poll_t += delta
+	if poll_t > 0.5:
+		poll_t = 0.0
+		if FileAccess.file_exists(world_path) and FileAccess.get_modified_time(world_path) != last_mtime:
+			if _load_world():
+				seed_override = ""
+				_rebuild()
+			else:
+				last_mtime = FileAccess.get_modified_time(world_path)
+	if ctx == null:
+		return
+	if touring:
+		_tour_step(delta)
+	elif cli["bench"] <= 0.0 and not menu.visible:
+		_move(delta)
+	actors.tick(delta, cam.position)
+	rules.tick(delta, cam.position)
+	_update_hud()
+
+
+func _move(delta: float) -> void:
+	var pl: Dictionary = demo.get("player", {})
+	var mv := Vector2.ZERO
+	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP): mv.y += 1
+	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN): mv.y -= 1
+	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT): mv.x += 1
+	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT): mv.x -= 1
+	var jl := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+	if jl.length() > 0.2:
+		mv += jl
+	var jr := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if jr.length() > 0.2:
+		yaw -= jr.x * 2.2 * delta
+		pitch = clampf(pitch - jr.y * 1.6 * delta, -1.45, 1.45)
+	mv = mv.limit_length(1.0)
+	var run := Input.is_physical_key_pressed(KEY_SHIFT) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5
+	var speed := float(pl.get("fly_mps", 15.0) if fly else pl.get("walk_mps", 4.0)) * (2.5 if run else 1.0)
+	cam.rotation = Vector3(pitch, yaw, 0)
+	var fwd := -cam.global_transform.basis.z
+	var right := cam.global_transform.basis.x
+	if not fly:
+		fwd = Vector3(fwd.x, 0, fwd.z).normalized()
+		right = Vector3(right.x, 0, right.z).normalized()
+	var p := cam.position + (fwd * mv.y + right * mv.x) * speed * delta
+	if not fly:
+		p.x = clampf(p.x, 1.0, ctx.size - 1.0)
+		p.z = clampf(p.z, 1.0, ctx.size - 1.0)
+		var q := Camera.push_out(world_root, Vector2(p.x, p.z), float(pl.get("radius_m", 0.35)))
+		p.x = q.x
+		p.z = q.y
+	var ground: float = ctx.height(p.x, p.z)
+	if fly:
+		if Input.is_physical_key_pressed(KEY_SPACE): p.y += speed * delta
+		if Input.is_physical_key_pressed(KEY_C): p.y -= speed * delta
+		p.y = maxf(p.y, ground + 1.0)
+	else:
+		eye_y = lerpf(eye_y, ground + float(pl.get("eye_m", 1.7)), 1.0 - exp(-10.0 * delta))
+		p.y = eye_y
+	cam.position = p
+
+
+func _update_hud() -> void:
+	var msgs: Array = rules.messages
+	msg_label.text = "\n".join(msgs.map(func(m): return m[0]))
+	hud.visible = hud_visible
+	if not hud_visible:
+		return
+	var season_label: String = style.season.get("label", style.season_id) if style else "?"
+	var view_name: String = _views()[cur_view]["name"] if not _views().is_empty() else ""
+	var t := "WorldScript  |  %s  |  seed %s  |  %s  |  %s  |  vy: %s%s\n" % [doc.get("title", doc.get("world_id", "")), layout["seed"], season_label,
+		quality_names[quality], view_name, ("  |  TUR (T avbryt)" if touring else ("  |  FLYG" if fly else ""))]
+	var parts: Array = []
+	for k in counts:
+		parts.append("%s %d" % [k, counts[k]])
+	t += " · ".join(parts) + " · dekor %d\n" % stats.get("decor", 0)
+	t += "bygge %d ms%s · %d fps · layout %s\n" % [build_ms, "  (bygger ny…)" if _job != null else "", Engine.get_frames_per_second(), layout_hash.substr(0, 12)]
+	t += "värld: %s (sparas -> byggs om)\n" % ProjectSettings.globalize_path(world_path)
+	t += "Esc meny · T tur · WASD gå · klick+mus titta · Shift spring · F flyg · Y årstid · N seed · Q kvalitet · 1-%d vyer · F12 bild · H dölj" % _views().size()
+	if error_msg != "":
+		t += "\n\n⚠ " + error_msg + "\n(behåller förra fungerande versionen)"
+	hud.text = t
+	hud.add_theme_color_override("font_color", Color(1, 0.6, 0.5) if error_msg != "" else Color(1, 1, 1))
+
+
+# ---------- bilder och mätning ----------
+
+func _save_shot(path: String) -> String:
+	if path == "":
+		DirAccess.make_dir_recursive_absolute(_shots_dir())
+		path = _shots_dir().path_join("%s_%s_%s_%d.png" % [layout["seed"], style.season_id, quality_names[quality], Time.get_unix_time_from_system()])
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(path)
+	print("SHOT ", path)
+	return path
+
+
+func _do_shot() -> void:
+	hud_visible = false
+	while ctx == null or _job != null:
+		await get_tree().process_frame
+	for i in 5:
+		await get_tree().process_frame
+	_set_view(cli["view"])
+	if "--menu" in OS.get_cmdline_user_args():
+		_toggle_menu()
+	var wait := 40
+	if "--wait" in OS.get_cmdline_user_args():
+		wait = 200
+	for i in wait:
+		await get_tree().process_frame
+	_save_shot(cli["shot"])
+	get_tree().quit()
+
+
+## Kameran går längs första vyns rutt. Vsync av (om inte --vsync) så att marginalen syns.
+func _do_bench() -> void:
+	var dur: float = cli["bench"]
+	var vsync := "--vsync" in OS.get_cmdline_user_args()
+	if not vsync:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	while ctx == null or _job != null:
+		await get_tree().process_frame
+	for i in 30:
+		await get_tree().process_frame
+	var times := PackedFloat32Array()
+	var draws := 0.0
+	var prims := 0.0
+	var vram := 0.0
+	var t := 0.0
+	var route: Object = ctx.route(String(_views()[0].get("route", "")))
+	while t < dur:
+		var dt := get_process_delta_time()
+		t += dt
+		if route != null:
+			var pose := Camera.route_pose(ctx, route, lerpf(0.08, 0.92, t / dur), 8.0, 1.7)
+			cam.position = pose[0]
+			cam.look_at(pose[1], Vector3.UP)
+		await get_tree().process_frame
+		times.append(get_process_delta_time() * 1000.0)
+		draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+		vram = maxf(vram, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED))
+	var n := float(times.size())
+	var sorted := times.duplicate()
+	sorted.sort()
+	var pct := func(q: float) -> float: return sorted[clampi(int(q * (sorted.size() - 1)), 0, sorted.size() - 1)]
+	var mean := 0.0
+	for v in times:
+		mean += v
+	mean /= n
+	print("BENCH renderer=%s driver=%s gpu=%s quality=%s vsync=%s season=%s seed=%s entities=%d decor=%d frames=%d avg_fps=%.0f p50=%.1fms p95=%.1fms p99=%.1fms max=%.1fms draw_calls=%.0f primitives=%.0fk vram=%.0fMB ram_static=%.0fMB nodes=%d build=%dms" % [
+		RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name(),
+		RenderingServer.get_video_adapter_name(), quality_names[quality], "on" if vsync else "off", style.season_id, layout["seed"],
+		layout["entities"].size(), stats.get("decor", 0), times.size(), 1000.0 / mean, pct.call(0.5), pct.call(0.95), pct.call(0.99), sorted[sorted.size() - 1],
+		draws / n, prims / n / 1000.0, vram / 1048576.0, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), build_ms])
+	get_tree().quit()
+
+
+# ---------- meny (Esc / Start) ----------
+
+func _setup_menu(layer: CanvasLayer) -> void:
+	menu = PanelContainer.new()
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	menu.add_child(vb)
+	var title := Label.new()
+	title.text = "WorldScript – meny"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 20)
+	vb.add_child(title)
+	for item in [["resume", "Fortsätt"], ["world", ""], ["season", ""], ["quality", ""], ["seed", "Ny seed"], ["view", ""],
+			["tour", ""], ["fullscreen", ""], ["screen", ""], ["hud", "Visa/dölj text"], ["quit", "Avsluta"]]:
+		var b := Button.new()
+		b.text = item[1]
+		b.custom_minimum_size = Vector2(360, 38)
+		b.add_theme_font_size_override("font_size", 16)
+		b.pressed.connect(_on_menu.bind(item[0]))
+		vb.add_child(b)
+		menu_buttons[item[0]] = b
+	var hint := Label.new()
+	hint.text = "piltangenter/styrkors + Enter/A · Esc/Start stänger"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 12)
+	vb.add_child(hint)
+	menu.visible = false
+	layer.add_child(menu)
+
+
+func _toggle_menu() -> void:
+	if menu.visible:
+		menu.visible = false
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_refresh_menu()
+	menu.visible = true
+	menu.reset_size()
+	menu.position = (get_viewport().get_visible_rect().size - menu.size) * 0.5
+	(menu_buttons["resume"] as Button).grab_focus()
+
+
+func _refresh_menu() -> void:
+	var w := get_window()
+	var files := _world_files()
+	menu_buttons["world"].text = "Värld: %s (%d av %d)" % [world_path.get_file(), files.find(world_path.get_file()) + 1, files.size()]
+	var sl: String = style.season.get("label", style.season_id) if style else "?"
+	menu_buttons["season"].text = "Årstid: %s%s" % [sl, "" if season_override == "" else " (ej sparad i världen)"]
+	menu_buttons["quality"].text = "Kvalitet: %s" % quality_names[quality]
+	menu_buttons["view"].text = "Vy: %s (%d av %d)" % [_views()[cur_view]["name"] if not _views().is_empty() else "-", cur_view + 1, _views().size()]
+	menu_buttons["tour"].text = "Guidad tur: %s" % ("på" if touring else "av")
+	menu_buttons["fullscreen"].text = "Helskärm: %s" % ("på" if w.mode == Window.MODE_FULLSCREEN else "av")
+	menu_buttons["screen"].text = "Skärm: %d av %d" % [w.current_screen + 1, DisplayServer.get_screen_count()]
+
+
+func _on_menu(id: String) -> void:
+	var w := get_window()
+	match id:
+		"resume":
+			menu.visible = false
+			return
+		"world":
+			_next_world()
+		"season":
+			_next_season()
+		"quality":
+			quality = (quality + 1) % quality_names.size()
+			_rebuild()
+		"seed":
+			_step_seed(1)
+		"view":
+			if touring:
+				_stop_tour()
+			_set_view(cur_view + 1)
+		"tour":
+			if touring:
+				_stop_tour()
+			else:
+				_start_tour()
+		"fullscreen":
+			w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		"screen":
+			var fs := w.mode == Window.MODE_FULLSCREEN
+			if fs:
+				w.mode = Window.MODE_WINDOWED
+			w.current_screen = (w.current_screen + 1) % DisplayServer.get_screen_count()
+			if fs:
+				w.mode = Window.MODE_FULLSCREEN
+		"hud":
+			hud_visible = not hud_visible
+		"quit":
+			get_tree().quit()
+			return
+	_refresh_menu()
+
+
+# ---------- guidad tur (demots "tour") ----------
+
+func _start_tour() -> void:
+	touring = true
+	tour_t = 0.0
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _stop_tour() -> void:
+	touring = false
+	fly = false
+	eye_y = cam.position.y
+	yaw = cam.rotation.y
+	pitch = cam.rotation.x
+
+
+func _tour_step(delta: float) -> void:
+	var tour: Dictionary = demo.get("tour", {})
+	var total := Camera.tour_length(tour)
+	if total <= 0.0:
+		_stop_tour()
+		return
+	tour_t += delta
+	if tour_t >= total:
+		tour_t = 0.0
+		if tour.get("cycle_seasons", false):
+			_next_season()
+	var pose: Array = Camera.tour_pose(tour, tour_t, ctx, layout, actors, demo)
+	var p: Vector3 = pose[0]
+	p.y = maxf(p.y, ctx.height(p.x, p.z) + 1.2)
+	cam.position = cam.position.lerp(p, 1.0 - exp(-6.0 * delta)) if tour_t > 0.1 else p
+	var want := cam.global_transform.looking_at(pose[1], Vector3.UP).basis.get_rotation_quaternion()
+	var have := cam.global_transform.basis.get_rotation_quaternion()
+	cam.quaternion = have.slerp(want, 1.0 - exp(-3.0 * delta)) if tour_t > 0.1 else want

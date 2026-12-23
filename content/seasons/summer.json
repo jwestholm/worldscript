@@ -1,0 +1,26 @@
+{
+  "catalog": 1,
+  "id": "season.summer",
+  "type": "season",
+  "label": "sommar",
+  "order": 5,
+  "summary": "Högsommar: fullt lövverk, frodig mark.",
+  "tags": [
+    "summer",
+    "green",
+    "warm"
+  ],
+  "snow_ground": 0,
+  "snow_trees": 0,
+  "wet": 0,
+  "leaf": 1,
+  "moss": 1,
+  "cover": {
+    "grass": 1,
+    "fern": 1,
+    "twig": 1
+  },
+  "road_mode": "gravel",
+  "palette": {},
+  "atmosphere": {}
+}

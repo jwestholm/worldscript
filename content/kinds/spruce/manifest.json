@@ -1,0 +1,4 @@
+{"catalog": 1, "id": "spruce", "type": "kind", "script": "kind.gd", "render": "instanced",
+ "summary": "Gran: hög, mörk, hängande barrkvistar; snö på grenvåningarna vintertid.",
+ "tags": ["tree", "conifer", "spruce", "nordic", "forest", "vegetation"],
+ "placement": {"sink_m": 0.15}, "wind": true, "footprint_m": [1, 1]}

@@ -1,0 +1,8 @@
+{"catalog": 1, "id": "car_estate", "type": "kind", "script": "kind.gd", "render": "node", "has_plate": true,
+ "summary": "Modern kombibil i skandinavisk stil (utan märkeslogga), svensk registreringsskylt.",
+ "tags": ["vehicle", "car", "estate", "modern", "swedish", "parked", "human"],
+ "footprint_m": [2.0, 4.9],
+ "params": {
+   "color": {"type": "string", "default": "dark_blue", "doc": "dark_blue, black, silver, red, white"},
+   "plate": {"type": "string", "optional": true, "doc": "registreringsnummer; annars slumpas ett fiktivt"}
+ }}

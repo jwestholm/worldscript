@@ -1,0 +1,245 @@
+extends Node3D
+## Procedurell humanoid-rigg: leder som noder, kroppsdelar som enkla meshar, animation i kod.
+## Gränssnitt mot aktörssystemet: set_anim(namn, hastighet), look_at_point(värld) / clear_look().
+## Animationer: idle, walk, wave, look. Lokalt: framåt = +Z.
+
+const Geo = preload("res://engine/presentation/geo.gd")
+const SKIN := Color(0.80, 0.62, 0.50)
+const BOOT := Color(0.22, 0.15, 0.10)
+const HATS := {"orange_beanie": Color(0.95, 0.38, 0.05), "green_beanie": Color(0.15, 0.3, 0.15), "grey_beanie": Color(0.4, 0.4, 0.42)}
+
+var j := {} # namn -> Node3D (leder)
+var anim := "idle"
+var speed := 0.0
+var t := 0.0
+var phase := 0.0
+var w := {"walk": 0.0, "wave": 0.0, "look": 0.0}
+var look_target = null # Vector3 eller null
+var _rest := {}
+
+
+func build(style: Object, p: Dictionary) -> void:
+	var shirt := _mat(style, "plaid", _plaid_texture, 3.0)
+	var jeans := _mat(style, "denim", _denim_texture, 2.0)
+	var skin := _flat(style, "skin", SKIN, 0.7)
+	var boot := _flat(style, "boot", BOOT, 0.6)
+	var hat := _flat(style, "hat:" + String(p.get("hat", "orange_beanie")), HATS.get(p.get("hat", "orange_beanie"), HATS["orange_beanie"]), 0.95)
+	var dark := _flat(style, "gunmetal", Color(0.08, 0.08, 0.09), 0.35, 0.7)
+	var wood := _flat(style, "gunwood", Color(0.35, 0.18, 0.08), 0.45)
+	var strap := _flat(style, "strap", Color(0.12, 0.08, 0.05), 0.8)
+	var pelvis := _joint("pelvis", self, Vector3(0, 0.98, 0))
+	var chest := _joint("chest", pelvis, Vector3(0, 0.12, 0))
+	var neck := _joint("neck", chest, Vector3(0, 0.5, 0))
+	var head := _joint("head", neck, Vector3(0, 0.08, 0))
+	_part(pelvis, _box(Vector3(0.34, 0.2, 0.21)), jeans, Vector3(0, 0.02, 0))
+	_part(chest, _capsule(0.19, 0.56), shirt, Vector3(0, 0.27, 0), Vector3(1.0, 1.0, 0.62))
+	_part(chest, _box(Vector3(0.36, 0.05, 0.22)), strap, Vector3(0, 0.0, 0))
+	_part(neck, _capsule(0.05, 0.12), skin, Vector3(0, 0.02, 0))
+	_part(head, _sphere(0.105, 0.13), skin, Vector3(0, 0.1, 0.0))
+	_part(head, _box(Vector3(0.03, 0.045, 0.04)), skin, Vector3(0, 0.08, 0.105))
+	_part(head, _sphere(0.112, 0.08), hat, Vector3(0, 0.16, -0.005), Vector3(1.0, 1.0, 1.0))
+	_part(head, _cyl(0.113, 0.05), hat, Vector3(0, 0.14, -0.005))
+	for s in [-1.0, 1.0]:
+		var nm := "l" if s > 0 else "r"
+		var sh := _joint(nm + "_shoulder", chest, Vector3(s * 0.205, 0.44, 0))
+		_part(sh, _capsule(0.055, 0.32), shirt, Vector3(0, -0.14, 0))
+		var el := _joint(nm + "_elbow", sh, Vector3(0, -0.29, 0))
+		_part(el, _capsule(0.047, 0.29), shirt, Vector3(0, -0.13, 0))
+		var hand := _joint(nm + "_hand", el, Vector3(0, -0.27, 0))
+		_part(hand, _sphere(0.045, 0.1), skin, Vector3(0, -0.04, 0), Vector3(0.8, 1.0, 0.55))
+		var hip := _joint(nm + "_hip", pelvis, Vector3(s * 0.1, -0.04, 0))
+		_part(hip, _capsule(0.078, 0.47), jeans, Vector3(0, -0.21, 0))
+		var knee := _joint(nm + "_knee", hip, Vector3(0, -0.44, 0))
+		_part(knee, _capsule(0.062, 0.46), jeans, Vector3(0, -0.21, 0))
+		var ankle := _joint(nm + "_ankle", knee, Vector3(0, -0.43, 0))
+		_part(ankle, _box(Vector3(0.11, 0.1, 0.27)), boot, Vector3(0, -0.04, 0.05))
+	# gevär på ryggen, rem över bröstet
+	if p.get("rifle", true):
+		var gun := _joint("rifle", chest, Vector3(0.02, 0.3, -0.16))
+		gun.rotation = Vector3(0, 0, deg_to_rad(-28.0))
+		_part(gun, _box(Vector3(0.045, 0.32, 0.06)), wood, Vector3(0, -0.36, 0))
+		_part(gun, _box(Vector3(0.04, 0.22, 0.05)), dark, Vector3(0, -0.08, 0))
+		_part(gun, _cyl(0.011, 0.62), dark, Vector3(0, 0.33, 0))
+		_part(gun, _cyl(0.02, 0.26), dark, Vector3(0, 0.0, -0.045))
+		var band := _part(chest, _box(Vector3(0.05, 0.62, 0.02)), strap, Vector3(0.0, 0.25, 0.125))
+		band.rotation.z = deg_to_rad(38.0)
+		var band2 := _part(chest, _box(Vector3(0.05, 0.4, 0.02)), strap, Vector3(0.0, 0.3, -0.135))
+		band2.rotation.z = deg_to_rad(38.0)
+	for k in j:
+		_rest[k] = (j[k] as Node3D).transform
+
+
+func set_anim(name: String, move_speed: float = 0.0) -> void:
+	anim = name
+	speed = move_speed
+
+
+func look_at_point(p: Vector3) -> void:
+	look_target = p
+
+
+func clear_look() -> void:
+	look_target = null
+
+
+func _process(delta: float) -> void:
+	t += delta
+	var k := 1.0 - exp(-6.0 * delta)
+	for a in w:
+		w[a] = lerpf(w[a], 1.0 if anim == a else 0.0, k)
+	phase += delta * TAU * maxf(speed, 0.6) / 1.35
+	for n in j:
+		(j[n] as Node3D).transform = _rest[n]
+	var ww: float = w["walk"]
+	var sp := sin(phase)
+	var cp := cos(phase)
+	# ben
+	_rx("l_hip", -0.42 * sp * ww)
+	_rx("r_hip", 0.42 * sp * ww)
+	_rx("l_knee", (0.65 * maxf(0.0, cp)) * ww + 0.04)
+	_rx("r_knee", (0.65 * maxf(0.0, -cp)) * ww + 0.04)
+	_rx("l_ankle", -0.15 * sp * ww)
+	_rx("r_ankle", 0.15 * sp * ww)
+	# armar (motsatt benen), lätt böjda
+	_rx("l_shoulder", 0.32 * sp * ww)
+	_rx("r_shoulder", -0.32 * sp * ww)
+	_rx("l_elbow", -0.25 - 0.15 * ww)
+	_rx("r_elbow", -0.25 - 0.15 * ww)
+	_rz("l_shoulder", 0.07)
+	_rz("r_shoulder", -0.07)
+	# kropp: gungning och andning
+	var pel: Node3D = j["pelvis"]
+	pel.position.y += absf(sp) * 0.035 * ww - 0.015 * ww
+	pel.rotation.y += 0.08 * sp * ww
+	(j["chest"] as Node3D).rotation.y -= 0.12 * sp * ww
+	(j["chest"] as Node3D).rotation.x += 0.05 * ww + 0.015 * sin(t * 1.6)
+	# vinka med höger arm
+	var wv: float = w["wave"]
+	if wv > 0.01:
+		var rs: Node3D = j["r_shoulder"]
+		rs.rotation.z = lerpf(rs.rotation.z, -2.55, wv)
+		rs.rotation.x = lerpf(rs.rotation.x, -0.25, wv)
+		var re: Node3D = j["r_elbow"]
+		re.rotation.x = lerpf(re.rotation.x, -0.15, wv)
+		re.rotation.z = lerpf(re.rotation.z, 0.35 * sin(t * 8.5), wv)
+		(j["head"] as Node3D).rotation.z += 0.06 * sin(t * 4.2) * wv
+	# spana: vrid huvudet
+	var lw: float = w["look"]
+	(j["head"] as Node3D).rotation.y += 0.75 * sin(t * 0.8) * lw
+	(j["chest"] as Node3D).rotation.y += 0.2 * sin(t * 0.8) * lw
+	# titta mot en punkt (spelaren)
+	if look_target != null:
+		var lp: Vector3 = to_local(look_target)
+		var yaw := clampf(atan2(lp.x, lp.z), -1.1, 1.1)
+		(j["head"] as Node3D).rotation.y += yaw * 0.8
+		(j["chest"] as Node3D).rotation.y += yaw * 0.2
+
+
+func _rx(n: String, a: float) -> void:
+	(j[n] as Node3D).rotation.x += a
+
+
+func _rz(n: String, a: float) -> void:
+	(j[n] as Node3D).rotation.z += a
+
+
+func _joint(n: String, parent: Node3D, at: Vector3) -> Node3D:
+	var nd := Node3D.new()
+	nd.name = n
+	nd.position = at
+	parent.add_child(nd)
+	j[n] = nd
+	return nd
+
+
+func _part(parent: Node3D, mesh: Mesh, mat: Material, at: Vector3, sc: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = at
+	mi.scale = sc
+	parent.add_child(mi)
+	return mi
+
+
+static func _capsule(r: float, h: float) -> Mesh:
+	var m := CapsuleMesh.new()
+	m.radius = r
+	m.height = h
+	m.radial_segments = 12
+	m.rings = 4
+	return m
+
+
+static func _sphere(r: float, h: float) -> Mesh:
+	var m := SphereMesh.new()
+	m.radius = r
+	m.height = h * 2.0
+	m.radial_segments = 14
+	m.rings = 8
+	return m
+
+
+static func _box(s: Vector3) -> Mesh:
+	var m := BoxMesh.new()
+	m.size = s
+	return m
+
+
+static func _cyl(r: float, h: float) -> Mesh:
+	var m := CylinderMesh.new()
+	m.top_radius = r
+	m.bottom_radius = r
+	m.height = h
+	m.radial_segments = 10
+	return m
+
+
+static func _flat(style: Object, key: String, c: Color, rough: float, metal: float = 0.0) -> Material:
+	return style.cached("hunter_" + key, func() -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.roughness = rough
+		m.metallic = metal
+		return m)
+
+
+static func _mat(style: Object, key: String, tex_fn: Callable, uv: float) -> Material:
+	return style.cached("hunter_" + key, func() -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = style.texture(key, tex_fn)
+		m.uv1_scale = Vector3(uv, uv, uv)
+		m.roughness = 0.9
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		return m)
+
+
+## Rödrutig flanell (buffalo check) med tunna ljusare linjer.
+static func _plaid_texture() -> Texture2D:
+	var n := 64
+	var img := Geo.image(n, Color(0, 0, 0))
+	var red := Color(0.62, 0.07, 0.05)
+	var dred := Color(0.30, 0.03, 0.03)
+	var blk := Color(0.05, 0.04, 0.04)
+	for x in n:
+		for y in n:
+			var a := (x % 32) < 16
+			var b := (y % 32) < 16
+			var c := red if (a and b) else (blk if (not a and not b) else dred)
+			if x % 32 == 24 or y % 32 == 24:
+				c = c.lerp(Color(0.8, 0.35, 0.25), 0.25)
+			var nz := 0.92 + 0.08 * float((x * 7 + y * 13) % 5) / 4.0
+			img.set_pixel(x, y, c * nz)
+	return Geo.to_texture(img)
+
+
+static func _denim_texture() -> Texture2D:
+	var n := 64
+	var img := Geo.image(n, Color(0, 0, 0))
+	var r := Geo.stream(0xDE41)
+	for x in n:
+		for y in n:
+			var tw := 0.85 + 0.15 * float((x + y) % 4 < 2)
+			var c := Color(0.16, 0.24, 0.42) * tw * r.rng(0.92, 1.06)
+			img.set_pixel(x, y, c)
+	return Geo.to_texture(img)

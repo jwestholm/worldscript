@@ -1,0 +1,12 @@
+{"catalog": 1, "id": "cabin", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Liten svensk stuga: faluröd panel, vita knutar och fönsterfoder, sadeltak, skorsten. Kan lysa i fönstren och ryka ur skorstenen.",
+ "tags": ["building", "house", "cabin", "cottage", "swedish", "red", "wooden", "rural", "human"],
+ "footprint_m": [6.4, 4.8],
+ "params": {
+   "length_m": {"type": "num", "min": 2, "max": 20, "default": 6.4},
+   "depth_m": {"type": "num", "min": 2, "max": 12, "default": 4.8},
+   "wall_m": {"type": "num", "min": 1.8, "max": 5, "default": 2.4},
+   "color": {"type": "string", "default": "falu_red", "doc": "falu_red, ochre, white, grey"},
+   "lit": {"type": "bool", "default": false, "doc": "lyser i fönstren"},
+   "smoke": {"type": "bool", "default": false, "doc": "ryker ur skorstenen"}
+ }}

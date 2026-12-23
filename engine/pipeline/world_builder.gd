@@ -1,0 +1,106 @@
+extends RefCounted
+## Världsdokument -> (världskontext, layout). Kör dokumentets lager i ordning.
+## Varje lager får en egen slumpström härledd ur sitt ID, så ett nytt lager
+## ändrar inte de andras resultat.
+
+const Schema = preload("res://engine/core/schema.gd")
+const Catalog = preload("res://engine/core/catalog.gd")
+const Rng = preload("res://engine/core/rng.gd")
+const Layout = preload("res://engine/core/layout.gd")
+const WorldContext = preload("res://engine/world/world_context.gd")
+const Rules = preload("res://engine/script/rules.gd")
+const WORLD_SCHEMA := "res://engine/schema/world.json"
+const ENGINE_VERSION := "0.3.0"
+
+
+static func world_schema() -> Dictionary:
+	var j := JSON.new()
+	j.parse(FileAccess.get_file_as_string(WORLD_SCHEMA))
+	return j.data
+
+
+## Fullständig kontroll av ett världsdokument mot schema och katalog.
+static func validate(doc: Variant) -> PackedStringArray:
+	var errs := PackedStringArray()
+	var cat: Catalog = Catalog.shared()
+	Schema.validate(doc, world_schema(), "", errs)
+	if not errs.is_empty():
+		return errs
+	if cat.resolve(doc["environment"], "environment") == "":
+		errs.append("environment: okänd miljö \"%s\"" % doc["environment"])
+	if cat.resolve(doc["season"], "season") == "":
+		errs.append("season: okänd årstid \"%s\"" % doc["season"])
+	var seen := {}
+	for i in (doc["layers"] as Array).size():
+		var layer: Dictionary = doc["layers"][i]
+		var lid: String = layer.get("id", layer["use"])
+		var gid := cat.resolve(layer["use"], "generator")
+		if gid == "":
+			errs.append("layers[%d]: okänd generator \"%s\"" % [i, layer["use"]])
+			continue
+		if seen.has(lid):
+			errs.append("layers[%d]: lager-id \"%s\" används redan" % [i, lid])
+		seen[lid] = gid
+		var m: Dictionary = cat.get_entry(gid)
+		var params: Dictionary = layer.get("params", {})
+		if typeof(params) != TYPE_DICTIONARY:
+			errs.append("layers[%d].params ska vara ett objekt" % i)
+			continue
+		var p2 := Schema.merge(_env_defaults(doc, gid), params)
+		Schema.validate(p2, m.get("params", {}), "%s.params." % lid, errs)
+		_check_refs(Schema.with_defaults(p2, m.get("params", {})), m.get("params", {}), lid + ".params.", errs, cat, seen)
+	errs.append_array(Rules.validate(doc.get("rules", []), cat))
+	return errs
+
+
+## Kontrollerar parametrar som pekar på katalogen ("ref": typ) eller på tidigare lager ("layer_ref").
+static func _check_refs(vals: Dictionary, spec: Dictionary, prefix: String, errs: PackedStringArray, cat: Object, seen: Dictionary) -> void:
+	for key in spec.keys():
+		if not vals.has(key):
+			continue
+		var rule: Dictionary = spec[key]
+		var v = vals[key]
+		if rule.has("ref") and typeof(v) == TYPE_STRING and cat.resolve(v, rule["ref"]) == "":
+			errs.append("%s%s: okänd %s \"%s\"" % [prefix, key, rule["ref"], v])
+		if rule.get("layer_ref", false) and typeof(v) == TYPE_STRING and v != "" and not seen.has(v):
+			errs.append("%s%s: lagret \"%s\" finns inte före detta lager" % [prefix, key, v])
+		if rule.get("type", "") == "array" and rule.has("items") and typeof(v) == TYPE_ARRAY:
+			var items: Dictionary = rule["items"]
+			if items.get("type", "") == "object" and items.has("fields"):
+				for i in (v as Array).size():
+					if typeof(v[i]) == TYPE_DICTIONARY:
+						_check_refs(v[i], items["fields"], "%s%s[%d]." % [prefix, key, i], errs, cat, seen)
+
+
+static func _env_defaults(doc: Dictionary, gid: String) -> Dictionary:
+	var cat: Catalog = Catalog.shared()
+	var env: Dictionary = cat.get_entry(cat.resolve(doc["environment"], "environment"))
+	return env.get("layer_defaults", {}).get(gid, {})
+
+
+## Bygger världen. Förutsätter att validate() gett 0 fel.
+static func build(doc_in: Dictionary, seed_override: String = "") -> Dictionary:
+	var cat: Catalog = Catalog.shared()
+	var doc: Dictionary = Schema.with_defaults(doc_in, world_schema())
+	var ctx := WorldContext.new()
+	ctx.doc = doc
+	ctx.seed_text = seed_override if seed_override != "" else String(doc["seed"])
+	ctx.rng = Rng.new(Rng.from_hex(ctx.seed_text))
+	ctx.size = float(doc["size_m"])
+	ctx.margin = float(doc["margin_m"])
+	var entities: Array = []
+	for layer in doc["layers"]:
+		var gid := cat.resolve(layer["use"], "generator")
+		var lid: String = layer.get("id", layer["use"])
+		var m: Dictionary = cat.get_entry(gid)
+		var params := Schema.with_defaults(Schema.merge(_env_defaults(doc, gid), layer.get("params", {})), m.get("params", {}))
+		var gen: Object = cat.instance(gid)
+		var out: Array = gen.run(ctx, params, ctx.rng.derive(lid), lid)
+		for e in out:
+			e["id"] = lid + "/" + String(e["id"])
+			entities.append(e)
+	var layout := {
+		"world_id": doc["world_id"], "seed": ctx.seed_text, "engine_version": ENGINE_VERSION,
+		"rng_version": Rng.VERSION, "entities": entities, "anchors": ctx.anchors_to_dict(),
+	}
+	return {"ctx": ctx, "layout": layout, "doc": doc}

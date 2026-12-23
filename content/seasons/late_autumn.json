@@ -1,0 +1,125 @@
+{
+  "catalog": 1,
+  "id": "season.late_autumn",
+  "type": "season",
+  "label": "senhöst",
+  "order": 8,
+  "summary": "Senhöst: kala björkar, brun blöt mark, grått och disigt.",
+  "tags": [
+    "late_autumn",
+    "bare",
+    "grey",
+    "wet",
+    "overcast",
+    "november"
+  ],
+  "snow_ground": 0,
+  "snow_trees": 0,
+  "wet": 0.8,
+  "leaf": 0.08,
+  "moss": 0.9,
+  "cover": {
+    "grass": 0.6,
+    "fern": 0.4,
+    "twig": 1.4
+  },
+  "road_mode": "gravel",
+  "palette": {
+    "leaf_a": [
+      0.55,
+      0.35,
+      0.12
+    ],
+    "leaf_b": [
+      0.42,
+      0.26,
+      0.1
+    ],
+    "bush": [
+      0.3,
+      0.22,
+      0.14
+    ],
+    "ground_a": [
+      0.28,
+      0.22,
+      0.13
+    ],
+    "ground_b": [
+      0.36,
+      0.28,
+      0.16
+    ],
+    "litter": [
+      0.34,
+      0.22,
+      0.12
+    ],
+    "grass": [
+      0.48,
+      0.44,
+      0.3
+    ],
+    "grass_dry": [
+      0.55,
+      0.48,
+      0.34
+    ],
+    "fern": [
+      0.42,
+      0.26,
+      0.12
+    ],
+    "moss_ground": [
+      0.28,
+      0.4,
+      0.14
+    ],
+    "path": [
+      0.3,
+      0.24,
+      0.18
+    ],
+    "road": [
+      0.4,
+      0.37,
+      0.32
+    ],
+    "road_track": [
+      0.3,
+      0.28,
+      0.24
+    ],
+    "road_mid": [
+      0.42,
+      0.38,
+      0.26
+    ]
+  },
+  "atmosphere": {
+    "sky_top": [
+      0.5,
+      0.54,
+      0.6
+    ],
+    "sky_horizon": [
+      0.68,
+      0.68,
+      0.68
+    ],
+    "sun_energy": 1.0,
+    "sun_color": [
+      0.98,
+      0.92,
+      0.84
+    ],
+    "ambient": 1.15,
+    "fog_color": [
+      0.66,
+      0.66,
+      0.66
+    ],
+    "fog_density": 0.012,
+    "sun_elevation_deg": 14
+  }
+}

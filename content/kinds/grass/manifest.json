@@ -1,0 +1,3 @@
+{"catalog": 1, "id": "grass", "type": "kind", "script": "kind.gd", "render": "instanced", "decor": true,
+ "summary": "Grästuva (dekor).", "tags": ["grass", "ground_cover", "decor", "vegetation"],
+ "placement": {"sink_m": 0.03}, "shadows": false}
