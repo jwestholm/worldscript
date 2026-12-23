@@ -1,1 +1,44 @@
-{"catalog": 1, "id": "sink", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Handfat av porslin på väggen med rör.", "tags": ["sink", "bathroom", "interior", "hospital"], "footprint_m": [0.55, 0.45], "solid": false, "height_m": 0.9, "variants": 2, "params": {}}
+{
+ "catalog": 1,
+ "id": "sink",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Handfat av porslin på väggen med rör.",
+ "tags": [
+  "sink",
+  "bathroom",
+  "interior",
+  "hospital"
+ ],
+ "footprint_m": [
+  0.55,
+  0.45
+ ],
+ "solid": false,
+ "height_m": 0.9,
+ "variants": 2,
+ "params": {},
+ "haunt": [
+  "water",
+  "mirror",
+  "mirror_crack"
+ ],
+ "haunt_at": {
+  "water": [
+   0.08,
+   0.93,
+   -0.1
+  ],
+  "mirror": [
+   0,
+   1.35,
+   -0.185
+  ],
+  "mirror_crack": [
+   0,
+   1.35,
+   -0.185
+  ]
+ }
+}

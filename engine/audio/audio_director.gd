@@ -365,19 +365,19 @@ func door_moved(at: Vector3, speed: float) -> void:
 
 
 ## Spelar ett ljud i världen. where: near | far_room | above | below | behind | outside | player | [x,y,z]
-func play(sid: String, where: Variant = "near", db: float = -6.0, cam: Camera3D = null) -> void:
+func play(sid: String, where: Variant = "near", db: float = -6.0, cam: Camera3D = null) -> AudioStreamPlayer3D:
 	var list: Array = streams.get(sid, [])
 	if list.is_empty():
-		return
+		return null
 	if cam == null:
 		cam = get_viewport().get_camera_3d()
 	if cam == null:
-		return
+		return null
 	var pos := cam.global_position
 	var feet := pos - Vector3(0, eye, 0)
 	var at := _place(where, cam, feet)
 	if at == Vector3.INF:
-		return
+		return null
 	var m: Dictionary = manifests.get(sid, {})
 	var p := AudioStreamPlayer3D.new()
 	p.stream = list[_rng.randi() % list.size()]
@@ -399,6 +399,7 @@ func play(sid: String, where: Variant = "near", db: float = -6.0, cam: Camera3D 
 	last_event = "%s @ %s" % [sid.get_file(), where if where is String else "pos"]
 	if _log:
 		print("AUDIO t=%.1f %s at %s blocked=%s db=%.0f room=%s" % [_t, sid, at, blocked, p.volume_db, room_now.get("id", "ute")])
+	return p
 
 
 func _place(where: Variant, cam: Camera3D, feet: Vector3) -> Vector3:

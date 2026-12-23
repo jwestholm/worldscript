@@ -1,11 +1,45 @@
 {
-  "catalog": 1, "id": "interior.furnish", "type": "generator", "script": "generator.gd",
-  "summary": "Möblerar en byggnads rum efter rumstyp: regler per typ (kind, chans, antal, placering vid vägg/fönster/hörn/golv). Undviker dörrar och varandra; solida föremål får kollision.",
-  "tags": ["interior", "furniture", "props", "debris", "rooms", "building", "abandoned"],
-  "params": {
-    "building": {"type": "string", "layer_ref": true, "doc": "lager-id för en building.plan"},
-    "by_type": {"type": "any", "doc": "{rumstyp: [{kind, chance?, count?: [min,max], place?: wall|window|corner|floor|center, data?, variants?}]}"},
-    "everywhere": {"type": "any", "default": [], "doc": "regler som gäller alla rum (bråte, papper ...)"}
+ "catalog": 1,
+ "id": "interior.furnish",
+ "type": "generator",
+ "script": "generator.gd",
+ "summary": "Möblerar en byggnads rum efter rumstyp: regler per typ (kind, chans, antal, placering vid vägg/fönster/hörn/golv). Undviker dörrar och varandra; solida föremål får kollision.",
+ "tags": [
+  "interior",
+  "furniture",
+  "props",
+  "debris",
+  "rooms",
+  "building",
+  "abandoned"
+ ],
+ "params": {
+  "building": {
+   "type": "string",
+   "layer_ref": true,
+   "doc": "lager-id för en building.plan"
   },
-  "outputs": "entiteter av de kinds reglerna nämner, data.room = rummets id"
+  "by_type": {
+   "type": "any",
+   "doc": "{rumstyp: [{kind, chance?, count?: [min,max], place?: wall|window|corner|floor|center|ceiling, data?, variants?, in_lane?}]}"
+  },
+  "everywhere": {
+   "type": "any",
+   "default": [],
+   "doc": "regler som gäller alla rum (bråte, papper ...)"
+  },
+  "keep_clear_m": {
+   "type": "num",
+   "min": 0,
+   "max": 3,
+   "default": 0.0,
+   "doc": "fri yta (radie) mitt i rummet och stråk från dörrarna dit; föremål placeras inte där (utom place center/ceiling eller in_lane)"
+  },
+  "by_room": {
+   "type": "any",
+   "default": {},
+   "doc": "{rums-id (utan byggnad): [regler]} ersätter rumstypens regler för just det rummet"
+  }
+ },
+ "outputs": "entiteter av de kinds reglerna nämner, data.room = rummets id"
 }

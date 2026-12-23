@@ -975,7 +975,7 @@
        47,
        13
       ],
-      "type": "storage",
+      "type": "bath",
       "scheme": "basement",
       "decay": 0.85,
       "name": "Tvättkällare"
@@ -1694,15 +1694,36 @@
     "by_type": {
      "cell": [
       {
+       "kind": "ceiling_lamp",
+       "count": [
+        1,
+        1
+       ],
+       "chance": 0.85,
+       "place": "ceiling",
+       "variants": 4
+      },
+      {
        "kind": "hospital_bed",
-       "chance": 0.75,
+       "chance": 0.8,
        "place": "wall",
        "variants": 3
       },
       {
+       "kind": "table",
+       "chance": 0.45,
+       "place": "wall",
+       "variants": 2
+      },
+      {
        "kind": "chair",
-       "chance": 0.35,
-       "place": "floor"
+       "count": [
+        1,
+        2
+       ],
+       "chance": 0.7,
+       "place": "floor",
+       "variants": 3
       },
       {
        "kind": "radiator",
@@ -1711,11 +1732,21 @@
       },
       {
        "kind": "mattress",
-       "chance": 0.25,
+       "chance": 0.2,
        "place": "floor"
       }
      ],
      "isolation": [
+      {
+       "kind": "ceiling_lamp",
+       "count": [
+        1,
+        1
+       ],
+       "chance": 0.7,
+       "place": "ceiling",
+       "variants": 3
+      },
       {
        "kind": "mattress",
        "chance": 0.9,
@@ -1728,6 +1759,16 @@
       }
      ],
      "ward": [
+      {
+       "kind": "ceiling_lamp",
+       "count": [
+        2,
+        2
+       ],
+       "chance": 1.0,
+       "place": "ceiling",
+       "variants": 4
+      },
       {
        "kind": "hospital_bed",
        "count": [
@@ -1746,6 +1787,24 @@
        "place": "window"
       },
       {
+       "kind": "table",
+       "count": [
+        1,
+        2
+       ],
+       "place": "floor",
+       "variants": 2
+      },
+      {
+       "kind": "chair",
+       "count": [
+        2,
+        4
+       ],
+       "place": "floor",
+       "variants": 3
+      },
+      {
        "kind": "wheelchair",
        "chance": 0.7,
        "place": "floor"
@@ -1761,22 +1820,41 @@
      ],
      "dayroom": [
       {
+       "kind": "ceiling_lamp",
+       "count": [
+        2,
+        2
+       ],
+       "chance": 1.0,
+       "place": "ceiling",
+       "variants": 4
+      },
+      {
+       "kind": "table",
+       "count": [
+        2,
+        3
+       ],
+       "place": "floor",
+       "variants": 2
+      },
+      {
        "kind": "chair",
        "count": [
-        4,
-        8
+        6,
+        10
        ],
        "place": "floor",
        "variants": 3
       },
       {
-       "kind": "table",
+       "kind": "bookshelf",
        "count": [
         1,
         2
        ],
-       "place": "center",
-       "variants": 2
+       "place": "wall",
+       "variants": 3
       },
       {
        "kind": "radiator",
@@ -1794,10 +1872,20 @@
      ],
      "bath": [
       {
-       "kind": "sink",
+       "kind": "ceiling_lamp",
        "count": [
         1,
-        3
+        2
+       ],
+       "chance": 0.9,
+       "place": "ceiling",
+       "variants": 4
+      },
+      {
+       "kind": "sink",
+       "count": [
+        2,
+        4
        ],
        "place": "wall",
        "variants": 2
@@ -1805,8 +1893,8 @@
       {
        "kind": "toilet",
        "count": [
-        0,
-        2
+        1,
+        3
        ],
        "place": "wall",
        "variants": 2
@@ -1819,18 +1907,37 @@
      ],
      "office": [
       {
+       "kind": "ceiling_lamp",
+       "count": [
+        1,
+        1
+       ],
+       "chance": 0.85,
+       "place": "ceiling",
+       "variants": 4
+      },
+      {
        "kind": "table",
-       "chance": 0.8,
-       "place": "center",
+       "chance": 0.9,
+       "place": "wall",
        "variants": 2
       },
       {
        "kind": "chair",
        "count": [
         1,
-        2
+        3
        ],
        "place": "floor",
+       "variants": 3
+      },
+      {
+       "kind": "bookshelf",
+       "count": [
+        1,
+        2
+       ],
+       "place": "wall",
        "variants": 3
       },
       {
@@ -1860,11 +1967,33 @@
      ],
      "hall": [
       {
-       "kind": "chair",
+       "kind": "ceiling_lamp",
        "count": [
         1,
         2
        ],
+       "chance": 1.0,
+       "place": "ceiling",
+       "variants": 4
+      },
+      {
+       "kind": "chair",
+       "count": [
+        2,
+        3
+       ],
+       "place": "wall",
+       "variants": 3
+      },
+      {
+       "kind": "table",
+       "chance": 0.6,
+       "place": "wall",
+       "variants": 2
+      },
+      {
+       "kind": "bookshelf",
+       "chance": 0.5,
        "place": "wall",
        "variants": 3
       },
@@ -1876,6 +2005,16 @@
      ],
      "corridor": [
       {
+       "kind": "ceiling_lamp",
+       "count": [
+        6,
+        9
+       ],
+       "chance": 0.8,
+       "place": "ceiling",
+       "variants": 4
+      },
+      {
        "kind": "wheelchair",
        "chance": 0.4,
        "place": "wall",
@@ -1883,7 +2022,11 @@
       },
       {
        "kind": "chair",
-       "chance": 0.4,
+       "count": [
+        1,
+        3
+       ],
+       "chance": 0.6,
        "place": "wall",
        "variants": 3
       },
@@ -1892,10 +2035,26 @@
        "chance": 0.25,
        "place": "wall",
        "variants": 3
+      },
+      {
+       "kind": "table",
+       "chance": 0.3,
+       "place": "wall",
+       "variants": 2
       }
      ],
      "stair": [],
      "boiler": [
+      {
+       "kind": "ceiling_lamp",
+       "count": [
+        1,
+        2
+       ],
+       "chance": 0.8,
+       "place": "ceiling",
+       "variants": 3
+      },
       {
        "kind": "locker",
        "count": [
@@ -1911,9 +2070,24 @@
         2
        ],
        "place": "wall"
+      },
+      {
+       "kind": "table",
+       "chance": 0.6,
+       "place": "wall"
       }
      ],
      "storage": [
+      {
+       "kind": "ceiling_lamp",
+       "count": [
+        1,
+        2
+       ],
+       "chance": 0.6,
+       "place": "ceiling",
+       "variants": 4
+      },
       {
        "kind": "hospital_bed",
        "count": [
@@ -1926,10 +2100,28 @@
       {
        "kind": "chair",
        "count": [
-        1,
-        4
+        2,
+        5
        ],
        "place": "floor",
+       "variants": 3
+      },
+      {
+       "kind": "table",
+       "count": [
+        0,
+        2
+       ],
+       "place": "floor",
+       "variants": 2
+      },
+      {
+       "kind": "bookshelf",
+       "count": [
+        0,
+        2
+       ],
+       "place": "wall",
        "variants": 3
       },
       {
@@ -1974,7 +2166,65 @@
       "place": "floor",
       "variants": 3
      }
-    ]
+    ],
+    "keep_clear_m": 0.55,
+    "by_room": {
+     "2_cellb5": [
+      {
+       "kind": "hospital_bed",
+       "at": [
+        0.82,
+        0.3
+       ],
+       "rot_deg": 0,
+       "variants": 1
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.36,
+        0.38
+       ],
+       "rot_deg": 0,
+       "variants": 1
+      },
+      {
+       "kind": "chair",
+       "count": [
+        2,
+        2
+       ],
+       "at": [
+        [
+         0.36,
+         0.53
+        ],
+        [
+         0.36,
+         0.22
+        ]
+       ],
+       "rot_deg": [
+        180,
+        0
+       ],
+       "variants": 1
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.4,
+        0.38
+       ],
+       "place": "ceiling",
+       "variants": 0
+      },
+      {
+       "kind": "radiator",
+       "place": "window"
+      }
+     ]
+    }
    }
   },
   {
@@ -2240,5 +2490,8 @@
     }
    ]
   }
+ ],
+ "haunts": [
+  "tag:asylum"
  ]
 }

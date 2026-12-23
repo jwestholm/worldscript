@@ -6,7 +6,7 @@ extends RefCounted
 
 const Schema = preload("res://engine/core/schema.gd")
 const ROOT := "res://content"
-const TYPES := ["generator", "kind", "decorator", "behavior", "season", "environment", "daytime", "sound", "soundscape"]
+const TYPES := ["generator", "kind", "decorator", "behavior", "season", "environment", "daytime", "sound", "soundscape", "haunt"]
 
 static var _shared: RefCounted = null
 
@@ -49,6 +49,19 @@ func _read_manifest(path: String) -> void:
 	var m = j.data
 	if typeof(m) != TYPE_DICTIONARY or int(m.get("catalog", 0)) != 1:
 		return # inte ett manifest (t.ex. data som hör till en kind)
+	if m.has("bank"):
+		# en bank: många små poster av samma typ i en fil (t.ex. spökhändelser)
+		for item in m["bank"]:
+			var sub: Dictionary = (item as Dictionary).duplicate(true)
+			sub["catalog"] = 1
+			sub["type"] = m.get("type", "")
+			sub["tags"] = (sub.get("tags", []) as Array) + (m.get("tags", []) as Array)
+			_register(sub, path)
+		return
+	_register(m, path)
+
+
+func _register(m: Dictionary, path: String) -> void:
 	for key in ["id", "type", "summary"]:
 		if not m.has(key):
 			errors.append("%s: saknar %s" % [path, key])

@@ -1,0 +1,18 @@
+{
+ "catalog": 1,
+ "id": "sound.water_tap",
+ "type": "sound",
+ "summary": "En kran som hostar till och börjar rinna.",
+ "tags": [
+  "water",
+  "tap",
+  "sink",
+  "pipe"
+ ],
+ "recipe": "water",
+ "synth": {
+  "seconds": 7.0
+ },
+ "variants": 2,
+ "gain_db": -2
+}

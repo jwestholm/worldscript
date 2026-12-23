@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "sound.book_drop",
+ "type": "sound",
+ "summary": "En bok som faller ner på golvet med en duns.",
+ "tags": [
+  "book",
+  "thud",
+  "fall"
+ ],
+ "recipe": "slam",
+ "synth": {
+  "thump_hz": 95,
+  "noise_hz": 900,
+  "rattle": 0.0,
+  "seconds": 0.7,
+  "thump_d": 0.04
+ },
+ "variants": 3,
+ "gain_db": -2
+}

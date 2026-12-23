@@ -1,0 +1,20 @@
+{
+ "catalog": 1,
+ "id": "sound.chain_squeak",
+ "type": "sound",
+ "summary": "En kedja eller ett upphängningsbeslag som gnisslar när lampan gungar.",
+ "tags": [
+  "lamp",
+  "chain",
+  "squeak",
+  "swing"
+ ],
+ "recipe": "squeak",
+ "synth": {
+  "count": 4,
+  "gap_s": 1.25,
+  "hz": 1500
+ },
+ "variants": 3,
+ "gain_db": -10
+}

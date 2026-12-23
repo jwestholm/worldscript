@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "sound.wheel_squeak",
+ "type": "sound",
+ "summary": "Rullstolshjul som gnisslar.",
+ "tags": [
+  "wheelchair",
+  "wheel",
+  "squeak"
+ ],
+ "recipe": "squeak",
+ "synth": {
+  "count": 5,
+  "gap_s": 0.5,
+  "hz": 2100
+ },
+ "variants": 3,
+ "gain_db": -8
+}

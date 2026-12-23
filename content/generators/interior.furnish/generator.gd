@@ -16,6 +16,10 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 	for ri in spec["rooms"].size():
 		var room: Dictionary = spec["rooms"][ri]
 		var rules: Array = (p["by_type"] as Dictionary).get(room["type"], []).duplicate()
+		var byr: Dictionary = p.get("by_room", {})
+		var rkey := String(room["id"]).get_file()
+		if byr.has(rkey):
+			rules = (byr[rkey] as Array).duplicate()
 		rules.append_array(p["everywhere"])
 		var rect: Rect2 = room["rect"]
 		var doors: Array = []
@@ -30,6 +34,12 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		for s in spec["stairs"]:
 			stairs.append((s["rect"] as Rect2).grow(0.6))
 		var placed: Array = [] # [pos, radius]
+		# fria stråk: från varje dörr in mot mitten och en yta mitt i rummet (för den som går in, och för turer)
+		var lanes: Array = []
+		var keep := float(p.get("keep_clear_m", 0.0))
+		if keep > 0.0:
+			for dp2 in doors:
+				lanes.append([dp2, rect.get_center()])
 		for k in rules.size():
 			var rule: Dictionary = rules[k]
 			var km: Dictionary = cat.get_entry(cat.resolve(rule["kind"], "kind"))
@@ -44,17 +54,36 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 				if rng.f(2 * 1009 + i, ri, k) > float(rule.get("chance", 1.0)):
 					continue
 				var pose := _pose(rule.get("place", "floor"), rect, hw, hd, wall_t, wins, rng, ri, k, i)
+				if rule.has("at"):
+					# fast plats i rummet: at = [u, v] (andel av rummet), rot_deg = vridning
+					var uv: Array = rule["at"][mini(i, (rule["at"] as Array).size() - 1)] if (rule["at"] as Array)[0] is Array else rule["at"]
+					var rd: Variant = rule.get("rot_deg", 0.0)
+					var rdeg: float = float(rd[mini(i, (rd as Array).size() - 1)]) if rd is Array else float(rd)
+					pose = [rect.position + rect.size * Vector2(uv[0], uv[1]), deg_to_rad(rdeg)]
 				if pose.is_empty():
 					continue
 				var pos: Vector2 = pose[0]
 				var ok := rect.grow(-0.05).has_point(pos)
+				var fixed_at: bool = rule.has("at")
 				for dp in doors:
-					if pos.distance_to(dp) < maxf(hw, hd) + 0.75:
+					if pos.distance_to(dp) < maxf(hw, hd) + 0.75 and rule.get("place", "floor") != "ceiling":
 						ok = false
 				for sr in stairs:
 					if (sr as Rect2).has_point(pos) and room["type"] == "stair":
 						ok = false
 				var rad := maxf(hw, hd) * 0.8
+				var pl: String = rule.get("place", "floor")
+				if fixed_at:
+					ok = true
+				elif keep > 0.0 and pl != "center" and pl != "ceiling" and not rule.get("in_lane", false):
+					if pos.distance_to(rect.get_center()) < keep + rad * 0.7:
+						ok = false
+					for ln in lanes:
+						var cq := Geometry2D.get_closest_point_to_segment(pos, ln[0], ln[1])
+						if pos.distance_to(cq) < keep * 0.8 + rad * 0.6:
+							ok = false
+				if pl == "ceiling":
+					rad = -100.0 # krockar inte med golvföremål
 				for q in placed:
 					if pos.distance_to(q[0]) < rad + float(q[1]):
 						ok = false
@@ -63,6 +92,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 				placed.append([pos, rad])
 				var data: Dictionary = (rule.get("data", {}) as Dictionary).duplicate(true)
 				data["room"] = room["id"]
+				if pl == "ceiling":
+					data["ceiling_h"] = room["h"]
 				var variants := int(rule.get("variants", km.get("variants", 1)))
 				var var_i := int(rng.f(3 * 1009 + i, ri, k) * variants)
 				var rot: float = pose[1]
@@ -106,6 +137,14 @@ func _pose(place: String, r: Rect2, hw: float, hd: float, wall_t: float, wins: A
 					pos2 = Vector2(r.end.x - inset - hd, lerpf(r.position.y + hw + inset, r.end.y - hw - inset, t))
 					face = Vector2(-1, 0)
 			return [pos2, atan2(face.x, face.y)]
+		"ceiling":
+			# taklampor: jämnt längs rummets långa axel (c = vilken), lite slump i sidled
+			var n := maxi(1, int(maxf(r.size.x, r.size.y) / 4.5))
+			var t2 := (float(c % n) + 0.5) / n
+			var ctr := r.get_center()
+			if r.size.x >= r.size.y:
+				return [Vector2(lerpf(r.position.x, r.end.x, t2), ctr.y + rng.range_f(20 * 1009 + c, -0.2, 0.2, a, b)), 0.0]
+			return [Vector2(ctr.x + rng.range_f(20 * 1009 + c, -0.2, 0.2, a, b), lerpf(r.position.y, r.end.y, t2)), 0.0]
 		"center":
 			return [r.get_center() + Vector2(rng.range_f(13 * 1009 + c, -0.4, 0.4, a, b), rng.range_f(14 * 1009 + c, -0.4, 0.4, a, b)), rng.f(15 * 1009 + c, a, b) * TAU]
 	var m := maxf(hw, hd) + 0.2

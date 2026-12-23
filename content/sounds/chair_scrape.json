@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "sound.chair_scrape",
+ "type": "sound",
+ "summary": "En stol som dras en bit över golvet.",
+ "tags": [
+  "chair",
+  "scrape",
+  "furniture",
+  "spooky"
+ ],
+ "recipe": "scrape",
+ "synth": {
+  "seconds": 0.8,
+  "res_hz": 380
+ },
+ "variants": 4,
+ "gain_db": -2
+}

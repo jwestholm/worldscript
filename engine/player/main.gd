@@ -13,6 +13,7 @@ const ActorSystem = preload("res://engine/actors/actor_system.gd")
 const Rules = preload("res://engine/script/rules.gd")
 const Camera = preload("res://engine/player/camera_rig.gd")
 const AudioDirector = preload("res://engine/audio/audio_director.gd")
+const HauntDirector = preload("res://engine/script/haunt_director.gd")
 
 var demo_path := "res://demos/skogen/demo.json"
 var demo: Dictionary = {}
@@ -31,6 +32,14 @@ var world_root: Node3D
 var actors := ActorSystem.new()
 var rules := Rules.new()
 var audio: Node = null
+var haunt: Node = null
+var _react_t := 0.0 # kvar av en reaktion (kameran vänder sig mot ett ljud och söker med lampan)
+var _react_dur := 0.0
+var _react_pos := Vector3.ZERO
+var _torch_off := 0.0
+var _bob_d := 0.0 # gången sträcka (huvudgung)
+var _tour_base := Vector3.ZERO
+var _tour_snap := false # nästa turbild utan utjämning (bilder mitt i turen)
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -298,6 +307,30 @@ func _make_torch() -> SpotLight3D:
 	return l
 
 
+## För händelseregissören: kameran vänder sig mot pos och söker av med lampan i s sekunder (på tur),
+## eller ryser till (fri gång: spelaren styr själv, så bara ett ryck).
+func react_to(pos: Vector3, s: float) -> void:
+	if touring:
+		_react_pos = pos
+		_react_t = s
+		_react_dur = s
+	else:
+		pitch += 0.02
+
+
+func torch_event(mode: String, s: float) -> void:
+	if torch == null or not torch.visible:
+		return
+	if mode == "off":
+		_torch_off = s
+	else:
+		_flicker_left = s
+
+
+func eye_height() -> float:
+	return float(demo.get("player", {}).get("eye_m", 1.65))
+
+
 ## Dörrbladen: kameran (även på tur) knuffar dem, de svänger vidare och knarrar.
 func _doors_step(dt: float) -> void:
 	if ctx.get("structure") == null or ctx.structure.doors.is_empty():
@@ -380,11 +413,16 @@ func _torch_step(delta: float) -> void:
 	var sway := Vector3(sin(Time.get_ticks_msec() * 0.0011) * 0.004, sin(Time.get_ticks_msec() * 0.0017) * 0.003, 0)
 	torch.global_transform = Transform3D(Basis(q).rotated(want.basis.x, sway.y).rotated(want.basis.y, sway.x), want.origin)
 	# glappkontakt: då och då fladdrar lampan (demo.player.flashlight_flicker = ungefär antal gånger per minut)
+	if _torch_off > 0.0:
+		_torch_off -= delta
+		torch.light_energy = 0.0 if _torch_off > 0.12 else _torch_energy * randf_range(0.3, 1.0)
+		return
 	var fl := float(demo.get("player", {}).get("flashlight_flicker", 0.0))
 	if fl <= 0.0 or cli["shot"] != "":
-		return
+		if _flicker_left <= 0.0:
+			return
 	_flicker_t -= delta
-	if _flicker_t <= 0.0 and _flicker_left <= 0.0:
+	if fl > 0.0 and _flicker_t <= 0.0 and _flicker_left <= 0.0:
 		_flicker_left = randf_range(0.3, 1.1)
 		_flicker_t = randf_range(30.0, 90.0) / fl
 	if _flicker_left > 0.0:
@@ -410,6 +448,9 @@ func _setup_nodes() -> void:
 	var args := OS.get_cmdline_user_args()
 	audio.enabled = not ("--mute" in args or "--shot" in args or "--bench" in args or "--dump-layout" in args) and DisplayServer.get_name() != "headless"
 	add_child(audio)
+	haunt = HauntDirector.new()
+	haunt.enabled = audio.enabled or "--haunt-log" in args
+	add_child(haunt)
 	sun = DirectionalLight3D.new()
 	add_child(sun)
 	env = Environment.new()
@@ -499,6 +540,7 @@ func _apply_build(res: Dictionary) -> void:
 			if hn:
 				door_nodes[d["id"]] = hn
 	audio.setup(ctx, style, String(res["doc"].get("soundscape", "")), float(demo.get("player", {}).get("eye_m", 1.65)), hash(String(layout["seed"])))
+	haunt.setup(ctx, world_root, audio, self, res["doc"].get("haunts", []), hash(String(layout["seed"])) + int(Time.get_ticks_usec() % 100000))
 	build_ms = Time.get_ticks_msec() - int(res["t0"])
 	if first:
 		_set_view(cli["view"])
@@ -707,6 +749,12 @@ func _move(delta: float) -> void:
 		feet_y = lerpf(feet_y, ground, 1.0 - exp(-k * delta)) if absf(ground - feet_y) < 3.0 else ground
 		eye_y = feet_y + float(pl.get("eye_m", 1.7))
 		p.y = eye_y
+		# huvudgung: lite upp och ner i stegtakt, en aning lutning
+		var moved := Vector2(p.x - cam.position.x, p.z - cam.position.z).length()
+		_bob_d += moved
+		var bob := float(pl.get("head_bob", 0.0)) * clampf(moved / maxf(delta, 0.001) / 3.0, 0.0, 1.0)
+		p.y += sin(_bob_d * PI / 0.72) * 0.03 * bob
+		cam.rotation.z = sin(_bob_d * PI / 1.44) * 0.006 * bob
 	cam.position = p
 
 
@@ -763,6 +811,7 @@ func _do_shot() -> void:
 	if ti >= 0 and ti + 1 < ua.size():
 		_start_tour(cli["tour_name"])
 		tour_t = float(ua[ti + 1]) - 0.6
+		_tour_snap = true
 	if "--menu" in OS.get_cmdline_user_args():
 		_toggle_menu()
 	var wait := 40
@@ -929,6 +978,13 @@ func _start_tour(name: String = "") -> void:
 	if ctx != null:
 		var tr: Dictionary = demo.get("tours", {}).get(tour_name, demo.get("tour", {})) if tour_name != "" else demo.get("tour", {})
 		print("TOUR %s: %.0f s" % [tour_name if tour_name != "" else "standard", Camera.tour_length(tr, ctx)])
+		if "--tour-list" in OS.get_cmdline_user_args():
+			var acc := 0.0
+			for i in (tr.get("segments", []) as Array).size():
+				var sg: Dictionary = tr["segments"][i]
+				var du := Camera.seg_duration(sg, ctx)
+				print("TOUR %2d %6.1f s  hold från %6.1f s  %s" % [i, acc, acc + du, String(sg.get("do", ""))])
+				acc += du + float(sg.get("hold", 0.0))
 
 
 func _stop_tour() -> void:
@@ -951,7 +1007,11 @@ func _tour_step(delta: float) -> void:
 	if total <= 0.0:
 		_stop_tour()
 		return
-	tour_t += delta
+	if _react_t <= 0.0:
+		for th in Camera.tour_haunts(tour, ctx):
+			if tour_t < float(th[0]) and tour_t + delta >= float(th[0]):
+				haunt.fire(th[1])
+		tour_t += delta
 	if "--fps-log" in OS.get_cmdline_user_args() and int(tour_t / 10.0) != int((tour_t - delta) / 10.0):
 		print("FPS t=%.0f %d" % [tour_t, Engine.get_frames_per_second()])
 	if tour_t >= total:
@@ -964,7 +1024,24 @@ func _tour_step(delta: float) -> void:
 	var p: Vector3 = pose[0]
 	if ctx.structure.walks.is_empty():
 		p.y = maxf(p.y, ctx.height(p.x, p.z) + 1.2)
-	cam.position = cam.position.lerp(p, 1.0 - exp(-6.0 * delta)) if tour_t > 0.1 else p
-	var want := cam.global_transform.looking_at(pose[1], Vector3.UP).basis.get_rotation_quaternion()
+	var prev := _tour_base
+	var snap := tour_t <= 0.1 or _tour_snap
+	_tour_base = p if snap else _tour_base.lerp(p, 1.0 - exp(-6.0 * delta))
+	var moved := Vector2(_tour_base.x - prev.x, _tour_base.z - prev.z).length()
+	_bob_d += moved
+	var bobk := float(demo.get("player", {}).get("head_bob", 0.0)) * clampf(moved / maxf(delta, 0.001) / 1.2, 0.0, 1.0)
+	var bob := Vector3(0, sin(_bob_d * PI / 0.72) * 0.028, 0) + cam.global_transform.basis.x * sin(_bob_d * PI / 1.44) * 0.018
+	cam.position = _tour_base + bob * bobk
+	var look: Vector3 = pose[1]
+	var rate := 3.0
+	if _react_t > 0.0:
+		# reaktion: blixtsnabb vändning mot ljudet, sedan söker lampan av platsen
+		_react_t -= delta
+		var el := _react_dur - _react_t
+		rate = 16.0 if el < 0.45 else 5.0
+		var side := cam.global_transform.basis.x
+		look = _react_pos + side * sin(el * 2.1) * 1.4 * clampf(el - 0.45, 0.0, 1.0) + Vector3(0, sin(el * 3.3) * 0.35, 0)
+	var want := cam.global_transform.looking_at(look, Vector3.UP).basis.get_rotation_quaternion()
 	var have := cam.global_transform.basis.get_rotation_quaternion()
-	cam.quaternion = have.slerp(want, 1.0 - exp(-3.0 * delta)) if tour_t > 0.1 else want
+	cam.quaternion = want if snap else have.slerp(want, 1.0 - exp(-rate * delta))
+	_tour_snap = false

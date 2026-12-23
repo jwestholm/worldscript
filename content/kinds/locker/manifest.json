@@ -1,1 +1,26 @@
-{"catalog": 1, "id": "locker", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Plåtskåp; dörren står ofta på glänt.", "tags": ["locker", "cabinet", "furniture", "interior", "metal"], "footprint_m": [0.6, 0.45], "solid": true, "height_m": 1.8, "variants": 2, "params": {}}
+{
+ "catalog": 1,
+ "id": "locker",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Plåtskåp; dörren står ofta på glänt.",
+ "tags": [
+  "locker",
+  "cabinet",
+  "furniture",
+  "interior",
+  "metal"
+ ],
+ "footprint_m": [
+  0.6,
+  0.45
+ ],
+ "solid": true,
+ "height_m": 1.8,
+ "variants": 2,
+ "params": {},
+ "haunt": [
+  "rattle"
+ ]
+}

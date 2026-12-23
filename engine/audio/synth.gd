@@ -6,9 +6,9 @@ extends RefCounted
 const Rng = preload("res://engine/core/rng.gd")
 
 const SR := 22050
-const VERSION := 2 # höj när ett recept ändras (ogiltigförklarar cachen)
+const VERSION := 3 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
-	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot"]
+	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle"]
 
 
 static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloat32Array:
@@ -32,6 +32,12 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		"bird": x = _bird(p, rs)
 		"caw": x = _caw(p, rs)
 		"hoot": x = _hoot(p, rs)
+		"water": x = _water(p, rs)
+		"scrape": x = _scrape(p, rs)
+		"squeak": x = _squeak(p, rs)
+		"glass": x = _glass(p, rs)
+		"hum": x = _hum(p, rs)
+		"giggle": x = _giggle(p, rs)
 		_:
 			x = PackedFloat32Array()
 			x.resize(SR / 10)
@@ -514,4 +520,139 @@ static func _hoot(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 	for i in x.size():
 		_svf_step(s, rs.rng(-1.0, 1.0), _fc(f0), 0.3)
 		x[i] += s[1] * 0.04
+	return x
+
+
+## Rinnande vatten ur en kran: bubblande brus (många små resonanser) + ett lågt rörbrus. Rör hostar först.
+static func _water(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = p.get("seconds", 6.0)
+	var x := _buf(dur)
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+	var cough: float = p.get("cough_s", 0.8)
+	for i in x.size():
+		var t := float(i) / SR
+		var on := clampf((t - cough) / 0.4, 0.0, 1.0) * clampf((dur - t) / 0.6, 0.0, 1.0)
+		var nz := rs.rng(-1.0, 1.0)
+		_svf_step(s, nz, _fc(900.0 + 500.0 * sin(t * 7.0) + rs.rng(-300, 300)), 0.25)
+		_svf_step(s2, nz, _fc(180.0), 0.4)
+		x[i] = (s[1] * 0.7 + s2[1] * 0.5) * on
+	# luft i rören: ryck och spurt innan vattnet kommer
+	for k in 7:
+		var tk := rs.rng(0.0, cough + 0.3)
+		_hit(x, tk, {"thump_hz": rs.rng(60, 140), "thump_d": 0.06, "noise_hz": rs.rng(500, 1500), "noise_d": 0.04, "click": 0.2}, rs, rs.rng(0.4, 1.0))
+	# droppar och bubblor
+	for k2 in int(dur * 25.0):
+		var tb := rs.rng(cough, dur - 0.3)
+		_hit(x, tb, {"thump_hz": rs.rng(500, 1400), "thump_d": 0.006, "noise_hz": 3000.0, "noise_d": 0.003, "click": 0.0}, rs, rs.rng(0.05, 0.25))
+	return x
+
+
+## Skrap: en stol eller säng som dras över golvet. Ryckig friktion (stick-slip) genom en trä- eller metallresonans.
+static func _scrape(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = float(p.get("seconds", 0.9)) * rs.rng(0.7, 1.3)
+	var x := _buf(dur + 0.2)
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+	var res: float = float(p.get("res_hz", 420.0)) * rs.rng(0.85, 1.15)
+	var rate: float = float(p.get("rate_hz", 90.0)) * rs.rng(0.8, 1.2)
+	var ph := 0.0
+	for i in int(dur * SR):
+		var t := float(i) / SR
+		var u := t / dur
+		var env := sin(PI * pow(u, 0.6))
+		ph += rate * (0.7 + 0.6 * sin(TAU * 3.0 * u)) * (1.0 + rs.rng(-0.3, 0.3)) / SR
+		var imp := rs.rng(-0.15, 0.15)
+		if ph >= 1.0:
+			ph -= 1.0
+			imp += 1.0
+		_svf_step(s, imp, _fc(res), 0.12)
+		_svf_step(s2, rs.rng(-1.0, 1.0), _fc(2200.0), 0.7)
+		x[i] = (s[1] + s2[1] * 0.25) * env
+	return x
+
+
+## Gnissel: en kedja eller ett gångjärn i metall, tonsvep upp och ner (lampa som gungar, rullstol).
+static func _squeak(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var n := int(p.get("count", 3))
+	var gap: float = p.get("gap_s", 1.1)
+	var x := _buf(n * gap + 0.6)
+	var hz: float = float(p.get("hz", 1300.0)) * rs.rng(0.85, 1.15)
+	for k in n:
+		var t0 := k * gap * rs.rng(0.9, 1.1)
+		var d := rs.rng(0.18, 0.35)
+		var ph := 0.0
+		var dirk := 1.0 if k % 2 == 0 else -1.0
+		for i in int(d * SR):
+			var t := float(i) / SR
+			var u := t / d
+			var f := hz * (1.0 + dirk * 0.25 * (u - 0.5)) * (1.0 + 0.04 * sin(t * 180.0))
+			ph += TAU * f / SR
+			var j := int(t0 * SR) + i
+			if j < x.size():
+				x[j] += (sin(ph) + 0.4 * sin(ph * 2.01) + 0.2 * sin(ph * 3.7)) * sin(PI * u) * (1.0 - 0.15 * k)
+	return x
+
+
+## Glas: ett skarpt knäpp och klingande, ibland skärvor som faller.
+static func _glass(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = p.get("seconds", 1.6)
+	var x := _buf(dur)
+	var modes := [2900.0, 4300.0, 5600.0, 7100.0]
+	for i in x.size():
+		var t := float(i) / SR
+		var v := 0.0
+		for m in modes.size():
+			v += sin(TAU * float(modes[m]) * rs.rng(0.995, 1.005) * t) * exp(-t / (0.25 / (m + 1))) / (m + 1)
+		x[i] = v * 0.5
+	_hit(x, 0.0, {"thump_hz": 300.0, "thump_d": 0.01, "noise_hz": 5000.0, "noise_d": 0.01, "click": 1.0}, rs, 1.0)
+	if p.get("shards", true):
+		for k in 14:
+			_hit(x, rs.rng(0.15, dur - 0.3), {"thump_hz": rs.rng(2000, 5000), "thump_d": 0.01, "noise_hz": 6000.0, "noise_d": 0.004, "click": 0.3}, rs, rs.rng(0.1, 0.4))
+	return x
+
+
+## Surr: en lysrörsglimt eller elektriskt brum (50 Hz med övertoner) som tänds och slocknar.
+static func _hum(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = p.get("seconds", 2.5)
+	var x := _buf(dur)
+	var on := 0.0
+	for i in x.size():
+		var t := float(i) / SR
+		if i % 400 == 0:
+			on = 1.0 if rs.f() < 0.75 else 0.1
+		var env := clampf(t / 0.05, 0.0, 1.0) * clampf((dur - t) / 0.2, 0.0, 1.0) * on
+		var v := 0.0
+		for h in [1, 2, 3, 5, 7]:
+			v += sin(TAU * 50.0 * h * t) / h
+		x[i] = v * env + rs.rng(-0.05, 0.05) * env
+	return x
+
+
+## Fnitter: ett barns korta skratt, långt bort. Formantfiltrerat brus med glottala pulser i stötar.
+static func _giggle(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var n: int = int(p.get("count", 4)) + int(rs.f() * 3.0)
+	var x := _buf(n * 0.19 + 0.5)
+	var f0: float = float(p.get("f0", 380.0)) * rs.rng(0.9, 1.1)
+	var s1 := PackedFloat32Array([0.0, 0.0, 0.0])
+	var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+	var ph := 0.0
+	for k in n:
+		var t0 := 0.05 + k * rs.rng(0.15, 0.21)
+		var d := rs.rng(0.07, 0.11)
+		var fk := f0 * (1.0 - 0.06 * k) * rs.rng(0.95, 1.05)
+		for i in int(d * SR):
+			var t := float(i) / SR
+			var u := t / d
+			ph += fk * (1.0 + 0.15 * (1.0 - u)) / SR
+			var pulse := 0.0
+			if ph >= 1.0:
+				ph -= 1.0
+				pulse = 1.0
+			var src := pulse + rs.rng(-0.3, 0.3)
+			_svf_step(s1, src, _fc(900.0), 0.15)
+			_svf_step(s2, src, _fc(2600.0), 0.2)
+			var j := int(t0 * SR) + i
+			if j < x.size():
+				x[j] += (s1[1] + s2[1] * 0.6) * sin(PI * u)
 	return x

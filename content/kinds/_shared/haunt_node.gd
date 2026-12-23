@@ -1,0 +1,248 @@
+extends Node3D
+## Rotnod för föremål som kan "spöka". Händelseregissören anropar haunt(namn, env). Effekterna är
+## generiska (vatten ur en kran, ansikte i en spegel, gunga, skrapa, rulla, skaka, falla, flimra, andas) och
+## läser sina punkter ur kindens manifest ("haunt_at": {effekt: [x, y, z]} lokalt). env: audio, rng, cam, manifest.
+
+const Geo = preload("res://engine/presentation/geo.gd")
+
+var busy := false
+
+
+func haunt(name: String, env: Dictionary) -> void:
+	if busy:
+		return
+	var m: Dictionary = env.get("manifest", {})
+	var at_l: Array = (m.get("haunt_at", {}) as Dictionary).get(name, [0.0, 0.8, 0.0])
+	var at := Vector3(at_l[0], at_l[1], at_l[2])
+	var rng: RandomNumberGenerator = env["rng"]
+	match name:
+		"water": _water(at, env)
+		"flush": _sound(env, "sound.water_tap", at, -6.0)
+		"mirror": _mirror_face(at, env)
+		"mirror_crack": _mirror_crack(at, env)
+		"swing": _swing(env, rng)
+		"flicker": _flicker(at, env, rng)
+		"scrape": _slide(env, "sound.chair_scrape", rng.randf_range(0.12, 0.32), rng.randf_range(-0.35, 0.35), 0.5)
+		"shift": _slide(env, "sound.bed_scrape", rng.randf_range(0.05, 0.12), rng.randf_range(-0.06, 0.06), 0.35)
+		"roll": _slide(env, "sound.wheel_squeak", rng.randf_range(0.5, 1.2), rng.randf_range(-0.25, 0.25), 2.6)
+		"topple": _topple(env, rng)
+		"rattle": _shake(env, "sound.metal_clang", 0.012, 0.9)
+		"knock": _sound(env, "sound.pipe_bang", at, -4.0)
+		"book_drop": _book_drop(env, rng)
+		"occupied": _occupied(at, env)
+		"flutter": _flutter(env, rng)
+
+
+func _sound(env: Dictionary, sid: String, local: Vector3, db: float) -> void:
+	var a: Object = env.get("audio")
+	if a:
+		var w := to_global(local)
+		a.play(sid, [w.x, w.y, w.z], db)
+
+
+func _done_after(s: float) -> void:
+	busy = true
+	get_tree().create_timer(s).timeout.connect(func(): busy = false)
+
+
+## Kranen hostar och vattnet rinner en stund: en tunn glänsande stråle och ett stänk.
+func _water(at: Vector3, env: Dictionary) -> void:
+	_done_after(9.0)
+	_sound(env, "sound.water_tap", at, -3.0)
+	var jet := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.006
+	cm.bottom_radius = 0.004
+	cm.height = 0.14
+	cm.radial_segments = 6
+	jet.mesh = cm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.55, 0.52, 0.42, 0.55)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 0.05
+	mat.metallic_specular = 1.0
+	jet.material_override = mat
+	jet.position = at - Vector3(0, 0.07, 0)
+	jet.scale = Vector3(1, 0.01, 1)
+	add_child(jet)
+	var tw := create_tween()
+	tw.tween_interval(0.9)
+	tw.tween_property(jet, "scale", Vector3.ONE, 0.25)
+	tw.tween_interval(5.0)
+	tw.tween_property(jet, "scale", Vector3(0.4, 1.0, 0.4), 0.5)
+	tw.tween_callback(jet.queue_free)
+
+
+## En mörk gestalt syns i spegeln en kort stund, som om någon står bakom en.
+func _mirror_face(at: Vector3, env: Dictionary) -> void:
+	_done_after(6.0)
+	var g := Node3D.new()
+	g.position = at + Vector3(0, -0.05, 0.012)
+	add_child(g)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.0, 0.0, 0.0, 0.0)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for part in [[Vector3(0, 0.08, 0), Vector2(0.11, 0.15)], [Vector3(0, -0.17, 0), Vector2(0.34, 0.14)]]:
+		var q := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = (part[1] as Vector2).x * 0.5
+		sm.height = (part[1] as Vector2).y
+		q.mesh = sm
+		q.scale = Vector3(1, 1, 0.08)
+		q.position = part[0]
+		q.material_override = mat
+		g.add_child(q)
+	var tw := create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.85, 0.12)
+	tw.tween_interval(0.5)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.08)
+	tw.tween_callback(g.queue_free)
+	_sound(env, "sound.breath", at, -14.0)
+
+
+## Spegeln spricker: ett mörkt sprickmönster som ligger kvar.
+func _mirror_crack(at: Vector3, env: Dictionary) -> void:
+	if has_meta("cracked"):
+		return
+	set_meta("cracked", true)
+	_sound(env, "sound.glass_crack", at, -4.0)
+	var st := Geo.begin()
+	var rng: RandomNumberGenerator = env["rng"]
+	var c := Vector2(rng.randf_range(-0.08, 0.08), rng.randf_range(-0.1, 0.1))
+	for k in 9:
+		var a := rng.randf() * TAU
+		var p0 := c
+		for s in 4:
+			a += rng.randf_range(-0.5, 0.5)
+			var p1 := p0 + Vector2(cos(a), sin(a)) * rng.randf_range(0.03, 0.08)
+			p1 = p1.clamp(Vector2(-0.21, -0.27), Vector2(0.21, 0.27))
+			var mid := (p0 + p1) * 0.5
+			var ln := (p1 - p0).length()
+			Geo.box(st, Vector3(mid.x, mid.y, 0) + at + Vector3(0, 0, 0.01), Vector3(ln * 0.5, 0.0015, 0.001), Color(0.75, 0.78, 0.78), Basis(Vector3.FORWARD, -atan2(p1.y - p0.y, p1.x - p0.x)))
+			p0 = p1
+	var mesh := ArrayMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.2
+	Geo.commit(st, mesh, mat)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	add_child(mi)
+
+
+## Lampan börjar gunga (barnet "Pendant"), dämpad pendel, kedjan gnisslar.
+func _swing(env: Dictionary, rng: RandomNumberGenerator) -> void:
+	var pend := get_node_or_null("Pendant") as Node3D
+	if pend == null:
+		return
+	_done_after(12.0)
+	_sound(env, "sound.chain_squeak", pend.position, -8.0)
+	var amp := rng.randf_range(0.18, 0.32)
+	var axis := "rotation:x" if rng.randf() < 0.5 else "rotation:z"
+	var tw := create_tween()
+	var period := 1.5
+	for k in 7:
+		var a := amp * pow(0.72, k)
+		tw.tween_property(pend, axis, a, period * 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(pend, axis, -a, period * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(pend, axis, 0.0, period * 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
+## Ljuset försöker tändas: glödlampan blinkar till med ett brum fast strömmen är borta sedan länge.
+func _flicker(at: Vector3, env: Dictionary, rng: RandomNumberGenerator) -> void:
+	var pend := get_node_or_null("Pendant") as Node3D
+	var lt := OmniLight3D.new()
+	lt.light_color = Color(1.0, 0.78, 0.5)
+	lt.omni_range = 5.5
+	lt.light_energy = 0.0
+	lt.shadow_enabled = true
+	lt.position = at
+	(pend if pend else self).add_child(lt)
+	_done_after(4.0)
+	_sound(env, "sound.light_hum", at, -6.0)
+	var tw := create_tween()
+	for k in rng.randi_range(5, 9):
+		tw.tween_property(lt, "light_energy", rng.randf_range(0.6, 2.2), 0.03)
+		tw.tween_interval(rng.randf_range(0.03, 0.25))
+		tw.tween_property(lt, "light_energy", 0.0, 0.03)
+		tw.tween_interval(rng.randf_range(0.05, 0.35))
+	tw.tween_callback(lt.queue_free)
+
+
+## Föremålet flyttar sig en bit av sig självt (stol, säng, rullstol).
+func _slide(env: Dictionary, sid: String, dist: float, turn: float, dur: float) -> void:
+	_done_after(dur + 3.0)
+	_sound(env, sid, Vector3(0, 0.3, 0), -4.0)
+	var dirv := global_transform.basis.z * (1.0 if env["rng"].randf() < 0.5 else -1.0)
+	dirv.y = 0.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "global_position", global_position + dirv.normalized() * dist, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "rotation:y", rotation.y + turn, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## En stol välter.
+func _topple(env: Dictionary, rng: RandomNumberGenerator) -> void:
+	if has_meta("toppled"):
+		return
+	set_meta("toppled", true)
+	var side := 1.0 if rng.randf() < 0.5 else -1.0
+	var tw := create_tween()
+	tw.tween_property(self, "rotation:x", side * 0.25, 0.35).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(self, "rotation:x", side * PI * 0.5, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(self, "position:y", position.y + 0.18, 0.32)
+	tw.tween_callback(func(): _sound(env, "sound.thud", Vector3(0, 0.2, 0), -3.0))
+
+
+## Skakar till (skåpet: något är där inne).
+func _shake(env: Dictionary, sid: String, amp: float, dur: float) -> void:
+	_done_after(dur + 2.0)
+	_sound(env, sid, Vector3(0, 1.0, 0), -6.0)
+	var p0 := position
+	var tw := create_tween()
+	var rng: RandomNumberGenerator = env["rng"]
+	for k in int(dur / 0.05):
+		tw.tween_property(self, "position", p0 + Vector3(rng.randf_range(-amp, amp), 0, rng.randf_range(-amp, amp)), 0.05)
+	tw.tween_property(self, "position", p0, 0.05)
+
+
+## En bok glider ut ur hyllan och faller (barnen "Book*").
+func _book_drop(env: Dictionary, rng: RandomNumberGenerator) -> void:
+	var books: Array = []
+	for c in get_children():
+		if String(c.name).begins_with("Book") and not c.has_meta("fallen"):
+			books.append(c)
+	if books.is_empty():
+		return
+	_done_after(3.0)
+	var b: Node3D = books[rng.randi() % books.size()]
+	b.set_meta("fallen", true)
+	var start := b.position
+	var land := Vector3(start.x + rng.randf_range(-0.3, 0.3), 0.02, start.z + rng.randf_range(0.45, 0.85))
+	var tw := create_tween()
+	tw.tween_property(b, "position:z", start.z + 0.12, 0.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(b, "rotation:x", 0.35, 0.15)
+	var fall := sqrt(2.0 * maxf(0.1, start.y) / 9.8)
+	tw.tween_property(b, "position", land, fall).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(b, "rotation", Vector3(PI * 0.5, rng.randf_range(-1.0, 1.0), 0), fall)
+	tw.tween_callback(func(): _sound(env, "sound.book_drop", land, -1.0))
+
+
+## Någon sätter sig på stolen: den knarrar till, rör sig en aning, och man hör andning.
+func _occupied(at: Vector3, env: Dictionary) -> void:
+	_done_after(12.0)
+	_sound(env, "sound.floor_creak", at, -8.0)
+	var tw := create_tween()
+	tw.tween_property(self, "position:y", position.y - 0.006, 0.4)
+	tw.tween_interval(1.4)
+	tw.tween_callback(func(): _sound(env, "sound.breath", at + Vector3(0, 0.6, 0), -12.0))
+
+
+## Papper lyfter och lägger sig igen, som i ett drag.
+func _flutter(env: Dictionary, rng: RandomNumberGenerator) -> void:
+	_done_after(4.0)
+	_sound(env, "sound.wind_soft", Vector3.ZERO, -16.0)
+	var tw := create_tween()
+	tw.tween_property(self, "position", position + Vector3(rng.randf_range(-0.3, 0.3), 0.05, rng.randf_range(-0.3, 0.3)), 0.6).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(self, "rotation:y", rotation.y + rng.randf_range(-0.8, 0.8), 0.6)
+	tw.tween_property(self, "position:y", position.y, 0.5)

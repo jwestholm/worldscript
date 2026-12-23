@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "sound.bed_scrape",
+ "type": "sound",
+ "summary": "En järnsäng som skjuts över golvet, tungt och gnisslande.",
+ "tags": [
+  "bed",
+  "scrape",
+  "metal"
+ ],
+ "recipe": "scrape",
+ "synth": {
+  "seconds": 1.4,
+  "res_hz": 900,
+  "rate_hz": 60
+ },
+ "variants": 3,
+ "gain_db": -2
+}

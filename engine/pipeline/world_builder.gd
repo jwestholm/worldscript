@@ -34,6 +34,13 @@ static func validate(doc: Variant) -> PackedStringArray:
 		errs.append("time_of_day: okänd tid på dygnet \"%s\"" % doc.get("time_of_day"))
 	if String(doc.get("soundscape", "")) != "" and cat.resolve(doc["soundscape"], "soundscape") == "":
 		errs.append("soundscape: okänt ljudlandskap \"%s\"" % doc["soundscape"])
+	for hs in doc.get("haunts", []):
+		var hid := String(hs)
+		if hid.begins_with("tag:"):
+			if cat.find("haunt", [hid.substr(4)]).is_empty():
+				errs.append("haunts: inga händelser med taggen \"%s\"" % hid.substr(4))
+		elif cat.resolve(hid, "haunt") == "":
+			errs.append("haunts: okänd händelse \"%s\"" % hid)
 	var seen := {}
 	for i in (doc["layers"] as Array).size():
 		var layer: Dictionary = doc["layers"][i]

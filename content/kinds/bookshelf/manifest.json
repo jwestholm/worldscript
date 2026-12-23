@@ -1,0 +1,4 @@
+{"catalog": 1, "id": "bookshelf", "type": "kind", "script": "kind.gd", "render": "node", "variants": 3, "solid": true,
+ "summary": "Bokhylla mot en vägg med böcker och pärmar. Full, halvtom eller nästan tom med ett trasigt hyllplan. Böcker kan falla ut.",
+ "tags": ["bookshelf", "books", "shelf", "furniture", "interior", "office", "library"],
+ "footprint_m": [0.95, 0.34], "height_m": 1.85, "haunt": ["book_drop"], "params": {}}

@@ -274,10 +274,17 @@ static func rooms_points(ctx: Object, seg: Dictionary) -> Array:
 			pts.append_array(_enter_from_outside(ctx, r, cur_pos))
 		elif not cur.is_empty() and cur["id"] != r["id"]:
 			pts.append_array(_transition(ctx, cur, r))
+		var rp := Vector3.INF
 		if not at.is_empty():
-			pts.append(room_point(ctx, rid, at)[0])
+			rp = room_point(ctx, rid, at)[0]
 		elif cur.is_empty() and cur_pos == Vector3.INF or k == route.size() - 1:
-			pts.append(room_point(ctx, rid, [0.5, 0.5])[0])
+			rp = room_point(ctx, rid, [0.5, 0.5])[0]
+		if rp != Vector3.INF:
+			# inte mitt i ett bord eller en säng: knuffa punkten ut ur möbler (fasta hinder i strukturen)
+			var q := Vector2(rp.x, rp.z)
+			for it in 4:
+				q = ctx.structure.push_out(q, rp.y, 0.55)
+			pts.append(Vector3(q.x, rp.y, q.y))
 		cur = r
 		cur_pos = Vector3.INF
 	seg["_pts"] = pts
@@ -378,6 +385,8 @@ static func tour_pose(tour: Dictionary, t: float, ctx: Object, layout: Dictionar
 		var local := t - acc
 		var pose := _seg_pose(seg, clampf(local, 0.0, dur), dur, prev, ctx, layout, actors, demo)
 		if local < dur + hold:
+			if local > dur and pose.size() == 2:
+				pose = _hold_pose(seg, pose, (local - dur) / maxf(hold, 0.01), hold, ctx, layout)
 			# se sig omkring medan man står still: vänster, höger, tillbaka
 			if local > dur and seg.has("look_around_deg") and pose.size() == 2:
 				var w := (local - dur) / maxf(hold, 0.01)
@@ -389,6 +398,80 @@ static func tour_pose(tour: Dictionary, t: float, ctx: Object, layout: Dictionar
 		prev = _seg_pose(seg, dur, dur, prev, ctx, layout, actors, demo)
 		acc += dur + hold
 	return prev if not prev.is_empty() else [Vector3.ZERO, Vector3.FORWARD]
+
+
+## Under ett "hold": sätta sig ("sit_m": så mycket lägre ögonen kommer), titta på något ("look_at": {room, at, h}),
+## och söka av rummet med lampan ("search": "auto" = föremålen i rummet, eller en lista {room, at, h}):
+## blicken går till varje föremål i tur och ordning, stannar och lyser runt det.
+static func _hold_pose(seg: Dictionary, pose: Array, w: float, hold: float, ctx: Object, layout: Dictionary) -> Array:
+	var eye_p: Vector3 = pose[0]
+	var look: Vector3 = pose[1]
+	if seg.has("sit_m"):
+		var k := smoothstep(0.0, minf(0.25, 2.0 / maxf(hold, 0.1)), w) * (1.0 - smoothstep(0.92, 1.0, w))
+		eye_p.y -= float(seg["sit_m"]) * k
+	if seg.has("look_at"):
+		var la: Dictionary = seg["look_at"]
+		var lp := room_point(ctx, la["room"], la.get("at", [0.5, 0.5]))
+		if not lp.is_empty():
+			var tgt: Vector3 = (lp[0] as Vector3) + Vector3(0, float(la.get("h", 0.8)), 0)
+			look = look.lerp(tgt, smoothstep(0.0, 0.12, w) * (1.0 - smoothstep(0.93, 1.0, w)))
+	if seg.has("search"):
+		var targets := search_targets(seg, eye_p, ctx, layout)
+		if not targets.is_empty():
+			var n := targets.size()
+			var f := clampf(w * 1.1 - 0.05, 0.0, 0.9999) * n
+			var i := int(f)
+			var fu := f - float(i)
+			var a: Vector3 = targets[maxi(i - 1, 0)] if i > 0 else look
+			var b: Vector3 = targets[i]
+			# flytta (35 %), sedan sakta cirklar runt föremålet
+			var m := smoothstep(0.0, 0.35, fu)
+			var circle := Vector3(cos(fu * TAU * 1.3), sin(fu * TAU * 1.3) * 0.6, 0) * 0.35 * smoothstep(0.3, 0.5, fu)
+			var right := (b - eye_p).cross(Vector3.UP).normalized()
+			look = a.lerp(b, m) + right * circle.x + Vector3(0, circle.y, 0)
+			if w > 0.92:
+				look = look.lerp(pose[1], smoothstep(0.92, 1.0, w))
+	return [eye_p, look]
+
+
+## Föremål att lysa på: närmaste i rummet (inte skräp på golvet), sorterade runt betraktaren.
+static func search_targets(seg: Dictionary, eye_p: Vector3, ctx: Object, layout: Dictionary) -> Array:
+	var sv: Variant = seg["search"]
+	var out: Array = []
+	if sv is Array:
+		for it in sv:
+			var lp := room_point(ctx, it["room"], it.get("at", [0.5, 0.5]))
+			if not lp.is_empty():
+				out.append((lp[0] as Vector3) + Vector3(0, float(it.get("h", 0.8)), 0))
+		return out
+	if seg.has("_search"):
+		return seg["_search"]
+	var room: Dictionary = ctx.structure.room_at(eye_p.x, eye_p.z, eye_p.y - 1.0)
+	var skip := ["debris", "litter", "papers", "ceiling_lamp", "graffiti", "door"]
+	var cand: Array = []
+	if not room.is_empty():
+		for e in layout.get("entities", []):
+			if (e.get("data", {}) as Dictionary).get("room", "") == room["id"] and not (e["kind"] in skip):
+				var p := Vector3(e["x"], float(e["y"]) + 0.6, e["z"])
+				cand.append([atan2(p.x - eye_p.x, p.z - eye_p.z), p])
+	cand.sort_custom(func(x, y): return x[0] < y[0])
+	for c in cand.slice(0, int(seg.get("search_max", 4))):
+		out.append(c[1])
+	seg["_search"] = out
+	return out
+
+
+## Händelser som turen utlöser: [[tid, haunt-id]] ("haunt": {"id", "t"} i ett segment, t sekunder in i hold).
+static func tour_haunts(tour: Dictionary, ctx: Object) -> Array:
+	var out: Array = []
+	var acc := 0.0
+	for seg in tour.get("segments", []):
+		var dur := seg_duration(seg, ctx)
+		if seg.has("haunt"):
+			var hs: Dictionary = seg["haunt"]
+			out.append([acc + dur + float(hs.get("t", 0.0)), String(hs["id"])])
+		acc += dur + float(seg.get("hold", 0.0))
+	return out
 
 
 static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: Object, layout: Dictionary, actors: Object, demo: Dictionary) -> Array:

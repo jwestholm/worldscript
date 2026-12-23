@@ -1,0 +1,18 @@
+{
+ "catalog": 1,
+ "id": "sound.pipe_bang",
+ "type": "sound",
+ "summary": "Ett rör som slår till inne i väggen.",
+ "tags": [
+  "pipe",
+  "bang",
+  "metal",
+  "wall"
+ ],
+ "recipe": "metal",
+ "synth": {
+  "seconds": 2.2
+ },
+ "variants": 3,
+ "gain_db": -6
+}

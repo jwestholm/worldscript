@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "sound.giggle",
+ "type": "sound",
+ "summary": "Ett barns fnitter, långt bort.",
+ "tags": [
+  "child",
+  "laugh",
+  "giggle",
+  "spooky"
+ ],
+ "recipe": "giggle",
+ "synth": {
+  "f0": 390,
+  "lp_hz": 3200
+ },
+ "variants": 4,
+ "gain_db": -6
+}

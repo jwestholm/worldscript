@@ -1,0 +1,2397 @@
+{
+ "catalog": 1,
+ "id": "haunt_bank.asylum",
+ "type": "haunt",
+ "summary": "Spökhändelser för ett övergivet sjukhus (och skogen runt).",
+ "tags": [
+  "asylum",
+  "haunted",
+  "spooky"
+ ],
+ "bank": [
+  {
+   "id": "haunt.tap_on",
+   "summary": "Kranen vrids på av sig själv och vattnet börjar rinna.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "water"
+    }
+   ],
+   "target": {
+    "effect": "water"
+   },
+   "distance": [
+    1.0,
+    9.0
+   ],
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 120,
+   "where": "indoor",
+   "tags": [
+    "water"
+   ]
+  },
+  {
+   "id": "haunt.tap_on_seen",
+   "summary": "Man står och tittar på handfatet när kranen hostar igång.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "water"
+    },
+    {
+     "t": 3.5,
+     "do": "sound",
+     "sound": "sound.whisper",
+     "at": "target",
+     "db": -18
+    }
+   ],
+   "target": {
+    "effect": "water"
+   },
+   "distance": [
+    0.8,
+    5.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 2,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.tub_fill",
+   "summary": "Badkaret börjar fyllas med ett brusande rör.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "water"
+    },
+    {
+     "t": 1,
+     "do": "sound",
+     "sound": "sound.pipe_bang",
+     "at": "target",
+     "db": -8
+    }
+   ],
+   "target": {
+    "effect": "water"
+   },
+   "distance": [
+    2.0,
+    12.0
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 150,
+   "where": "indoor",
+   "room_types": [
+    "bath"
+   ]
+  },
+  {
+   "id": "haunt.toilet_flush",
+   "summary": "En toalett spolar i ett rum en bit bort.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "flush"
+    }
+   ],
+   "target": {
+    "effect": "flush"
+   },
+   "distance": [
+    3.0,
+    14.0
+   ],
+   "intensity": [
+    0.1,
+    0.8
+   ],
+   "cooldown_s": 160,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.mirror_face",
+   "summary": "Något syns i spegeln en halv sekund, någon som står bakom en.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "mirror"
+    }
+   ],
+   "target": {
+    "effect": "mirror"
+   },
+   "distance": [
+    0.6,
+    3.5
+   ],
+   "in_view": true,
+   "intensity": [
+    0.35,
+    1.0
+   ],
+   "cooldown_s": 150,
+   "max_per_run": 3,
+   "where": "indoor",
+   "weight": 2.0
+  },
+  {
+   "id": "haunt.mirror_face_react",
+   "summary": "Ett ansikte i spegeln, och sedan ett andetag bakom en. Man vänder sig om.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "mirror"
+    },
+    {
+     "t": 0.9,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "behind",
+     "db": -8
+    },
+    {
+     "t": 1.1,
+     "do": "react",
+     "s": 3.0
+    }
+   ],
+   "target": {
+    "effect": "mirror"
+   },
+   "distance": [
+    0.6,
+    3.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.7,
+    1.0
+   ],
+   "cooldown_s": 400,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.mirror_crack",
+   "summary": "Spegeln spricker med ett knäpp.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "mirror_crack"
+    }
+   ],
+   "target": {
+    "effect": "mirror_crack"
+   },
+   "distance": [
+    1.0,
+    6.0
+   ],
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 2,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.drip_start",
+   "summary": "Det börjar droppa någonstans nära.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.drip",
+     "at": "near",
+     "db": -10
+    },
+    {
+     "t": 1.7,
+     "do": "sound",
+     "sound": "sound.drip",
+     "at": "near",
+     "db": -11
+    },
+    {
+     "t": 3.1,
+     "do": "sound",
+     "sound": "sound.drip",
+     "at": "near",
+     "db": -10
+    },
+    {
+     "t": 4.8,
+     "do": "sound",
+     "sound": "sound.drip",
+     "at": "near",
+     "db": -12
+    }
+   ],
+   "intensity": [
+    0.0,
+    0.4
+   ],
+   "cooldown_s": 60,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.pipes_bang",
+   "summary": "Rören slår i väggarna, som om någon öppnar vattnet i hela huset.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.pipe_bang",
+     "at": "near",
+     "db": -4
+    },
+    {
+     "t": 0.7,
+     "do": "sound",
+     "sound": "sound.pipe_bang",
+     "at": "far_room",
+     "db": -6
+    },
+    {
+     "t": 1.9,
+     "do": "sound",
+     "sound": "sound.pipe_bang",
+     "at": "below",
+     "db": -5
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 110,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.pipe_knock_radiator",
+   "summary": "Elementet knackar, tre slag.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "knock"
+    },
+    {
+     "t": 0.6,
+     "do": "effect",
+     "name": "knock"
+    }
+   ],
+   "target": {
+    "effect": "knock"
+   },
+   "distance": [
+    0.8,
+    8.0
+   ],
+   "intensity": [
+    0.1,
+    0.7
+   ],
+   "cooldown_s": 80,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.lamp_swing",
+   "summary": "En taklampa börjar gunga utan att någon rört den.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "swing"
+    }
+   ],
+   "target": {
+    "effect": "swing",
+    "lift": -1.0
+   },
+   "distance": [
+    1.5,
+    10.0
+   ],
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 90,
+   "where": "indoor",
+   "weight": 1.6
+  },
+  {
+   "id": "haunt.lamp_swing_seen",
+   "summary": "Man ser lampan sätta sig i rörelse.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "swing"
+    },
+    {
+     "t": 2.0,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "above",
+     "db": -8
+    }
+   ],
+   "target": {
+    "effect": "swing",
+    "lift": -1.0
+   },
+   "distance": [
+    1.5,
+    8.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 160,
+   "where": "indoor",
+   "weight": 1.5
+  },
+  {
+   "id": "haunt.lamp_flicker",
+   "summary": "Glödlampan blinkar till med ett brum, fast strömmen är borta sedan länge.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "flicker"
+    }
+   ],
+   "target": {
+    "effect": "flicker",
+    "lift": -1.0
+   },
+   "distance": [
+    2.0,
+    12.0
+   ],
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 150,
+   "max_per_run": 3,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.lamp_flicker_swing",
+   "summary": "Lampan blinkar och börjar sedan gunga.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "flicker"
+    },
+    {
+     "t": 2.5,
+     "do": "effect",
+     "name": "swing"
+    }
+   ],
+   "target": {
+    "effect": "swing",
+    "lift": -1.0
+   },
+   "distance": [
+    2.0,
+    10.0
+   ],
+   "intensity": [
+    0.7,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.torch_flicker",
+   "summary": "Ficklampan flimrar till.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "torch",
+     "mode": "flicker",
+     "s": 0.8
+    }
+   ],
+   "intensity": [
+    0.15,
+    1.0
+   ],
+   "cooldown_s": 50,
+   "weight": 1.3
+  },
+  {
+   "id": "haunt.torch_dies",
+   "summary": "Ficklampan slocknar i två sekunder. När den tänds igen ...",
+   "steps": [
+    {
+     "t": 0,
+     "do": "torch",
+     "mode": "off",
+     "s": 2.0
+    },
+    {
+     "t": 0.8,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "near",
+     "db": -12
+    }
+   ],
+   "intensity": [
+    0.6,
+    1.0
+   ],
+   "cooldown_s": 240,
+   "max_per_run": 2
+  },
+  {
+   "id": "haunt.torch_dies_steps",
+   "summary": "Ficklampan dör, och i mörkret hörs steg som kommer närmare.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "torch",
+     "mode": "off",
+     "s": 3.0
+    },
+    {
+     "t": 0.3,
+     "do": "sound",
+     "sound": "sound.far_steps",
+     "at": "far_room",
+     "db": -3
+    }
+   ],
+   "intensity": [
+    0.8,
+    1.0
+   ],
+   "cooldown_s": 400,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.hum_walls",
+   "summary": "Ett elektriskt brum i väggarna, som om ledningarna lever.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.light_hum",
+     "at": "near",
+     "db": -12
+    }
+   ],
+   "intensity": [
+    0.2,
+    0.8
+   ],
+   "cooldown_s": 100,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.book_drop",
+   "summary": "En bok faller ur bokhyllan med en duns.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "book_drop"
+    }
+   ],
+   "target": {
+    "effect": "book_drop",
+    "lift": 1.0
+   },
+   "distance": [
+    1.0,
+    10.0
+   ],
+   "intensity": [
+    0.1,
+    1.0
+   ],
+   "cooldown_s": 60,
+   "where": "indoor",
+   "weight": 2.0
+  },
+  {
+   "id": "haunt.book_drop_behind",
+   "summary": "En bok faller i hyllan bakom en. Man vänder sig om.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "book_drop"
+    },
+    {
+     "t": 0.9,
+     "do": "react",
+     "s": 2.5
+    }
+   ],
+   "target": {
+    "effect": "book_drop",
+    "lift": 1.0
+   },
+   "distance": [
+    1.0,
+    6.0
+   ],
+   "in_view": false,
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 2,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.chair_scrape",
+   "summary": "En stol skrapar mot golvet, som om någon reste sig.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "scrape"
+    }
+   ],
+   "target": {
+    "effect": "scrape",
+    "lift": 0.5
+   },
+   "distance": [
+    1.5,
+    9.0
+   ],
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 70,
+   "where": "indoor",
+   "weight": 1.6
+  },
+  {
+   "id": "haunt.chair_scrape_seen",
+   "summary": "Man ser stolen dras ut en bit.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "scrape"
+    }
+   ],
+   "target": {
+    "effect": "scrape",
+    "lift": 0.5
+   },
+   "distance": [
+    1.2,
+    6.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 150,
+   "max_per_run": 3,
+   "where": "indoor",
+   "weight": 1.4
+  },
+  {
+   "id": "haunt.chair_topple",
+   "summary": "En stol välter i rummet bredvid.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "topple"
+    }
+   ],
+   "target": {
+    "effect": "topple",
+    "lift": 0.5
+   },
+   "distance": [
+    3.0,
+    12.0
+   ],
+   "in_view": false,
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 140,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.chair_topple_react",
+   "summary": "En stol välter bakom en. Kameran vänder sig blixtsnabbt.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "topple"
+    },
+    {
+     "t": 0.75,
+     "do": "react",
+     "s": 3.0
+    }
+   ],
+   "target": {
+    "effect": "topple",
+    "lift": 0.5
+   },
+   "distance": [
+    1.5,
+    6.0
+   ],
+   "in_view": false,
+   "intensity": [
+    0.7,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.presence_chair",
+   "summary": "Någon sätter sig på stolen mitt emot. Ingen syns, men den knarrar och man hör andning.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "occupied"
+    }
+   ],
+   "target": {
+    "effect": "occupied",
+    "lift": 0.5
+   },
+   "distance": [
+    0.8,
+    3.5
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 1.2
+  },
+  {
+   "id": "haunt.bed_shift",
+   "summary": "En järnsäng flyttar sig några centimeter med ett gnissel.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "shift"
+    }
+   ],
+   "target": {
+    "effect": "shift",
+    "lift": 0.5
+   },
+   "distance": [
+    1.5,
+    10.0
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 120,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.bed_shift_seen",
+   "summary": "Man ser sängen rycka till.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "shift"
+    },
+    {
+     "t": 1.5,
+     "do": "sound",
+     "sound": "sound.whisper",
+     "at": "target",
+     "db": -16
+    }
+   ],
+   "target": {
+    "effect": "shift",
+    "lift": 0.5
+   },
+   "distance": [
+    1.5,
+    6.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.6,
+    1.0
+   ],
+   "cooldown_s": 250,
+   "max_per_run": 2,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.wheelchair_roll",
+   "summary": "En rullstol rullar sakta ut i korridoren, hjulen gnisslar.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "roll"
+    }
+   ],
+   "target": {
+    "effect": "roll",
+    "lift": 0.5
+   },
+   "distance": [
+    2.0,
+    14.0
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 1.4
+  },
+  {
+   "id": "haunt.locker_rattle",
+   "summary": "Det skramlar i ett plåtskåp, som om något är instängt.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "rattle"
+    }
+   ],
+   "target": {
+    "effect": "rattle",
+    "lift": 1.0
+   },
+   "distance": [
+    1.5,
+    10.0
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 120,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.locker_knock",
+   "summary": "Någon knackar inifrån skåpet. Tre gånger.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "target",
+     "db": -6
+    },
+    {
+     "t": 2.5,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "target",
+     "db": -9
+    }
+   ],
+   "target": {
+    "effect": "rattle",
+    "lift": 1.0
+   },
+   "distance": [
+    1.5,
+    7.0
+   ],
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 2,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.papers_flutter",
+   "summary": "Papperen på golvet lyfter i ett drag, fast inga fönster står öppna.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "flutter"
+    }
+   ],
+   "target": {
+    "effect": "flutter",
+    "lift": 0.1
+   },
+   "distance": [
+    1.0,
+    6.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.1,
+    0.8
+   ],
+   "cooldown_s": 60,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.door_close_slow",
+   "summary": "En dörr stängs sakta, knarrande.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "door",
+     "vel": -0.9
+    }
+   ],
+   "target": {
+    "door": true
+   },
+   "distance": [
+    2.0,
+    12.0
+   ],
+   "intensity": [
+    0.1,
+    0.9
+   ],
+   "cooldown_s": 60,
+   "where": "indoor",
+   "weight": 1.6
+  },
+  {
+   "id": "haunt.door_close_seen",
+   "summary": "Man ser en dörr gå igen framför en.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "door",
+     "vel": -1.4
+    }
+   ],
+   "target": {
+    "door": true
+   },
+   "distance": [
+    2.0,
+    9.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 120,
+   "where": "indoor",
+   "weight": 1.5
+  },
+  {
+   "id": "haunt.door_open_slow",
+   "summary": "En dörr glider upp, som om någon kom ut.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "door",
+     "vel": 1.0
+    }
+   ],
+   "target": {
+    "door": true
+   },
+   "distance": [
+    2.0,
+    12.0
+   ],
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 80,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.door_slam_near",
+   "summary": "En dörr smäller igen bakom en. Man vänder sig om.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "door",
+     "vel": -4.5
+    },
+    {
+     "t": 0.35,
+     "do": "sound",
+     "sound": "sound.door_slam",
+     "at": "target",
+     "db": -2
+    },
+    {
+     "t": 0.45,
+     "do": "react",
+     "s": 3.0
+    }
+   ],
+   "target": {
+    "door": true
+   },
+   "distance": [
+    2.0,
+    10.0
+   ],
+   "in_view": false,
+   "intensity": [
+    0.6,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 2,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.door_slam_far",
+   "summary": "En dörr smäller långt bort i huset.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.door_slam",
+     "at": "far_room",
+     "db": -4
+    }
+   ],
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 90,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.door_rattle",
+   "summary": "Någon rycker i ett dörrhandtag i rummet bredvid.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.metal_clang",
+     "at": "far_room",
+     "db": -12
+    },
+    {
+     "t": 0.5,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "far_room",
+     "db": -10
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 120,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.door_knock_three",
+   "summary": "Tre långsamma knackningar på en dörr.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "near",
+     "db": -6
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 140,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.door_knock_reply",
+   "summary": "Man hör knackningar, sedan svarar någon från andra sidan.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "far_room",
+     "db": -8
+    },
+    {
+     "t": 3.5,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "near",
+     "db": -5
+    }
+   ],
+   "intensity": [
+    0.6,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.door_breathe",
+   "summary": "En dörr andas: den rör sig in och ut en aning.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "door",
+     "vel": 0.4
+    },
+    {
+     "t": 1.6,
+     "do": "door",
+     "vel": -0.4
+    },
+    {
+     "t": 3.2,
+     "do": "door",
+     "vel": 0.3
+    }
+   ],
+   "target": {
+    "door": true
+   },
+   "distance": [
+    1.5,
+    7.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 250,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.figure_window",
+   "summary": "En mörk gestalt går förbi utanför ett fönster.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "window",
+     "s": 6.0,
+     "speed": 1.2,
+     "vanish_seen": false
+    }
+   ],
+   "target": {
+    "window": true
+   },
+   "distance": [
+    2.0,
+    14.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 180,
+   "max_per_run": 3,
+   "where": "indoor",
+   "weight": 2.0
+  },
+  {
+   "id": "haunt.figure_window_run",
+   "summary": "Någon springer förbi utanför fönstren.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "window",
+     "s": 4.0,
+     "speed": 4.5,
+     "vanish_seen": false
+    },
+    {
+     "t": 0.2,
+     "do": "sound",
+     "sound": "sound.footsteps_run",
+     "at": "outside",
+     "db": -8
+    }
+   ],
+   "target": {
+    "window": true
+   },
+   "distance": [
+    2.0,
+    14.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 1.5
+  },
+  {
+   "id": "haunt.figure_stairs",
+   "summary": "Något mörkt springer ner för trappan mot källaren.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "stairs_down",
+     "s": 5.0,
+     "speed": 4.0,
+     "vanish_seen": false
+    },
+    {
+     "t": 0.2,
+     "do": "sound",
+     "sound": "sound.footsteps_run",
+     "at": "target",
+     "db": -4
+    }
+   ],
+   "target": {
+    "stairs": true
+   },
+   "distance": [
+    3.0,
+    12.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 2.0,
+   "same_floor": false
+  },
+  {
+   "id": "haunt.figure_cross",
+   "summary": "En skugga passerar tvärs över korridoren längre fram.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "cross",
+     "s": 3.0,
+     "speed": 3.8,
+     "vanish_seen": false
+    }
+   ],
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 3,
+   "where": "indoor",
+   "weight": 1.4
+  },
+  {
+   "id": "haunt.figure_stand",
+   "summary": "Någon står längst bort i korridoren och tittar. När man lyser dit är den borta.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "stand",
+     "s": 8.0,
+     "speed": 0.0,
+     "vanish_seen": true
+    },
+    {
+     "t": 0.5,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "far_room",
+     "db": -14
+    }
+   ],
+   "intensity": [
+    0.6,
+    1.0
+   ],
+   "cooldown_s": 400,
+   "max_per_run": 2,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.figure_outside_run",
+   "summary": "Någon springer mellan träden.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "outside_run",
+     "s": 6.0,
+     "speed": 5.0,
+     "vanish_seen": false
+    },
+    {
+     "t": 0.1,
+     "do": "sound",
+     "sound": "sound.footsteps_run",
+     "at": "outside",
+     "db": -10
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 3,
+   "where": "outdoor",
+   "weight": 1.5
+  },
+  {
+   "id": "haunt.figure_outside_stand",
+   "summary": "Någon står bland träden och tittar på en.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "stand",
+     "s": 7.0,
+     "speed": 0.0,
+     "vanish_seen": true
+    }
+   ],
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 2,
+   "where": "outdoor"
+  },
+  {
+   "id": "haunt.steps_above",
+   "summary": "Steg i våningen ovanför, fram och tillbaka.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.far_steps",
+     "at": "above",
+     "db": -4
+    }
+   ],
+   "intensity": [
+    0.1,
+    1.0
+   ],
+   "cooldown_s": 60,
+   "where": "indoor",
+   "weight": 1.4
+  },
+  {
+   "id": "haunt.steps_below",
+   "summary": "Steg i källaren under en.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.far_steps",
+     "at": "below",
+     "db": -5
+    }
+   ],
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 80,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.steps_follow",
+   "summary": "Någon går bakom en, i samma takt. Man stannar, de stannar.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.far_steps",
+     "at": "behind",
+     "db": -10
+    },
+    {
+     "t": 4.5,
+     "do": "react",
+     "s": 3.0
+    }
+   ],
+   "intensity": [
+    0.6,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 2,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.steps_run_away",
+   "summary": "Någon springer iväg i korridoren.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.footsteps_run",
+     "at": "far_room",
+     "db": -4
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 120,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.whisper_ear",
+   "summary": "En viskning, alldeles intill örat.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.whisper",
+     "at": "player",
+     "db": -12
+    }
+   ],
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 2,
+   "weight": 1.2
+  },
+  {
+   "id": "haunt.whisper_behind_react",
+   "summary": "En viskning bakom en, och man vrider sig om och lyser.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.whisper",
+     "at": "behind",
+     "db": -6
+    },
+    {
+     "t": 0.5,
+     "do": "react",
+     "s": 3.5
+    }
+   ],
+   "intensity": [
+    0.6,
+    1.0
+   ],
+   "cooldown_s": 260,
+   "max_per_run": 2,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.whisper_far",
+   "summary": "Viskningar i ett rum längre bort.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.whisper",
+     "at": "far_room",
+     "db": -10
+    }
+   ],
+   "intensity": [
+    0.2,
+    0.8
+   ],
+   "cooldown_s": 80,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.breath_near",
+   "summary": "Någon andas i närheten.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "near",
+     "db": -10
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 120,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.breath_behind_react",
+   "summary": "Andning i nacken. Man vänder sig om.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "behind",
+     "db": -6
+    },
+    {
+     "t": 1.2,
+     "do": "react",
+     "s": 3.0
+    }
+   ],
+   "intensity": [
+    0.7,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.moan_below",
+   "summary": "Ett utdraget stön från källaren.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.moan",
+     "at": "below",
+     "db": -8
+    }
+   ],
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 150,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.moan_far",
+   "summary": "Ett jämrande som ekar genom korridorerna.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.moan",
+     "at": "far_room",
+     "db": -8
+    }
+   ],
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 150,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.giggle_far",
+   "summary": "Ett barn fnittrar någonstans i huset.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.giggle",
+     "at": "far_room",
+     "db": -8
+    }
+   ],
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 240,
+   "max_per_run": 2,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.giggle_behind",
+   "summary": "Ett fnitter bakom en.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.giggle",
+     "at": "behind",
+     "db": -8
+    },
+    {
+     "t": 0.4,
+     "do": "react",
+     "s": 2.5
+    }
+   ],
+   "intensity": [
+    0.7,
+    1.0
+   ],
+   "cooldown_s": 400,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.music_box_far",
+   "summary": "En speldosa spelar några toner i ett rum långt bort.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.music_box",
+     "at": "far_room",
+     "db": -10
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 2,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.creak_near",
+   "summary": "Golvet knarrar alldeles intill, som om någon flyttade tyngden.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "near",
+     "db": -6
+    }
+   ],
+   "intensity": [
+    0.0,
+    0.7
+   ],
+   "cooldown_s": 40,
+   "where": "indoor",
+   "weight": 1.5
+  },
+  {
+   "id": "haunt.creak_behind",
+   "summary": "Golvet knarrar bakom en.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "behind",
+     "db": -4
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 90,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.creak_behind_react",
+   "summary": "Golvet knarrar bakom en, tungt. Kameran vänder sig snabbt.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "behind",
+     "db": -2
+    },
+    {
+     "t": 0.3,
+     "do": "react",
+     "s": 3.0
+    }
+   ],
+   "intensity": [
+    0.55,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 3,
+   "where": "indoor",
+   "weight": 1.2
+  },
+  {
+   "id": "haunt.watched",
+   "summary": "En känsla av att vara iakttagen: det blir helt tyst, sedan ett knarr intill.",
+   "steps": [
+    {
+     "t": 3.0,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "near",
+     "db": -12
+    },
+    {
+     "t": 5.5,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "near",
+     "db": -16
+    }
+   ],
+   "intensity": [
+    0.2,
+    0.7
+   ],
+   "cooldown_s": 200,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.plaster_fall",
+   "summary": "Puts lossnar från taket och rasar.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.plaster_fall",
+     "at": "near",
+     "db": -6
+    }
+   ],
+   "intensity": [
+    0.1,
+    0.9
+   ],
+   "cooldown_s": 60,
+   "where": "indoor",
+   "weight": 1.3
+  },
+  {
+   "id": "haunt.plaster_fall_far",
+   "summary": "Ett ras i ett rum längre bort.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.plaster_fall",
+     "at": "far_room",
+     "db": -4
+    }
+   ],
+   "intensity": [
+    0.1,
+    0.9
+   ],
+   "cooldown_s": 70,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.thud_above",
+   "summary": "En tung duns i taket, som om någon föll.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "above",
+     "db": -3
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 100,
+   "where": "indoor",
+   "weight": 1.2
+  },
+  {
+   "id": "haunt.thud_below",
+   "summary": "Något tungt slår i golvet i källaren.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "below",
+     "db": -4
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 100,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.metal_clang",
+   "summary": "Plåt som skramlar till i fjärran.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.metal_clang",
+     "at": "far_room",
+     "db": -6
+    }
+   ],
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 100,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.glass_break_far",
+   "summary": "Glas krossas någonstans i huset.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.glass_break",
+     "at": "far_room",
+     "db": -5
+    }
+   ],
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 2,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.glass_break_near",
+   "summary": "En ruta spricker och skärvor faller, alldeles nära.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.glass_break",
+     "at": "near",
+     "db": -2
+    },
+    {
+     "t": 0.4,
+     "do": "react",
+     "s": 2.5
+    }
+   ],
+   "intensity": [
+    0.7,
+    1.0
+   ],
+   "cooldown_s": 400,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.wind_through",
+   "summary": "Vinden drar genom huset och alla dörrar knarrar.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.wind_gusts",
+     "at": "outside",
+     "db": -6
+    },
+    {
+     "t": 1.5,
+     "do": "sound",
+     "sound": "sound.door_creak",
+     "at": "far_room",
+     "db": -8
+    },
+    {
+     "t": 3.0,
+     "do": "sound",
+     "sound": "sound.door_creak",
+     "at": "near",
+     "db": -10
+    }
+   ],
+   "intensity": [
+    0.0,
+    0.6
+   ],
+   "cooldown_s": 120
+  },
+  {
+   "id": "haunt.house_settles",
+   "summary": "Huset sätter sig: knäppningar i väggar och tak.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "above",
+     "db": -16
+    },
+    {
+     "t": 1.1,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "far_room",
+     "db": -12
+    },
+    {
+     "t": 2.0,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "near",
+     "db": -18
+    }
+   ],
+   "intensity": [
+    0.0,
+    0.5
+   ],
+   "cooldown_s": 60,
+   "where": "indoor",
+   "weight": 1.4
+  },
+  {
+   "id": "haunt.drone_swell",
+   "summary": "Tystnaden blir tät, ett lågt sus som växer och klingar av.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.moan",
+     "at": "far_room",
+     "db": -18
+    },
+    {
+     "t": 2.0,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "far_room",
+     "db": -20
+    }
+   ],
+   "intensity": [
+    0.2,
+    0.7
+   ],
+   "cooldown_s": 120,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.crow_burst",
+   "summary": "En kråka lyfter med ett skrik.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.crow",
+     "at": "outside",
+     "db": -4
+    }
+   ],
+   "intensity": [
+    0.0,
+    1.0
+   ],
+   "cooldown_s": 60,
+   "where": "outdoor",
+   "weight": 1.3
+  },
+  {
+   "id": "haunt.crow_inside",
+   "summary": "En kråka skriker, inifrån huset.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.crow",
+     "at": "far_room",
+     "db": -6
+    }
+   ],
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 240,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.owl_far",
+   "summary": "En uggla hoar.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.owl",
+     "at": "outside",
+     "db": -6
+    }
+   ],
+   "intensity": [
+    0.0,
+    0.7
+   ],
+   "cooldown_s": 90,
+   "where": "outdoor"
+  },
+  {
+   "id": "haunt.branch_crack",
+   "summary": "Det knäcker till i en gren i skogen.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "outside",
+     "db": -6
+    }
+   ],
+   "intensity": [
+    0.1,
+    1.0
+   ],
+   "cooldown_s": 70,
+   "where": "outdoor"
+  },
+  {
+   "id": "haunt.steps_in_gravel",
+   "summary": "Steg i gruset bakom en.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.far_steps",
+     "at": "behind",
+     "db": -8
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 120,
+   "where": "outdoor"
+  },
+  {
+   "id": "haunt.steps_gravel_react",
+   "summary": "Snabba steg bakom en ute. Man vänder sig om.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.footsteps_run",
+     "at": "behind",
+     "db": -6
+    },
+    {
+     "t": 0.8,
+     "do": "react",
+     "s": 3.0
+    }
+   ],
+   "intensity": [
+    0.6,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 2,
+   "where": "outdoor"
+  },
+  {
+   "id": "haunt.window_bang",
+   "summary": "Ett fönster slår igen någonstans uppe på huset.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.door_slam",
+     "at": "outside",
+     "db": -8
+    }
+   ],
+   "intensity": [
+    0.1,
+    0.9
+   ],
+   "cooldown_s": 120,
+   "where": "outdoor"
+  },
+  {
+   "id": "haunt.voice_from_house",
+   "summary": "Någon ropar inifrån huset, ett ord man inte uppfattar.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.moan",
+     "at": "outside",
+     "db": -10
+    }
+   ],
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 2,
+   "where": "outdoor"
+  },
+  {
+   "id": "haunt.giggle_outside",
+   "summary": "Ett barnskratt bland träden.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.giggle",
+     "at": "outside",
+     "db": -10
+    }
+   ],
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 1,
+   "where": "outdoor"
+  },
+  {
+   "id": "haunt.cascade_doors",
+   "summary": "Dörr efter dörr smäller igen längs korridoren.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.door_slam",
+     "at": "far_room",
+     "db": -6
+    },
+    {
+     "t": 0.9,
+     "do": "sound",
+     "sound": "sound.door_slam",
+     "at": "far_room",
+     "db": -4
+    },
+    {
+     "t": 1.7,
+     "do": "sound",
+     "sound": "sound.door_slam",
+     "at": "near",
+     "db": -2
+    },
+    {
+     "t": 1.9,
+     "do": "react",
+     "s": 3.0
+    }
+   ],
+   "intensity": [
+    0.85,
+    1.0
+   ],
+   "cooldown_s": 600,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.cascade_lamp_book",
+   "summary": "Lampan gungar, en bok faller, en stol skrapar: allt på en gång.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "swing"
+    },
+    {
+     "t": 1.2,
+     "do": "sound",
+     "sound": "sound.book_drop",
+     "at": "near",
+     "db": -3
+    },
+    {
+     "t": 2.4,
+     "do": "sound",
+     "sound": "sound.chair_scrape",
+     "at": "near",
+     "db": -4
+    }
+   ],
+   "target": {
+    "effect": "swing",
+    "lift": -1.0
+   },
+   "distance": [
+    1.0,
+    8.0
+   ],
+   "intensity": [
+    0.8,
+    1.0
+   ],
+   "cooldown_s": 600,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.blackout_figure",
+   "summary": "Ficklampan dör, och när den tänds står någon i korridoren.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "torch",
+     "mode": "off",
+     "s": 1.6
+    },
+    {
+     "t": 1.4,
+     "do": "figure",
+     "path": "stand",
+     "s": 3.0,
+     "speed": 0.0,
+     "vanish_seen": true
+    }
+   ],
+   "intensity": [
+    0.85,
+    1.0
+   ],
+   "cooldown_s": 600,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.run_past_window_then_door",
+   "summary": "Någon springer förbi fönstren och en dörr slår igen.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "window",
+     "s": 4.0,
+     "speed": 4.5,
+     "vanish_seen": false
+    },
+    {
+     "t": 2.5,
+     "do": "sound",
+     "sound": "sound.door_slam",
+     "at": "far_room",
+     "db": -4
+    }
+   ],
+   "target": {
+    "window": true
+   },
+   "distance": [
+    2.0,
+    14.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.75,
+    1.0
+   ],
+   "cooldown_s": 500,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.knock_everywhere",
+   "summary": "Knackningar från alla håll: väggen, taket, golvet.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "near",
+     "db": -6
+    },
+    {
+     "t": 0.8,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "above",
+     "db": -6
+    },
+    {
+     "t": 1.6,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "below",
+     "db": -6
+    },
+    {
+     "t": 2.4,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "behind",
+     "db": -4
+    },
+    {
+     "t": 2.6,
+     "do": "react",
+     "s": 3.0
+    }
+   ],
+   "intensity": [
+    0.85,
+    1.0
+   ],
+   "cooldown_s": 600,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.silence_then_scream",
+   "summary": "Allt blir tyst. Sedan ett stön, alldeles nära.",
+   "steps": [
+    {
+     "t": 4.0,
+     "do": "sound",
+     "sound": "sound.moan",
+     "at": "near",
+     "db": -2
+    },
+    {
+     "t": 4.3,
+     "do": "react",
+     "s": 3.0
+    }
+   ],
+   "intensity": [
+    0.9,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor"
+  },
+  {
+   "id": "haunt.water_everywhere",
+   "summary": "Alla kranar i badrummet börjar rinna.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "water"
+    },
+    {
+     "t": 0.6,
+     "do": "sound",
+     "sound": "sound.water_tap",
+     "at": "near",
+     "db": -6
+    },
+    {
+     "t": 1.2,
+     "do": "sound",
+     "sound": "sound.pipe_bang",
+     "at": "near",
+     "db": -4
+    }
+   ],
+   "target": {
+    "effect": "water"
+   },
+   "distance": [
+    0.8,
+    8.0
+   ],
+   "intensity": [
+    0.75,
+    1.0
+   ],
+   "cooldown_s": 500,
+   "max_per_run": 1,
+   "where": "indoor",
+   "room_types": [
+    "bath"
+   ]
+  }
+ ]
+}

@@ -11,7 +11,8 @@
   "radius_m": 0.3,
   "flashlight": true,
   "dust": 1.0,
-  "flashlight_flicker": 1.0
+  "flashlight_flicker": 1.0,
+  "head_bob": 1.0
  },
  "views": [
   {
@@ -305,8 +306,8 @@
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 4,
-    "look_around_deg": 70
+    "hold": 8,
+    "search": "auto"
    },
    {
     "do": "rooms",
@@ -430,8 +431,8 @@
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 5,
-    "look_around_deg": 60
+    "hold": 8,
+    "search": "auto"
    },
    {
     "do": "rooms",
@@ -447,16 +448,28 @@
      {
       "room": "fasta/2_cellb5",
       "at": [
-       0.5,
-       0.35
+       0.36,
+       0.6
       ]
      }
     ],
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 3,
-    "look_around_deg": 32
+    "hold": 16,
+    "sit_m": 0.5,
+    "look_at": {
+     "room": "fasta/2_cellb5",
+     "at": [
+      0.36,
+      0.22
+     ],
+     "h": 0.75
+    },
+    "haunt": {
+     "id": "haunt.presence_chair",
+     "t": 6.0
+    }
    },
    {
     "do": "rooms",
@@ -464,8 +477,8 @@
      {
       "room": "fasta/2_cellb5",
       "at": [
-       0.5,
-       0.35
+       0.36,
+       0.6
       ]
      },
      "fasta/2_korr",
@@ -609,8 +622,8 @@
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 4,
-    "look_around_deg": 60
+    "hold": 8,
+    "search": "auto"
    },
    {
     "do": "rooms",

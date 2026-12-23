@@ -1,1 +1,32 @@
-{"catalog": 1, "id": "bathtub", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Gjutjärnsbadkar på fötter.", "tags": ["bathtub", "bathroom", "interior", "hospital"], "footprint_m": [0.8, 1.7], "solid": true, "height_m": 0.6, "variants": 1, "params": {}}
+{
+ "catalog": 1,
+ "id": "bathtub",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Gjutjärnsbadkar på fötter.",
+ "tags": [
+  "bathtub",
+  "bathroom",
+  "interior",
+  "hospital"
+ ],
+ "footprint_m": [
+  0.8,
+  1.7
+ ],
+ "solid": true,
+ "height_m": 0.6,
+ "variants": 1,
+ "params": {},
+ "haunt": [
+  "water"
+ ],
+ "haunt_at": {
+  "water": [
+   0.6,
+   0.7,
+   -0.3
+  ]
+ }
+}

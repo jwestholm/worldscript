@@ -1,0 +1,18 @@
+{
+ "catalog": 1,
+ "id": "sound.glass_crack",
+ "type": "sound",
+ "summary": "En spegel som spricker, ett knäpp utan skärvor.",
+ "tags": [
+  "glass",
+  "crack",
+  "mirror"
+ ],
+ "recipe": "glass",
+ "synth": {
+  "seconds": 1.0,
+  "shards": false
+ },
+ "variants": 3,
+ "gain_db": -6
+}

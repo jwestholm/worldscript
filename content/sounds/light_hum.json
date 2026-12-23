@@ -1,0 +1,18 @@
+{
+ "catalog": 1,
+ "id": "sound.light_hum",
+ "type": "sound",
+ "summary": "Ett elektriskt brum, som om ljuset försöker tändas.",
+ "tags": [
+  "electric",
+  "hum",
+  "light",
+  "flicker"
+ ],
+ "recipe": "hum",
+ "synth": {
+  "seconds": 2.5
+ },
+ "variants": 2,
+ "gain_db": -8
+}

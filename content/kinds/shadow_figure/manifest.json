@@ -1,0 +1,3 @@
+{"catalog": 1, "id": "shadow_figure", "type": "kind", "script": "kind.gd", "render": "node", "actor": true,
+ "summary": "Skuggfigur: lång, smal, mörk gestalt som löses upp i kanterna. Visas av händelseregissören (springer förbi ett fönster, ner för en trappa, står i slutet av en korridor).",
+ "tags": ["ghost", "shadow", "figure", "spooky", "apparition", "humanoid"], "params": {}}
