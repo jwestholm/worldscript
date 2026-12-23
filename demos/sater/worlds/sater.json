@@ -2270,43 +2270,36 @@
    "id": "klotter",
    "params": {
     "building": "fasta",
-    "count": 150,
-    "exterior_count": 26,
+    "count": 320,
+    "exterior_count": 40,
     "texts": [
-     "DU ÄR ÖVERVAKAD",
-     "DÖD",
-     "HJÄLP MIG",
      "GÅ HEM",
-     "VI SER DIG",
-     "1989",
-     "VAKNA",
-     "INGEN HÖR DIG",
+     "DÖ",
      "VÄND DIG OM",
-     "STANNA KVAR",
-     "RUM 13",
-     "DE ÄR KVAR",
-     "SLÄPP UT MIG",
      "HAN SER DIG",
+     "VI SER DIG",
+     "HJÄLP MIG",
+     "INGEN HÖR DIG",
+     "SLÄPP UT MIG",
+     "DE ÄR KVAR",
+     "STANNA KVAR",
      "LÄMNA OSS",
-     "VARFÖR?",
+     "↓ HÄR NERE",
+     "RUM 13",
+     "1989",
      "FÖRLÅT",
      "TYST!",
-     "↓ HÄR NERE",
-     "SOV GOTT"
+     "SOV GOTT",
+     "GÅ INTE NER"
     ],
     "tags": [
+     "MIC",
+     "AFDA",
      "KRAX",
      "ZEKO",
      "NMS",
-     "OHM",
-     "TAPE",
-     "VEX",
-     "RUBY",
-     "SÄTER",
-     "GRAVE",
-     "KAOS",
-     "UFO",
-     "NOX"
+     "TUFF",
+     "DS"
     ],
     "blood_texts": [
      "GÅ IVÄG",
@@ -2321,7 +2314,6 @@
      "GÅ HEM",
      "DÖD"
     ],
-    "blood_share": 0.4,
     "scratch_texts": [
      "13",
      "7",
@@ -2342,12 +2334,36 @@
      "?",
      "HEM"
     ],
-    "scratch_count": 140,
-    "blood_color": [
-     0.46,
-     0.04,
-     0.03
-    ]
+    "scratch_count": 70,
+    "auto_tags": 14,
+    "mix": {
+     "tag": 0.5,
+     "message": 0.2,
+     "throwup": 0.14,
+     "stencil": 0.05,
+     "blood": 0.07,
+     "piece": 0.04
+    },
+    "exterior_mix": {
+     "tag": 0.35,
+     "throwup": 0.3,
+     "piece": 0.15,
+     "message": 0.2
+    },
+    "room_weights": {
+     "corridor": 8,
+     "hall": 8,
+     "stair": 6,
+     "dayroom": 4,
+     "bath": 3,
+     "ward": 3,
+     "boiler": 3,
+     "storage": 2,
+     "cell": 1,
+     "double": 1,
+     "office": 1,
+     "isolation": 2
+    }
    }
   },
   {

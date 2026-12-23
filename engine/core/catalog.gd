@@ -6,7 +6,7 @@ extends RefCounted
 
 const Schema = preload("res://engine/core/schema.gd")
 const ROOT := "res://content"
-const TYPES := ["generator", "kind", "decorator", "behavior", "season", "environment", "daytime", "sound", "soundscape", "haunt", "weather"]
+const TYPES := ["generator", "kind", "decorator", "behavior", "season", "environment", "daytime", "sound", "soundscape", "haunt", "weather", "graffiti_style"]
 
 static var _shared: RefCounted = null
 

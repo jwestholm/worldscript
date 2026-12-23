@@ -1,0 +1,809 @@
+{
+ "catalog": 1,
+ "type": "graffiti_style",
+ "summary": "Graffitistilar: moduler som lettering.gd gör till penseldrag. Se docs/graffiti.md.",
+ "tags": [
+  "graffiti"
+ ],
+ "bank": [
+  {
+   "id": "graffiti_style.tag",
+   "category": "tag",
+   "summary": "Tag (handstyle): en signatur i ett svep, monolinje, sammanbundna och lutande bokstäver, svans på sista bokstaven. Ska vara svår att läsa.",
+   "form": "tag",
+   "width": 0.34,
+   "advance": 3.3,
+   "overlap": 0.9,
+   "slant": [
+    0.18,
+    0.42
+   ],
+   "bounce": 0.35,
+   "jitter": 0.18,
+   "rot": 0.12,
+   "scale_jitter": 0.18,
+   "smooth": 3,
+   "connect": true,
+   "flourish": true,
+   "underline": 0.35,
+   "soft": 0.25,
+   "grain": 0.25,
+   "mist": 0.25,
+   "taper": 0.55,
+   "drips": [
+    0.12,
+    0.3,
+    1.4
+   ],
+   "palettes": [
+    {
+     "fill": [
+      0.04,
+      0.04,
+      0.045
+     ]
+    },
+    {
+     "fill": [
+      0.75,
+      0.76,
+      0.78
+     ]
+    },
+    {
+     "fill": [
+      0.75,
+      0.08,
+      0.07
+     ]
+    },
+    {
+     "fill": [
+      0.12,
+      0.3,
+      0.75
+     ]
+    },
+    {
+     "fill": [
+      0.92,
+      0.91,
+      0.88
+     ]
+    }
+   ],
+   "squeeze": 0.72,
+   "stretch": 0.55,
+   "wobble": 0.12
+  },
+  {
+   "id": "graffiti_style.tag_marker",
+   "category": "tag",
+   "summary": "Tag med tuschpenna: tunn, skarp, inga slöjor, några rinningar ur pennan. Små, på dörrkarmar och lister.",
+   "form": "tag",
+   "width": 0.2,
+   "advance": 3.3,
+   "overlap": 0.9,
+   "slant": [
+    0.1,
+    0.35
+   ],
+   "bounce": 0.3,
+   "jitter": 0.14,
+   "rot": 0.1,
+   "scale_jitter": 0.15,
+   "smooth": 3,
+   "connect": true,
+   "flourish": true,
+   "underline": 0.5,
+   "soft": 0.08,
+   "grain": 0.05,
+   "mist": 0.0,
+   "taper": 0.3,
+   "drips": [
+    0.08,
+    0.2,
+    0.9
+   ],
+   "palettes": [
+    {
+     "fill": [
+      0.04,
+      0.04,
+      0.045
+     ]
+    },
+    {
+     "fill": [
+      0.2,
+      0.2,
+      0.6
+     ]
+    },
+    {
+     "fill": [
+      0.5,
+      0.05,
+      0.1
+     ]
+    }
+   ],
+   "squeeze": 0.72,
+   "stretch": 0.55,
+   "wobble": 0.12
+  },
+  {
+   "id": "graffiti_style.tag_fat",
+   "category": "tag",
+   "summary": "Tag med fat cap: tjocka streck, rinner mycket, sprayslöja.",
+   "form": "tag",
+   "width": 0.62,
+   "advance": 3.3,
+   "overlap": 0.9,
+   "slant": [
+    0.1,
+    0.3
+   ],
+   "bounce": 0.3,
+   "jitter": 0.15,
+   "rot": 0.1,
+   "scale_jitter": 0.15,
+   "smooth": 3,
+   "connect": true,
+   "flourish": true,
+   "underline": 0.2,
+   "soft": 0.35,
+   "grain": 0.3,
+   "mist": 0.45,
+   "taper": 0.35,
+   "drips": [
+    0.45,
+    0.4,
+    2.4
+   ],
+   "palettes": [
+    {
+     "fill": [
+      0.04,
+      0.04,
+      0.045
+     ]
+    },
+    {
+     "fill": [
+      0.75,
+      0.08,
+      0.07
+     ]
+    },
+    {
+     "fill": [
+      0.1,
+      0.1,
+      0.35
+     ]
+    }
+   ],
+   "squeeze": 0.72,
+   "stretch": 0.55,
+   "wobble": 0.12
+  },
+  {
+   "id": "graffiti_style.throwup",
+   "category": "throwup",
+   "summary": "Throwup: snabba runda bubbelbokstäver, fyllning och kontur i två färger, studsande och överlappande, en glans.",
+   "form": "bubble",
+   "width": 1.5,
+   "outline": 0.26,
+   "advance": 4.4,
+   "overlap": 0.8,
+   "slant": [
+    -0.05,
+    0.12
+   ],
+   "bounce": 0.45,
+   "jitter": 0.12,
+   "rot": 0.14,
+   "scale_jitter": 0.12,
+   "smooth": 2,
+   "highlight": true,
+   "soft": 0.18,
+   "grain": 0.2,
+   "mist": 0.2,
+   "drips": [
+    0.2,
+    0.4,
+    1.6
+   ],
+   "palettes": [
+    {
+     "fill": [
+      0.75,
+      0.76,
+      0.78
+     ],
+     "outline": [
+      0.04,
+      0.04,
+      0.045
+     ],
+     "highlight": [
+      0.92,
+      0.91,
+      0.88
+     ]
+    },
+    {
+     "fill": [
+      0.92,
+      0.91,
+      0.88
+     ],
+     "outline": [
+      0.04,
+      0.04,
+      0.045
+     ],
+     "highlight": [
+      0.92,
+      0.91,
+      0.88
+     ]
+    },
+    {
+     "fill": [
+      0.85,
+      0.35,
+      0.6
+     ],
+     "outline": [
+      0.04,
+      0.04,
+      0.045
+     ],
+     "highlight": [
+      0.92,
+      0.91,
+      0.88
+     ]
+    },
+    {
+     "fill": [
+      0.04,
+      0.04,
+      0.045
+     ],
+     "outline": [
+      0.92,
+      0.91,
+      0.88
+     ],
+     "highlight": [
+      0.6,
+      0.6,
+      0.6
+     ]
+    },
+    {
+     "fill": [
+      0.9,
+      0.78,
+      0.2
+     ],
+     "outline": [
+      0.04,
+      0.04,
+      0.045
+     ],
+     "highlight": [
+      0.92,
+      0.91,
+      0.88
+     ]
+    }
+   ]
+  },
+  {
+   "id": "graffiti_style.chrome",
+   "category": "throwup",
+   "summary": "Chrome (silverbit/dub): silverfyllning, svart kontur och en skugga bakom, glansstjärnor. Klassiskt på tåg och fasader.",
+   "form": "bubble",
+   "width": 1.45,
+   "outline": 0.24,
+   "shadow": [
+    0.45,
+    -0.45
+   ],
+   "advance": 4.5,
+   "overlap": 0.8,
+   "slant": [
+    0.0,
+    0.1
+   ],
+   "bounce": 0.3,
+   "jitter": 0.08,
+   "rot": 0.08,
+   "scale_jitter": 0.08,
+   "smooth": 2,
+   "highlight": true,
+   "stars": 2,
+   "soft": 0.15,
+   "grain": 0.15,
+   "mist": 0.15,
+   "drips": [
+    0.1,
+    0.3,
+    1.0
+   ],
+   "palettes": [
+    {
+     "fill": [
+      0.75,
+      0.76,
+      0.78
+     ],
+     "outline": [
+      0.04,
+      0.04,
+      0.045
+     ],
+     "shadow": [
+      0.12,
+      0.12,
+      0.15
+     ],
+     "highlight": [
+      0.92,
+      0.91,
+      0.88
+     ]
+    },
+    {
+     "fill": [
+      0.75,
+      0.76,
+      0.78
+     ],
+     "outline": [
+      0.04,
+      0.04,
+      0.045
+     ],
+     "shadow": [
+      0.12,
+      0.3,
+      0.75
+     ],
+     "highlight": [
+      0.92,
+      0.91,
+      0.88
+     ]
+    }
+   ]
+  },
+  {
+   "id": "graffiti_style.piece",
+   "category": "piece",
+   "summary": "Piece (blockbokstäver, straight letters): kantiga, tydliga, tvåfärgad fyllning, kontur, 3D-djup, glanser. Tar tid att måla: få och stora.",
+   "form": "block",
+   "width": 1.35,
+   "outline": 0.24,
+   "shadow": [
+    0.7,
+    -0.6
+   ],
+   "advance": 5.6,
+   "overlap": 0.4,
+   "slant": [
+    -0.03,
+    0.06
+   ],
+   "bounce": 0.12,
+   "jitter": 0.05,
+   "rot": 0.04,
+   "scale_jitter": 0.06,
+   "cap": "box",
+   "fill_split": true,
+   "highlight": true,
+   "stars": 3,
+   "soft": 0.12,
+   "grain": 0.12,
+   "mist": 0.2,
+   "drips": [
+    0.0,
+    0,
+    0
+   ],
+   "palettes": [
+    {
+     "fill": [
+      0.9,
+      0.45,
+      0.1
+     ],
+     "fill2": [
+      0.75,
+      0.08,
+      0.07
+     ],
+     "outline": [
+      0.04,
+      0.04,
+      0.045
+     ],
+     "shadow": [
+      0.15,
+      0.08,
+      0.25
+     ],
+     "highlight": [
+      0.92,
+      0.91,
+      0.88
+     ]
+    },
+    {
+     "fill": [
+      0.3,
+      0.75,
+      0.9
+     ],
+     "fill2": [
+      0.12,
+      0.3,
+      0.75
+     ],
+     "outline": [
+      0.04,
+      0.04,
+      0.045
+     ],
+     "shadow": [
+      0.04,
+      0.04,
+      0.045
+     ],
+     "highlight": [
+      0.92,
+      0.91,
+      0.88
+     ]
+    },
+    {
+     "fill": [
+      0.6,
+      0.85,
+      0.3
+     ],
+     "fill2": [
+      0.15,
+      0.5,
+      0.28
+     ],
+     "outline": [
+      0.92,
+      0.91,
+      0.88
+     ],
+     "shadow": [
+      0.04,
+      0.04,
+      0.045
+     ],
+     "highlight": [
+      0.92,
+      0.91,
+      0.88
+     ]
+    }
+   ]
+  },
+  {
+   "id": "graffiti_style.blockbuster",
+   "category": "piece",
+   "summary": "Blockbuster: stora, enkla blockbokstäver med roller, tät yta med rollerstruktur, rinner.",
+   "form": "block",
+   "width": 1.9,
+   "outline": 0.18,
+   "advance": 5.8,
+   "overlap": 0.3,
+   "slant": [
+    0,
+    0.03
+   ],
+   "bounce": 0.08,
+   "jitter": 0.06,
+   "rot": 0.03,
+   "scale_jitter": 0.05,
+   "cap": "box",
+   "soft": 0.06,
+   "grain": 0.45,
+   "mist": 0.0,
+   "drips": [
+    0.6,
+    0.6,
+    2.6
+   ],
+   "palettes": [
+    {
+     "fill": [
+      0.04,
+      0.04,
+      0.045
+     ],
+     "outline": [
+      0.75,
+      0.76,
+      0.78
+     ]
+    },
+    {
+     "fill": [
+      0.92,
+      0.91,
+      0.88
+     ],
+     "outline": [
+      0.04,
+      0.04,
+      0.045
+     ]
+    },
+    {
+     "fill": [
+      0.75,
+      0.08,
+      0.07
+     ],
+     "outline": [
+      0.04,
+      0.04,
+      0.045
+     ]
+    }
+   ]
+  },
+  {
+   "id": "graffiti_style.message",
+   "category": "message",
+   "summary": "Budskap: hastigt skrivet med spray, läsbart men stressat. Det är vad som står som skiljer det från klottret (GÅ HEM, DÖ).",
+   "form": "scrawl",
+   "width": 0.46,
+   "advance": 5.0,
+   "overlap": 0.2,
+   "slant": [
+    -0.06,
+    0.14
+   ],
+   "bounce": 0.3,
+   "jitter": 0.25,
+   "rot": 0.09,
+   "scale_jitter": 0.12,
+   "smooth": 1,
+   "soft": 0.3,
+   "grain": 0.3,
+   "mist": 0.4,
+   "taper": 0.2,
+   "drips": [
+    0.55,
+    0.5,
+    2.6
+   ],
+   "palettes": [
+    {
+     "fill": [
+      0.04,
+      0.04,
+      0.045
+     ]
+    },
+    {
+     "fill": [
+      0.75,
+      0.08,
+      0.07
+     ]
+    },
+    {
+     "fill": [
+      0.08,
+      0.08,
+      0.3
+     ]
+    },
+    {
+     "fill": [
+      0.92,
+      0.91,
+      0.88
+     ]
+    }
+   ],
+   "wobble": 0.16
+  },
+  {
+   "id": "graffiti_style.message_roller",
+   "category": "message",
+   "summary": "Budskap med roller eller pensel: stora, tunga bokstäver som rinner långt. För korta ord (DÖ, GÅ HEM) på stora väggar.",
+   "form": "block",
+   "width": 0.95,
+   "advance": 5.5,
+   "overlap": 0.1,
+   "slant": [
+    -0.05,
+    0.05
+   ],
+   "bounce": 0.25,
+   "jitter": 0.15,
+   "rot": 0.06,
+   "scale_jitter": 0.1,
+   "cap": "box",
+   "soft": 0.08,
+   "grain": 0.4,
+   "mist": 0.0,
+   "drips": [
+    1.1,
+    1.2,
+    5.5
+   ],
+   "palettes": [
+    {
+     "fill": [
+      0.04,
+      0.04,
+      0.045
+     ]
+    },
+    {
+     "fill": [
+      0.55,
+      0.05,
+      0.04
+     ]
+    },
+    {
+     "fill": [
+      0.92,
+      0.91,
+      0.88
+     ]
+    }
+   ]
+  },
+  {
+   "id": "graffiti_style.blood",
+   "category": "message",
+   "summary": "Blod eller rödbrun färg med fingrar eller trasa: tjockt, ojämnt, rinner långt och mörknar.",
+   "form": "scrawl",
+   "width": 0.6,
+   "advance": 5.0,
+   "overlap": 0.2,
+   "slant": [
+    -0.08,
+    0.08
+   ],
+   "bounce": 0.35,
+   "jitter": 0.22,
+   "rot": 0.1,
+   "scale_jitter": 0.15,
+   "smooth": 1,
+   "soft": 0.1,
+   "grain": 0.15,
+   "mist": 0.0,
+   "taper": 0.25,
+   "drips": [
+    1.3,
+    0.8,
+    6.5
+   ],
+   "palettes": [
+    {
+     "fill": [
+      0.36,
+      0.03,
+      0.02
+     ]
+    },
+    {
+     "fill": [
+      0.25,
+      0.03,
+      0.02
+     ]
+    }
+   ],
+   "wobble": 0.2
+  },
+  {
+   "id": "graffiti_style.stencil",
+   "category": "stencil",
+   "summary": "Stencil: skarpa blockbokstäver genom en mall, sprayslöja runt omkring. Ser planerad ut, inte hastig: kalla budskap.",
+   "form": "block",
+   "width": 0.9,
+   "advance": 5.4,
+   "overlap": 0.0,
+   "slant": [
+    0,
+    0
+   ],
+   "bounce": 0.0,
+   "jitter": 0.0,
+   "rot": 0.0,
+   "scale_jitter": 0.0,
+   "cap": "box",
+   "soft": 0.03,
+   "grain": 0.2,
+   "mist": 0.6,
+   "drips": [
+    0.05,
+    0.2,
+    0.8
+   ],
+   "palettes": [
+    {
+     "fill": [
+      0.04,
+      0.04,
+      0.045
+     ]
+    },
+    {
+     "fill": [
+      0.92,
+      0.91,
+      0.88
+     ]
+    },
+    {
+     "fill": [
+      0.75,
+      0.08,
+      0.07
+     ]
+    }
+   ]
+  },
+  {
+   "id": "graffiti_style.scratch",
+   "category": "scratch",
+   "summary": "Ristat (scratchiti): tunna repor genom färgen, rumsnummer, streck, namn.",
+   "form": "scratch",
+   "width": 0.08,
+   "advance": 5.0,
+   "overlap": 0.0,
+   "slant": [
+    -0.05,
+    0.1
+   ],
+   "bounce": 0.2,
+   "jitter": 0.25,
+   "rot": 0.08,
+   "scale_jitter": 0.1,
+   "soft": 0.0,
+   "grain": 0.35,
+   "mist": 0.0,
+   "drips": [
+    0,
+    0,
+    0
+   ],
+   "palettes": [
+    {
+     "fill": [
+      0.82,
+      0.8,
+      0.74
+     ]
+    },
+    {
+     "fill": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    }
+   ]
+  }
+ ]
+}

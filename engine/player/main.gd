@@ -17,6 +17,7 @@ const HauntDirector = preload("res://engine/script/haunt_director.gd")
 const Weather = preload("res://engine/presentation/weather.gd")
 const Reflections = preload("res://engine/presentation/reflections.gd")
 const Avatar = preload("res://engine/player/avatar.gd")
+const Painter = preload("res://engine/presentation/painter.gd")
 
 var demo_path := "res://demos/skogen/demo.json"
 var demo: Dictionary = {}
@@ -50,6 +51,7 @@ var _fog_in := 0.0 # nästa turbild utan utjämning (bilder mitt i turen)
 var cam: Camera3D
 var reflections: Node3D # speglar och glas (engine/presentation/reflections.gd)
 var avatar: Node3D # spelarens kropp, bara synlig i speglar
+var painter: Node # målar graffiti, skyltar m.m. på grafikkortet efter bygget
 var sun: DirectionalLight3D
 var env: Environment
 var hud: Label
@@ -521,6 +523,9 @@ func _setup_nodes() -> void:
 	if float(demo.get("player", {}).get("dust", 0.0)) > 0.0:
 		dust = _make_dust(float(demo["player"]["dust"]))
 		cam.add_child(dust)
+	painter = Painter.new()
+	painter.name = "Painter"
+	add_child(painter)
 	audio = AudioDirector.new()
 	var args := OS.get_cmdline_user_args()
 	audio.enabled = not ("--mute" in args or "--shot" in args or "--bench" in args or "--dump-layout" in args) and DisplayServer.get_name() != "headless"
@@ -623,6 +628,7 @@ func _apply_build(res: Dictionary) -> void:
 				door_nodes[d["id"]] = hn
 	audio.setup(ctx, style, String(res["doc"].get("soundscape", "")), float(demo.get("player", {}).get("eye_m", 1.65)), hash(String(layout["seed"])))
 	haunt.setup(ctx, world_root, audio, self, res["doc"].get("haunts", []), hash(String(layout["seed"])) + int(Time.get_ticks_usec() % 100000))
+	painter.collect(world_root)
 	reflections = Reflections.new()
 	reflections.name = "Reflections"
 	world_root.add_child(reflections)
@@ -951,7 +957,38 @@ func _do_shot() -> void:
 		await get_tree().process_frame
 	for i in 5:
 		await get_tree().process_frame
-	_set_view(cli["view"])
+	while painter.pending() > 0:
+		await get_tree().process_frame
+	print("PAINTER målade %d bilder" % int(painter.stats["painted"]))
+	var ld := OS.get_cmdline_user_args().find("--look-decal")
+	if ld >= 0:
+		# utvecklarvy: 1,6 m framför graffitibit nummer N
+		var dl := world_root.find_children("*", "Decal", true, false)
+		if dl.size() > 0:
+			var dd: Decal = dl[int(OS.get_cmdline_user_args()[ld + 1]) % dl.size()]
+			var ent: Node3D = dd.get_parent().get_parent()
+			var outv: Vector3 = ent.global_transform.basis.z.normalized()
+			var c := dd.global_position
+			cam.global_position = c + outv * 1.6
+			cam.look_at(c, Vector3.UP)
+			yaw = cam.rotation.y
+			pitch = cam.rotation.x
+			eye_y = cam.global_position.y
+			feet_y = eye_y - eye_height()
+			cli["view"] = -1
+			print("LOOK-DECAL ", ent.name, " ", c)
+	if "--paint-log" in OS.get_cmdline_user_args():
+		var ds := world_root.find_children("*", "Decal", true, false)
+		var with_tex := 0
+		for dd in ds:
+			if (dd as Decal).texture_albedo != null:
+				with_tex += 1
+		print("PAINTER decals=%d med textur=%d" % [ds.size(), with_tex])
+		if ds.size() > 0:
+			var d0: Decal = ds[0]
+			print("PAINTER första ", d0.get_path(), " ", d0.size, " ", d0.texture_albedo, " ", d0.global_position)
+	if int(cli["view"]) >= 0:
+		_set_view(cli["view"])
 	var ua := OS.get_cmdline_user_args()
 	var ti := ua.find("--tour-at")
 	if ti >= 0 and ti + 1 < ua.size():

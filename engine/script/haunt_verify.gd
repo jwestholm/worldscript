@@ -19,6 +19,9 @@ func run(main_node: Node, haunt_dir: Node, world_ctx: Object, out_dir: String, o
 	DirAccess.make_dir_recursive_absolute(dir)
 	haunt.auto = false
 	main.set("react_free", true)
+	var pt: Variant = main.get("painter")
+	while pt != null and pt.pending() > 0:
+		await get_tree().process_frame
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	var stages := _stages()
 	for h in haunt.haunts:

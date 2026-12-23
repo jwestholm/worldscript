@@ -4,7 +4,7 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Målad text på en vägg: spray, blod med rinningar, hastig tagg eller ristade repor (Decal som följer väggen).",
+ "summary": "Graffiti på en vägg (Decal som följer väggens yta, flagor och ljus): tag, throwup, piece, budskap, blod, stencil eller ristat, i en stil ur graffiti_style. Målas på grafikkortet när världen byggts.",
  "tags": [
   "graffiti",
   "text",
@@ -18,19 +18,25 @@
    "type": "string",
    "default": "?"
   },
-  "color": {
-   "type": "any",
-   "default": [
-    0.1,
-    0.1,
-    0.1
-   ]
+  "style_id": {
+   "type": "string",
+   "ref": "graffiti_style",
+   "default": "graffiti_style.message",
+   "doc": "stilen (content/graffiti_styles)"
+  },
+  "palette": {
+   "type": "int",
+   "min": 0,
+   "max": 32,
+   "default": 0,
+   "doc": "vilken av stilens färgsättningar"
   },
   "size": {
    "type": "num",
-   "min": 0.05,
-   "max": 3,
-   "default": 0.25
+   "min": 0.03,
+   "max": 4,
+   "default": 0.25,
+   "doc": "bokstavshöjd i meter"
   },
   "slant": {
    "type": "num",
@@ -38,12 +44,18 @@
    "max": 1,
    "default": 0
   },
-  "style": {
+  "seed": {
    "type": "int",
    "min": 0,
-   "max": 3,
-   "default": 0,
-   "doc": "0 spray, 1 blod, 2 hastig spray, 3 ristat"
+   "max": 2147483647,
+   "default": 1
+  },
+  "opacity": {
+   "type": "num",
+   "min": 0,
+   "max": 1,
+   "default": 0.92,
+   "doc": "lägre = äldre, blekt"
   }
  }
 }

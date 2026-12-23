@@ -3,7 +3,7 @@
  "id": "decor.graffiti",
  "type": "generator",
  "script": "generator.gd",
- "summary": "Graffiti och klotter på en byggnads väggar: texter och taggar i sprayfärg, inne (per rumstyp) och på fasaden.",
+ "summary": "Graffiti på en byggnads väggar, så som övergivna hus ser ut: mest tags (lager på lager, gamla och bleka), throwups, pieces på fasaden, och budskap som ska läsas. Stilarna är graffiti_style.",
  "tags": [
   "graffiti",
   "tags",
@@ -36,7 +36,8 @@
    "default": [
     "DÖD",
     "HJÄLP"
-   ]
+   ],
+   "doc": "budskapen (läsbara, för spelaren)"
   },
   "tags": {
    "type": "any",
@@ -44,37 +45,7 @@
     "KRAX",
     "ZEKO"
    ],
-   "doc": "kortare taggar, oftare och större"
-  },
-  "colors": {
-   "type": "any",
-   "default": [
-    [
-     0.05,
-     0.05,
-     0.05
-    ],
-    [
-     0.8,
-     0.1,
-     0.1
-    ],
-    [
-     0.1,
-     0.35,
-     0.8
-    ],
-    [
-     0.1,
-     0.55,
-     0.3
-    ],
-    [
-     0.55,
-     0.2,
-     0.6
-    ]
-   ]
+   "doc": "tagnamn (crews, signaturer), blandas med påhittade"
   },
   "room_types": {
    "type": "any",
@@ -91,20 +62,6 @@
    "default": [],
    "doc": "texter som målas som blod (tjock pensel, rinningar)"
   },
-  "blood_share": {
-   "type": "num",
-   "min": 0,
-   "max": 1,
-   "default": 0.35
-  },
-  "blood_color": {
-   "type": "any",
-   "default": [
-    0.36,
-    0.03,
-    0.02
-   ]
-  },
   "scratch_texts": {
    "type": "any",
    "default": [],
@@ -115,7 +72,45 @@
    "min": 0,
    "max": 2000,
    "default": 0
+  },
+  "auto_tags": {
+   "type": "int",
+   "min": 0,
+   "max": 200,
+   "default": 12,
+   "doc": "antal påhittade tagnamn"
+  },
+  "mix": {
+   "type": "any",
+   "default": {
+    "tag": 0.5,
+    "message": 0.3,
+    "throwup": 0.1,
+    "stencil": 0.05,
+    "blood": 0.05
+   },
+   "doc": "andel per kategori inne: tag, throwup, piece, message, stencil, blood"
+  },
+  "exterior_mix": {
+   "type": "any",
+   "default": {
+    "tag": 0.35,
+    "throwup": 0.3,
+    "piece": 0.15,
+    "message": 0.2
+   },
+   "doc": "andel per kategori på fasaden"
+  },
+  "styles": {
+   "type": "any",
+   "default": {},
+   "doc": "stilar per kategori, t.ex. {\"tag\": [\"graffiti_style.tag\"]}; tomt = alla i katalogen"
+  },
+  "room_weights": {
+   "type": "any",
+   "default": {},
+   "doc": "vikt per rumstyp, t.ex. {\"corridor\": 4, \"cell\": 1}"
   }
  },
- "outputs": "entiteter <kind> med data {text, color, size, slant}"
+ "outputs": "entiteter <kind> med data {text, style_id, palette, size, seed, slant, opacity}"
 }
