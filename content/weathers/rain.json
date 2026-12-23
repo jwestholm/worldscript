@@ -1,0 +1,50 @@
+{
+ "catalog": 1,
+ "id": "weather.rain",
+ "type": "weather",
+ "label": "regn",
+ "order": 1,
+ "summary": "Stilla regn: tät mulen himmel, blöta ytor, smatter ute och trumman mot taket inne, fler droppar inne.",
+ "tags": [
+  "rain",
+  "wet",
+  "overcast"
+ ],
+ "rain": 0.6,
+ "wet": 0.8,
+ "cloud": 0.85,
+ "lightning_per_min": 0.0,
+ "scale": {
+  "sun_energy": 0.35,
+  "fog_density": 1.5,
+  "stars": 0.0,
+  "sky_energy": 0.55,
+  "ambient": 0.7
+ },
+ "beds": [
+  {
+   "sound": "sound.rain",
+   "db_out": -7,
+   "db_in": -27
+  },
+  {
+   "sound": "sound.rain_roof",
+   "db_out": -40,
+   "db_in": -15,
+   "bus": "world"
+  }
+ ],
+ "events": [
+  {
+   "sound": "sound.drip",
+   "every_s": [
+    1.5,
+    5
+   ],
+   "where": "near",
+   "db": -12,
+   "indoor": true,
+   "free": true
+  }
+ ]
+}

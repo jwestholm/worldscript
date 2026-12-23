@@ -13,6 +13,9 @@ var season: Dictionary
 var season_id := ""
 var daytime: Dictionary
 var daytime_id := ""
+var weather: Dictionary = {} # katalogtypen weather (regn, åska); tom = uppehåll
+var weather_id := ""
+var rain := 0.0       # 0..1 regnmängd
 var dark := 0.0      # 0 = dag, 1 = natt (lampor, fönster)
 var pal := {}        # namn -> Color (sRGB)
 var atm := {}        # ljus, himmel, dimma
@@ -72,22 +75,35 @@ func _setup(doc: Dictionary, quality_name: String, seed_value: int) -> void:
 	var sc: Dictionary = daytime.get("scale", {})
 	for k in sc:
 		atm[k] = float(atm.get(k, _SCALE_BASE.get(k, 1.0))) * float(sc[k])
+	# väder: molntäcke gråar himlen (behåller ljusnivån), skalor multipliceras som för dygnstiden
+	weather_id = cat.resolve(doc.get("weather", "clear"), "weather")
+	weather = cat.get_entry(weather_id) if weather_id != "" else {}
+	var cloud := float(weather.get("cloud", 0.0))
+	for ck in ["sky_top", "sky_horizon", "fog_color"]:
+		if typeof(atm.get(ck)) == TYPE_COLOR:
+			var col: Color = atm[ck]
+			var l := col.get_luminance()
+			atm[ck] = col.lerp(Color(l, l * 1.02, l * 1.06) * (0.55 if ck != "fog_color" else 0.4), cloud)
+	var wsc: Dictionary = weather.get("scale", {})
+	for wk in wsc:
+		atm[wk] = float(atm.get(wk, _SCALE_BASE.get(wk, 1.0))) * float(wsc[wk])
+	rain = float(weather.get("rain", 0.0))
 	for k in doc.get("atmosphere", {}):
 		atm[k] = _val(doc["atmosphere"][k])
 	snow_ground = float(season.get("snow_ground", 0.0))
 	snow_trees = float(season.get("snow_trees", 0.0))
-	wet = float(season.get("wet", 0.0))
+	wet = maxf(float(season.get("wet", 0.0)), float(weather.get("wet", 0.0)))
 	leaf = float(season.get("leaf", 1.0))
 	moss = float(env.get("moss", 1.0)) * float(season.get("moss", 1.0))
 	cover = season.get("cover", {})
 	road_mode = season.get("road_mode", "gravel")
-	wind = float(doc.get("wind", {}).get("strength", 0.4))
+	wind = float(doc.get("wind", {}).get("strength", 0.4)) * float(weather.get("wind_mul", 1.0))
 	var profs := load_profiles()
 	quality = quality_name if profs["profiles"].has(quality_name) else profs["default"]
 	profile = profs["profiles"][quality]
 
 
-const _SCALE_BASE := {"sun_energy": 2.0, "ambient": 1.0, "fog_density": 0.006, "sky_energy": 1.0}
+const _SCALE_BASE := {"sun_energy": 2.0, "ambient": 1.0, "fog_density": 0.006, "sky_energy": 1.0, "stars": 0.0}
 
 
 static func _val(v: Variant) -> Variant:

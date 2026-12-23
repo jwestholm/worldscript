@@ -20,6 +20,7 @@ func add_wall(a: Vector2, b: Vector2, y0: float, y1: float, t: float, owner: Str
 	var i := walls.size()
 	walls.append(w)
 	_grid_add(i)
+	_nav_cache.clear()
 
 
 func _grid_add(i: int) -> void:
@@ -49,6 +50,7 @@ func move_owner(owner: String, xf: Transform2D, lift: float = 0.0) -> void:
 		w["b"] = xf * (w["b"] as Vector2)
 		w["y1"] = float(w["y1"]) + lift
 		_grid_add(i)
+		_nav_cache.clear()
 
 
 func add_walk(rect: Rect2, y0: float, y1: float, axis: String, owner: String) -> void:
@@ -257,3 +259,164 @@ func step_doors(dt: float) -> Array:
 func nudge_door(i: int, vel: float) -> void:
 	if i >= 0 and i < doors.size() and not doors[i]["fixed"]:
 		doors[i]["vel"] = float(doors[i]["vel"]) + vel
+
+
+# ---------- vägplanering ----------
+# Ett rutnät (NAV_CELL m) över golven: en ruta är fri om en kropp med radien r får plats (väggar, möbler,
+# fasta dörrblad) och golvet är gångbart på samma nivå. A* mellan två punkter på samma våning, sedan
+# raka sträckor där det går fritt (snörning). För turer, aktörer och spöken.
+
+const NAV_CELL := 0.2
+var _nav_cache := {} # Vector3i(ix, iz, nivå) -> bool fri (per radie: nyckel i _nav_r)
+var _nav_r := -1.0
+
+
+func nav_free(p: Vector2, y: float, r: float) -> bool:
+	if r != _nav_r:
+		_nav_cache.clear()
+		_nav_r = r
+	var k := Vector3i(floori(p.x / NAV_CELL), floori(p.y / NAV_CELL), roundi(y * 2.0))
+	if _nav_cache.has(k):
+		return _nav_cache[k]
+	var c := (Vector2(k.x, k.y) + Vector2(0.5, 0.5)) * NAV_CELL
+	var ok := push_out(c, y, r, 1.5).distance_to(c) < 0.01 and not _fixed_leaf_near(c, y, r)
+	if ok:
+		# golv på samma nivå: fritt; bara golv på andra nivåer (trapphål, schakt): hinder; inget golv: mark ute
+		var any := false
+		var same := false
+		for w in walks:
+			var h := walk_height(w, c.x, c.y)
+			if not is_nan(h):
+				any = true
+				if absf(h - y) < 0.35:
+					same = true
+					break
+		ok = same or not any
+	_nav_cache[k] = ok
+	return ok
+
+
+## Ett dörrblad som inte rör sig (fallet, hänger, uppställt mot väggen) är ett hinder.
+func _fixed_leaf_near(p: Vector2, y: float, r: float) -> bool:
+	for d in doors:
+		if not d["fixed"] or y + 1.6 < float(d["y0"]) or y > float(d["y1"]):
+			continue
+		var h: Vector2 = d["hinge"]
+		if p.distance_to(h) > float(d["w"]) + r + 0.1:
+			continue
+		var q := Geometry2D.get_closest_point_to_segment(p, h, h + leaf_dir(d) * float(d["w"]))
+		if p.distance_to(q) < r:
+			return true
+	return false
+
+
+## Fri väg för en kropp med radien r längs sträckan a-b (fötter y)?
+func nav_line(a: Vector2, b: Vector2, y: float, r: float) -> bool:
+	var n := maxi(1, int(ceilf(a.distance_to(b) / (NAV_CELL * 0.5))))
+	for s in n + 1:
+		if not nav_free(a.lerp(b, float(s) / n), y, r):
+			return false
+	return true
+
+
+## Väg från a till b (fötter, samma våning) runt hinder. Returnerar punkter (utan a, med b), eller [b] om
+## sträckan redan är fri, eller [] om ingen väg hittas inom området (a, b) + margin.
+func find_path(a: Vector3, b: Vector3, r: float, margin: float = 3.0) -> Array:
+	var y := a.y
+	var a2 := Vector2(a.x, a.z)
+	var b2 := Vector2(b.x, b.z)
+	if nav_line(a2, b2, y, r):
+		return [b]
+	var lo := Vector2(minf(a2.x, b2.x), minf(a2.y, b2.y)) - Vector2.ONE * margin
+	var hi := Vector2(maxf(a2.x, b2.x), maxf(a2.y, b2.y)) + Vector2.ONE * margin
+	var cen := func(i: Vector2i) -> Vector2: return (Vector2(i) + Vector2(0.5, 0.5)) * NAV_CELL
+	# start och mål i en upptagen ruta (tätt intill ett hinder): börja från närmaste fria
+	var ia := _nav_nearest(a2, y, r)
+	var ib := _nav_nearest(b2, y, r)
+	# start och mål kan ligga i en upptagen ruta (nära en vägg): de räknas som fria
+	var open := {ia: 0.0}
+	var came := {}
+	var gs := {ia: 0.0}
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
+	var found := false
+	var guard := 0
+	while not open.is_empty() and guard < 40000:
+		guard += 1
+		var cur: Vector2i = open.keys()[0]
+		var bf: float = open[cur]
+		for k in open:
+			if float(open[k]) < bf:
+				bf = open[k]
+				cur = k
+		open.erase(cur)
+		if cur == ib:
+			found = true
+			break
+		for dv in dirs:
+			var nb: Vector2i = cur + dv
+			var c: Vector2 = cen.call(nb)
+			if c.x < lo.x or c.y < lo.y or c.x > hi.x or c.y > hi.y:
+				continue
+			if not nav_free(c, y, r):
+				continue
+			if dv.x != 0 and dv.y != 0 and (not nav_free(cen.call(cur + Vector2i(dv.x, 0)), y, r) or not nav_free(cen.call(cur + Vector2i(0, dv.y)), y, r)):
+				continue
+			var ng: float = float(gs[cur]) + (1.4142 if dv.x != 0 and dv.y != 0 else 1.0)
+			if ng < float(gs.get(nb, INF)):
+				gs[nb] = ng
+				came[nb] = cur
+				open[nb] = ng + Vector2(nb - ib).length()
+	if not found:
+		return []
+	var cells: Array = [ib]
+	while cells[-1] != ia:
+		cells.append(came[cells[-1]])
+	cells.reverse()
+	# snörning: från varje punkt så långt fram som det går fritt
+	var pts: Array = [a2]
+	var i := 0
+	while i < cells.size() - 1:
+		var j := cells.size() - 1
+		while j > i + 1 and not nav_line(pts[-1], cen.call(cells[j]) if j < cells.size() - 1 else b2, y, r):
+			j -= 1
+		pts.append(cen.call(cells[j]) if j < cells.size() - 1 else b2)
+		i = j
+	var out: Array = []
+	var start_cell: Vector2 = cen.call(ia)
+	if start_cell.distance_to(a2) > NAV_CELL:
+		out.append(Vector3(start_cell.x, y, start_cell.y))
+	for k2 in range(1, pts.size()):
+		var q: Vector2 = pts[k2]
+		out.append(Vector3(q.x, y, q.y))
+	return out
+
+
+func _nav_nearest(p: Vector2, y: float, r: float) -> Vector2i:
+	var i0 := Vector2i(floori(p.x / NAV_CELL), floori(p.y / NAV_CELL))
+	if nav_free((Vector2(i0) + Vector2(0.5, 0.5)) * NAV_CELL, y, r):
+		return i0
+	for ring in range(1, 6):
+		var best := Vector2i(-99999, 0)
+		var bd := INF
+		for dx in range(-ring, ring + 1):
+			for dz in range(-ring, ring + 1):
+				if maxi(absi(dx), absi(dz)) != ring:
+					continue
+				var c := (Vector2(i0 + Vector2i(dx, dz)) + Vector2(0.5, 0.5)) * NAV_CELL
+				if nav_free(c, y, r) and c.distance_to(p) < bd:
+					bd = c.distance_to(p)
+					best = i0 + Vector2i(dx, dz)
+		if bd < INF:
+			return best
+	return i0
+
+
+## Skymmer något dörrblad sträckan a-b (vid höjden y)?
+func leaf_blocks(a: Vector2, b: Vector2, y: float) -> bool:
+	for d in doors:
+		if y < float(d["y0"]) or y > float(d["y1"]):
+			continue
+		var h: Vector2 = d["hinge"]
+		if Geometry2D.segment_intersects_segment(a, b, h, h + leaf_dir(d) * float(d["w"])) != null:
+			return true
+	return false

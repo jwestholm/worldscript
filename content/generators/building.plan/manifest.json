@@ -51,7 +51,7 @@
   "doors": {
    "type": "any",
    "default": [],
-   "doc": "[{floor, at:[x,z], w?, type?: plain|cell|double|none, state?: open|ajar|closed|gone}]"
+   "doc": "[{floor, at:[x,z], w?, type?: plain|cell|double|none, state?: open|ajar|shut|closed|gone} (shut = stängd men går att öppna, closed = låst)]"
   },
   "stairs": {
    "type": "any",

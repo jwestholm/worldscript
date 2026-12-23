@@ -230,6 +230,43 @@
       ]
      },
      {
+      "peek": "fasta/1_cellf1"
+     }
+    ],
+    "speed_mps": 0.85,
+    "ahead_m": 2.2,
+    "look_drop": 0.96,
+    "hold": 8.5,
+    "peek": {
+     "room": "fasta/1_cellf1",
+     "open": [
+      0.06,
+      0.3
+     ],
+     "close": [
+      0.6,
+      0.63
+     ],
+     "open_deg": 75
+    },
+    "haunt": [
+     {
+      "id": "haunt.peek_corner",
+      "t": 2.9
+     }
+    ]
+   },
+   {
+    "do": "rooms",
+    "route": [
+     {
+      "room": "fasta/1_korr",
+      "at": [
+       0.62,
+       0.5
+      ]
+     },
+     {
       "room": "fasta/1_cellf4",
       "at": [
        0.5,

@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "sound.thunder_near",
+ "type": "sound",
+ "summary": "Åska nära: skarp knall, sedan tungt muller.",
+ "tags": [
+  "thunder",
+  "storm",
+  "lightning",
+  "near"
+ ],
+ "recipe": "thunder",
+ "synth": {
+  "seconds": 8,
+  "near": 1.0
+ },
+ "variants": 3,
+ "gain_db": 0
+}

@@ -34,6 +34,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		for s in spec["stairs"]:
 			stairs.append((s["rect"] as Rect2).grow(0.6))
 		var placed: Array = [] # [pos, radius]
+		var boxes: Array = [] # Rect2 för golvföremål (för fri passage)
+		var passage := float(p.get("min_passage_m", 0.9))
 		# fria stråk: från varje dörr in mot mitten och en yta mitt i rummet (för den som går in, och för turer)
 		var lanes: Array = []
 		var keep := float(p.get("keep_clear_m", 0.0))
@@ -101,11 +103,15 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 					for q in placed:
 						if pos.distance_to(q[0]) < rad + float(q[1]) and not fixed_at:
 							ok = false
+					if ok and not fixed_at and pl != "ceiling" and passage > 0.0 and km.get("solid", false):
+						ok = _passage_ok(rect, _box(pos, float(pose[1]), hw, hd), boxes, passage + wall_t)
 					if ok:
 						break
 				if not ok:
 					continue
 				placed.append([pos, rad])
+				if pl != "ceiling" and km.get("solid", false):
+					boxes.append(_box(pos, float(pose[1]), hw, hd))
 				var data: Dictionary = (rule.get("data", {}) as Dictionary).duplicate(true)
 				data["room"] = room["id"]
 				if pl == "ceiling":
@@ -119,6 +125,34 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 					# ägare = entitetens id, så att kollisionen kan följa med om föremålet flyttas
 					_collide(ctx, pos, rot, hw, hd, y, float(km.get("height_m", 0.8)), lid + "/" + String(out[-1]["id"]).get_file())
 	return out
+
+
+static func _box(pos: Vector2, rot: float, hw: float, hd: float) -> Rect2:
+	var sw := absf(sin(rot)) > 0.7
+	var ex := Vector2(hd, hw) if sw else Vector2(hw, hd)
+	return Rect2(pos - ex, ex * 2.0)
+
+
+## Finns det kvar en fri gång (bredd w, inklusive väggarnas halva tjocklek) tvärs rummets smala led där
+## föremålet står? Föremål som står inom 0,6 m längs rummet räknas in.
+static func _passage_ok(room: Rect2, c: Rect2, boxes: Array, w: float) -> bool:
+	var long_x := room.size.x >= room.size.y
+	var iv: Array = []
+	var near := c.grow(0.6)
+	for b in boxes + [c]:
+		var bb: Rect2 = b
+		var hit := (bb.position.x < near.end.x and bb.end.x > near.position.x) if long_x else (bb.position.y < near.end.y and bb.end.y > near.position.y)
+		if hit:
+			iv.append([bb.position.y, bb.end.y] if long_x else [bb.position.x, bb.end.x])
+	iv.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
+	var cur: float = room.position.y if long_x else room.position.x
+	var end: float = room.end.y if long_x else room.end.x
+	var best := 0.0
+	for it in iv:
+		best = maxf(best, float(it[0]) - cur)
+		cur = maxf(cur, float(it[1]))
+	best = maxf(best, end - cur)
+	return best >= w
 
 
 ## -> [Vector2, rot] eller []

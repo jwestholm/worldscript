@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "sound.rain",
+ "type": "sound",
+ "summary": "Regn ute: brus och tusentals små nedslag.",
+ "tags": [
+  "rain",
+  "outdoor",
+  "ambience",
+  "loop"
+ ],
+ "recipe": "rain",
+ "synth": {
+  "loop": true,
+  "seconds": 16,
+  "density": 900,
+  "hiss": 0.5
+ },
+ "variants": 1,
+ "gain_db": 0
+}

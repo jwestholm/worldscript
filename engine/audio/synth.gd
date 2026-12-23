@@ -6,9 +6,9 @@ extends RefCounted
 const Rng = preload("res://engine/core/rng.gd")
 
 const SR := 22050
-const VERSION := 4 # höj när ett recept ändras (ogiltigförklarar cachen)
+const VERSION := 5 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
-	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle"]
+	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder"]
 
 
 static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloat32Array:
@@ -38,6 +38,8 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		"glass": x = _glass(p, rs)
 		"hum": x = _hum(p, rs)
 		"giggle": x = _giggle(p, rs)
+		"rain": x = _rain(p, rs)
+		"thunder": x = _thunder(p, rs)
 		_:
 			x = PackedFloat32Array()
 			x.resize(SR / 10)
@@ -684,4 +686,71 @@ static func _giggle(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 			var j := int(t0 * SR) + i
 			if j < x.size():
 				x[j] += (s1[1] + s2[1] * 0.6) * sin(PI * u)
+	return x
+
+
+## Regn: väsande brus plus ett tåg av små nedslag (envelope-tåg genom resonansfilter, O(n)).
+## density = droppar per sekund, hiss = brus, drum = dova slag mot plåt/tak, gusts = byar.
+static func _rain(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var x := _buf(float(p.get("seconds", 16.0)))
+	var dens: float = p.get("density", 900.0)
+	var hiss: float = p.get("hiss", 0.5)
+	var drum: float = p.get("drum", 0.0)
+	var gusts: float = p.get("gusts", 0.0)
+	var sh := PackedFloat32Array([0.0, 0.0, 0.0])
+	var sd := PackedFloat32Array([0.0, 0.0, 0.0])
+	var sb := PackedFloat32Array([0.0, 0.0, 0.0])
+	var env_d := 0.0
+	var env_b := 0.0
+	var fd := 2500.0
+	var ph := rs.rng(0, TAU)
+	var dk := exp(-1.0 / (0.004 * SR))
+	var bk := exp(-1.0 / (0.03 * SR))
+	for i in x.size():
+		var t := float(i) / SR
+		var g := clampf(1.0 - gusts * 0.5 + gusts * 0.5 * sin(TAU * 0.09 * t + ph) * sin(TAU * 0.023 * t), 0.15, 1.2)
+		var nz := rs.rng(-1.0, 1.0)
+		if rs.f() < dens * g / SR:
+			env_d += rs.rng(0.2, 1.0)
+			fd = rs.rng(1400.0, 5200.0)
+		if drum > 0.0 and rs.f() < dens * 0.25 * g / SR:
+			env_b += rs.rng(0.3, 1.0)
+		env_d *= dk
+		env_b *= bk
+		_svf_step(sh, nz, _fc(3000.0), 0.5)
+		_svf_step(sd, nz * env_d, _fc(fd), 0.15)
+		_svf_step(sb, nz * env_b, _fc(220.0), 0.12)
+		x[i] = sh[1] * hiss * 0.35 * g + sd[1] * 0.9 + sb[1] * drum * 1.6
+	return x
+
+
+## Åska: near 1 = skarp knall och tungt muller strax efter, 0 = bara dovt rullande långt bort.
+static func _thunder(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = p.get("seconds", 9.0)
+	var x := _buf(dur)
+	var near: float = p.get("near", 0.5)
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+	var sc := PackedFloat32Array([0.0, 0.0, 0.0])
+	var rolls: Array = []
+	for k in 4 + int(rs.f() * 4.0):
+		rolls.append([rs.rng(0.2, dur * 0.6), rs.rng(0.3, 1.4), rs.rng(0.4, 1.0)])
+	var br := 0.0
+	var att := lerpf(1.2, 0.05, near)
+	for i in x.size():
+		var t := float(i) / SR
+		var a := 0.0
+		for r in rolls:
+			var u: float = (t - float(r[0])) / float(r[1])
+			a += float(r[2]) * exp(-u * u)
+		a *= clampf(t / att, 0.0, 1.0) * clampf((dur - t) / 2.0, 0.0, 1.0) * (0.4 + 0.6 * exp(-t / (dur * 0.5)))
+		var nz := rs.rng(-1.0, 1.0)
+		br = br * 0.995 + nz * 0.08
+		_svf_step(s, br, _fc(lerpf(90.0, 220.0, near) * (1.0 + 0.3 * sin(t * 3.0))), 0.5)
+		_svf_step(s2, nz, _fc(lerpf(250.0, 700.0, near)), 0.3)
+		var crack := 0.0
+		if near > 0.0 and t < 0.6:
+			_svf_step(sc, nz, _fc(lerpf(5000.0, 900.0, t / 0.6)), 0.7)
+			crack = (nz * 0.3 + sc[1]) * exp(-t / 0.07) * 0.9 + sc[0] * exp(-t / 0.3) * 1.2
+		x[i] = (s[0] * 2.2 + s[1] * 0.8 + s2[1] * 0.25 * near) * a + crack * near
 	return x

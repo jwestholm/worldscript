@@ -39,6 +39,11 @@
    "type": "any",
    "default": {},
    "doc": "{rums-id (utan byggnad): [regler]} ersätter rumstypens regler för just det rummet"
+  },
+  "min_passage_m": {
+   "type": "num",
+   "default": 0.9,
+   "doc": "fri gång tvärs rummets smala led vid varje golvföremål (korridorer blir aldrig helt blockerade)"
   }
  },
  "outputs": "entiteter av de kinds reglerna nämner, data.room = rummets id"

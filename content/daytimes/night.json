@@ -39,8 +39,8 @@
     "stars": 1.0
   },
   "scale": {
-    "sun_energy": 0.1,
-    "ambient": 0.1,
+    "sun_energy": 0.16,
+    "ambient": 0.14,
     "sky_energy": 0.5,
     "fog_density": 1.0
   }

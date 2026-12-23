@@ -1,0 +1,23 @@
+{
+ "catalog": 1,
+ "id": "sound.rain_heavy",
+ "type": "sound",
+ "summary": "Skyfall ute: tätt, hårt, i byar.",
+ "tags": [
+  "rain",
+  "storm",
+  "outdoor",
+  "ambience",
+  "loop"
+ ],
+ "recipe": "rain",
+ "synth": {
+  "loop": true,
+  "seconds": 18,
+  "density": 2200,
+  "hiss": 0.8,
+  "gusts": 0.6
+ },
+ "variants": 1,
+ "gain_db": 0
+}

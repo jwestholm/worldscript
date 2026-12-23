@@ -259,6 +259,13 @@ static func rooms_points(ctx: Object, seg: Dictionary) -> Array:
 		elif item is Dictionary and (item as Dictionary).has("room"):
 			rid = item["room"]
 			at = item.get("at", [])
+		elif item is Dictionary and (item as Dictionary).has("peek") and not cur.is_empty():
+			# ställ dig framför dörren till ett rum (för att öppna den och titta in)
+			var pk := peek_info(ctx, cur["id"], item["peek"])
+			if not pk.is_empty():
+				var sp: Vector3 = pk["stand"]
+				pts.append(sp)
+			continue
 		elif item is Dictionary and (item as Dictionary).has("pos"):
 			var pp: Array = item["pos"]
 			var gy: float = ctx.ground(float(pp[0]), float(pp[1]))
@@ -287,9 +294,106 @@ static func rooms_points(ctx: Object, seg: Dictionary) -> Array:
 			pts.append(Vector3(q.x, rp.y, q.y))
 		cur = r
 		cur_pos = Vector3.INF
+	pts = plan_around(ctx, pts, float(seg.get("clearance_m", NAV_R)))
 	seg["_pts"] = pts
 	seg["_ctx"] = ctx.get_instance_id()
 	return pts
+
+
+const NAV_R := 0.3 # kroppens radie för turens vägplanering
+
+
+## Plana sträckor (samma våning) planeras runt hinder: möbler, lådor, fasta dörrblad, väggkanter.
+## Trappor och sträckor ute lämnas raka.
+static func plan_around(ctx: Object, pts: Array, r: float) -> Array:
+	if pts.size() < 2 or ctx.structure.walks.is_empty():
+		return pts
+	var out: Array = [pts[0]]
+	for i in range(1, pts.size()):
+		var a: Vector3 = out[-1]
+		var b: Vector3 = pts[i]
+		if absf(a.y - b.y) > 0.15:
+			out.append(b)
+			continue
+		var path: Array = ctx.structure.find_path(a, b, r)
+		if path.is_empty():
+			path = ctx.structure.find_path(a, b, r * 0.7)
+		if path.is_empty():
+			out.append(b)
+		else:
+			for q in path:
+				out.append(Vector3((q as Vector3).x, b.y, (q as Vector3).z))
+	# inga små fram-och-tillbaka-steg (punkter tätare än 0,3 m slås ihop, utom i trappor)
+	var clean: Array = [out[0]]
+	for k in range(1, out.size()):
+		var q2: Vector3 = out[k]
+		var last: Vector3 = clean[-1]
+		if q2.distance_to(last) < 0.3 and absf(q2.y - last.y) < 0.15 and k < out.size() - 1:
+			continue
+		clean.append(q2)
+	return clean
+
+
+## Dörren mellan två rum på samma våning: var man står (på from-sidan), vart man tittar (rummets mitt)
+## och de rörliga dörrbladen (index i ctx.structure.doors).
+static func peek_info(ctx: Object, from_id: String, to_id: String) -> Dictionary:
+	var a: Dictionary = ctx.structure.room(from_id)
+	var b: Dictionary = ctx.structure.room(to_id)
+	if a.is_empty() or b.is_empty():
+		return {}
+	var spec := _building_of(ctx, a)
+	var ra: Rect2 = (a["rect"] as Rect2).grow(0.5)
+	var rb: Rect2 = (b["rect"] as Rect2).grow(0.5)
+	var docs: Array = spec.get("doors", [])
+	for i in docs.size():
+		var d: Dictionary = docs[i]
+		if d["floor"] != a["floor"] or not (ra.has_point(d["at"]) and rb.has_point(d["at"])):
+			continue
+		var dp := _door_points(d, a, 0.95)
+		var leaves: Array = []
+		var pre := String(from_id).get_base_dir() + "/door%d:" % i
+		for k in ctx.structure.doors.size():
+			if String(ctx.structure.doors[k]["id"]).begins_with(pre):
+				leaves.append(k)
+		var c: Vector2 = (b["rect"] as Rect2).get_center()
+		return {"stand": dp[0], "door": Vector3((d["at"] as Vector2).x, d["y"], (d["at"] as Vector2).y), "look": Vector3(c.x, float(b["y"]), c.y), "leaves": leaves}
+	return {}
+
+
+## Segment med "peek": {"room", "open": [start, slut], "close": [start, slut]} (andelar av stoppet):
+## dörrbladens vinklar vid tiden t. -> [[dörrindex, theta], ...]
+static func tour_doors(tour: Dictionary, t: float, ctx: Object) -> Array:
+	var acc := 0.0
+	var out: Array = []
+	var prev_room := ""
+	for seg in tour.get("segments", []):
+		var dur := seg_duration(seg, ctx)
+		var hold := float(seg.get("hold", 0.0))
+		if seg.has("peek") and t >= acc + dur - 1.0 and t <= acc + dur + hold + 1.0:
+			var pk_spec: Dictionary = seg["peek"]
+			var from_id := String(pk_spec.get("from", _seg_room(seg)))
+			var pk := peek_info(ctx, from_id, pk_spec["room"])
+			if not pk.is_empty():
+				var w := clampf((t - acc - dur) / maxf(hold, 0.01), 0.0, 1.0)
+				var op: Array = pk_spec.get("open", [0.08, 0.3])
+				var cl: Array = pk_spec.get("close", [0.8, 0.9])
+				var k := smoothstep(float(op[0]), float(op[1]), w) * (1.0 - smoothstep(float(cl[0]), float(cl[1]), w))
+				for li in pk["leaves"]:
+					var d: Dictionary = ctx.structure.doors[li]
+					out.append([li, lerpf(float(d["min"]), minf(float(d["max"]), float(pk_spec.get("open_deg", 80.0)) * PI / 180.0), k)])
+		acc += dur + hold
+	return out
+
+
+## Rummet där ett rooms-segment slutar (sista rumsnamnet i rutten).
+static func _seg_room(seg: Dictionary) -> String:
+	var rid := ""
+	for item in seg.get("route", []):
+		if item is String:
+			rid = item
+		elif item is Dictionary and (item as Dictionary).has("room"):
+			rid = item["room"]
+	return rid
 
 
 static func _building_of(ctx: Object, r: Dictionary) -> Dictionary:
@@ -406,6 +510,23 @@ static func tour_pose(tour: Dictionary, t: float, ctx: Object, layout: Dictionar
 static func _hold_pose(seg: Dictionary, pose: Array, w: float, hold: float, ctx: Object, layout: Dictionary) -> Array:
 	var eye_p: Vector3 = pose[0]
 	var look: Vector3 = pose[1]
+	if seg.has("peek"):
+		# titta mot dörren, luta sig fram när den går upp och se in i rummet, dra sig tillbaka innan den stängs
+		var pk_spec: Dictionary = seg["peek"]
+		var pk := peek_info(ctx, String(pk_spec.get("from", _seg_room(seg))), pk_spec["room"])
+		if not pk.is_empty():
+			var eye_h := eye_p.y - float((pk["stand"] as Vector3).y)
+			var door: Vector3 = (pk["door"] as Vector3) + Vector3(0, eye_h * 0.92, 0)
+			var inside: Vector3 = (pk["look"] as Vector3) + Vector3(0, eye_h * 0.8, 0)
+			var op: Array = pk_spec.get("open", [0.08, 0.3])
+			var cl: Array = pk_spec.get("close", [0.8, 0.9])
+			var lean := smoothstep(float(op[0]) + 0.05, float(op[1]) + 0.1, w) * (1.0 - smoothstep(float(cl[0]) - 0.1, float(cl[0]), w))
+			var to_door := Vector3(door.x - eye_p.x, 0, door.z - eye_p.z)
+			eye_p += to_door.normalized() * 0.35 * lean
+			look = door.lerp(inside, lean)
+			# svep blicken lite i rummet medan man tittar in
+			look += Vector3(to_door.z, 0, -to_door.x).normalized() * sin(TAU * w * 1.5) * 0.9 * lean
+			return [eye_p, look]
 	if seg.has("sit_m"):
 		var k := smoothstep(0.0, minf(0.25, 2.0 / maxf(hold, 0.1)), w) * (1.0 - smoothstep(0.92, 1.0, w))
 		eye_p.y -= float(seg["sit_m"]) * k

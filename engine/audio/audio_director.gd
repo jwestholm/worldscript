@@ -73,18 +73,26 @@ func setup(world_ctx: Object, world_style: Object, id: String, eye_h: float, see
 	style = world_style
 	eye = eye_h
 	_rng.seed = seed_value
-	if id == scape_id:
+	var wid: String = world_style.weather_id if world_style != null else ""
+	if id + "|" + wid == scape_id:
 		return
 	_stop_all()
-	scape_id = id
+	scape_id = id + "|" + wid
 	scape = {}
 	if id == "" or not enabled:
 		return
 	var cat: Object = Catalog.shared()
-	scape = cat.get_entry(cat.resolve(id, "soundscape"))
+	scape = cat.get_entry(cat.resolve(id, "soundscape")).duplicate(true)
 	if scape.is_empty():
 		push_warning("okänd soundscape " + id)
 		return
+	# vädret lägger till sina ljudbäddar (regn ute, trummande inne) och händelser (fler droppar)
+	if world_style != null:
+		var wth: Dictionary = world_style.weather
+		scape["beds"] = (scape.get("beds", []) as Array) + (wth.get("beds", []) as Array).duplicate(true)
+		scape["events"] = (scape.get("events", []) as Array) + (wth.get("events", []) as Array).duplicate(true)
+		if wth.has("lightning"):
+			scape["preload"] = (scape.get("preload", []) as Array) + [String(wth["lightning"].get("sound", "")) + "_near", String(wth["lightning"].get("sound", "")) + "_far"]
 	var ids := {}
 	for b in scape.get("beds", []):
 		ids[b["sound"]] = true
@@ -417,6 +425,24 @@ func door_moved(at: Vector3, speed: float) -> void:
 
 
 ## Spelar ett ljud i världen. where: near | far_room | above | below | behind | outside | player | [x,y,z]
+## Ett ljud utan plats (åska, hela himlen): på omgivningsbussen, som dämpas inomhus.
+func play_flat(sid: String, db: float = -6.0, pitch: float = 1.0) -> AudioStreamPlayer:
+	var list: Array = streams.get(sid, [])
+	if list.is_empty():
+		return null
+	var p := AudioStreamPlayer.new()
+	p.stream = list[_rng.randi() % list.size()]
+	p.bus = BUS_AMB
+	p.volume_db = db + float((manifests.get(sid, {}) as Dictionary).get("gain_db", 0.0))
+	p.pitch_scale = pitch
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+	if _log:
+		print("AUDIO t=%.1f %s flat db=%.0f" % [_t, sid, p.volume_db])
+	return p
+
+
 func play(sid: String, where: Variant = "near", db: float = -6.0, cam: Camera3D = null) -> AudioStreamPlayer3D:
 	var list: Array = streams.get(sid, [])
 	if list.is_empty():

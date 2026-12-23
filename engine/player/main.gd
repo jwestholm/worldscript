@@ -14,6 +14,7 @@ const Rules = preload("res://engine/script/rules.gd")
 const Camera = preload("res://engine/player/camera_rig.gd")
 const AudioDirector = preload("res://engine/audio/audio_director.gd")
 const HauntDirector = preload("res://engine/script/haunt_director.gd")
+const Weather = preload("res://engine/presentation/weather.gd")
 
 var demo_path := "res://demos/skogen/demo.json"
 var demo: Dictionary = {}
@@ -22,6 +23,7 @@ var doc: Dictionary = {}
 var seed_override := ""
 var season_override := ""
 var time_override := ""
+var weather_override := ""
 var quality := 1
 var quality_names: Array = []
 
@@ -33,6 +35,7 @@ var actors := ActorSystem.new()
 var rules := Rules.new()
 var audio: Node = null
 var haunt: Node = null
+var weather: Node = null # regn och blixtar (byggs om med världen)
 var _react_t := 0.0 # kvar av en reaktion (kameran vänder sig mot ett ljud och söker med lampan)
 var _react_dur := 0.0
 var _react_pos := Vector3.ZERO
@@ -128,6 +131,9 @@ func _parse_args() -> void:
 			"--time":
 				time_override = v
 				i += 1
+			"--weather":
+				weather_override = v
+				i += 1
 			"--season":
 				season_override = v
 				i += 1
@@ -212,6 +218,7 @@ func _next_world() -> void:
 		seed_override = ""
 		season_override = ""
 		time_override = ""
+		weather_override = ""
 		_rebuild()
 	else:
 		world_path = prev
@@ -311,6 +318,29 @@ func _make_torch() -> SpotLight3D:
 	return l
 
 
+## Turen är en kropp som alla andra: den går inte genom väggar, möbler eller dörrblad.
+## Dörrarna knuffas upp en bit före kroppen i rörelseriktningen (inte blickens), så bladen viker undan i tid.
+func _tour_collide(prev: Vector3, want: Vector3, dt: float, snap: bool) -> void:
+	if ctx.get("structure") == null or ctx.structure.walks.is_empty():
+		return
+	var fy: float = _tour_base.y - float(demo.get("player", {}).get("eye_m", 1.7))
+	var q := Vector2(_tour_base.x, _tour_base.z)
+	if not snap:
+		var dir2 := Vector2(want.x - prev.x, want.z - prev.z)
+		if dir2.length() > 0.02:
+			dir2 = dir2.normalized()
+			for k in 3:
+				ctx.structure.push_doors(q + dir2 * (0.35 + 0.4 * k), fy, 0.45, dt, false)
+	q = ctx.structure.push_out(q, fy, TOUR_R)
+	if not snap:
+		q = ctx.structure.push_doors(q, fy, TOUR_R, dt)
+	_tour_base.x = q.x
+	_tour_base.z = q.y
+
+
+const TOUR_R := 0.24
+
+
 ## Inomhus är dimman mörk och tätare: avståndet försvinner i mörker i stället för att bli ljust pastell
 ## (demo.player.indoor_fog = [r, g, b, täthet]). Övergången går mjukt när man går in eller ut.
 func _indoor_fog(inside: bool, dt: float) -> void:
@@ -363,14 +393,6 @@ func eye_height() -> float:
 func _doors_step(dt: float) -> void:
 	if ctx.get("structure") == null or ctx.structure.doors.is_empty():
 		return
-	if touring:
-		# turen: knuffa upp dörrarna lite före kameran, så att bladen viker undan innan man är där
-		var fp := cam.position
-		var fw := -cam.global_transform.basis.z
-		var fy: float = fp.y - float(demo.get("player", {}).get("eye_m", 1.7))
-		for k in 2:
-			var q := Vector2(fp.x + fw.x * 0.45 * k, fp.z + fw.z * 0.45 * k)
-			ctx.structure.push_doors(q, fy, 0.5, dt, false)
 	for m in ctx.structure.step_doors(dt):
 		var did: String = m[0]
 		if float(_door_creak.get(did, 0.0)) <= 0.0:
@@ -528,6 +550,8 @@ func _rebuild() -> void:
 		d["season"] = season_override
 	if time_override != "":
 		d["time_of_day"] = time_override
+	if weather_override != "":
+		d["weather"] = weather_override
 	_job = Thread.new()
 	_job.start(_build_job.bind({"doc": d, "seed": seed_override, "quality": quality_names[quality], "t0": Time.get_ticks_msec()}))
 
@@ -583,6 +607,12 @@ func _apply_build(res: Dictionary) -> void:
 				door_nodes[d["id"]] = hn
 	audio.setup(ctx, style, String(res["doc"].get("soundscape", "")), float(demo.get("player", {}).get("eye_m", 1.65)), hash(String(layout["seed"])))
 	haunt.setup(ctx, world_root, audio, self, res["doc"].get("haunts", []), hash(String(layout["seed"])) + int(Time.get_ticks_usec() % 100000))
+	weather = Weather.new()
+	weather.name = "Weather"
+	world_root.add_child(weather)
+	weather.setup(style, env, audio, hash(String(layout["seed"])) + 77)
+	if haunt.has_method("on_flash"):
+		weather.flashed.connect(haunt.on_flash)
 	build_ms = Time.get_ticks_msec() - int(res["t0"])
 	if first:
 		_set_view(cli["view"])
@@ -709,6 +739,16 @@ func _next_time() -> void:
 	_rebuild()
 
 
+func _next_weather() -> void:
+	var list: Array = Catalog.shared().of_type("weather")
+	if list.is_empty() or style == null:
+		return
+	list.sort_custom(func(a, b): return int(a.get("order", 0)) < int(b.get("order", 0)))
+	var i: int = list.map(func(m): return m["id"]).find(style.weather_id)
+	weather_override = list[(i + 1) % list.size()]["id"]
+	_rebuild()
+
+
 func _next_season() -> void:
 	var list: Array = _seasons()
 	if list.is_empty() or style == null:
@@ -720,6 +760,7 @@ func _next_season() -> void:
 
 func _process(delta: float) -> void:
 	_poll_job()
+	_frames_step(delta)
 	poll_t += delta
 	if poll_t > 0.5:
 		poll_t = 0.0
@@ -834,6 +875,30 @@ func _update_hud() -> void:
 
 # ---------- bilder och mätning ----------
 
+var _frames_t := -1.0
+var _frames_n := 0
+
+## --frames <katalog> <intervall_s>: spara bildrutor under en vanlig körning (för att granska förlopp i efterhand).
+## Namnet bär turens tid: f_0012_t065.4.png.
+func _frames_step(delta: float) -> void:
+	var ua := OS.get_cmdline_user_args()
+	var fi := ua.find("--frames")
+	if fi < 0 or fi + 2 >= ua.size() or ctx == null or _job != null:
+		return
+	if _frames_t < 0.0:
+		DirAccess.make_dir_recursive_absolute(ua[fi + 1])
+		_frames_t = 0.0
+		hud_visible = false
+	_frames_t -= delta
+	if _frames_t > 0.0:
+		return
+	_frames_t = float(ua[fi + 2])
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(ua[fi + 1].path_join("f_%04d_t%05.1f.png" % [_frames_n, tour_t]))
+	_frames_n += 1
+
+
+
 func _save_shot(path: String) -> String:
 	if path == "":
 		DirAccess.make_dir_recursive_absolute(_shots_dir())
@@ -857,6 +922,11 @@ func _do_shot() -> void:
 		_start_tour(cli["tour_name"])
 		tour_t = float(ua[ti + 1]) - 0.6
 		_tour_snap = true
+	if "--strike" in ua and weather != null:
+		weather.strike(1.0)
+		weather.hold = 1.0
+		for k in 4:
+			await get_tree().process_frame
 	var hf := ua.find("--haunt-fire")
 	if hf >= 0 and hf + 1 < ua.size():
 		# bild av en händelse: utlös den och låt den spelas en stund
@@ -934,7 +1004,7 @@ func _setup_menu(layer: CanvasLayer) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 20)
 	vb.add_child(title)
-	for item in [["resume", "Fortsätt"], ["world", ""], ["season", ""], ["time", ""], ["quality", ""], ["seed", "Ny seed"], ["view", ""],
+	for item in [["resume", "Fortsätt"], ["world", ""], ["season", ""], ["time", ""], ["weather", ""], ["quality", ""], ["seed", "Ny seed"], ["view", ""],
 			["tour", ""], ["fullscreen", ""], ["screen", ""], ["hud", "Visa/dölj text"], ["quit", "Avsluta"]]:
 		var b := Button.new()
 		b.text = item[1]
@@ -972,6 +1042,8 @@ func _refresh_menu() -> void:
 	menu_buttons["season"].text = "Årstid: %s%s" % [sl, "" if season_override == "" else " (ej sparad i världen)"]
 	var tl: String = style.daytime.get("label", style.daytime_id) if style else "?"
 	menu_buttons["time"].text = "Tid på dygnet: %s%s" % [tl, "" if time_override == "" else " (ej sparad i världen)"]
+	var wl: String = style.weather.get("label", "uppehåll") if style else "?"
+	menu_buttons["weather"].text = "Väder: %s%s" % [wl, "" if weather_override == "" else " (ej sparat i världen)"]
 	menu_buttons["quality"].text = "Kvalitet: %s" % quality_names[quality]
 	menu_buttons["view"].text = "Vy: %s (%d av %d)" % [_views()[cur_view]["name"] if not _views().is_empty() else "-", cur_view + 1, _views().size()]
 	menu_buttons["tour"].text = "Guidad tur: %s" % ("på" if touring else "av")
@@ -991,6 +1063,8 @@ func _on_menu(id: String) -> void:
 			_next_season()
 		"time":
 			_next_time()
+		"weather":
+			_next_weather()
 		"quality":
 			quality = (quality + 1) % quality_names.size()
 			_rebuild()
@@ -1027,6 +1101,11 @@ func _on_menu(id: String) -> void:
 func _start_tour(name: String = "") -> void:
 	touring = true
 	tour_t = 0.0
+	var ua := OS.get_cmdline_user_args()
+	var tf := ua.find("--tour-from")
+	if tf >= 0 and tf + 1 < ua.size():
+		tour_t = float(ua[tf + 1])
+		_tour_snap = true
 	tour_name = name if demo.get("tours", {}).has(name) else ""
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if ctx != null:
@@ -1074,6 +1153,17 @@ func _tour_step(delta: float) -> void:
 			_next_season()
 		if tour.get("cycle_times", false):
 			_next_time()
+	# dörrar som turen själv öppnar och stänger (titta in): bladen följer manuset, knarr via farten
+	for dt2 in Camera.tour_doors(tour, tour_t, ctx):
+		var dd: Dictionary = ctx.structure.doors[dt2[0]]
+		var th_new: float = dt2[1]
+		dd["vel"] = (th_new - float(dd["theta"])) / maxf(delta, 0.001)
+		dd["theta"] = th_new
+		dd["pushed"] = true
+		if absf(float(dd["vel"])) > 0.2 and float(_door_creak.get(dd["id"], 0.0)) <= 0.0:
+			var hp: Vector2 = dd["hinge"]
+			audio.door_moved(Vector3(hp.x, float(dd["y0"]) + 1.2, hp.y), absf(float(dd["vel"])))
+			_door_creak[dd["id"]] = 2.5
 	var pose: Array = Camera.tour_pose(tour, tour_t, ctx, layout, actors, demo)
 	var p: Vector3 = pose[0]
 	if ctx.structure.walks.is_empty():
@@ -1081,6 +1171,7 @@ func _tour_step(delta: float) -> void:
 	var prev := _tour_base
 	var snap := tour_t <= 0.1 or _tour_snap
 	_tour_base = p if snap else _tour_base.lerp(p, 1.0 - exp(-6.0 * delta))
+	_tour_collide(prev, p, delta, snap)
 	var moved := Vector2(_tour_base.x - prev.x, _tour_base.z - prev.z).length()
 	_bob_d += moved
 	var bobk := float(demo.get("player", {}).get("head_bob", 0.0)) * clampf(moved / maxf(delta, 0.001) / 1.2, 0.0, 1.0)

@@ -2392,6 +2392,64 @@
    "room_types": [
     "bath"
    ]
+  },
+  {
+   "id": "haunt.peek_corner",
+   "summary": "Man öppnar en celldörr och tittar in: någon står i hörnet. Dörren slår igen av sig själv, lampan fladdrar och något andas bakom en.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "corner",
+     "s": 2.2,
+     "speed": 0.0,
+     "vanish_seen": false
+    },
+    {
+     "t": 0.15,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "target",
+     "db": -16
+    },
+    {
+     "t": 2.0,
+     "do": "sound",
+     "sound": "sound.door_slam",
+     "at": "near",
+     "db": 0
+    },
+    {
+     "t": 2.05,
+     "do": "torch",
+     "mode": "flicker",
+     "s": 1.2
+    },
+    {
+     "t": 2.6,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "behind",
+     "db": -6
+    },
+    {
+     "t": 2.75,
+     "do": "react",
+     "s": 2.6
+    }
+   ],
+   "intensity": [
+    0.9,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 0.0,
+   "tags": [
+    "asylum",
+    "scripted"
+   ]
   }
  ]
 }

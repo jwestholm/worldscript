@@ -6,6 +6,7 @@ const SHADER := preload("res://content/kinds/shadow_figure/shadow.gdshader")
 
 var _legs: Array = []
 var _arms: Array = []
+var _head: Node3D
 var _t := 0.0
 var _run := false
 var _mat: ShaderMaterial
@@ -21,7 +22,10 @@ func _ready() -> void:
 	_part(body, _capsule(0.17, 0.75), Vector3(0, 1.32, 0), Vector3(1.0, 1.0, 0.65))
 	# lång rock ner till knäna: inget ljus mellan höfterna
 	_part(body, _capsule(0.2, 0.95), Vector3(0, 0.98, 0), Vector3(1.0, 1.0, 0.62))
-	_part(body, _sphere(0.115), Vector3(0, 1.86, 0.02), Vector3(0.95, 1.12, 1.0))
+	_head = Node3D.new()
+	_head.position = Vector3(0, 1.74, 0)
+	body.add_child(_head)
+	_part(_head, _sphere(0.115), Vector3(0, 0.12, 0.02), Vector3(0.95, 1.12, 1.0))
 	_part(body, _capsule(0.05, 0.16), Vector3(0, 1.72, 0), Vector3.ONE)
 	for sx in [-1.0, 1.0]:
 		var hip := Node3D.new()
@@ -53,6 +57,12 @@ func _process(delta: float) -> void:
 		(_legs[i] as Node3D).rotation.x = sin(_t * TAU * f + PI * i) * amp
 		(_arms[i] as Node3D).rotation.x = -sin(_t * TAU * f + PI * i) * amp * 0.8
 	rotation.x = -0.15 if _run else 0.0
+	# står den still: huvudet på sned, en axel lägre, armarna lite framåt. Långsamt, nyfiket
+	var still := 1.0 - clampf(spd / 0.3, 0.0, 1.0)
+	_head.rotation = Vector3(0.12 * still, 0.25 * still * sin(_t * 0.35), 0.38 * still)
+	if _arms.size() == 2:
+		(_arms[0] as Node3D).rotation.x += -0.18 * still
+		(_arms[0] as Node3D).position.y = 1.62 - 0.05 * still
 
 
 func _part(parent: Node3D, mesh: Mesh, at: Vector3, sc: Vector3) -> void:

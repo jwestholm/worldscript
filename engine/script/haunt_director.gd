@@ -394,6 +394,43 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 			if ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(p.x, p.z), eye.y, 0.3):
 				p = feet + fwd * dist
 			return [p, p + fwd * 0.01]
+		"corner":
+			# i ett hörn av rummet man tittar in i (genom en dörr): nära, i ögonvrån, inte mitt i bild
+			var look_r: Dictionary = ctx.structure.room_at(eye.x + fwd.x * 2.2, eye.z + fwd.z * 2.2, feet.y + 0.3)
+			if look_r.is_empty():
+				return []
+			var rr: Rect2 = (look_r["rect"] as Rect2).grow(-0.45)
+			var best := Vector3.INF
+			var score := -INF
+			# helst framför fönstret (det ljusaste i rummet): en svart siluett mot ljuset, lite åt sidan
+			for b in ctx.structure.buildings.values():
+				for w in b.get("windows", []):
+					var wc: Vector2 = w["c"]
+					if not (look_r["rect"] as Rect2).grow(0.3).has_point(wc) or absf(float(w["y0"]) - float(look_r["y"])) > 2.0:
+						continue
+					var inn := (look_r["rect"] as Rect2).get_center() - wc
+					inn = Vector2(0, signf(inn.y)) if w["horizontal"] else Vector2(signf(inn.x), 0)
+					var along := Vector2(1, 0) if w["horizontal"] else Vector2(0, 1)
+					var wp := wc + inn * 0.55 + along * _rng.randf_range(-0.35, 0.35)
+					var cpw := Vector3(wp.x, float(look_r["y"]), wp.y)
+					if not ctx.structure.leaf_blocks(Vector2(eye.x, eye.z), wp, eye.y - 0.4):
+						return [cpw, cpw + fwd * 0.01]
+			for cc in [rr.position, Vector2(rr.end.x, rr.position.y), rr.end, Vector2(rr.position.x, rr.end.y)]:
+				var cp := Vector3((cc as Vector2).x, float(look_r["y"]), (cc as Vector2).y)
+				var to := Vector3(cp.x - eye.x, 0, cp.z - eye.z)
+				if to.length() < 2.2 or ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(cp.x, cp.z), eye.y, 0.3) \
+						or ctx.structure.leaf_blocks(Vector2(eye.x, eye.z), Vector2(cp.x, cp.z), eye.y - 0.4):
+					continue
+				var ang := absf(fwd.signed_angle_to(to.normalized(), Vector3.UP))
+				if ang > 0.55:
+					continue # utanför bild eller bakom dörrbladet
+				var sc := -absf(ang - 0.1) * 2.0 + to.length() * 0.1 + _rng.randf() * 0.05 # bortre hörnet, i lampans sken
+				if sc > score:
+					score = sc
+					best = cp
+			if best == Vector3.INF:
+				return []
+			return [best, best + fwd * 0.01]
 		"outside_run":
 			var a2 := _rng.randf() * TAU
 			var c3 := feet + Vector3(cos(a2), 0, sin(a2)) * 18.0

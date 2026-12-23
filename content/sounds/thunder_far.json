@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "sound.thunder_far",
+ "type": "sound",
+ "summary": "Åska långt bort: dovt rullande muller.",
+ "tags": [
+  "thunder",
+  "storm",
+  "lightning",
+  "far"
+ ],
+ "recipe": "thunder",
+ "synth": {
+  "seconds": 9,
+  "near": 0.0
+ },
+ "variants": 4,
+ "gain_db": 0
+}

@@ -1,0 +1,63 @@
+{
+ "catalog": 1,
+ "id": "weather.storm",
+ "type": "weather",
+ "label": "åska",
+ "order": 2,
+ "summary": "Åskväder: hårt regn i byar, blixtar som lyser in genom fönstren, knall nära och muller långt bort.",
+ "tags": [
+  "storm",
+  "thunder",
+  "lightning",
+  "rain",
+  "wet"
+ ],
+ "rain": 1.0,
+ "wet": 1.0,
+ "cloud": 1.0,
+ "lightning_per_min": 4.0,
+ "wind_mul": 1.6,
+ "scale": {
+  "sun_energy": 0.25,
+  "fog_density": 1.8,
+  "stars": 0.0,
+  "sky_energy": 0.4,
+  "ambient": 0.55
+ },
+ "lightning": {
+  "energy": 4.5,
+  "color": [
+   0.82,
+   0.86,
+   1.0
+  ],
+  "sound": "sound.thunder",
+  "near_share": 0.3
+ },
+ "beds": [
+  {
+   "sound": "sound.rain_heavy",
+   "db_out": -5,
+   "db_in": -24
+  },
+  {
+   "sound": "sound.rain_roof",
+   "db_out": -40,
+   "db_in": -11,
+   "bus": "world"
+  }
+ ],
+ "events": [
+  {
+   "sound": "sound.drip",
+   "every_s": [
+    1,
+    4
+   ],
+   "where": "near",
+   "db": -11,
+   "indoor": true,
+   "free": true
+  }
+ ]
+}

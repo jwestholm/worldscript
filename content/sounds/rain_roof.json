@@ -1,0 +1,24 @@
+{
+ "catalog": 1,
+ "id": "sound.rain_roof",
+ "type": "sound",
+ "summary": "Regn mot plåttak och fönster hört inifrån: dovt trummande.",
+ "tags": [
+  "rain",
+  "roof",
+  "indoor",
+  "ambience",
+  "loop"
+ ],
+ "recipe": "rain",
+ "synth": {
+  "loop": true,
+  "seconds": 16,
+  "density": 500,
+  "hiss": 0.25,
+  "drum": 0.8,
+  "lp_hz": 1400
+ },
+ "variants": 1,
+ "gain_db": 0
+}

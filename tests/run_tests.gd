@@ -193,6 +193,26 @@ func _init() -> void:
 				break
 		_ok(moved_ok, "move_owner flyttar möbelns väggar")
 		stc.move_owner(bed_owner, Transform2D(0.0, Vector2(-0.5, 0.0)))
+	# vägplanering: runt ett hinder (en låda mitt i vägen) på ett tomt golv
+	var SN := preload("res://engine/world/structure.gd")
+	var sn: RefCounted = SN.new()
+	sn.add_walk(Rect2(0, 0, 10, 4), 0.0, 0.0, "", "golv")
+	sn.add_wall(Vector2(0, 0), Vector2(10, 0), 0.0, 3.0, 0.2, "rum")
+	sn.add_wall(Vector2(0, 4), Vector2(10, 4), 0.0, 3.0, 0.2, "rum")
+	for e4 in [[Vector2(4.5, 0.8), Vector2(5.5, 0.8)], [Vector2(5.5, 0.8), Vector2(5.5, 3.0)], [Vector2(5.5, 3.0), Vector2(4.5, 3.0)], [Vector2(4.5, 3.0), Vector2(4.5, 0.8)]]:
+		sn.add_wall(e4[0], e4[1], 0.0, 0.8, 0.05, "låda")
+	var np: Array = sn.find_path(Vector3(1, 0, 2), Vector3(9, 0, 2), 0.3)
+	var np_ok := np.size() >= 2 and (np[-1] as Vector3).distance_to(Vector3(9, 0, 2)) < 0.01
+	var prevp := Vector2(1, 2)
+	for q4 in np:
+		if not sn.nav_line(prevp, Vector2((q4 as Vector3).x, (q4 as Vector3).z), 0.0, 0.25):
+			np_ok = false
+		prevp = Vector2((q4 as Vector3).x, (q4 as Vector3).z)
+	_ok(np_ok, "find_path går runt en låda mitt i vägen (%d punkter)" % np.size())
+	sn.add_wall(Vector2(4.5, -6.0), Vector2(4.5, 10.0), 0.0, 3.0, 0.2, "vägg")
+	_ok(sn.find_path(Vector3(1, 0, 2), Vector3(9, 0, 2), 0.3).is_empty(), "find_path ger tomt när vägen är stängd")
+	# väder: katalogen har regn och åska, stilen läser dem
+	_ok(not cat.of_type("weather").is_empty() and cat.resolve("storm", "weather") != "", "väder finns i katalogen")
 	# rörliga dörrar: bladet viker undan för kroppen, men stoppar den i ändläget
 	var dyn: Dictionary = {}
 	for dd in stc.doors:

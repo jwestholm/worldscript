@@ -59,6 +59,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 	for d in p["doors"]:
 		doors.append({"floor": d["floor"], "at": Vector2(float(d["at"][0]), float(d["at"][1])), "w": float(d.get("w", 0.9)),
 			"type": d.get("type", "plain"), "state": d.get("state", "ajar"), "ext": false})
+		if d.get("keep_state", false) or d.get("state_fixed", false):
+			doors[-1]["state_fixed"] = true # inget slumpat slitage på den här dörren
 	for en in p["entrances"]:
 		var ground_floor: String = en.get("floor", _floor_at(floors, order, 0.0))
 		doors.append({"floor": ground_floor, "at": Vector2(float(en["at"][0]), float(en["at"][1])), "w": float(en.get("w", 1.6)),
@@ -166,7 +168,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 					break
 		var hz4: bool = d4.get("horizontal", true)
 		var ang := 0.0 if hz4 else PI * 0.5
-		var swing: float = {"open": 92.0 + 8.0 * rng.f(1, i), "ajar": 25.0 + 50.0 * rng.f(1, i), "closed": 0.0, "hanging": 55.0 + 30.0 * rng.f(1, i),
+		var swing: float = {"open": 92.0 + 8.0 * rng.f(1, i), "ajar": 25.0 + 50.0 * rng.f(1, i), "closed": 0.0, "shut": 0.0, "hanging": 55.0 + 30.0 * rng.f(1, i),
 			"fallen": 0.0, "gone": 0.0}.get(state, 30.0)
 		var side := 1.0 if rng.f(2, i) < 0.5 else -1.0
 		var pal: Array = palettes.get(d4["type"], palettes.get("plain", [[0.8, 0.8, 0.76]]))
@@ -182,7 +184,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		var half := along * float(d4["w"]) * 0.5
 		if state == "closed":
 			st.add_wall(at4 - half, at4 + half, d4["y"], d4["y"] + 2.1, 0.1, lid)
-		elif state in ["open", "ajar", "hanging"]:
+		elif state in ["open", "ajar", "hanging", "shut"]:
 			# rörliga dörrblad (hängande: fast i sitt läge). Sidan bladet öppnar mot: n
 			var n := Vector2(-sin(ang), -cos(ang)) * side
 			var leaves := 2 if d4["type"] == "double" else 1

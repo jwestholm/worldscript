@@ -1,0 +1,12 @@
+{
+ "catalog": 1,
+ "id": "weather.clear",
+ "type": "weather",
+ "label": "uppehåll",
+ "order": 0,
+ "summary": "Uppehåll: inget regn, himlen som tiden på dygnet ger.",
+ "tags": [
+  "clear",
+  "dry"
+ ]
+}

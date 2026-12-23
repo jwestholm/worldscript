@@ -39,6 +39,8 @@ static func apply(env: Environment, sun: DirectionalLight3D, style: Object) -> v
 	env.volumetric_fog_albedo = style.a("fog_color")
 	sun.rotation_degrees = Vector3(-float(style.a("sun_elevation_deg", 34)), float(style.a("sun_azimuth_deg", 215)), 0)
 	sun.light_color = style.a("sun_color")
+	# mulet: ingen sol- eller månskiva på himlen
+	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY if float(style.weather.get("cloud", 0.0)) > 0.5 else DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
 	sun.light_energy = float(style.a("sun_energy", 2.0))
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if int(p["shadow_splits"]) == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS

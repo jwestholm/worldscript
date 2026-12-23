@@ -32,6 +32,8 @@ static func validate(doc: Variant) -> PackedStringArray:
 		errs.append("season: okänd årstid \"%s\"" % doc["season"])
 	if cat.resolve(doc.get("time_of_day", "day"), "daytime") == "":
 		errs.append("time_of_day: okänd tid på dygnet \"%s\"" % doc.get("time_of_day"))
+	if cat.resolve(doc.get("weather", "clear"), "weather") == "":
+		errs.append("weather: okänt väder \"%s\"" % doc.get("weather"))
 	if String(doc.get("soundscape", "")) != "" and cat.resolve(doc["soundscape"], "soundscape") == "":
 		errs.append("soundscape: okänt ljudlandskap \"%s\"" % doc["soundscape"])
 	for hs in doc.get("haunts", []):
