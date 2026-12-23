@@ -10,7 +10,9 @@ const WALL_SHADER = preload("res://content/kinds/building_shell/wall.gdshader")
 const FLOOR_SHADER = preload("res://content/kinds/building_shell/floor.gdshader")
 const ROOF_SHADER = preload("res://content/kinds/building_shell/roof.gdshader")
 const FLOOR_MATS := {"concrete": 0, "linoleum": 1, "wood": 2, "tile": 3, "granite": 4}
-const MODES := {"paint": 0, "facade": 1, "tile": 2, "plain": 3}
+const MODES := {"paint": 0, "facade": 1, "tile": 2, "plain": 3, "brick": 4}
+
+var _variety := {} # andel innerväggar som är hela ("intact") eller frilagt tegel ("brick")
 
 
 ## Ytor med egna attribut (färg, custom0, uv, uv2) för väggshadern och golvshadern.
@@ -54,6 +56,7 @@ class Mesher:
 
 
 func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
+	_variety = p.get("wall_variety", {})
 	var spec: Dictionary = ctx.structure.buildings.get(e["data"]["building"], {})
 	var root := Node3D.new()
 	root.name = "Building"
@@ -62,6 +65,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	var O := Vector3(e["x"], e["y"], e["z"])
 	var schemes := _colors(p["schemes"])
 	var bst: Dictionary = spec.get("style", {})
+	if bst.has("wall_variety"):
+		_variety = bst["wall_variety"]
 	var rs := Geo.stream(hash(e["id"]))
 	var walls := Mesher.new()
 	var floors := Mesher.new()
@@ -249,10 +254,20 @@ func _side_attr(scheme_name: String, decay: float, burnt: bool, pc: Dictionary, 
 		return [lo, up, Vector2(g - 1.5, eave_y), Vector2(MODES["facade"], 0.4 if burnt else 0.0)]
 	var sc: Dictionary = schemes.get(scheme_name, schemes["room"])
 	var lo2: Color = (sc["lower"] as Color).srgb_to_linear()
+	var mode: int = MODES.get(sc.get("mode", "paint"), 0)
+	# variation per vägg och sida: vissa väggar är hela (nymålade en gång), vissa har tappat putsen och visar teglet
+	var mid: Vector2 = ((pc["a"] as Vector2) + (pc["b"] as Vector2)) * 0.5
+	var u := float(absi(hash([snappedf(mid.x, 0.1), snappedf(mid.y, 0.1), snappedf(float(pc["fy"]), 0.1), scheme_name, decay])) % 10007) / 10007.0
+	var share_intact := float(_variety.get("intact", 0.0))
+	var share_brick := float(_variety.get("brick", 0.0))
+	if u < share_intact:
+		decay *= 0.12
+	elif u < share_intact + share_brick and mode == 0:
+		mode = MODES["brick"]
 	lo2.a = decay
 	var up2: Color = (sc["upper"] as Color).srgb_to_linear()
 	up2.a = float(pc["fy"]) + float(sc.get("dado", 1.4))
-	return [lo2, up2, Vector2(pc["fy"], pc["cy"]), Vector2(MODES.get(sc.get("mode", "paint"), 0), 1.0 if burnt else 0.0)]
+	return [lo2, up2, Vector2(pc["fy"], pc["cy"]), Vector2(mode, 1.0 if burnt else 0.0)]
 
 
 func _wall_piece(m: Mesher, pc: Dictionary, O: Vector3, schemes: Dictionary, facade: Dictionary, facade_decay: float,

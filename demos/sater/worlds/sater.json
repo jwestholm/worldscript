@@ -1682,7 +1682,11 @@
      "bars": true,
      "broken_glass": 0.55,
      "interior_ambient": 0.05,
-     "window_fill": 0.5
+     "window_fill": 0.5,
+     "wall_variety": {
+      "intact": 0.22,
+      "brick": 0.08
+     }
     }
    }
   },

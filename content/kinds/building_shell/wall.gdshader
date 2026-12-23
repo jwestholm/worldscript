@@ -3,7 +3,7 @@ shader_type spatial;
 // COLOR.rgb = nedre färg (bröstning), COLOR.a = förfall 0..1
 // CUSTOM0.rgb = övre färg, CUSTOM0.a = bröstningens höjd (världs-y)
 // UV = (golv-y, tak-y) för smuts nertill och fuktfläckar upptill
-// UV2.x = läge: 0 målad vägg med bröstning, 1 fasad (granit under CUSTOM0.a), 2 kakel nertill, 3 tak/puts
+// UV2.x = läge: 0 målad vägg med bröstning, 1 fasad (granit under CUSTOM0.a), 2 kakel nertill, 3 tak/puts, 4 frilagt tegel
 // UV2.y = sot (brand) 0..1
 #include "res://engine/presentation/shaders/noise.gdshaderinc"
 uniform vec3 under_paint : source_color = vec3(0.62, 0.70, 0.66);
@@ -76,14 +76,16 @@ void fragment() {
 		rough = 0.8;
 	}
 	// flagnande färg: lager under, puts, tegel
+	// tunna, skarpa flagkanter: den fina bruskomponenten ger taggiga kanter, övergångarna är smala
 	float n = fbm4(p * 1.1) * 0.75 + fbm2(p * 5.0) * 0.25;
-	float edge_n = fbm2(p * 18.0) * 0.04;
+	float edge_n = fbm2(p * 26.0) * 0.025 + gnoise(p * 70.0) * 0.008;
+	float n2 = fbm4(p * 1.7 + 17.0) * 0.6 + n * 0.4;
 	float t1 = 1.0 - decay * 0.62;
 	float t2 = 1.0 - decay * 0.45;
 	float t3 = 1.0 - decay * ((mode > 0.5 && mode < 1.5) ? 0.5 : 0.3);
-	float l1 = smoothstep(t1 - 0.01, t1 + 0.01, n + edge_n);
-	float l2 = smoothstep(t2 - 0.01, t2 + 0.01, n + edge_n);
-	float l3 = smoothstep(t3 - 0.005, t3 + 0.005, n + edge_n);
+	float l1 = smoothstep(t1 - 0.002, t1 + 0.002, n + edge_n);
+	float l2 = smoothstep(t2 - 0.002, t2 + 0.002, n2 + edge_n) * l1;
+	float l3 = smoothstep(t3 - 0.002, t3 + 0.002, n2 + edge_n) * l2;
 	if (mode < 2.5 || mode > 2.5) {
 		vec3 under = (mode > 0.5 && mode < 1.5) ? plaster * 1.08 : under_paint;
 		c = mix(c, under * (0.85 + 0.2 * fbm2(p * 3.0)), l1 * (mode > 2.5 ? 0.0 : 1.0));
@@ -93,8 +95,19 @@ void fragment() {
 		c = mix(c, bc, l3 * step(0.45, decay) * (mode > 2.5 ? 0.0 : 1.0));
 		bump = l1 * 0.3 + l2 * 0.5 + l3 * 0.6;
 		// mörk kant där färgen släppt
-		float rim = (smoothstep(t1 - 0.03, t1, n + edge_n) - l1) + (smoothstep(t2 - 0.03, t2, n + edge_n) - l2);
-		c *= 1.0 - 0.35 * rim;
+		float rim1 = smoothstep(t1 - 0.006, t1, n + edge_n) - smoothstep(t1 - 0.002, t1 + 0.002, n + edge_n);
+		float rim2 = (smoothstep(t2 - 0.006, t2, n2 + edge_n) - smoothstep(t2 - 0.002, t2 + 0.002, n2 + edge_n)) * l1;
+		float rim = max(rim1, 0.0) * step(0.02, decay) + max(rim2, 0.0);
+		c *= 1.0 - 0.4 * clamp(rim, 0.0, 1.0);
+	}
+	// frilagt tegel: putsen har fallit, rester av puts och färg upptill och i fläckar
+	if (mode > 3.5) {
+		float mortar2;
+		vec3 bc2 = brick_col(p, mortar2);
+		float keep = smoothstep(0.58, 0.6, fbm4(p * 0.9 + 3.0) + edge_n + smoothstep(0.6, 0.0, below_ceil) * 0.4);
+		c = mix(bc2 * (0.85 + 0.25 * fbm2(p * 4.0)), c, keep);
+		bump = mix(1.0 - mortar2 * 0.8, bump, keep);
+		rough = 0.92;
 	}
 	// smuts nertill, fuktränder uppifrån, mögel i hörn
 	float grime = (1.0 - smoothstep(0.0, 0.5 + 0.4 * fbm2(p * 2.0), above)) * 0.35;
