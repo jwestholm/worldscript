@@ -14,6 +14,8 @@ godot4 --path . -- --demo res://demos/sater/demo.json --tour   # guidad promenad
 godot4 --path . -- --demo res://demos/sater/demo.json --tour --audio-log --audio-record /tmp/sater.wav
 ```
 
+Huset spökar ur en bank med 91 händelser (`content/haunts/asylum.json`): kranar som börjar rinna, ansikten i speglar, lampor som gungar, böcker som faller, stolar som skrapar, dörrar som går igen, skuggor förbi fönstren och ner för källartrappan, och ljud bakom en som får kameran att snurra runt och söka med lampan. Det slumpas, så ingen tur blir den andra lik. Ibland är det tyst länge, ibland händer mycket på en gång. `--haunt-log` skriver ut vad som händer, och `--haunt-storm` gör det tätt (för att testa).
+
 Hörlurar rekommenderas. `--mute` stänger av ljudet. Första starten syntetiserar ljuden på några sekunder, och sedan ligger de i cachen.
 
 ## Kör
