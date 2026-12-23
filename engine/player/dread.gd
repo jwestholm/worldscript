@@ -29,6 +29,9 @@ func setup(main_node: Node, haunt_dir: Object, audio_dir: Object, config: Dictio
 	haunt = haunt_dir
 	audio = audio_dir
 	cfg = config
+	# under --haunt-verify körs alla händelser i rad: rädslan skulle mörka kontrollbilderna
+	if "--haunt-verify" in OS.get_cmdline_user_args():
+		enabled = false
 	if haunt != null and haunt.has_signal("fired"):
 		haunt.fired.connect(_on_fired)
 	rect = ColorRect.new()

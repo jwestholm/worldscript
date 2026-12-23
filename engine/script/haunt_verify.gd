@@ -197,6 +197,20 @@ func _stage_for(h: Dictionary, stages: Dictionary) -> Array:
 			floor_y = float(tg["stair"]["y1"])
 		if tg.has("door"):
 			floor_y = float(ctx.structure.doors[tg["door"]]["y0"])
+		if tg.has("stair") and (tg["stair"].get("lanes", []) as Array).size() >= 2:
+			# vid trappans överkant, med blicken ner längs loppet (där gestalten springer)
+			var lb: Dictionary = tg["stair"]["lanes"][1]
+			var lr: Rect2 = lb["rect"]
+			var top := Vector2(p.x, p.z)
+			var dn := (lr.get_center() - top).normalized()
+			for back in [1.4, 1.0, 1.8, 0.7]:
+				var q2: Vector2 = top - dn * float(back)
+				var fy2: float = ctx.structure.ground(q2.x, q2.y, floor_y + 0.3, NAN)
+				if is_nan(fy2) or absf(fy2 - floor_y) > 0.4 or not ctx.structure.nav_free(q2, fy2, 0.25):
+					continue
+				var eye2 := Vector3(q2.x, fy2 + 1.65, q2.y)
+				var low := Vector3(lr.get_center().x, float(tg["stair"]["mid"]) + 0.6, lr.get_center().y)
+				return [eye2, low, "%s trappkrön %.1f m" % [String(ctx.structure.room_at(q2.x, q2.y, fy2 + 0.9).get("id", "")).get_file(), float(back)], tg]
 		var troom: Dictionary = ctx.structure.room_at(p.x, p.z, floor_y + 0.9)
 		var tries: Array = []
 		for pass_k in 2:

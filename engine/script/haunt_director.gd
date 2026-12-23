@@ -355,8 +355,15 @@ func target_list(h: Dictionary, feet: Vector3) -> Array:
 	elif tdef.has("stairs"):
 		for b2 in ctx.structure.buildings.values():
 			for s in b2.get("stairs", []):
-				var sr: Rect2 = s["rect"]
-				list.append({"pos": Vector3(sr.get_center().x, float(s["y1"]) + 1.0, sr.get_center().y), "stair": s})
+				# trappans överkant (där gestalten börjar springa ner), inte trapphusets mitt: där står mellanväggen
+				var lanes: Array = s.get("lanes", [])
+				var head: Vector3
+				if lanes.size() >= 2:
+					head = _lane_pt(lanes[1], true)
+				else:
+					var sr: Rect2 = s["rect"]
+					head = Vector3(sr.get_center().x, 0, sr.get_center().y)
+				list.append({"pos": Vector3(head.x, float(s["y1"]) + 1.0, head.z), "stair": s})
 	elif tdef.has("room"):
 		var r0: Dictionary = ctx.structure.room_at(feet.x, feet.z, feet.y + 0.3)
 		if not r0.is_empty():
