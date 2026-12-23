@@ -4,28 +4,28 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Toalettstol av porslin (ibland trasig).",
- "tags": [
-  "toilet",
-  "bathroom",
-  "interior"
- ],
- "footprint_m": [
-  0.45,
-  0.65
- ],
+ "summary": "Toalettstol efter epok: 1912 högt spolkar i gjutjärn med kedja och träsits, 1950 lågt spolkar på väggen och svart bakelitsits, 1970 hopbyggd i kulör med plastsits, 2026 vit. Skicket blir slitage (smuts, rostrand i skålen, sprickor, saknad sits eller lock). Variant 1 = krossad skål. Lokalt -z = väggen, origo på golvet.",
+ "tags": ["toilet", "bathroom", "interior", "era"],
+ "footprint_m": [0.45, 0.65],
  "solid": true,
  "height_m": 0.45,
  "variants": 2,
- "params": {},
- "haunt": [
-  "flush"
- ],
- "haunt_at": {
-  "flush": [
-   0,
-   0.5,
-   0
-  ]
- }
+ "params": {
+  "era": {"type": "enum", "values": ["1912", "1950", "1970", "2026"], "default": "1950"},
+  "color": {"type": "any", "default": "", "doc": "namn ur epokens färger eller [r, g, b]"},
+  "condition": {"type": "num", "min": 0, "max": 1, "default": 0.4},
+  "seat_missing": {"type": "num", "min": 0, "max": 1, "default": 0.0, "doc": "chans att sitsen är borta (ökar med skicket)"}
+ },
+ "eras": {
+  "1912": {"cistern": "high", "colors": {"vit": [0.86, 0.85, 0.8]}, "seat": {"material": "wood", "color": [0.42, 0.27, 0.14]},
+   "tank": {"material": "iron", "color": [0.16, 0.2, 0.17]}, "pipe": {"material": "iron", "color": [0.2, 0.2, 0.19]}},
+  "1950": {"cistern": "low", "colors": {"vit": [0.9, 0.9, 0.87], "ljusblå": [0.72, 0.8, 0.85]}, "seat": {"material": "plastic", "color": [0.06, 0.06, 0.06]},
+   "tank": {"material": "porcelain", "color": []}, "pipe": {"material": "chrome", "color": [0.78, 0.78, 0.8]}},
+  "1970": {"cistern": "close", "colors": {"vit": [0.92, 0.91, 0.88], "avokado": [0.5, 0.56, 0.3], "brun": [0.42, 0.3, 0.22], "senapsgul": [0.78, 0.64, 0.28], "orange": [0.85, 0.45, 0.16]},
+   "seat": {"material": "plastic", "color": []}, "tank": {"material": "porcelain", "color": []}, "pipe": {"material": "chrome", "color": [0.78, 0.78, 0.8]}},
+  "2026": {"cistern": "close", "colors": {"vit": [0.95, 0.95, 0.94]}, "seat": {"material": "plastic", "color": [0.96, 0.96, 0.95]},
+   "tank": {"material": "porcelain", "color": []}, "pipe": {"material": "chrome", "color": [0.82, 0.82, 0.84]}}
+ },
+ "haunt": ["flush"],
+ "haunt_at": {"flush": [0, 0.5, 0]}
 }

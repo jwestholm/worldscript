@@ -2001,7 +2001,28 @@
         3
        ],
        "place": "wall",
-       "variants": 2
+       "variants": 2,
+       "vary": {
+        "era": {
+         "1912": 0.35,
+         "1950": 0.45,
+         "1970": 0.2
+        },
+        "color": {
+         "vit": 0.75,
+         "avokado": 0.1,
+         "brun": 0.08,
+         "ljusblå": 0.07
+        },
+        "condition": [
+         0.7,
+         0.97
+        ]
+       },
+       "data": {
+        "seat_missing": 0.45
+       },
+       "avoid_windows": true
       },
       {
        "kind": "bathtub",
