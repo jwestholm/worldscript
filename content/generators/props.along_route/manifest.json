@@ -1,0 +1,17 @@
+{
+  "catalog": 1, "id": "props.along_route", "type": "generator", "script": "generator.gd",
+  "summary": "Ställer föremål av en kind (bänkar, lyktor, skyltar, alléträd, staket ...) med jämna mellanrum längs en rutt, vid sidan av gången.",
+  "tags": ["props", "furniture", "along", "route", "street", "park", "avenue", "city"],
+  "params": {
+    "kind": {"type": "string", "ref": "kind"},
+    "route": {"type": "string", "layer_ref": true},
+    "spacing_m": {"type": "num", "min": 1, "max": 200, "default": 20},
+    "start_m": {"type": "num", "min": 0, "max": 500, "default": 8, "doc": "första föremålet efter så här många meter (inne i världen)"},
+    "gap_m": {"type": "num", "min": 0, "max": 20, "default": 0.6, "doc": "avstånd från gångkanten"},
+    "side": {"type": "enum", "values": ["left", "right", "both", "alternate"], "default": "left"},
+    "face": {"type": "enum", "values": ["route", "away", "along"], "default": "route"},
+    "jitter_m": {"type": "num", "min": 0, "max": 20, "default": 0},
+    "data": {"type": "any", "default": {}}
+  },
+  "outputs": "entiteter kind=<kind> med data + hw/hd"
+}

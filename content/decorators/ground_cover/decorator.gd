@@ -26,7 +26,7 @@ func decorate(ctx: Object, style: Object, p: Dictionary) -> Array:
 			var mid_strip := false
 			var sw: float = surf[2]
 			var sd := absf(float(surf[1]))
-			if surf[0] == "trail":
+			if surf[0] != "road" and surf[0] != "" and not surf[3]:
 				if sd < sw * 0.45:
 					continue
 				edge = 1.0 - smoothstep(sw * 0.6, sw * 2.2, sd)
@@ -38,8 +38,11 @@ func decorate(ctx: Object, style: Object, p: Dictionary) -> Array:
 				else:
 					edge = 1.0 - smoothstep(sw * 0.65, sw * 1.4, sd)
 			var bog := false
-			if surf[0] == "water":
+			var shore := false
+			if surf[0] == "water" and float(surf[1]) < 0.15:
 				continue
+			elif surf[0] == "water" and float(surf[1]) < 1.6:
+				shore = true
 			elif surf[0] == "bog" and float(surf[1]) < 1.0:
 				bog = true
 			var w: float = ctx.field("canopy", x, z, 0.3)
@@ -48,6 +51,10 @@ func decorate(ctx: Object, style: Object, p: Dictionary) -> Array:
 			var patch := smoothstep(0.38, 0.6, ctx.field("ground_variation", x * 1.9 + 31.0, z * 1.9 - 17.0, 0.5))
 			var pf := 0.5 * smoothstep(0.15, 0.45, w) * patch * kf
 			var pt := 0.06 * w * kt
+			if shore:
+				pg = 1.3 * kg + 0.4
+				pf = 0.0
+				pt = 0.0
 			if bog:
 				pg = 0.55 * kg
 				pf = 0.0
@@ -67,6 +74,8 @@ func decorate(ctx: Object, style: Object, p: Dictionary) -> Array:
 			else:
 				continue
 			var sc := 0.75 + 0.5 * rng.f(65, gx, gz)
+			if shore:
+				sc *= 1.6
 			if mid_strip:
 				sc *= 0.6
 			out.append({"id": "decor:%d:%d" % [gx, gz], "kind": kind, "variant": rng.pick(64, 4, gx, gz),

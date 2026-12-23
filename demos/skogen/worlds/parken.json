@@ -1,0 +1,153 @@
+{
+  "schema_version": 3,
+  "world_id": "parken",
+  "title": "Parken",
+  "seed": "0x51",
+  "size_m": 96,
+  "margin_m": 40,
+  "environment": "park",
+  "season": "summer",
+  "wind": {
+    "strength": 0.3
+  },
+  "layers": [
+    {
+      "use": "terrain.heightfield",
+      "id": "terrain",
+      "params": {
+        "height_m": 1.4,
+        "detail_m": 0.08,
+        "edge_rise_m": 10
+      }
+    },
+    {
+      "use": "path.trail",
+      "id": "walk",
+      "params": {
+        "offset": 0.45
+      }
+    },
+    {
+      "use": "path.trail",
+      "id": "cross",
+      "params": {
+        "direction": "z",
+        "offset": 0.62,
+        "phase_deg": 90,
+        "width_m": 2.2
+      }
+    },
+    {
+      "use": "water.pond",
+      "id": "pond",
+      "params": {
+        "near": "walk",
+        "radius_m": 9
+      }
+    },
+    {
+      "use": "props.along_route",
+      "id": "benches",
+      "params": {
+        "kind": "bench",
+        "route": "walk",
+        "spacing_m": 21,
+        "start_m": 10,
+        "side": "alternate",
+        "gap_m": 0.5
+      }
+    },
+    {
+      "use": "props.along_route",
+      "id": "lamps",
+      "params": {
+        "kind": "lamp_post",
+        "route": "walk",
+        "spacing_m": 16,
+        "start_m": 4,
+        "side": "both",
+        "gap_m": 0.35,
+        "face": "along",
+        "data": {
+          "lit": false
+        }
+      }
+    },
+    {
+      "use": "props.along_route",
+      "id": "lamps2",
+      "params": {
+        "kind": "lamp_post",
+        "route": "cross",
+        "spacing_m": 18,
+        "start_m": 6,
+        "side": "right",
+        "gap_m": 0.35,
+        "face": "along",
+        "data": {
+          "lit": false
+        }
+      }
+    },
+    {
+      "use": "vegetation.forest",
+      "id": "trees",
+      "params": {
+        "tree_count": 38,
+        "density_frequency": 0.035
+      }
+    },
+    {
+      "use": "scatter.objects",
+      "id": "shrubs",
+      "params": {
+        "kind": "bush",
+        "count": 40,
+        "spacing_m": 4,
+        "prefer": "dense",
+        "scale_min": 0.8,
+        "scale_max": 1.4
+      }
+    },
+    {
+      "use": "actor.spawn",
+      "id": "walker",
+      "params": {
+        "kind": "hunter",
+        "route": "walk",
+        "behavior": "behavior.patrol_greet",
+        "behavior_params": {
+          "speed_mps": 1.0,
+          "range_min": 0.2,
+          "range_max": 0.8
+        },
+        "look": {
+          "hat": "grey_beanie",
+          "rifle": false
+        }
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "walker_greets",
+      "when": {
+        "event": "player_near",
+        "target": "walker/0",
+        "distance_m": 7
+      },
+      "do": [
+        {
+          "action": "call",
+          "target": "walker/0",
+          "method": "greet"
+        },
+        {
+          "action": "log",
+          "text": "Promenerande hälsar"
+        }
+      ],
+      "cooldown_s": 30
+    }
+  ]
+}

@@ -111,6 +111,20 @@ func _init() -> void:
 			"%s: terräng, byggnader och jägare byggs" % m["id"])
 		root.free()
 
+	print("== fler miljöer: myr och park")
+	_ok(c17.has("water_pool") and c17.has("pine"), "skogen har en myr med gölar och tallar")
+	var park := WorldBuilder.build(_read_json("res://demos/skogen/worlds/parken.json"), "")
+	var pc := Layout.count_by_kind(park["layout"])
+	_ok(pc.get("bench", 0) >= 2 and pc.get("lamp_post", 0) >= 4 and pc.get("water_pool", 0) == 1 and pc.get("broadleaf", 0) > 5,
+		"parken har bänkar, lyktor, damm och lövträd " + str(pc))
+	var in_water := 0
+	for e in park["layout"]["entities"]:
+		if e["kind"] in ["broadleaf", "birch", "spruce", "bench", "lamp_post", "bush"]:
+			var sf: Array = park["ctx"].nearest_surface(e["x"], e["z"])
+			if sf[0] == "water" and float(sf[1]) < 0.5:
+				in_water += 1
+	_ok(in_water == 0, "inget står i dammen (%d)" % in_water)
+
 	print("== regler")
 	_ok(Rules.validate(world["rules"], cat).is_empty(), "världens regler är giltiga")
 	_ok(not Rules.validate([{"id": "x", "when": {"event": "explode"}, "do": []}], cat).is_empty(), "okänd händelse avvisas")

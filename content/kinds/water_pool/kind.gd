@@ -7,12 +7,15 @@ const Geo = preload("res://engine/presentation/geo.gd")
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var r: float = p["radius_m"]
 	var rs := Geo.stream(hash(e["id"]))
+	var wob: Array = p["wobble"]
+	if wob.size() != 4:
+		wob = [0.12, rs.rng(0.0, 6.0), 0.06, rs.rng(0.0, 6.0)]
 	var st := Geo.begin()
 	var n := 28
 	var pts: Array = []
 	for i in n:
 		var a := TAU * float(i) / float(n)
-		var k := 1.0 + 0.12 * sin(a * 3.0 + rs.rng(0.0, 6.0)) + 0.06 * sin(a * 5.0 + rs.rng(0.0, 6.0))
+		var k := 1.0 + float(wob[0]) * sin(a * 3.0 + float(wob[1])) + float(wob[2]) * sin(a * 5.0 + float(wob[3]))
 		pts.append(Vector3(cos(a) * r * k, 0.0, sin(a) * r * k))
 	for i in n:
 		Geo.tri(st, Vector3.ZERO, pts[i], pts[(i + 1) % n], Vector3.UP, Color(1, 1, 1), 0.3)

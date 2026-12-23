@@ -142,10 +142,10 @@ func surface_gap(s: Dictionary, x: float, z: float) -> float:
 	return maxf(0.0, (s["line"] as Polyline).distance(x, z) - float(s["width_m"]) * 0.5)
 
 
-## Närmaste yta: [typ, signerat avstånd, bredd] eller ["", 1e6, 0].
+## Närmaste yta: [typ, signerat avstånd, bredd, område?] eller ["", 1e6, 0, false].
 ## Ligger punkten innanför ett eller flera områden vinner det minsta (göl i myr).
 func nearest_surface(x: float, z: float) -> Array:
-	var best := ["", 1e6, 0.0]
+	var best := ["", 1e6, 0.0, false]
 	var inner: Array = []
 	var inner_r := 1e9
 	for s in surfaces:
@@ -153,9 +153,9 @@ func nearest_surface(x: float, z: float) -> Array:
 		if s.get("area", false) and d < 0.0:
 			if float(s["radius"]) < inner_r:
 				inner_r = float(s["radius"])
-				inner = [s["type"], d, s["width_m"]]
+				inner = [s["type"], d, s["width_m"], true]
 		elif absf(d) < absf(best[1]):
-			best = [s["type"], d, s["width_m"]]
+			best = [s["type"], d, s["width_m"], s.get("area", false)]
 	return inner if not inner.is_empty() else best
 
 

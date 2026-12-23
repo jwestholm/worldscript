@@ -1,0 +1,4 @@
+{"catalog": 1, "id": "bench", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Parkbänk: träribbor på gjutjärnsben, med ryggstöd. Framsidan mot +Z.",
+ "tags": ["furniture", "bench", "seat", "park", "city", "prop", "human"], "footprint_m": [1.8, 0.7],
+ "params": {"color": {"type": "string", "default": "green", "doc": "green, brown, grey"}}}

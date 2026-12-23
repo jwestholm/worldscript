@@ -80,8 +80,10 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 	for i in sink.pools.size():
 		var q: Array = sink.pools[i]
 		var pc: Vector2 = q[0]
-		ctx.add_area_surface("water", pc, float(q[1]), lid)
-		out.append(Layout.entity("pool%d" % i, p["pool_kind"], 0, pc.x, sink.level - 0.12, pc.y, rng.f(13, i) * TAU, 1.0, {"radius_m": snappedf(q[1], 0.01)}))
+		var pw := [0.12, snappedf(rng.f(14, i) * TAU, 0.001), 0.06, snappedf(rng.f(15, i) * TAU, 0.001)]
+		q.append(pw)
+		ctx.add_area_surface("water", pc, float(q[1]), lid, pw)
+		out.append(Layout.entity("pool%d" % i, p["pool_kind"], 0, pc.x, sink.level - 0.12, pc.y, 0.0, 1.0, {"radius_m": snappedf(q[1], 0.01), "wobble": q[2]}))
 	for i in int(p["pine_count"]):
 		for attempt in 10:
 			var ang := rng.f(20, i, attempt) * TAU

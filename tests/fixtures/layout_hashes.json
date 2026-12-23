@@ -3,7 +3,7 @@
   "world": "res://demos/skogen/worlds/skogen.json",
   "seeds": {
     "0x17": {
-      "hash": "701ac348376390fc177dd77fd8c0e5ccb098572c53bc214fcafbc9496de2cc22",
+      "hash": "20b8add9bfe70c2c93f705f76a9e21a1fc813e9c6ee3fca1a3e4155bb4cf311c",
       "counts": {
         "trail": 1,
         "cabin": 2,
@@ -20,7 +20,7 @@
       }
     },
     "0x2a": {
-      "hash": "b368502b53b68ca6aa24edc9050e1c9211aaedd808fc6feb706dd12a1ffd86ef",
+      "hash": "13276101ac4a97661da50992c23728a3a94933c1656208a162111158616af70f",
       "counts": {
         "trail": 1,
         "cabin": 2,
@@ -37,7 +37,7 @@
       }
     },
     "0xbeef": {
-      "hash": "a49775287c424d0614c356ceed76a349cfefff97355ed7aca91bbb62bd851926",
+      "hash": "0da7f8c350a956104dddcdb1a61c83a27362ae7869e113b0e02e03c19e71447e",
       "counts": {
         "trail": 1,
         "cabin": 2,

@@ -1,0 +1,14 @@
+{
+  "catalog": 1, "id": "water.pond", "type": "generator", "script": "generator.gd",
+  "summary": "Damm eller liten sjö: en grävd sänka med vattenyta och slänt, nära en rutt eller fritt.",
+  "tags": ["water", "pond", "lake", "park", "nature"],
+  "provides": {"anchor": "<lager-id>", "surface": "water"},
+  "params": {
+    "radius_m": {"type": "num", "min": 2, "max": 80, "default": 9},
+    "near": {"type": "string", "default": "", "doc": "rutt dammen ska ligga bredvid"},
+    "gap_m": {"type": "num", "min": 0, "max": 40, "default": 3},
+    "depth_m": {"type": "num", "min": 0.2, "max": 5, "default": 1.0},
+    "pool_kind": {"type": "string", "default": "water_pool", "ref": "kind"}
+  },
+  "outputs": "entitet kind=<pool_kind> (data radius_m); ankare {pos, radius}; yta water"
+}

@@ -1,7 +1,7 @@
 {
   "demo": 1,
   "title": "Skogen vid stugan",
-  "summary": "Demo av WorldScript-motorn: nordisk skog med stig, glänta, gård med stugor och bil, skogsväg, jakttorn och en jägare som vinkar. Alla årstider.",
+  "summary": "Demo av WorldScript-motorn: nordisk skog med stig, glänta, myr, gård med stugor och bil, skogsväg, jakttorn och en jägare som vinkar; samt en stadspark. Alla årstider.",
   "worlds_dir": "worlds",
   "start_world": "skogen.json",
   "player": {
@@ -78,6 +78,29 @@
       "name": "Skogsmark",
       "type": "ground",
       "height": 3.0
+    },
+    {
+      "name": "Parkgången",
+      "type": "route",
+      "route": "walk",
+      "t": 0.1,
+      "ahead_m": 14
+    },
+    {
+      "name": "Dammen",
+      "type": "anchor",
+      "anchor": "pond",
+      "dist_factor": 1.6,
+      "height": 1.7,
+      "target_height": 0.3
+    },
+    {
+      "name": "Promenerande",
+      "type": "actor",
+      "id": "walker/0",
+      "dist": 6,
+      "height": 1.7,
+      "target_height": 1.5
     }
   ],
   "tour": {

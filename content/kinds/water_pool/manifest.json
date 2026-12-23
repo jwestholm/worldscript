@@ -1,4 +1,33 @@
-{"catalog": 1, "id": "water_pool", "type": "kind", "script": "kind.gd", "render": "node",
- "summary": "Göl/vattenyta (rund, oregelbunden kant). Islagd och snötäckt vintertid.",
- "tags": ["water", "pool", "pond", "bog", "wetland", "nature"], "footprint_m": [4, 4],
- "params": {"radius_m": {"type": "num", "min": 0.3, "max": 60, "default": 2.0}}}
+{
+  "catalog": 1,
+  "id": "water_pool",
+  "type": "kind",
+  "script": "kind.gd",
+  "render": "node",
+  "summary": "Göl/vattenyta (rund, oregelbunden kant). Islagd och snötäckt vintertid.",
+  "tags": [
+    "water",
+    "pool",
+    "pond",
+    "bog",
+    "wetland",
+    "nature"
+  ],
+  "footprint_m": [
+    4,
+    4
+  ],
+  "params": {
+    "radius_m": {
+      "type": "num",
+      "min": 0.3,
+      "max": 60,
+      "default": 2.0
+    },
+    "wobble": {
+      "type": "any",
+      "default": [],
+      "doc": "kantform [amp3, fas3, amp5, fas5], samma som vattenytans område"
+    }
+  }
+}

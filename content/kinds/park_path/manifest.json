@@ -1,0 +1,2 @@
+{"catalog": 1, "id": "park_path", "type": "kind", "script": "kind.gd", "render": "surface", "surface": "gravel_path",
+ "summary": "Grusgång med tydlig kant (ritas i marken; snöig vintertid).", "tags": ["path", "gravel", "park", "surface", "city"]}

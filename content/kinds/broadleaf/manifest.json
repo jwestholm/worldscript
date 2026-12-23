@@ -1,0 +1,4 @@
+{"catalog": 1, "id": "broadleaf", "type": "kind", "script": "kind.gd", "render": "instanced",
+ "summary": "Lövträd med rund tät krona och mörk stam (lind/lönn-typ), parkträd och alléträd. Följer årstiden.",
+ "tags": ["tree", "deciduous", "broadleaf", "linden", "maple", "park", "city", "avenue", "vegetation"],
+ "placement": {"sink_m": 0.15}, "wind": true, "footprint_m": [1.5, 1.5]}

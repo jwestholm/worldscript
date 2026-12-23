@@ -351,19 +351,24 @@ func _views() -> Array:
 	return demo.get("views", [])
 
 
-func _set_view(i: int) -> void:
+## Vyer som inte går att lösa i den här världen (saknad rutt, entitet ...) hoppas över.
+func _set_view(i: int, step: int = 1) -> void:
 	if ctx == null or _views().is_empty():
 		return
-	cur_view = posmod(i, _views().size())
-	var pose: Array = Camera.view_pose(_views()[cur_view], ctx, layout, actors, demo)
-	if pose.is_empty():
+	var n := _views().size()
+	for k in n:
+		var idx := posmod(i + k * step, n)
+		var pose: Array = Camera.view_pose(_views()[idx], ctx, layout, actors, demo)
+		if pose.is_empty():
+			continue
+		cur_view = idx
+		cam.position = pose[0]
+		eye_y = pose[0].y
+		cam.look_at(pose[1], Vector3.UP)
+		yaw = cam.rotation.y
+		pitch = cam.rotation.x
+		fly = pose[2]
 		return
-	cam.position = pose[0]
-	eye_y = pose[0].y
-	cam.look_at(pose[1], Vector3.UP)
-	yaw = cam.rotation.y
-	pitch = cam.rotation.x
-	fly = pose[2]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -418,7 +423,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			JOY_BUTTON_DPAD_RIGHT:
 				_set_view(cur_view + 1)
 			JOY_BUTTON_DPAD_LEFT:
-				_set_view(cur_view - 1)
+				_set_view(cur_view - 1, -1)
 
 
 func _step_seed(d: int) -> void:

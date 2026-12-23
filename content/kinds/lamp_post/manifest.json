@@ -1,0 +1,4 @@
+{"catalog": 1, "id": "lamp_post", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Lyktstolpe i parkstil: svart stolpe med lykta. Kan lysa (lit).",
+ "tags": ["lamp", "light", "street_light", "park", "city", "prop", "human"], "footprint_m": [0.4, 0.4],
+ "params": {"lit": {"type": "bool", "default": false}, "height_m": {"type": "num", "min": 2, "max": 8, "default": 3.6}}}
