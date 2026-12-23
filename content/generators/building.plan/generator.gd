@@ -148,19 +148,52 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 			st.add_hole((r["rect"] as Rect2).grow(float(p["ext_t"])))
 	st.buildings[lid] = spec
 	var out: Array = [Layout.entity("shell", p["shell_kind"], 0, cw.x, g, cw.y, 0.0, 1.0, {"building": lid})]
+	var wear: Dictionary = p["door_wear"]
+	var palettes: Dictionary = p["door_paint"]
 	for i in spec["doors"].size():
 		var d4: Dictionary = spec["doors"][i]
-		if d4["type"] == "none" or d4["state"] == "gone":
+		if d4["type"] == "none":
 			continue
+		var state: String = d4["state"]
+		# slitage: bortplockade, nedfallna och hängande dörrar (inte ytterdörrar eller låsta)
+		if not d4["ext"] and state != "closed" and not d4.has("state_fixed"):
+			var u := rng.f(5, i)
+			var acc := 0.0
+			for k in ["fallen", "hanging", "gone"]:
+				acc += float(wear.get(k, 0.0))
+				if u < acc:
+					state = k
+					break
 		var hz4: bool = d4.get("horizontal", true)
 		var ang := 0.0 if hz4 else PI * 0.5
-		var swing: float = {"open": 95.0, "ajar": 25.0 + 50.0 * rng.f(1, i), "closed": 0.0}.get(d4["state"], 30.0)
-		var data := {"w": d4["w"], "type": d4["type"], "swing_deg": snappedf(swing * (1.0 if rng.f(2, i) < 0.5 else -1.0), 0.1),
-			"wall_t": float(p["ext_t"]) if d4["ext"] else float(p["wall_t"])}
-		out.append(Layout.entity("door%d" % i, p["door_kind"], 0, (d4["at"] as Vector2).x, d4["y"], (d4["at"] as Vector2).y, ang, 1.0, data))
-		if d4["state"] == "closed":
-			var half := Vector2(d4["w"] * 0.5, 0) if hz4 else Vector2(0, d4["w"] * 0.5)
-			st.add_wall((d4["at"] as Vector2) - half, (d4["at"] as Vector2) + half, d4["y"], d4["y"] + 2.1, 0.1, lid)
+		var swing: float = {"open": 92.0 + 8.0 * rng.f(1, i), "ajar": 25.0 + 50.0 * rng.f(1, i), "closed": 0.0, "hanging": 55.0 + 30.0 * rng.f(1, i),
+			"fallen": 0.0, "gone": 0.0}.get(state, 30.0)
+		var side := 1.0 if rng.f(2, i) < 0.5 else -1.0
+		var pal: Array = palettes.get(d4["type"], palettes.get("plain", [[0.8, 0.8, 0.76]]))
+		var paint: Array = pal[rng.pick(6, pal.size(), i)]
+		var wall_t: float = float(p["ext_t"]) if d4["ext"] else float(p["wall_t"])
+		var data := {"w": d4["w"], "type": d4["type"], "swing_deg": snappedf(swing * side, 0.1), "wall_t": wall_t, "state": state,
+			"paint": paint, "wear": snappedf(rng.f(7, i), 0.01)}
+		var did := "door%d" % i
+		out.append(Layout.entity(did, p["door_kind"], 0, (d4["at"] as Vector2).x, d4["y"], (d4["at"] as Vector2).y, ang, 1.0, data))
+		var at4: Vector2 = d4["at"]
+		# dörrens lokala x-axel i världen (kinden ritar längs den) och lokala -z (dit positiv sväng öppnar)
+		var along := Vector2(cos(ang), -sin(ang))
+		var half := along * float(d4["w"]) * 0.5
+		if state == "closed":
+			st.add_wall(at4 - half, at4 + half, d4["y"], d4["y"] + 2.1, 0.1, lid)
+		elif state in ["open", "ajar", "hanging"]:
+			# rörliga dörrblad (hängande: fast i sitt läge). Sidan bladet öppnar mot: n
+			var n := Vector2(-sin(ang), -cos(ang)) * side
+			var leaves := 2 if d4["type"] == "double" else 1
+			var lw: float = float(d4["w"]) / leaves
+			for li in leaves:
+				var hinge := at4 - half if li == 0 else at4 + half
+				var u := along if li == 0 else -along
+				hinge += n * (wall_t * 0.5 - 0.03)
+				st.add_door({"id": "%s/%s:%d" % [lid, did, li], "hinge": hinge, "u": u, "n": n, "w": lw, "y0": d4["y"], "y1": float(d4["y"]) + 2.1,
+					"theta": deg_to_rad(swing), "max": deg_to_rad(100.0 if state != "hanging" else swing), "min": 0.0 if state != "hanging" else deg_to_rad(swing),
+					"vel": 0.0, "fixed": state == "hanging", "rot_sign": side * (1.0 if li == 0 else -1.0)})
 	return out
 
 

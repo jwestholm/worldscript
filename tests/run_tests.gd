@@ -172,6 +172,31 @@ func _init() -> void:
 	_ok(stc.in_hole((kel["rect"] as Rect2).get_center().x, (kel["rect"] as Rect2).get_center().y), "källaren har hål i terrängen")
 	_ok(Layout.layout_hash(WorldBuilder.build(_read_json("res://demos/sater/worlds/sater.json"), "")["layout"]) == Layout.layout_hash(sat["layout"]), "byggnaden är deterministisk")
 
+	# rörliga dörrar: bladet viker undan för kroppen, men stoppar den i ändläget
+	var dyn: Dictionary = {}
+	for dd in stc.doors:
+		if not dd["fixed"] and float(dd["theta"]) > 0.6 and float(dd["theta"]) < 1.5:
+			dyn = dd
+			break
+	_ok(not dyn.is_empty(), "det finns rörliga dörrblad (%d)" % stc.doors.size())
+	if not dyn.is_empty():
+		var S2 := preload("res://engine/world/structure.gd")
+		var l0: Vector2 = S2.leaf_dir(dyn)
+		var lp0 := Vector2(-l0.y, l0.x)
+		var ahead0: Vector2 = (dyn["u"] as Vector2) * -sin(float(dyn["theta"])) + (dyn["n"] as Vector2) * cos(float(dyn["theta"]))
+		if lp0.dot(ahead0) < 0.0:
+			lp0 = -lp0
+		var th_before: float = dyn["theta"]
+		var body: Vector2 = (dyn["hinge"] as Vector2) + l0 * float(dyn["w"]) * 0.6 + lp0 * 0.15
+		stc.push_doors(body, float(dyn["y0"]), 0.3, 0.016)
+		_ok(float(dyn["theta"]) < th_before - 0.05, "dörrbladet viker undan när man går emot det (%.2f -> %.2f)" % [th_before, float(dyn["theta"])])
+		dyn["theta"] = 0.0
+		var l1: Vector2 = S2.leaf_dir(dyn)
+		var body2: Vector2 = (dyn["hinge"] as Vector2) + l1 * float(dyn["w"]) * 0.6 + Vector2(-l1.y, l1.x) * 0.05
+		var out2: Vector2 = stc.push_doors(body2, float(dyn["y0"]), 0.3, 0.016)
+		var q2 := Geometry2D.get_closest_point_to_segment(out2, dyn["hinge"], (dyn["hinge"] as Vector2) + S2.leaf_dir(dyn) * float(dyn["w"]))
+		_ok(out2.distance_to(q2) >= 0.29, "man kan inte gå igenom ett dörrblad")
+		dyn["theta"] = th_before
 	# rastgårdsmuren: stoppar, grinden går att passera, skogen växer inte innanför
 	var wpt := Vector2(50.0, 27.0)
 	_ok(stc.push_out(wpt + Vector2(0, 0.1), sx.height(50.0, 27.0), 0.3).distance_to(wpt + Vector2(0, 0.1)) > 0.2, "rastgårdsmuren stoppar")

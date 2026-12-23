@@ -10,6 +10,7 @@ var walls: Array = []      # {"a": Vector2, "b": Vector2, "y0", "y1", "t", "owne
 var walks: Array = []      # {"rect": Rect2, "y0", "y1", "axis": "" | "x" | "z", "owner"}  (ramp: y0 vid låg kant, y1 vid hög)
 var holes: Array = []      # Rect2: terrängen ritas inte och är inte gångbar här
 var rooms: Array = []      # {"id", "rect": Rect2, "y", "h", "type", "floor_mat", "owner", ...}
+var doors: Array = []      # rörliga dörrblad: {"id", "hinge", "u" (stängd riktning), "n" (öppningssida), "w", "y0", "y1", "theta", "min", "max", "vel", "fixed"}
 var buildings := {}        # lager-id -> upplöst byggnad (väggbitar, öppningar, golv, tak) för presentationen
 var _wall_grid := {}
 
@@ -136,3 +137,90 @@ func room(id: String) -> Dictionary:
 		if r["id"] == id:
 			return r
 	return {}
+
+
+# ---------- rörliga dörrar ----------
+
+func add_door(d: Dictionary) -> void:
+	doors.append(d)
+
+
+static func leaf_dir(d: Dictionary) -> Vector2:
+	var th: float = d["theta"]
+	return (d["u"] as Vector2) * cos(th) + (d["n"] as Vector2) * sin(th)
+
+
+## Kroppen (p, radie r, fötter y) knuffar dörrblad. Bladen viker undan; i ändläget, eller om bladet sitter fast,
+## stoppar de kroppen. Returnerar den nya positionen. dt för bladens fart (knarr, tröghet).
+func push_doors(p: Vector2, y: float, r: float, dt: float, block := true) -> Vector2:
+	for d in doors:
+		if y + 1.6 < float(d["y0"]) or y > float(d["y1"]):
+			continue
+		var h: Vector2 = d["hinge"]
+		var rel := p - h
+		var rho := rel.length()
+		var w: float = d["w"]
+		if rho > w + r + 0.05:
+			continue
+		var l := leaf_dir(d)
+		var lp := Vector2(-l.y, l.x)
+		var nrm: Vector2 = d["n"]
+		var u: Vector2 = d["u"]
+		# lp ska peka åt det håll bladet rör sig när theta ökar
+		var ahead := u * -sin(float(d["theta"])) + nrm * cos(float(d["theta"]))
+		if lp.dot(ahead) < 0.0:
+			lp = -lp
+		var along := rel.dot(l)
+		var perp := rel.dot(lp)
+		if along < -r or along > w + r or absf(perp) >= r:
+			continue
+		var th0: float = d["theta"]
+		if not d["fixed"] and rho > r * 1.05 and along > 0.15:
+			var phi := atan2(rel.dot(nrm), rel.dot(u))
+			var off := asin(clampf(r / rho, 0.0, 1.0))
+			var want: float = phi - off if perp > 0.0 else phi + off
+			var th := clampf(want, float(d["min"]), float(d["max"]))
+			# bara framåt i den riktning kroppen trycker
+			if (perp > 0.0 and th < th0) or (perp < 0.0 and th > th0):
+				d["theta"] = th
+				d["vel"] = lerpf(float(d["vel"]), (th - th0) / maxf(dt, 0.001), 0.6)
+		if not block:
+			continue
+		# kvar i bladet (ändläge, fast blad, nära gångjärnet): skjut ut kroppen
+		l = leaf_dir(d)
+		var a2 := h
+		var b2 := h + l * w
+		var q := Geometry2D.get_closest_point_to_segment(p, a2, b2)
+		var dd := p.distance_to(q)
+		if dd < r:
+			var away := (p - q).normalized() if dd > 1e-4 else Vector2(-l.y, l.x)
+			p = q + away * r
+	return p
+
+
+## Tröghet och dämpning. Returnerar dörrar som rör sig fort (för knarr): [[id, hinge, fart]].
+func step_doors(dt: float) -> Array:
+	var moving: Array = []
+	for d in doors:
+		if d["fixed"]:
+			continue
+		var v: float = d["vel"]
+		if absf(v) < 0.005:
+			d["vel"] = 0.0
+			continue
+		var th: float = float(d["theta"]) + v * dt
+		if th > float(d["max"]) or th < float(d["min"]):
+			th = clampf(th, float(d["min"]), float(d["max"]))
+			v = -v * 0.25 # studs mot väggen eller karmen
+		v *= exp(-dt * 2.2)
+		d["theta"] = th
+		d["vel"] = v
+		if absf(v) > 0.25:
+			moving.append([d["id"], d["hinge"], absf(v)])
+	return moving
+
+
+## En knuff (spöke, drag): ändrar farten.
+func nudge_door(i: int, vel: float) -> void:
+	if i >= 0 and i < doors.size() and not doors[i]["fixed"]:
+		doors[i]["vel"] = float(doors[i]["vel"]) + vel

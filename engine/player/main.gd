@@ -57,6 +57,8 @@ var feet_y := 0.0 # spelarens fötter (golv, trappa eller mark)
 var _torch_energy := 3.4
 var _flicker_t := 40.0
 var _flicker_left := 0.0
+var door_nodes := {} # dörrbladets id -> Hinge-nod
+var _door_creak := {} # id -> tid kvar innan samma dörr får knarra igen
 var dust: GPUParticles3D = null # svävande damm, bara inomhus
 var torch: SpotLight3D = null # ficklampan (demo.player.flashlight), L tänder/släcker
 var tour_name := "" # "" = demots "tour", annars en nyckel i demots "tours"
@@ -296,6 +298,27 @@ func _make_torch() -> SpotLight3D:
 	return l
 
 
+## Dörrbladen: kameran (även på tur) knuffar dem, de svänger vidare och knarrar.
+func _doors_step(dt: float) -> void:
+	if ctx.get("structure") == null or ctx.structure.doors.is_empty():
+		return
+	if touring:
+		var fp := cam.position
+		ctx.structure.push_doors(Vector2(fp.x, fp.z), fp.y - float(demo.get("player", {}).get("eye_m", 1.7)), 0.32, dt, false)
+	for m in ctx.structure.step_doors(dt):
+		var did: String = m[0]
+		if float(_door_creak.get(did, 0.0)) <= 0.0:
+			var hp: Vector2 = m[1]
+			audio.door_moved(Vector3(hp.x, feet_y + 1.2, hp.y), float(m[2]))
+			_door_creak[did] = 2.5
+	for k in _door_creak.keys():
+		_door_creak[k] = float(_door_creak[k]) - dt
+	for d in ctx.structure.doors:
+		var hn: Node3D = door_nodes.get(d["id"])
+		if hn and not d["fixed"]:
+			hn.rotation.y = float(d["rot_sign"]) * float(d["theta"])
+
+
 ## Svävande damm runt spelaren: syns bara där ljus (ficklampan, fönster) faller.
 func _make_dust(amount: float) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
@@ -467,6 +490,14 @@ func _apply_build(res: Dictionary) -> void:
 	actors.setup(world_root, ctx)
 	rules.audio = audio
 	rules.setup(res["doc"].get("rules", []), actors, layout["anchors"])
+	door_nodes.clear()
+	for d in ctx.structure.doors:
+		var parts: PackedStringArray = String(d["id"]).split(":")
+		var nd := world_root.find_child(parts[0].replace("/", "_"), true, false)
+		if nd:
+			var hn := nd.get_node_or_null("Hinge" + parts[1])
+			if hn:
+				door_nodes[d["id"]] = hn
 	audio.setup(ctx, style, String(res["doc"].get("soundscape", "")), float(demo.get("player", {}).get("eye_m", 1.65)), hash(String(layout["seed"])))
 	build_ms = Time.get_ticks_msec() - int(res["t0"])
 	if first:
@@ -620,6 +651,7 @@ func _process(delta: float) -> void:
 		_tour_step(delta)
 	elif cli["bench"] <= 0.0 and not menu.visible:
 		_move(delta)
+	_doors_step(minf(delta, 0.1))
 	_torch_step(minf(delta, 0.1) if Engine.get_frames_drawn() > 2 else 1.0)
 	if dust != null and ctx.get("structure") != null:
 		var fp := cam.position - Vector3(0, float(demo.get("player", {}).get("eye_m", 1.7)), 0)
@@ -661,6 +693,7 @@ func _move(delta: float) -> void:
 		var rad := float(pl.get("radius_m", 0.35))
 		var q := Camera.push_out(world_root, Vector2(p.x, p.z), rad)
 		q = ctx.structure.push_out(q, feet_y, rad)
+		q = ctx.structure.push_doors(q, feet_y, rad, delta)
 		p.x = q.x
 		p.z = q.y
 	var ground: float = ctx.ground(p.x, p.z, feet_y)

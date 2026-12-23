@@ -356,6 +356,14 @@ func _events(delta: float, cam: Camera3D) -> void:
 		play(e["sound"], e.get("where", "near"), float(e.get("db", -6.0)), cam)
 
 
+## En dörr har satts i rörelse: knarr (soundscape.door_creak), starkare ju fortare den går.
+func door_moved(at: Vector3, speed: float) -> void:
+	var sid: String = scape.get("door_creak", "")
+	if sid == "":
+		return
+	play(sid, [at.x, at.y, at.z], clampf(-14.0 + speed * 6.0, -14.0, 0.0))
+
+
 ## Spelar ett ljud i världen. where: near | far_room | above | below | behind | outside | player | [x,y,z]
 func play(sid: String, where: Variant = "near", db: float = -6.0, cam: Camera3D = null) -> void:
 	var list: Array = streams.get(sid, [])

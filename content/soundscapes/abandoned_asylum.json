@@ -205,5 +205,6 @@
  "event_gap_s": [
   7,
   24
- ]
+ ],
+ "door_creak": "sound.door_creak"
 }

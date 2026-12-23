@@ -1,22 +1,175 @@
 {
-  "catalog": 1, "id": "building.plan", "type": "generator", "script": "generator.gd",
-  "summary": "Byggnad ur en planlösning: våningar, rum (rektanglar), dörrar, U-trappor, entréer, tak. Ger väggar med dörr- och fönsteröppningar, golv, trappramper, källare (hål i terrängen) och rum som ankare.",
-  "tags": ["building", "interior", "house", "rooms", "floors", "stairs", "hospital", "factory", "school", "human"],
-  "params": {
-    "origin": {"type": "any", "doc": "[x, z] i världen för planens (0, 0)"},
-    "plinth_m": {"type": "num", "min": 0, "max": 4, "default": 0.6, "doc": "bottenvåningens golv över marken"},
-    "floors": {"type": "any", "doc": "[{id, y, h}] y relativt bottenvåningens golv"},
-    "wall_t": {"type": "num", "min": 0.05, "max": 1, "default": 0.2},
-    "ext_t": {"type": "num", "min": 0.1, "max": 1.5, "default": 0.5},
-    "rooms": {"type": "any", "doc": "[{id, floor, rect:[x0,z0,x1,z1], type, scheme?, ceiling?: flat|vault|dropped|none, windows?: auto|none|high, decay?, burnt?}]"},
-    "doors": {"type": "any", "default": [], "doc": "[{floor, at:[x,z], w?, type?: plain|cell|double|none, state?: open|ajar|closed|gone}]"},
-    "stairs": {"type": "any", "default": [], "doc": "[{id, from, to, rect:[x0,z0,x1,z1], entry: +z|-z|+x|-x}] U-trappa: upp från entrésidan, vilplan längst in, tillbaka"},
-    "entrances": {"type": "any", "default": [], "doc": "[{at:[x,z], side: +z|-z|+x|-x, w?}] ytterdörr på bottenvåningen med trappsteg ner till marken"},
-    "window_spacing_m": {"type": "num", "min": 1.5, "max": 10, "default": 3.3},
-    "roof": {"type": "any", "default": {}, "doc": "{blocks:[{rect, pitch?}], holes?:[rect], chimneys?:[[x,z,w,d,h]], gables?:[{x0,x1,z,side,rise}]}"},
-    "shell_kind": {"type": "string", "ref": "kind", "default": "building_shell"},
-    "door_kind": {"type": "string", "ref": "kind", "default": "door"},
-    "style": {"type": "any", "default": {}, "doc": "presentationsval till skalet (färgscheman per rum ligger i kinden)"}
+ "catalog": 1,
+ "id": "building.plan",
+ "type": "generator",
+ "script": "generator.gd",
+ "summary": "Byggnad ur en planlösning: våningar, rum (rektanglar), dörrar, U-trappor, entréer, tak. Ger väggar med dörr- och fönsteröppningar, golv, trappramper, källare (hål i terrängen) och rum som ankare.",
+ "tags": [
+  "building",
+  "interior",
+  "house",
+  "rooms",
+  "floors",
+  "stairs",
+  "hospital",
+  "factory",
+  "school",
+  "human"
+ ],
+ "params": {
+  "origin": {
+   "type": "any",
+   "doc": "[x, z] i världen för planens (0, 0)"
   },
-  "outputs": "en entitet <shell_kind> (data.building = lager-id), en per dörr (<door_kind>); rum som ankare \"<lager>/<rum>\"; ctx.structure fylls"
+  "plinth_m": {
+   "type": "num",
+   "min": 0,
+   "max": 4,
+   "default": 0.6,
+   "doc": "bottenvåningens golv över marken"
+  },
+  "floors": {
+   "type": "any",
+   "doc": "[{id, y, h}] y relativt bottenvåningens golv"
+  },
+  "wall_t": {
+   "type": "num",
+   "min": 0.05,
+   "max": 1,
+   "default": 0.2
+  },
+  "ext_t": {
+   "type": "num",
+   "min": 0.1,
+   "max": 1.5,
+   "default": 0.5
+  },
+  "rooms": {
+   "type": "any",
+   "doc": "[{id, floor, rect:[x0,z0,x1,z1], type, scheme?, ceiling?: flat|vault|dropped|none, windows?: auto|none|high, decay?, burnt?}]"
+  },
+  "doors": {
+   "type": "any",
+   "default": [],
+   "doc": "[{floor, at:[x,z], w?, type?: plain|cell|double|none, state?: open|ajar|closed|gone}]"
+  },
+  "stairs": {
+   "type": "any",
+   "default": [],
+   "doc": "[{id, from, to, rect:[x0,z0,x1,z1], entry: +z|-z|+x|-x}] U-trappa: upp från entrésidan, vilplan längst in, tillbaka"
+  },
+  "entrances": {
+   "type": "any",
+   "default": [],
+   "doc": "[{at:[x,z], side: +z|-z|+x|-x, w?}] ytterdörr på bottenvåningen med trappsteg ner till marken"
+  },
+  "window_spacing_m": {
+   "type": "num",
+   "min": 1.5,
+   "max": 10,
+   "default": 3.3
+  },
+  "roof": {
+   "type": "any",
+   "default": {},
+   "doc": "{blocks:[{rect, pitch?}], holes?:[rect], chimneys?:[[x,z,w,d,h]], gables?:[{x0,x1,z,side,rise}]}"
+  },
+  "shell_kind": {
+   "type": "string",
+   "ref": "kind",
+   "default": "building_shell"
+  },
+  "door_kind": {
+   "type": "string",
+   "ref": "kind",
+   "default": "door"
+  },
+  "style": {
+   "type": "any",
+   "default": {},
+   "doc": "presentationsval till skalet (färgscheman per rum ligger i kinden)"
+  },
+  "door_wear": {
+   "type": "any",
+   "default": {
+    "fallen": 0.07,
+    "hanging": 0.05,
+    "gone": 0.06
+   },
+   "doc": "andel dörrar (utom ytterdörrar och låsta) som ligger på golvet, hänger i ett gångjärn eller är bortplockade"
+  },
+  "door_paint": {
+   "type": "any",
+   "default": {
+    "cell": [
+     [
+      0.78,
+      0.77,
+      0.7
+     ],
+     [
+      0.55,
+      0.6,
+      0.52
+     ],
+     [
+      0.7,
+      0.62,
+      0.45
+     ],
+     [
+      0.62,
+      0.66,
+      0.66
+     ],
+     [
+      0.5,
+      0.38,
+      0.3
+     ]
+    ],
+    "plain": [
+     [
+      0.8,
+      0.79,
+      0.72
+     ],
+     [
+      0.72,
+      0.74,
+      0.7
+     ],
+     [
+      0.62,
+      0.68,
+      0.6
+     ],
+     [
+      0.75,
+      0.7,
+      0.58
+     ]
+    ],
+    "double": [
+     [
+      0.45,
+      0.32,
+      0.22
+     ],
+     [
+      0.6,
+      0.5,
+      0.36
+     ],
+     [
+      0.7,
+      0.72,
+      0.66
+     ]
+    ]
+   },
+   "doc": "färger per dörrtyp, väljs slumpvis"
+  }
+ },
+ "outputs": "en entitet <shell_kind> (data.building = lager-id), en per dörr (<door_kind>); rum som ankare \"<lager>/<rum>\"; ctx.structure fylls"
 }

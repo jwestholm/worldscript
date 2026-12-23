@@ -1,6 +1,61 @@
-{"catalog": 1, "id": "door", "type": "kind", "script": "kind.gd", "render": "node",
- "summary": "Dörr i en byggnad: karm och dörrblad (plain, cell med titthål, double), vriden på gångjärnet (swing_deg).",
- "tags": ["door", "interior", "building", "hospital", "prop"], "footprint_m": [1.0, 0.3],
- "params": {"w": {"type": "num", "min": 0.5, "max": 4, "default": 0.9}, "type": {"type": "string", "default": "plain"},
-   "swing_deg": {"type": "num", "min": -180, "max": 180, "default": 30}, "wall_t": {"type": "num", "min": 0.05, "max": 2, "default": 0.2},
-   "paint": {"type": "any", "default": [0.80, 0.80, 0.76]}}}
+{
+ "catalog": 1,
+ "id": "door",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Dörr i en byggnad: karm och dörrblad (plain med speglar, cell med titthål och matlucka, double med glas). Tillstånd open, ajar, closed, hanging (i ett gångjärn), fallen (på golvet), gone. Bladen rör sig när man går emot dem.",
+ "tags": [
+  "door",
+  "interior",
+  "building",
+  "hospital",
+  "prop"
+ ],
+ "footprint_m": [
+  1.0,
+  0.3
+ ],
+ "params": {
+  "w": {
+   "type": "num",
+   "min": 0.5,
+   "max": 4,
+   "default": 0.9
+  },
+  "type": {
+   "type": "string",
+   "default": "plain"
+  },
+  "swing_deg": {
+   "type": "num",
+   "min": -180,
+   "max": 180,
+   "default": 30
+  },
+  "wall_t": {
+   "type": "num",
+   "min": 0.05,
+   "max": 2,
+   "default": 0.2
+  },
+  "paint": {
+   "type": "any",
+   "default": [
+    0.8,
+    0.8,
+    0.76
+   ]
+  },
+  "state": {
+   "type": "string",
+   "default": "open"
+  },
+  "wear": {
+   "type": "num",
+   "min": 0,
+   "max": 1,
+   "default": 0.5
+  }
+ }
+}
