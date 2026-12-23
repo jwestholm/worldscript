@@ -216,6 +216,25 @@ func _init() -> void:
 	_ok(sn.find_path(Vector3(1, 0, 2), Vector3(9, 0, 2), 0.3).is_empty(), "find_path ger tomt när vägen är stängd")
 	# väder: katalogen har regn och åska, stilen läser dem
 	_ok(not cat.of_type("weather").is_empty() and cat.resolve("storm", "weather") != "", "väder finns i katalogen")
+	# speglar: spegelkameran står i spegelpunkten och bildfönstret är ytan; spegelytor och spegel-lager
+	var Refl = load("res://engine/presentation/reflections.gd")
+	var mcam := Camera3D.new()
+	var mcx: Dictionary = Refl.mirror_camera(Vector3(0.3, 1.6, 2.0), Vector3(0, 1.4, 0), Vector3(0, 0, 1), Vector3.UP)
+	_ok((mcx["xf"] as Transform3D).origin.distance_to(Vector3(0.3, 1.6, -2.0)) < 0.001 and absf(float(mcx["near"]) - 2.0) < 0.001
+		and (mcx["offset"] as Vector2).distance_to(Vector2(0.3, -0.2)) < 0.001, "spegelkameran står i spegelpunkten, bildfönstret på spegeln")
+	var msurf: MeshInstance3D = Refl.surface(Vector3(0, 1.4, 0), Vector3(0, 0, 1), Vector3.UP, Vector2(0.5, 0.6), "mirror")
+	var rf: Node3D = Refl.new()
+	rf.setup(mcam, Node.new(), null, {"mirrors_max": 1, "mirror_res": 128})
+	var mc: Camera3D = rf.get("_pool")[0]["cam"]
+	_ok((msurf.layers & Refl.MASK_MIRROR) != 0 and (mc.cull_mask & Refl.MASK_MIRROR) == 0 and (mc.cull_mask & Refl.MASK_REFLECTION_ONLY) != 0, "speglar syns inte i speglar; spegel-lagret syns där")
+	msurf.free()
+	rf.free()
+	var ghost := MeshInstance3D.new()
+	Refl.reflection_only(ghost)
+	Refl.setup_main_camera(mcam)
+	_ok(ghost.layers == Refl.MASK_REFLECTION_ONLY and (mcam.cull_mask & Refl.MASK_REFLECTION_ONLY) == 0, "det som bara finns i speglar syns inte för spelaren")
+	ghost.free()
+	mcam.free()
 	# rörliga dörrar: bladet viker undan för kroppen, men stoppar den i ändläget
 	var dyn: Dictionary = {}
 	for dd in stc.doors:

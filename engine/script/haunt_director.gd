@@ -9,11 +9,14 @@ extends Node
 ##   torch {mode: flicker|off, s}
 ##   figure {path: window|cross|stairs_down|stand|outside_run|corner|charge, s, speed, chase?, keep_m?}
 ##   clear: alla figurer försvinner
+##   figure {mirror_only: true}: syns bara i speglar och glas; {vanish_turn: true}: borta när man vänder sig om
+##   figurvägen "behind": står bakom en, vänd mot en
 ##   debris {at: ahead|target, n}: puts faller från taket
 ##   strike {near, if_storm}: blixt via vädret (om det finns åska, eller alltid med if_storm: false)
 ##   react {s}                kameran (på tur) vänder sig snabbt mot händelsen och söker av med lampan
 ## Inga händelser är skrivna i motorn: allt står i content/haunts/*.json.
 
+const Reflections = preload("res://engine/presentation/reflections.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 
 var enabled := true
@@ -448,13 +451,15 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	var f: Node3D = _figure_script.new()
 	world_root.add_child(f)
 	f.global_position = path[0]
+	if bool(st.get("mirror_only", false)):
+		Reflections.reflection_only(f) # syns bara i speglar och glas
 	var spd: float = st.get("speed", 3.5)
 	f.set_meta("speed", spd)
 	if f.has_method("set_running"):
 		f.set_running(spd > 2.2)
 	if hlog:
 		print("HAUNT figur %s från %s till %s" % [st.get("path", ""), path[0], path[-1]])
-	_figures.append({"node": f, "path": path, "i": 1, "life": float(st.get("s", 6.0)), "vanish": bool(st.get("vanish_seen", false)),
+	_figures.append({"node": f, "path": path, "i": 1, "life": float(st.get("s", 6.0)), "vanish": bool(st.get("vanish_seen", false)), "vanish_turn": bool(st.get("vanish_turn", false)),
 		"chase": bool(st.get("chase", false)), "crumbs": [], "keep": float(st.get("keep_m", 2.2)),
 		"step_sound": String(st.get("step_sound", "")), "step_db": float(st.get("step_db", -4.0))})
 	if String(st.get("step_sound", "")) != "" and audio != null:
@@ -500,6 +505,16 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 			var mid := Vector3(lr.get_center().x, float(s["mid"]), lr.get_center().y)
 			var bot := _lane_pt(la, false)
 			return [top, _lane_pt(lb, false), mid, _lane_pt(la, true), bot, bot + (bot - _lane_pt(la, true)).normalized() * 2.0]
+		"behind":
+			# rakt bakom en, lite snett, vänd mot en (ses i en spegel eller ett mörkt fönster)
+			var sgn := 1.0 if _rng.randf() < 0.5 else -1.0
+			for dd in [1.15, 0.95, 0.75, 0.55]:
+				var q: Vector3 = feet - fwd * dd + side * 0.55 * sgn
+				if ctx.structure.nav_free(Vector2(q.x, q.z), feet.y, 0.12) and not ctx.structure.blocked_line(Vector2(feet.x, feet.z), Vector2(q.x, q.z), feet.y + 1.0, 0.1):
+					var tw := (feet - q)
+					tw.y = 0.0
+					return [q, q + tw.normalized() * 0.01]
+			return []
 		"stand":
 			# så långt bort som sikten räcker (i en korridor långt, i ett litet rum nära dörren)
 			var dist := _visible_dist(eye, fwd, _rng.randf_range(7.0, 11.0))
@@ -653,6 +668,14 @@ func _move_figures(delta: float, cam: Camera3D) -> void:
 				if flat.length() > 0.01:
 					nd.look_at(nd.global_position + flat, Vector3.UP, true)
 		var gone: bool = float(f["life"]) <= 0.0 or (int(f["i"]) >= path.size() and nd.get_meta("speed", 0.0) > 0.05 and not f.get("chase", false))
+		if f.get("vanish_turn", false):
+			# borta så fort man vänder sig mot den (den fanns bara i spegeln)
+			var tt := (nd.global_position + Vector3(0, 1.2, 0) - cam.global_position)
+			tt.y = 0.0
+			var cf := -cam.global_transform.basis.z
+			cf.y = 0.0
+			if tt.length() > 0.01 and cf.length() > 0.01 and cf.normalized().dot(tt.normalized()) > 0.25:
+				gone = true
 		if f["vanish"]:
 			var to := (nd.global_position + Vector3(0, 1.2, 0) - cam.global_position).normalized()
 			# försvinner när man har tittat rakt på den en liten stund (lampan träffar)

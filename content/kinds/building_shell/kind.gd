@@ -5,6 +5,7 @@ extends RefCounted
 ## Endast presentation: kollision och gångytor finns redan i ctx.structure.
 
 const Geo = preload("res://engine/presentation/geo.gd")
+const Reflections = preload("res://engine/presentation/reflections.gd")
 const Rng = preload("res://engine/core/rng.gd")
 const WALL_SHADER = preload("res://content/kinds/building_shell/wall.gdshader")
 const FLOOR_SHADER = preload("res://content/kinds/building_shell/floor.gdshader")
@@ -156,8 +157,11 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	var bars_on: bool = bst.get("bars", true)
 	var broken := float(bst.get("broken_glass", 0.45))
 	var lights: Array = []
+	var panes: Array = [] # glaset i varje fönster blir en egen spegelyta (motorns reflections)
 	for i in spec["windows"].size():
-		_window(trim, glass, spec["windows"][i], O, bars_on, broken, rs, i)
+		var wg := Geo.begin()
+		_window(trim, wg, spec["windows"][i], O, bars_on, broken, rs, i)
+		panes.append([wg, spec["windows"][i]])
 		lights.append(spec["windows"][i])
 	# ---------- trappor ----------
 	for s in spec["stairs"]:
@@ -217,6 +221,22 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	root.add_child(mi)
+	var wear := float(bst.get("glass_wear", 0.6))
+	for pw in panes:
+		var wm := ArrayMesh.new()
+		(pw[0] as SurfaceTool).commit(wm)
+		if wm.get_surface_count() == 0:
+			continue
+		var w: Dictionary = pw[1]
+		var hz: bool = w["horizontal"]
+		var outv := Vector3(0, 0, w["out"]) if hz else Vector3(w["out"], 0, 0)
+		var c2: Vector2 = w["c"]
+		var fc := Vector3(c2.x, (float(w["y0"]) + float(w["y1"])) * 0.5, c2.y) - O + outv * (float(w["t"]) * 0.12)
+		var gmi := MeshInstance3D.new()
+		gmi.mesh = wm
+		Reflections.tag(gmi, fc, outv, Vector3.UP, Vector2(float(w["w"]), float(w["y1"]) - float(w["y0"])), "glass",
+			{"wear": wear, "strength": float(bst.get("glass_reflect", 0.35)), "alpha": 0.3})
+		root.add_child(gmi)
 	_interior_light(root, spec, O, style, eave_y, lights, bst)
 	return root
 

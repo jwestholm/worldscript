@@ -15,6 +15,8 @@ const Camera = preload("res://engine/player/camera_rig.gd")
 const AudioDirector = preload("res://engine/audio/audio_director.gd")
 const HauntDirector = preload("res://engine/script/haunt_director.gd")
 const Weather = preload("res://engine/presentation/weather.gd")
+const Reflections = preload("res://engine/presentation/reflections.gd")
+const Avatar = preload("res://engine/player/avatar.gd")
 
 var demo_path := "res://demos/skogen/demo.json"
 var demo: Dictionary = {}
@@ -46,6 +48,8 @@ var _tour_snap := false
 var _fog_base: Array = [] # dimman ute (återställs vid bygge)
 var _fog_in := 0.0 # nästa turbild utan utjämning (bilder mitt i turen)
 var cam: Camera3D
+var reflections: Node3D # speglar och glas (engine/presentation/reflections.gd)
+var avatar: Node3D # spelarens kropp, bara synlig i speglar
 var sun: DirectionalLight3D
 var env: Environment
 var hud: Label
@@ -506,6 +510,11 @@ func _setup_nodes() -> void:
 	cam.near = 0.1
 	cam.far = 400.0
 	add_child(cam)
+	Reflections.setup_main_camera(cam)
+	avatar = Avatar.new()
+	avatar.name = "Avatar"
+	add_child(avatar)
+	avatar.build(float(demo.get("player", {}).get("eye_m", 1.65)), bool(demo.get("player", {}).get("flashlight", false)))
 	if bool(demo.get("player", {}).get("flashlight", false)):
 		torch = _make_torch()
 		add_child(torch)
@@ -614,6 +623,10 @@ func _apply_build(res: Dictionary) -> void:
 				door_nodes[d["id"]] = hn
 	audio.setup(ctx, style, String(res["doc"].get("soundscape", "")), float(demo.get("player", {}).get("eye_m", 1.65)), hash(String(layout["seed"])))
 	haunt.setup(ctx, world_root, audio, self, res["doc"].get("haunts", []), hash(String(layout["seed"])) + int(Time.get_ticks_usec() % 100000))
+	reflections = Reflections.new()
+	reflections.name = "Reflections"
+	world_root.add_child(reflections)
+	reflections.setup(cam, world_root, ctx, style.profile, torch)
 	weather = Weather.new()
 	weather.name = "Weather"
 	world_root.add_child(weather)
@@ -795,6 +808,11 @@ func _process(delta: float) -> void:
 	elif cli["bench"] <= 0.0 and not menu.visible:
 		_move(delta)
 	_doors_step(minf(delta, 0.1))
+	if avatar:
+		var aim := Vector3.ZERO
+		if torch and torch.visible:
+			aim = -torch.global_transform.basis.z
+		avatar.follow(cam.global_position - Vector3(0, eye_height(), 0), cam.global_rotation.y, cam.global_rotation.x, aim)
 	_torch_step(minf(delta, 0.1) if Engine.get_frames_drawn() > 2 else 1.0)
 	if ctx.get("structure") != null:
 		var fp := cam.position - Vector3(0, float(demo.get("player", {}).get("eye_m", 1.7)), 0)

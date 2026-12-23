@@ -4,6 +4,8 @@ extends RefCounted
 
 const Geo = preload("res://engine/presentation/geo.gd")
 const HauntNode = preload("res://content/kinds/_shared/haunt_node.gd")
+const Reflections = preload("res://engine/presentation/reflections.gd")
+const Catalog = preload("res://engine/core/catalog.gd")
 
 
 static func instance(kind: String, e: Dictionary, style: Object, build: Callable, extra: Callable = Callable()) -> Node3D:
@@ -18,6 +20,18 @@ static func instance(kind: String, e: Dictionary, style: Object, build: Callable
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	root.add_child(mi)
+	# speglar och glas ur manifestet ("reflect": [{at, size, kind, normal, up, strength, wear}])
+	var cat: Object = Catalog.shared()
+	var man: Dictionary = cat.get_entry(cat.resolve(kind, "kind"))
+	for rf in man.get("reflect", []):
+		var at: Array = rf["at"]
+		var nv: Array = rf.get("normal", [0, 0, 1])
+		var uv: Array = rf.get("up", [0, 1, 0])
+		var sz: Array = rf["size"]
+		var opts: Dictionary = rf.duplicate()
+		opts["wear"] = float(rf.get("wear", 0.0)) * float(style.get("wear") if "wear" in style else 1.0)
+		root.add_child(Reflections.surface(Vector3(at[0], at[1], at[2]), Vector3(nv[0], nv[1], nv[2]), Vector3(uv[0], uv[1], uv[2]),
+			Vector2(sz[0], sz[1]), String(rf.get("kind", "mirror")), opts))
 	if extra.is_valid():
 		extra.call(root, e, style)
 	return root

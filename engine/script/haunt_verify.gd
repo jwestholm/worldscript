@@ -127,6 +127,10 @@ func _stage_for(h: Dictionary, stages: Dictionary) -> Array:
 	var wh: String = h.get("where", "any")
 	var base: Array = stages.get("outdoor" if wh == "outdoor" else "indoor", [])
 	for st in h.get("steps", []):
+		if bool(st.get("mirror_only", false)) or (st.get("do", "") == "effect" and String(st.get("name", "")).begins_with("mirror")):
+			var sp := _stage_reflector(h)
+			if not sp.is_empty():
+				return sp
 		if st.get("path", "") == "corner":
 			return _stage_doorway()
 		if st.get("path", "") == "door_ext":
@@ -147,6 +151,12 @@ func _stage_for(h: Dictionary, stages: Dictionary) -> Array:
 		return base
 	var feet: Vector3 = (base[0] as Vector3) - Vector3(0, 1.65, 0) if not base.is_empty() else Vector3.ZERO
 	var list: Array = haunt.target_list(h, feet)
+	# --haunt-room <id>: pröva bara mål i det rummet (för att granska en viss plats)
+	var ua := OS.get_cmdline_user_args()
+	var hr := ua.find("--haunt-room")
+	if hr >= 0 and hr + 1 < ua.size():
+		var only_room := ua[hr + 1]
+		list = list.filter(func(t): return String(ctx.structure.room_at((t["pos"] as Vector3).x, (t["pos"] as Vector3).z, (t["pos"] as Vector3).y - 0.8).get("id", "")).get_file() == only_room)
 	if list.is_empty():
 		return []
 	var dist: Array = h.get("distance", [1.5, 12.0])
@@ -207,4 +217,48 @@ func _stage_doorway() -> Array:
 			if not rs.is_empty() and rs.get("type", "") == "corridor" and not ri.is_empty() and ri.get("type", "") == "cell":
 				var y := float(d["y0"]) + 1.65
 				return [Vector3(stand.x, y, stand.y), Vector3(inside.x, y - 0.2, inside.y), "dörr till " + String(ri["id"]).get_file()]
+	return []
+
+
+## Framför en spegel (eller ett fönster, för fönsterhändelser) som syns: 1,3 m ut, blicken på ytan.
+func _stage_reflector(h: Dictionary) -> Array:
+	var refl: Variant = main.get("reflections")
+	if refl == null:
+		return []
+	var want_glass := (h.get("target", {}) as Dictionary).has("window")
+	var tl: Array = haunt.target_list(h, Vector3.ZERO)
+	var ua := OS.get_cmdline_user_args()
+	var hr := ua.find("--haunt-room")
+	var only_room := ua[hr + 1] if hr >= 0 and hr + 1 < ua.size() else ""
+	for s in refl.surfaces:
+		var mi: MeshInstance3D = s
+		var r: Dictionary = mi.get_meta("reflector")
+		if bool(r["two_sided"]) != want_glass:
+			continue
+		var xf := mi.global_transform
+		var c: Vector3 = xf * (r["c"] as Vector3)
+		var n: Vector3 = (xf.basis * (r["n"] as Vector3)).normalized()
+		if want_glass:
+			n = -n # fönster: stå inne i rummet (glasets normal pekar ut)
+		var st2 := Vector2(c.x + n.x * 1.3, c.z + n.z * 1.3)
+		var room: Dictionary = ctx.structure.room_at(st2.x, st2.y, c.y - 0.6)
+		if room.is_empty():
+			continue
+		if only_room != "" and String(room["id"]).get_file() != only_room:
+			continue
+		var fy := float(room["y"])
+		if not ctx.structure.nav_free(st2, fy, 0.25) or ctx.structure.blocked_line(Vector2(c.x + n.x * 0.15, c.z + n.z * 0.15), st2, fy + 1.4, 0.05):
+			continue
+		# målet som hör till ytan
+		var tg: Dictionary = {}
+		for t in tl:
+			var nd: Variant = t.get("node")
+			if nd != null and is_instance_valid(nd) and (nd as Node).is_ancestor_of(mi):
+				tg = t
+			elif t.has("window") and Vector2((t["window"]["c"] as Vector2)).distance_to(Vector2(c.x, c.z)) < 0.8:
+				tg = t
+		if tg.is_empty() and not tl.is_empty() and not want_glass:
+			continue
+		var eye := Vector3(st2.x, fy + 1.65, st2.y)
+		return [eye, c, "spegel i " + String(room["id"]).get_file(), tg]
 	return []

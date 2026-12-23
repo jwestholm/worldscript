@@ -2566,6 +2566,107 @@
     "asylum",
     "scripted"
    ]
+  },
+  {
+   "id": "haunt.mirror_behind",
+   "summary": "I spegeln står någon alldeles bakom en. Man vänder sig om: ingen där.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "behind",
+     "s": 4.5,
+     "speed": 0.0,
+     "mirror_only": true,
+     "vanish_turn": true
+    },
+    {
+     "t": 0.2,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "behind",
+     "db": -18
+    },
+    {
+     "t": 2.3,
+     "do": "sound",
+     "sound": "sound.whisper",
+     "at": "behind",
+     "db": -9
+    },
+    {
+     "t": 2.45,
+     "do": "react",
+     "s": 2.4
+    }
+   ],
+   "target": {
+    "effect": "mirror"
+   },
+   "distance": [
+    0.4,
+    3.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.35,
+    1.0
+   ],
+   "cooldown_s": 400,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.6,
+   "tags": [
+    "asylum",
+    "mirror"
+   ]
+  },
+  {
+   "id": "haunt.window_behind",
+   "summary": "I det mörka fönstret syns en gestalt bakom en, i rummet.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "behind",
+     "s": 3.5,
+     "speed": 0.0,
+     "mirror_only": true,
+     "vanish_turn": true
+    },
+    {
+     "t": 1.9,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "behind",
+     "db": -8
+    },
+    {
+     "t": 2.0,
+     "do": "react",
+     "s": 2.2
+    }
+   ],
+   "target": {
+    "window": true
+   },
+   "distance": [
+    0.8,
+    3.5
+   ],
+   "in_view": true,
+   "intensity": [
+    0.45,
+    1.0
+   ],
+   "cooldown_s": 500,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.0,
+   "tags": [
+    "asylum",
+    "mirror"
+   ]
   }
  ]
 }
