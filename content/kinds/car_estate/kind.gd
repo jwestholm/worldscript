@@ -76,8 +76,9 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		var sn := Geo.begin()
 		var s: Color = style.c("snow")
 		var k: float = style.snow_ground
-		Geo.box(sn, Vector3(0, 1.5 + 0.05 * k, -1.1), Vector3(0.64, 0.05 * k, 1.08), s)
-		Geo.box(sn, Vector3(0, 1.0 + 0.04 * k, 1.7), Vector3(0.8, 0.04 * k, 0.62), s)
+		var t := 0.09 * k
+		Geo.loft(sn, [[-2.18, 0.5, 1.47, 1.48 + t * 0.6, 0.04], [-2.0, 0.64, 1.47, 1.49 + t, 0.08], [-0.4, 0.64, 1.47, 1.49 + t, 0.08], [-0.05, 0.5, 1.45, 1.47 + t * 0.5, 0.04]], s, 3)
+		Geo.loft(sn, [[1.12, 0.7, 0.94, 0.97 + t * 0.6, 0.06], [1.4, 0.8, 0.93, 0.96 + t * 0.8, 0.08], [2.1, 0.74, 0.86, 0.89 + t * 0.6, 0.08], [2.3, 0.6, 0.8, 0.82 + t * 0.3, 0.05]], s, 3)
 		var sm := ArrayMesh.new()
 		Geo.commit(sn, sm, style.vc_mat("snowcap", 0.8))
 		var smi := MeshInstance3D.new()

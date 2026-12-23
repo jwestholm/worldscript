@@ -54,6 +54,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 	flat.h0 = ctx.height(c.x, c.y)
 	ctx.height_mods.append(flat)
 	ctx.add_anchor(lid, {"pos": c, "radius": r, "facing": f, "type": "yard"})
+	ctx.add_area_surface(p["surface"], c, r, lid, [0.06, 1.3, 0.03, 4.1])
 	ctx.reserve({"owner": lid, "tags": ["yard"], "shape": "circle", "center": c, "inner": r * 0.85, "outer": r * 1.3, "block": {"objects": r}})
 	var cat: Object = Catalog.shared()
 	var out: Array = []
