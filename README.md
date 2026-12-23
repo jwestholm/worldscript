@@ -14,7 +14,9 @@ godot4 --path . -- --demo res://demos/sater/demo.json --tour   # guidad promenad
 godot4 --path . -- --demo res://demos/sater/demo.json --tour --audio-log --audio-record /tmp/sater.wav
 ```
 
-Huset spökar ur en bank med 91 händelser (`content/haunts/asylum.json`): kranar som börjar rinna, ansikten i speglar, lampor som gungar, böcker som faller, stolar som skrapar, dörrar som går igen, skuggor förbi fönstren och ner för källartrappan, och ljud bakom en som får kameran att snurra runt och söka med lampan. Det slumpas, så ingen tur blir den andra lik. Ibland är det tyst länge, ibland händer mycket på en gång. `--haunt-log` skriver ut vad som händer, och `--haunt-storm` gör det tätt (för att testa). `--haunt-verify <katalog>` går igenom alla händelser en och en och sparar bilder och en rapport.
+Huset spökar ur en bank med 96 händelser (`content/haunts/asylum.json`): kranar som börjar rinna, ansikten i speglar, lampor som gungar, böcker som faller, stolar som skrapar, dörrar som går igen, skuggor förbi fönstren och ner för källartrappan, och ljud bakom en som får kameran att snurra runt och söka med lampan. Det slumpas, så ingen tur blir den andra lik. Ibland är det tyst länge, ibland händer mycket på en gång. `--haunt-log` skriver ut vad som händer, och `--haunt-storm` gör det tätt (för att testa). `--haunt-verify <katalog>` går igenom alla händelser en och en och sparar bilder och en rapport. `--clip-log` (med `--tour`) skriver ut var turen går igenom väggar, föremål eller dörrblad, och `--time-scale 2` kör fortare.
+
+Verktyg: `tools/kind_sheet.gd` visar valfri kind med olika parametrar bredvid varandra (till exempel handfat från 1912, 1950, 1970 och 2026 i olika skick), och `tools/graffiti_sheet.gd` visar graffitistilarna. Se även `docs/graffiti.md` och `docs/var-hor-det-hemma.md`.
 
 Turen går runt möbler och lådor och genom dörrar, aldrig genom väggar. På vägen öppnar den en celldörr, tittar in och stänger den. Finalen är i kulverten: lampan dör, någon springer mot en, och man flyr ut ur huset.
 

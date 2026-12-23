@@ -677,6 +677,11 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 					var back := pos + (pos - look).rotated(Vector3.UP, 0.35)
 					look = look.lerp(back, gk)
 			var pp := [pos + Vector3(0, eye, 0), look + Vector3(0, eye * float(seg.get("look_drop", 0.92)), 0)]
+			# börjar segmentet där förra slutade blandas bara blicken: en rak blandning av positionen skär hörn
+			# genom väggar (förra slutpunkten står still medan rutten svänger genom en dörr)
+			if not prev.is_empty() and ((prev[0] as Vector3) - ((pts[0] as Vector3) + Vector3(0, eye, 0))).length() < 0.8:
+				var bl := _blend(prev, pp, smoothstep(0.0, 0.15, u))
+				return [pp[0], bl[1]]
 			return _blend(prev, pp, smoothstep(0.0, 0.15, u))
 		"fly":
 			# flyg längs en rutt på höjd över marken, blicken framåt och lite nedåt

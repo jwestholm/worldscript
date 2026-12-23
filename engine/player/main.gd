@@ -166,6 +166,9 @@ func _parse_args() -> void:
 				if v != "" and not v.begins_with("--"):
 					cli["tour_name"] = v
 					i += 1
+			"--time-scale":
+				Engine.time_scale = float(v)
+				i += 1
 			"--bench":
 				cli["bench"] = float(v)
 				i += 1
@@ -344,11 +347,59 @@ func _tour_collide(prev: Vector3, want: Vector3, dt: float, snap: bool) -> void:
 	q = ctx.structure.push_out(q, fy, TOUR_R)
 	if not snap:
 		q = ctx.structure.push_doors(q, fy, TOUR_R, dt)
+		# aldrig genom en vägg: utjämningen släpar efter rutten och skär hörnet vid en dörrkarm; då kan knuffen
+		# trycka ut kroppen på fel sida i ett hopp. Går steget genom en vägg tar vi ruttens egen punkt (den går genom
+		# dörröppningen), och går inte heller det står vi kvar ett ögonblick.
+		var p0 := Vector2(prev.x, prev.z)
+		if _crosses_wall(p0, q, fy):
+			var pw: Vector2 = ctx.structure.push_out(Vector2(want.x, want.z), fy, TOUR_R)
+			q = pw if not _crosses_wall(p0, pw, fy) else p0
 	_tour_base.x = q.x
 	_tour_base.z = q.y
 
 
 const TOUR_R := 0.24
+
+
+## Går sträckan a-b genom en vägg (vid höjden y + 1 m)? Provar tätt, även korta steg.
+func _crosses_wall(a: Vector2, b: Vector2, fy: float) -> bool:
+	var n := maxi(3, int(ceilf(a.distance_to(b) / 0.05)))
+	for k in range(1, n):
+		var p := a.lerp(b, float(k) / n)
+		if ctx.structure.push_out(p, fy + 0.5, 0.01, 1.0) != p:
+			return true
+	return false
+var _clip_last := {}
+
+
+## Utvecklarkontroll (--clip-log): går turen genom en vägg, ett föremål eller ett dörrblad? Skriver tid och plats.
+func _clip_check(prev: Vector3) -> void:
+	var fy: float = _tour_base.y - float(demo.get("player", {}).get("eye_m", 1.7))
+	var a := Vector2(prev.x, prev.z)
+	var b := Vector2(_tour_base.x, _tour_base.z)
+	var what := ""
+	if ctx.structure.push_out(b, fy, 0.12) != b:
+		what = "inne i vägg/föremål"
+	elif a.distance_to(b) > 0.01 and _crosses_wall(a, b, fy):
+		what = "genom vägg"
+	else:
+		for d in ctx.structure.doors:
+			if fy + 1.6 < float(d["y0"]) or fy > float(d["y1"]):
+				continue
+			var h: Vector2 = d["hinge"]
+			var l: Vector2 = ctx.structure.leaf_dir(d)
+			var cp := Geometry2D.get_closest_point_to_segment(b, h, h + l * float(d["w"]))
+			if cp.distance_to(b) < 0.08:
+				what = "i dörrblad %s" % d["id"]
+				break
+	if what == "":
+		return
+	var key := "%s@%d,%d" % [what, int(b.x), int(b.y)]
+	if _clip_last.has(key):
+		return
+	_clip_last[key] = true
+	var rm: Dictionary = ctx.structure.room_at(b.x, b.y, fy)
+	print("CLIP t=%.1f %s vid (%.2f, %.2f, %.2f) rum=%s" % [tour_t, what, b.x, fy, b.y, String(rm.get("id", "-"))])
 
 
 ## Inomhus är dimman mörk och tätare: avståndet försvinner i mörker i stället för att bli ljust pastell
@@ -1194,6 +1245,11 @@ func _start_tour(name: String = "") -> void:
 				var sg: Dictionary = tr["segments"][i]
 				var du := Camera.seg_duration(sg, ctx)
 				print("TOUR %2d %6.1f s  hold från %6.1f s  %s" % [i, acc, acc + du, String(sg.get("do", ""))])
+				if i == 0 and "--tour-points" in OS.get_cmdline_user_args():
+					for dd in ctx.structure.doors:
+						print("DOOR %s hinge=%s w=%.2f theta=%.2f state=%s y0=%.1f stuck=%s" % [dd.get("id", ""), dd["hinge"], float(dd["w"]), float(dd["theta"]), str(dd.get("state", "")), float(dd["y0"]), str(dd.get("stuck", dd.get("fixed", "")))])
+				if String(sg.get("do", "")) == "rooms" and "--tour-points" in OS.get_cmdline_user_args():
+					print("TOURPTS %d %s" % [i, str(Camera.rooms_points(ctx, sg))])
 				acc += du + float(sg.get("hold", 0.0))
 
 
@@ -1296,6 +1352,10 @@ func _tour_step(delta: float) -> void:
 	var snap := tour_t <= 0.1 or _tour_snap
 	_tour_base = p if snap else _tour_base.lerp(p, 1.0 - exp(-6.0 * delta))
 	_tour_collide(prev, p, delta, snap)
+	if "--clip-log" in OS.get_cmdline_user_args() and not snap:
+		_clip_check(prev)
+	if "--pos-log" in OS.get_cmdline_user_args() and int(tour_t * 2.0) != int((tour_t - delta) * 2.0):
+		print("POS t=%.1f bas=(%.2f, %.2f) mål=(%.2f, %.2f)" % [tour_t, _tour_base.x, _tour_base.z, p.x, p.z])
 	var moved := Vector2(_tour_base.x - prev.x, _tour_base.z - prev.z).length()
 	_bob_d += moved
 	var spd_now := moved / maxf(delta, 0.001)
