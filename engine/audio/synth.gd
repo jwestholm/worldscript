@@ -286,8 +286,10 @@ static func _slam(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 	var x := _buf(float(p.get("seconds", 1.6)))
 	_hit(x, 0.01, {"thump_hz": p.get("thump_hz", 55.0), "thump_d": 0.18, "noise_hz": p.get("noise_hz", 900.0), "noise_d": 0.09, "click": 0.8}, rs, 1.0)
 	var rattle: float = p.get("rattle", 0.4)
+	if rattle <= 0.0:
+		return x
 	var s := PackedFloat32Array([0.0, 0.0, 0.0])
-	for i in int(0.6 * SR):
+	for i in mini(int(0.6 * SR), x.size() - int(0.06 * SR)):
 		var t := float(i) / SR
 		_svf_step(s, rs.rng(-1.0, 1.0), _fc(2200.0), 0.4)
 		var am := 0.5 + 0.5 * sin(TAU * 31.0 * t) * sin(TAU * 13.0 * t + 1.0)

@@ -1,0 +1,135 @@
+extends Node
+## Rädsla (motor): spelarens tillstånd 0..1. Stiger av händelser, mörker (lampan släckt), rumstyper (källaren)
+## och närvaron av gestalter; sjunker långsamt. Ger hjärtslag och andning, ett synfält som drar ihop sig och
+## pulserar, en skakigare lampa och bildfel nära en närvaro. Allt ställs in i demons player.dread:
+##   {"rooms": {rumstyp: grundnivå}, "floors": {våning: grundnivå}, "event": ökning per händelse, "dark": ökning när lampan är släckt,
+##    "figure_m": avstånd där en gestalt känns, "decay": per sekund, "heart": [ljud, nivå där det börjar],
+##    "breath": [ljud, nivå], "glitch_m": avstånd för bildfel, "fov_drop": grader}
+
+const SHADER := preload("res://engine/presentation/shaders/dread.gdshader")
+
+var level := 0.0
+var cfg: Dictionary = {}
+var main: Node
+var haunt: Object
+var audio: Object
+var rect: ColorRect
+var mat: ShaderMaterial
+var _beat_t := 0.0
+var _beat := 0.0
+var _breath_t := 2.0
+var _glitch := 0.0
+var _spike := 0.0
+var _base_fov := 70.0
+
+
+func setup(main_node: Node, haunt_dir: Object, audio_dir: Object, config: Dictionary, layer: CanvasLayer) -> void:
+	main = main_node
+	haunt = haunt_dir
+	audio = audio_dir
+	cfg = config
+	if haunt != null and haunt.has_signal("fired"):
+		haunt.fired.connect(_on_fired)
+	rect = ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mat = ShaderMaterial.new()
+	mat.shader = SHADER
+	rect.material = mat
+	layer.add_child(rect)
+	layer.move_child(rect, 0)
+	var snd: Array = []
+	for k in ["heart", "breath"]:
+		var v: Array = cfg.get(k, [])
+		if not v.is_empty():
+			snd.append(String(v[0]))
+	if audio != null and not snd.is_empty():
+		audio.require(snd)
+
+
+func _on_fired(_id: String, h: Dictionary) -> void:
+	var band: Array = h.get("intensity", [0.3, 0.6])
+	level = minf(1.0, level + float(cfg.get("event", 0.18)) * (0.5 + float(band[0])))
+	_spike = 1.0 if float(band[0]) >= 0.85 else _spike
+
+
+func _process(delta: float) -> void:
+	if main == null or rect == null:
+		return
+	var cam: Camera3D = main.get("cam")
+	if cam == null:
+		return
+	var ctx: Object = main.get("ctx")
+	# grundnivå: rummet
+	var base := 0.0
+	if ctx != null and ctx.get("structure") != null:
+		var feet := cam.global_position - Vector3(0, 1.6, 0)
+		var room: Dictionary = ctx.structure.room_at(feet.x, feet.z, feet.y + 0.9)
+		if room.is_empty():
+			base = float(cfg.get("outdoor", 0.0))
+		else:
+			base = maxf(float((cfg.get("rooms", {}) as Dictionary).get(String(room.get("type", "")), 0.0)),
+				float((cfg.get("floors", {}) as Dictionary).get(String(room.get("floor", "")), 0.0)))
+	var torch: SpotLight3D = main.get("torch")
+	if torch != null and torch.light_energy < 0.05:
+		base += float(cfg.get("dark", 0.3))
+	# gestalter nära: rädsla och bildfel
+	var near := 999.0
+	var near_pos := Vector3.INF
+	if haunt != null and haunt.has_method("figure_positions"):
+		for fp in haunt.figure_positions():
+			var dd := cam.global_position.distance_to(fp)
+			if dd < near:
+				near = dd
+				near_pos = fp
+	var fm := float(cfg.get("figure_m", 10.0))
+	if near < fm:
+		base += 0.45 * (1.0 - near / fm)
+	var target := clampf(base, 0.0, 1.0)
+	if level < target:
+		level = move_toward(level, target, delta * 0.35)
+	else:
+		level = move_toward(level, target, delta * float(cfg.get("decay", 0.025)))
+	# hjärta: lub-dub, fortare med rädslan
+	var heart: Array = cfg.get("heart", [])
+	if not heart.is_empty() and level > float(heart[1]) and audio != null:
+		_beat_t -= delta
+		if _beat_t <= 0.0:
+			var bpm := lerpf(70.0, 150.0, level)
+			_beat_t = 60.0 / bpm
+			var db := lerpf(-26.0, -8.0, level)
+			audio.play_flat(String(heart[0]), db, 1.0)
+			get_tree().create_timer(0.17).timeout.connect(func(): if audio != null: audio.play_flat(String(heart[0]), db - 5.0, 1.12))
+			_beat = 1.0
+	_beat = maxf(0.0, _beat - delta * 4.0)
+	var br: Array = cfg.get("breath", [])
+	if not br.is_empty() and level > float(br[1]) and audio != null:
+		_breath_t -= delta
+		if _breath_t <= 0.0:
+			_breath_t = lerpf(4.2, 1.5, level) * randf_range(0.85, 1.15)
+			audio.play_flat(String(br[0]), lerpf(-24.0, -12.0, level), randf_range(1.0, 1.15))
+	# bildfel: nära en närvaro (även den man inte ser), och korta ryck när det är som värst
+	var gm := float(cfg.get("glitch_m", 7.0))
+	var g := 0.0
+	if near < gm:
+		g = 1.0 - near / gm
+	_spike = maxf(0.0, _spike - delta * 1.6)
+	g = maxf(g, _spike * 0.7)
+	if level > 0.75 and randf() < delta * 0.4:
+		_spike = 0.5
+	_glitch = move_toward(_glitch, g, delta * 3.0)
+	var bat := Vector2(0.5, 0.5)
+	if near_pos != Vector3.INF and not cam.is_position_behind(near_pos + Vector3(0, 1.3, 0)):
+		bat = cam.unproject_position(near_pos + Vector3(0, 1.3, 0)) / Vector2(main.get_viewport().get_visible_rect().size)
+	mat.set_shader_parameter("level", level)
+	mat.set_shader_parameter("beat", _beat)
+	mat.set_shader_parameter("glitch", _glitch)
+	mat.set_shader_parameter("seed", float(Time.get_ticks_msec() % 1000))
+	mat.set_shader_parameter("blur_at", bat)
+	rect.visible = level > 0.01 or _glitch > 0.01
+	cam.fov = _base_fov - float(cfg.get("fov_drop", 6.0)) * level
+
+
+## Lampan skakar mer ju räddare man är (läggs på lampans gungning).
+func shake() -> float:
+	return 1.0 + level * 4.0

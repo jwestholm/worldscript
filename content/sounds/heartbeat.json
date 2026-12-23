@@ -1,0 +1,11 @@
+{
+ "catalog": 1,
+ "id": "sound.heartbeat",
+ "type": "sound",
+ "summary": "Eget hjärtslag i öronen: ett dovt slag (spelas två gånger tätt, lub-dub).",
+ "tags": ["heart", "player", "fear"],
+ "recipe": "slam",
+ "synth": {"thump_hz": 48, "noise_hz": 90, "rattle": 0.0, "seconds": 0.32},
+ "variants": 2,
+ "gain_db": 0
+}

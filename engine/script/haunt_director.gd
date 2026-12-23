@@ -1,4 +1,6 @@
 extends Node
+
+signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla, statistik)
 ## Händelseregissören: en bank av spökhändelser (katalogtypen "haunt") som slumpas under spelets gång.
 ## En intensitet vandrar mellan lugn, oro, aktivitet och storm, så ibland händer inget och ibland mycket.
 ## En händelse har krav (inne/ute, mål i närheten: en kran, en spegel, en dörr, ett fönster, en trappa ...,
@@ -219,6 +221,7 @@ func _try_fire(cam: Camera3D, only: String = "") -> bool:
 	var hh: Dictionary = pick[0]
 	_cool[hh["id"]] = _t + float(hh.get("cooldown_s", 90.0))
 	fired_count[hh["id"]] = int(fired_count.get(hh["id"], 0)) + 1
+	fired.emit(String(hh["id"]), hh)
 	_since = 0.0
 	_active.append({"h": hh, "t": 0.0, "done": 0, "target": pick[1]})
 	last = String(hh["id"]).get_file()
@@ -443,6 +446,16 @@ func _debris(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 
 
 # ---------- skuggfigurer ----------
+
+## Gestalter som finns just nu (världspositioner), för rädsla och bildfel.
+func figure_positions() -> Array:
+	var out: Array = []
+	for f in _figures:
+		var nd: Variant = f.get("node")
+		if nd != null and is_instance_valid(nd):
+			out.append((nd as Node3D).global_position)
+	return out
+
 
 func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	if _figure_script == null or world_root == null:

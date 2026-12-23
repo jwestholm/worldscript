@@ -18,6 +18,7 @@ const Weather = preload("res://engine/presentation/weather.gd")
 const Reflections = preload("res://engine/presentation/reflections.gd")
 const Avatar = preload("res://engine/player/avatar.gd")
 const Painter = preload("res://engine/presentation/painter.gd")
+const Dread = preload("res://engine/player/dread.gd")
 
 var demo_path := "res://demos/skogen/demo.json"
 var demo: Dictionary = {}
@@ -51,6 +52,7 @@ var _fog_in := 0.0 # nästa turbild utan utjämning (bilder mitt i turen)
 var cam: Camera3D
 var reflections: Node3D # speglar och glas (engine/presentation/reflections.gd)
 var avatar: Node3D # spelarens kropp, bara synlig i speglar
+var dread: Node # rädsla: hjärta, andning, synfält, bildfel (demo.player.dread)
 var _end_card: Control
 var _end_hold := 0.0
 var painter: Node # målar graffiti, skyltar m.m. på grafikkortet efter bygget
@@ -538,7 +540,8 @@ func _torch_step(delta: float) -> void:
 	want.origin += want.basis.x * 0.22 - want.basis.y * 0.28
 	var t := torch.global_transform
 	var q := t.basis.get_rotation_quaternion().slerp(want.basis.get_rotation_quaternion(), 1.0 - exp(-9.0 * delta))
-	var sway := Vector3(sin(Time.get_ticks_msec() * 0.0011) * 0.004, sin(Time.get_ticks_msec() * 0.0017) * 0.003, 0)
+	var shk: float = dread.shake() if dread != null else 1.0
+	var sway := Vector3(sin(Time.get_ticks_msec() * 0.0011) * 0.004 + sin(Time.get_ticks_msec() * 0.019) * 0.0012 * (shk - 1.0), sin(Time.get_ticks_msec() * 0.0017) * 0.003 + sin(Time.get_ticks_msec() * 0.023) * 0.001 * (shk - 1.0), 0)
 	torch.global_transform = Transform3D(Basis(q).rotated(want.basis.x, sway.y).rotated(want.basis.y, sway.x), want.origin)
 	# glappkontakt: då och då fladdrar lampan (demo.player.flashlight_flicker = ungefär antal gånger per minut)
 	if _torch_off > 0.0:
@@ -692,6 +695,12 @@ func _apply_build(res: Dictionary) -> void:
 	weather.name = "Weather"
 	world_root.add_child(weather)
 	weather.setup(style, env, audio, hash(String(layout["seed"])) + 77)
+	var dcfg: Dictionary = demo.get("player", {}).get("dread", {})
+	if not dcfg.is_empty() and dread == null:
+		dread = Dread.new()
+		dread.name = "Dread"
+		add_child(dread)
+		dread.setup(self, haunt, audio, dcfg, hud.get_parent())
 	if haunt.has_method("on_flash"):
 		weather.flashed.connect(haunt.on_flash)
 	build_ms = Time.get_ticks_msec() - int(res["t0"])
