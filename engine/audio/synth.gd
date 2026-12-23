@@ -6,9 +6,9 @@ extends RefCounted
 const Rng = preload("res://engine/core/rng.gd")
 
 const SR := 22050
-const VERSION := 5 # höj när ett recept ändras (ogiltigförklarar cachen)
+const VERSION := 6 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
-	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder"]
+	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring"]
 
 
 static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloat32Array:
@@ -40,6 +40,7 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		"giggle": x = _giggle(p, rs)
 		"rain": x = _rain(p, rs)
 		"thunder": x = _thunder(p, rs)
+		"ring": x = _ring(p, rs)
 		_:
 			x = PackedFloat32Array()
 			x.resize(SR / 10)
@@ -659,6 +660,24 @@ static func _hum(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 		for h in [1, 2, 3, 5, 7]:
 			v += sin(TAU * 50.0 * h * t) / h
 		x[i] = v * env + rs.rng(-0.05, 0.05) * env
+	return x
+
+
+## Ringningar i öronen (huvudvärk, tryck): en hög ren ton som sväller upp och dör bort, svävning mellan två
+## nästan lika toner, och ett tryckande sus under.
+static func _ring(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = float(p.get("seconds", 7.0))
+	var x := _buf(dur)
+	var f0: float = float(p.get("hz", 3800.0)) * rs.rng(0.94, 1.06)
+	var beat: float = rs.rng(1.5, 4.0)
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	for i in x.size():
+		var t := float(i) / SR
+		var env := sin(PI * clampf(t / dur, 0.0, 1.0))
+		env = env * env
+		var tone := sin(TAU * f0 * t) * 0.6 + sin(TAU * (f0 + beat) * t) * 0.4
+		_svf_step(s, rs.rng(-1.0, 1.0), _fc(320.0), 0.7)
+		x[i] = tone * env * 0.22 + s[0] * env * float(p.get("press", 0.5))
 	return x
 
 

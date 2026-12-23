@@ -4,7 +4,7 @@ extends Node
 ## pulserar, en skakigare lampa och bildfel nära en närvaro. Allt ställs in i demons player.dread:
 ##   {"rooms": {rumstyp: grundnivå}, "floors": {våning: grundnivå}, "event": ökning per händelse, "dark": ökning när lampan är släckt,
 ##    "figure_m": avstånd där en gestalt känns, "decay": per sekund, "heart": [ljud, nivå där det börjar],
-##    "breath": [ljud, nivå], "glitch_m": avstånd för bildfel, "fov_drop": grader}
+##    "breath": [ljud, nivå], "ring": [ljud, grundnivå där huvudvärken börjar], "glitch_m": avstånd för bildfel, "fov_drop": grader}
 
 const SHADER := preload("res://engine/presentation/shaders/dread.gdshader")
 
@@ -19,6 +19,8 @@ var mat: ShaderMaterial
 var _beat_t := 0.0
 var _beat := 0.0
 var _breath_t := 2.0
+var _ring_t := 6.0
+var _ache := 0.0 ## sekunder kvar av huvudvärken (suddigt, synfältet drar ihop sig)
 var _glitch := 0.0
 var _spike := 0.0
 var _base_fov := 70.0
@@ -43,7 +45,7 @@ func setup(main_node: Node, haunt_dir: Object, audio_dir: Object, config: Dictio
 	layer.add_child(rect)
 	layer.move_child(rect, 0)
 	var snd: Array = []
-	for k in ["heart", "breath"]:
+	for k in ["heart", "breath", "ring"]:
 		var v: Array = cfg.get(k, [])
 		if not v.is_empty():
 			snd.append(String(v[0]))
@@ -115,6 +117,15 @@ func _process(delta: float) -> void:
 		if _breath_t <= 0.0:
 			_breath_t = lerpf(4.2, 1.5, level) * randf_range(0.85, 1.15)
 			audio.play_flat(String(br[0]), lerpf(-24.0, -12.0, level), randf_range(1.0, 1.15))
+	# huvudvärk: på våningar/rum med hög grundnivå (källaren) ringer det i öronen då och då, och bilden blir suddig
+	var rg: Array = cfg.get("ring", [])
+	if not rg.is_empty() and base >= float(rg[1]) and audio != null:
+		_ring_t -= delta
+		if _ring_t <= 0.0:
+			_ring_t = randf_range(14.0, 30.0)
+			audio.play_flat(String(rg[0]), lerpf(-20.0, -10.0, level), 1.0)
+			_ache = 7.0
+	_ache = maxf(0.0, _ache - delta)
 	# bildfel: nära en närvaro (även den man inte ser), och korta ryck när det är som värst
 	var gm := float(cfg.get("glitch_m", 7.0))
 	var g := 0.0
@@ -128,12 +139,14 @@ func _process(delta: float) -> void:
 	var bat := Vector2(0.5, 0.5)
 	if near_pos != Vector3.INF and not cam.is_position_behind(near_pos + Vector3(0, 1.3, 0)):
 		bat = cam.unproject_position(near_pos + Vector3(0, 1.3, 0)) / Vector2(main.get_viewport().get_visible_rect().size)
-	mat.set_shader_parameter("level", level)
+	var ache := sin(PI * clampf(1.0 - _ache / 7.0, 0.0, 1.0)) if _ache > 0.0 else 0.0
+	mat.set_shader_parameter("ache", ache)
+	mat.set_shader_parameter("level", maxf(level, ache * 0.7))
 	mat.set_shader_parameter("beat", _beat)
 	mat.set_shader_parameter("glitch", _glitch)
 	mat.set_shader_parameter("seed", float(Time.get_ticks_msec() % 1000))
 	mat.set_shader_parameter("blur_at", bat)
-	rect.visible = level > 0.01 or _glitch > 0.01
+	rect.visible = level > 0.01 or _glitch > 0.01 or ache > 0.01
 	cam.fov = _base_fov - float(cfg.get("fov_drop", 6.0)) * level
 
 

@@ -7,6 +7,7 @@ uniform float beat = 0.0;      // 0..1, toppen av hjärtslaget
 uniform float glitch = 0.0;    // 0..1
 uniform float seed = 0.0;
 uniform vec2 blur_at = vec2(0.5);
+uniform float ache = 0.0;      // 0..1 huvudvärk: kanterna blir suddiga och bilden pulserar
 
 float h11(float x) { return fract(sin(x * 91.7 + seed) * 43758.5453); }
 
@@ -24,6 +25,8 @@ void fragment() {
 	// suddigt parti kring närvaron
 	float bd = length((uv - blur_at) * vec2(1.6, 1.0));
 	float blur = glitch * (1.0 - smoothstep(0.05, 0.28, bd));
+	float edge_r = length((SCREEN_UV - 0.5) * vec2(1.25, 1.0));
+	blur = max(blur, ache * smoothstep(0.15, 0.55, edge_r) * (0.8 + 0.2 * sin(TIME * 2.2)));
 	vec3 c = textureLod(screen_tex, uv, blur * 4.5).rgb;
 	if (band > 0.0) {
 		c = mix(c, c * vec3(0.55, 1.25, 0.6) + vec3(0.0, 0.05, 0.02), 0.85);

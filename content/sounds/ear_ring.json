@@ -1,0 +1,11 @@
+{
+ "catalog": 1,
+ "id": "sound.ear_ring",
+ "type": "sound",
+ "summary": "Det ringer i öronen och trycker i huvudet (huvudvärken i källaren): en hög ton som sväller och dör bort, sus under.",
+ "tags": ["player", "fear", "headache", "basement"],
+ "recipe": "ring",
+ "synth": {"seconds": 7.0, "hz": 3800, "press": 0.5},
+ "variants": 2,
+ "gain_db": -6
+}

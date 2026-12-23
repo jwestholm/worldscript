@@ -52,7 +52,11 @@
    "fov_drop": 7,
    "floors": {
     "k": 0.38
-   }
+   },
+   "ring": [
+    "sound.ear_ring",
+    0.35
+   ]
   }
  },
  "views": [
