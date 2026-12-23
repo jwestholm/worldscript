@@ -472,10 +472,16 @@
      ],
      "h": 0.75
     },
-    "haunt": {
-     "id": "haunt.presence_chair",
-     "t": 6.0
-    }
+    "haunt": [
+     {
+      "id": "haunt.presence_chair",
+      "t": 6.0
+     },
+     {
+      "id": "haunt.torch_flicker",
+      "t": 8.6
+     }
+    ]
    },
    {
     "do": "rooms",

@@ -472,8 +472,9 @@ static func tour_haunts(tour: Dictionary, ctx: Object) -> Array:
 	for seg in tour.get("segments", []):
 		var dur := seg_duration(seg, ctx)
 		if seg.has("haunt"):
-			var hs: Dictionary = seg["haunt"]
-			out.append([acc + dur + float(hs.get("t", 0.0)), String(hs["id"])])
+			var hl: Array = seg["haunt"] if seg["haunt"] is Array else [seg["haunt"]]
+			for hs in hl:
+				out.append([acc + dur + float(hs.get("t", 0.0)), String(hs["id"])])
 		acc += dur + float(seg.get("hold", 0.0))
 	return out
 
