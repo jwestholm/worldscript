@@ -141,6 +141,9 @@ func _init() -> void:
 	_ok(in_water == 0, "inget står i dammen (%d)" % in_water)
 
 	print("== byggnader (building.plan): väggar, golv, trappor, källare")
+	var natt: Array = WorldBuilder.load_doc("res://demos/sater/worlds/sater_natt.json")
+	_ok(natt[0] != null and WorldBuilder.validate(natt[0]).is_empty() and natt[0]["weather"] == "storm" and (natt[0]["layers"] as Array).size() > 3,
+		"världen sater_natt ärver sater.json (extends) och är giltig")
 	var sat := WorldBuilder.build(_read_json("res://demos/sater/worlds/sater.json"), "")
 	var sx: Object = sat["ctx"]
 	var stc: Object = sx.structure

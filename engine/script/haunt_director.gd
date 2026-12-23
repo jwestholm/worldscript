@@ -7,13 +7,17 @@ extends Node
 ##   effect {name}            målnodens haunt(name, env) (kranen rinner, lampan gungar, boken faller ...)
 ##   door {vel}               knuffar måldörren (positivt öppnar, negativt stänger)
 ##   torch {mode: flicker|off, s}
-##   figure {path: window|cross|stairs_down|stand|outside_run, s}
+##   figure {path: window|cross|stairs_down|stand|outside_run|corner|charge, s, speed, chase?, keep_m?}
+##   clear: alla figurer försvinner
+##   debris {at: ahead|target, n}: puts faller från taket
+##   strike {near, if_storm}: blixt via vädret (om det finns åska, eller alltid med if_storm: false)
 ##   react {s}                kameran (på tur) vänder sig snabbt mot händelsen och söker av med lampan
 ## Inga händelser är skrivna i motorn: allt står i content/haunts/*.json.
 
 const Catalog = preload("res://engine/core/catalog.gd")
 
 var enabled := true
+var auto := true # false: inga slumpade händelser (bara fire(id)), t.ex. vid verifiering
 var ctx: Object = null
 var audio: Object = null
 var player: Object = null # main: react_to(pos, s), torch_event(mode, s), eye_height()
@@ -36,6 +40,7 @@ var _rng := RandomNumberGenerator.new()
 var _since := 0.0
 var _figure_script: Script = null
 var _forcing := false
+var force_target: Dictionary = {} # framtvingat mål för fire(id) (verifiering): annars väljs ett slumpat giltigt
 
 const MODES := {
 	"lugnt": [0.0, 0.15, 50.0, 120.0],
@@ -126,6 +131,8 @@ func _process(delta: float) -> void:
 	if not enabled:
 		return
 	_t += delta
+	if not auto:
+		return
 	_since += delta
 	_update_tension(delta)
 	# hur ofta: nästan aldrig i lugnet, tätt i stormen
@@ -217,9 +224,47 @@ func _try_fire(cam: Camera3D, only: String = "") -> bool:
 func _pick_target(h: Dictionary, cam: Camera3D, feet: Vector3) -> Dictionary:
 	if not h.has("target"):
 		return {}
+	if _forcing and not force_target.is_empty():
+		return force_target
 	var tdef: Dictionary = h["target"]
 	var dist: Array = h.get("distance", [1.5, 12.0])
 	var want_view: Variant = h.get("in_view", null)
+	var list: Array = target_list(h, feet)
+	var ok: Array = []
+	var near_ok: Array = []
+	var eye := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	for c2 in list:
+		var p: Vector3 = c2["pos"]
+		var d2 := Vector2(p.x - feet.x, p.z - feet.z).length()
+		if d2 < float(dist[0]) or d2 > float(dist[1]):
+			continue
+		if h.get("same_floor", true) and absf(p.y - (feet.y + 1.2)) > 2.2 and not tdef.has("stairs"):
+			continue
+		near_ok.append(c2)
+		if want_view != null:
+			var dirv := (p - eye).normalized()
+			# sikt i ögonhöjd (smalt band), så att ett fönsterbräde eller en säng inte räknas som vägg
+			var seen: bool = fwd.dot(dirv) > 0.8 and not ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(p.x, p.z), (eye.y + p.y) * 0.5, 0.3)
+			if bool(want_view) != seen:
+				continue
+		ok.append(c2)
+	if ok.is_empty() and _forcing and want_view != null:
+		# framtvingad: ta närmaste även om den inte syns
+		var best := 1e9
+		for c3 in near_ok:
+			var dd := (c3["pos"] as Vector3).distance_to(eye)
+			if dd < best:
+				best = dd
+				ok = [c3]
+	if ok.is_empty():
+		return {}
+	return ok[_rng.randi() % ok.size()]
+
+
+## Alla tänkbara mål för en händelse (utan avstånds- och siktkrav). feet: för mål som beror på var man står.
+func target_list(h: Dictionary, feet: Vector3) -> Array:
+	var tdef: Dictionary = h.get("target", {})
 	var list: Array = []
 	if tdef.has("effect"):
 		for nd in targets.get(tdef["effect"], []):
@@ -259,36 +304,7 @@ func _pick_target(h: Dictionary, cam: Camera3D, feet: Vector3) -> Dictionary:
 		if not r0.is_empty():
 			var rc: Rect2 = r0["rect"]
 			list.append({"pos": Vector3(rc.get_center().x, float(r0["y"]) + 1.2, rc.get_center().y), "room": r0})
-	var ok: Array = []
-	var near_ok: Array = []
-	var eye := cam.global_position
-	var fwd := -cam.global_transform.basis.z
-	for c2 in list:
-		var p: Vector3 = c2["pos"]
-		var d2 := Vector2(p.x - feet.x, p.z - feet.z).length()
-		if d2 < float(dist[0]) or d2 > float(dist[1]):
-			continue
-		if h.get("same_floor", true) and absf(p.y - (feet.y + 1.2)) > 2.2 and not tdef.has("stairs"):
-			continue
-		near_ok.append(c2)
-		if want_view != null:
-			var dirv := (p - eye).normalized()
-			# sikt i ögonhöjd (smalt band), så att ett fönsterbräde eller en säng inte räknas som vägg
-			var seen: bool = fwd.dot(dirv) > 0.8 and not ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(p.x, p.z), (eye.y + p.y) * 0.5, 0.3)
-			if bool(want_view) != seen:
-				continue
-		ok.append(c2)
-	if ok.is_empty() and _forcing and want_view != null:
-		# framtvingad: ta närmaste även om den inte syns
-		var best := 1e9
-		for c3 in near_ok:
-			var dd := (c3["pos"] as Vector3).distance_to(eye)
-			if dd < best:
-				best = dd
-				ok = [c3]
-	if ok.is_empty():
-		return {}
-	return ok[_rng.randi() % ok.size()]
+	return list
 
 
 func _run_active(delta: float, cam: Camera3D) -> void:
@@ -325,6 +341,88 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 				player.react_to(pos, float(st.get("s", 3.0)))
 		"figure":
 			_spawn_figure(st, tg, cam)
+		"debris":
+			_debris(st, tg, cam)
+		"clear":
+			# alla figurer borta (t.ex. i ett blixtsken)
+			for f in _figures:
+				if is_instance_valid(f["node"]):
+					(f["node"] as Node).queue_free()
+				f["dead"] = true
+		"strike":
+			# en blixt (om vädret har åska eller inte: händelsen bestämmer)
+			var wth: Variant = player.get("weather") if player else null
+			if wth != null and (wth as Object).has_method("strike") and (not st.get("if_storm", true) or float((wth as Object).get("per_min")) > 0.0):
+				(wth as Object).strike(float(st.get("near", 1.0)))
+
+
+## Puts som lossnar ur taket och faller (at: "ahead" = en bit framför kameran, annars målet).
+## Bitarna ligger kvar på golvet en minut; ett dammoln där de slår ner.
+func _debris(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
+	if world_root == null:
+		return
+	var eye := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var c: Vector3 = tg.get("pos", eye + fwd * _rng.randf_range(1.6, 2.6)) if st.get("at", "ahead") != "ahead" else eye + fwd * _rng.randf_range(1.6, 2.6)
+	var feet_y: float = eye.y - (player.eye_height() if player else 1.65)
+	var room: Dictionary = ctx.structure.room_at(c.x, c.z, feet_y + 0.9)
+	if room.is_empty():
+		return
+	var floor_y := float(room["y"])
+	var ceil_y := floor_y + float(room["h"]) - 0.05
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.72, 0.69, 0.62)
+	mat.roughness = 0.95
+	var holder := Node3D.new()
+	world_root.add_child(holder)
+	for k in int(st.get("n", 14)):
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		var sz := _rng.randf_range(0.02, 0.09)
+		bm.size = Vector3(sz, _rng.randf_range(0.006, 0.02), sz * _rng.randf_range(0.6, 1.4))
+		b.mesh = bm
+		b.material_override = mat
+		var p0 := c + Vector3(_rng.randf_range(-0.35, 0.35), 0, _rng.randf_range(-0.35, 0.35))
+		p0.y = ceil_y
+		holder.add_child(b)
+		b.global_position = p0
+		b.rotation = Vector3(_rng.randf() * TAU, _rng.randf() * TAU, _rng.randf() * TAU)
+		var fall_t := sqrt(2.0 * (ceil_y - floor_y) / 9.8) * _rng.randf_range(1.0, 1.15)
+		var delay := _rng.randf_range(0.0, 0.5)
+		var land := Vector3(p0.x + _rng.randf_range(-0.2, 0.2), floor_y + 0.008, p0.z + _rng.randf_range(-0.2, 0.2))
+		var tw := b.create_tween()
+		tw.tween_interval(delay)
+		tw.tween_property(b, "global_position", land, fall_t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(b, "rotation", Vector3(0, b.rotation.y, 0), fall_t)
+	# damm som virvlar upp
+	var dust := CPUParticles3D.new()
+	dust.one_shot = true
+	dust.amount = 40
+	dust.lifetime = 2.5
+	dust.explosiveness = 0.6
+	dust.direction = Vector3.UP
+	dust.spread = 80.0
+	dust.initial_velocity_min = 0.1
+	dust.initial_velocity_max = 0.5
+	dust.gravity = Vector3(0, -0.05, 0)
+	dust.scale_amount_min = 0.6
+	dust.scale_amount_max = 1.8
+	var dq := QuadMesh.new()
+	dq.size = Vector2(0.12, 0.12)
+	var dm := StandardMaterial3D.new()
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	dm.albedo_color = Color(0.7, 0.68, 0.62, 0.18)
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	dq.material = dm
+	dust.mesh = dq
+	holder.add_child(dust)
+	dust.global_position = Vector3(c.x, floor_y + 0.1, c.z)
+	var t0 := sqrt(2.0 * (ceil_y - floor_y) / 9.8)
+	get_tree().create_timer(t0).timeout.connect(func(): if is_instance_valid(dust): dust.emitting = true)
+	get_tree().create_timer(60.0).timeout.connect(func(): if is_instance_valid(holder): holder.queue_free())
 
 
 # ---------- skuggfigurer ----------
@@ -344,7 +442,11 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 		f.set_running(spd > 2.2)
 	if hlog:
 		print("HAUNT figur %s från %s till %s" % [st.get("path", ""), path[0], path[-1]])
-	_figures.append({"node": f, "path": path, "i": 1, "life": float(st.get("s", 6.0)), "vanish": bool(st.get("vanish_seen", false))})
+	_figures.append({"node": f, "path": path, "i": 1, "life": float(st.get("s", 6.0)), "vanish": bool(st.get("vanish_seen", false)),
+		"chase": bool(st.get("chase", false)), "crumbs": [], "keep": float(st.get("keep_m", 2.2)),
+		"step_sound": String(st.get("step_sound", "")), "step_db": float(st.get("step_db", -4.0))})
+	if String(st.get("step_sound", "")) != "" and audio != null:
+		audio.require([String(st["step_sound"])])
 
 
 func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
@@ -364,7 +466,9 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 			var hz: bool = w["horizontal"]
 			var outn := Vector2(0, float(w["out"])) if hz else Vector2(float(w["out"]), 0)
 			var along := Vector2(1, 0) if hz else Vector2(0, 1)
-			var base := c + outn * 16.0 # så långt ut att man ser den genom fönstret även från en upphöjd våning
+			# närmare från bottenvåningen, längre ut från de övre (annars skymmer fönsterbänken)
+			var above := maxf(0.0, float(w["y0"]) - ctx.height(c.x, c.y))
+			var base := c + outn * clampf(5.0 + above * 2.6, 5.0, 16.0)
 			var gy: float = ctx.height(base.x, base.y)
 			var a := base - along * 7.0
 			var b := base + along * 7.0
@@ -431,10 +535,36 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 			if best == Vector3.INF:
 				return []
 			return [best, best + fwd * 0.01]
+		"door_ext":
+			# i närmaste ytterdörr (inom 30 m), vänd mot en
+			var bestd := Vector3.INF
+			var bd := 30.0
+			for b in ctx.structure.buildings.values():
+				for d in b.get("doors", []):
+					if d.get("ext", false):
+						var at: Vector2 = d["at"]
+						var dd := at.distance_to(Vector2(feet.x, feet.z))
+						if dd < bd:
+							bd = dd
+							bestd = Vector3(at.x, float(d["y"]), at.y)
+			if bestd == Vector3.INF:
+				return []
+			var toc := Vector3(feet.x - bestd.x, 0, feet.z - bestd.z).normalized()
+			bestd -= toc * 0.35 # strax innanför tröskeln
+			return [bestd, bestd + toc * 0.01]
+		"charge":
+			# längst bort där man ser (i en kulvert eller korridor), sedan rakt mot en (med chase: efter en)
+			var dc := _visible_dist(eye, fwd, _rng.randf_range(8.0, 12.0))
+			if dc < 4.0:
+				return []
+			var far := feet + fwd * dc
+			return [far, feet + fwd * 2.2]
 		"outside_run":
 			var a2 := _rng.randf() * TAU
-			var c3 := feet + Vector3(cos(a2), 0, sin(a2)) * 18.0
-			var d3 := c3 + side.rotated(Vector3.UP, _rng.randf_range(-0.5, 0.5)) * 16.0
+			# framför en, en bit bort, tvärs över synfältet
+			var a2f := atan2(fwd.z, fwd.x) + _rng.randf_range(-0.5, 0.5)
+			var c3 := feet + Vector3(cos(a2f), 0, sin(a2f)) * _rng.randf_range(10.0, 14.0) - side * 7.0
+			var d3 := c3 + side * 14.0
 			return [Vector3(c3.x, ctx.height(c3.x, c3.z), c3.z), Vector3(d3.x, ctx.height(d3.x, d3.z), d3.z)]
 	# "cross": tvärs över korridoren/rummet en bit framför, där man ser
 	var da := _visible_dist(eye, fwd, _rng.randf_range(6.0, 10.0))
@@ -473,9 +603,34 @@ func _move_figures(delta: float, cam: Camera3D) -> void:
 		f["life"] = float(f["life"]) - delta
 		var path: Array = f["path"]
 		var i: int = f["i"]
+		if f.get("chase", false):
+			# jagar: följer kamerans eget spår (brödsmulor, alltid gångbart), aldrig närmare än keep
+			var feet_c := cam.global_position - Vector3(0, player.eye_height() if player else 1.65, 0)
+			var crumbs: Array = f["crumbs"]
+			if crumbs.is_empty() or (crumbs[-1] as Vector3).distance_to(feet_c) > 0.3:
+				crumbs.append(feet_c)
+			if i >= path.size():
+				while crumbs.size() > 1 and (crumbs[0] as Vector3).distance_to(nd.global_position) < 0.4:
+					crumbs.pop_front()
+				var path_left := 0.0
+				for ci in range(0, crumbs.size() - 1):
+					path_left += (crumbs[ci] as Vector3).distance_to(crumbs[ci + 1])
+				path_left += nd.global_position.distance_to(crumbs[0])
+				if path_left > float(f["keep"]):
+					path = [nd.global_position, crumbs[0]]
+					f["path"] = path
+					i = 1
+					f["i"] = 1
 		if i < path.size():
 			var tgt: Vector3 = path[i]
 			var spd: float = nd.get_meta("speed", 3.0)
+			# egna fotsteg (en jagande figur hörs där den är)
+			if f.get("step_sound", "") != "" and audio != null:
+				f["step_t"] = float(f.get("step_t", 0.0)) - delta
+				if float(f["step_t"]) <= 0.0:
+					f["step_t"] = 0.78 / maxf(spd, 0.5)
+					var fp := nd.global_position + Vector3(0, 0.1, 0)
+					audio.play(String(f["step_sound"]), [fp.x, fp.y, fp.z], float(f.get("step_db", -4.0)))
 			var d := tgt - nd.global_position
 			if d.length() < spd * delta + 0.02:
 				nd.global_position = tgt
@@ -485,7 +640,7 @@ func _move_figures(delta: float, cam: Camera3D) -> void:
 				var flat := Vector3(d.x, 0, d.z)
 				if flat.length() > 0.01:
 					nd.look_at(nd.global_position + flat, Vector3.UP, true)
-		var gone: bool = float(f["life"]) <= 0.0 or (int(f["i"]) >= path.size() and nd.get_meta("speed", 0.0) > 0.05)
+		var gone: bool = float(f["life"]) <= 0.0 or (int(f["i"]) >= path.size() and nd.get_meta("speed", 0.0) > 0.05 and not f.get("chase", false))
 		if f["vanish"]:
 			var to := (nd.global_position + Vector3(0, 1.2, 0) - cam.global_position).normalized()
 			# försvinner när man har tittat rakt på den en liten stund (lampan träffar)

@@ -26,6 +26,7 @@ var _results: Array = []
 var _mutex := Mutex.new()
 
 var _beds: Array = [] # [AudioStreamPlayer, bed-dict]
+var played_log: Array = [] # senaste spelade ljud-id (för test och verifiering), högst 200
 var _step_players: Array = []
 var _pending: Array = [] # syntesjobb som väntar på nästa omgång
 var _beds_started := false
@@ -425,6 +426,12 @@ func door_moved(at: Vector3, speed: float) -> void:
 
 
 ## Spelar ett ljud i världen. where: near | far_room | above | below | behind | outside | player | [x,y,z]
+func _logged(sid: String) -> void:
+	played_log.append(sid)
+	if played_log.size() > 200:
+		played_log.pop_front()
+
+
 ## Ett ljud utan plats (åska, hela himlen): på omgivningsbussen, som dämpas inomhus.
 func play_flat(sid: String, db: float = -6.0, pitch: float = 1.0) -> AudioStreamPlayer:
 	var list: Array = streams.get(sid, [])
@@ -433,6 +440,7 @@ func play_flat(sid: String, db: float = -6.0, pitch: float = 1.0) -> AudioStream
 	var p := AudioStreamPlayer.new()
 	p.stream = list[_rng.randi() % list.size()]
 	p.bus = BUS_AMB
+	_logged(sid)
 	p.volume_db = db + float((manifests.get(sid, {}) as Dictionary).get("gain_db", 0.0))
 	p.pitch_scale = pitch
 	add_child(p)
@@ -457,6 +465,7 @@ func play(sid: String, where: Variant = "near", db: float = -6.0, cam: Camera3D 
 	if at == Vector3.INF:
 		return null
 	var m: Dictionary = manifests.get(sid, {})
+	_logged(sid)
 	var p := AudioStreamPlayer3D.new()
 	p.stream = list[_rng.randi() % list.size()]
 	p.bus = BUS_WORLD

@@ -1,6 +1,7 @@
 {
   "schema_version": {"type": "int", "min": 3, "max": 3, "doc": "världsdokumentets format"},
   "world_id": {"type": "string", "doc": "stabilt namn på världen"},
+  "extends": {"type": "string", "default": "", "doc": "börja från en annan värld (fil relativt den här) och skriv över fälten som står här"},
   "title": {"type": "string", "default": ""},
   "seed": {"type": "hex", "doc": "hexsträng, t.ex. \"0x17\""},
   "units": {"type": "enum", "values": ["m"], "default": "m"},

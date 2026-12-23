@@ -106,7 +106,7 @@ func _step_flash() -> void:
 	if strength < 0.01:
 		strength = 0.0
 	_bolt.visible = strength > 0.0
-	_bolt.light_energy = float(lightning.get("energy", 6.0)) * strength
+	_bolt.light_energy = float(lightning.get("energy", 3.0)) * strength
 	if env != null and env.sky != null:
 		var sm := env.sky.sky_material as ProceduralSkyMaterial
 		if sm != null:

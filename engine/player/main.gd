@@ -67,6 +67,7 @@ var eye_y := 0.0
 var cur_view := 0
 var touring := false
 var tour_t := 0.0
+var react_free := false # true: händelsers reaktioner vänder kameran även i fri gång (verifiering)
 var feet_y := 0.0 # spelarens fötter (golv, trappa eller mark)
 var _torch_energy := 3.4
 var _flicker_t := 40.0
@@ -229,15 +230,15 @@ func _load_world() -> bool:
 		error_msg = "Hittar inte världen: " + world_path
 		return false
 	last_mtime = FileAccess.get_modified_time(world_path)
-	var j := JSON.new()
-	if j.parse(FileAccess.get_file_as_string(world_path)) != OK:
-		error_msg = "JSON-fel rad %d: %s" % [j.get_error_line(), j.get_error_message()]
+	var ld := WorldBuilder.load_doc(world_path)
+	if ld[0] == null:
+		error_msg = ld[1]
 		return false
-	var errs := WorldBuilder.validate(j.data)
+	var errs := WorldBuilder.validate(ld[0])
 	if not errs.is_empty():
 		error_msg = "Fel i världen: " + "; ".join(errs)
 		return false
-	doc = j.data
+	doc = ld[0]
 	error_msg = ""
 	return true
 
@@ -371,6 +372,12 @@ func react_to(pos: Vector3, s: float) -> void:
 		_react_pos = pos
 		_react_t = s
 		_react_dur = s
+	elif react_free:
+		# (verifiering) vänd blicken direkt mot ljudet även i fri gång
+		var d := pos - cam.global_position
+		yaw = atan2(-d.x, -d.z)
+		pitch = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -0.6, 0.5)
+		torch_event("flicker", 0.35)
 	else:
 		# fri gång: spelaren styr själv, så bara lampan fladdrar till
 		torch_event("flicker", 0.35)
@@ -614,6 +621,17 @@ func _apply_build(res: Dictionary) -> void:
 	if haunt.has_method("on_flash"):
 		weather.flashed.connect(haunt.on_flash)
 	build_ms = Time.get_ticks_msec() - int(res["t0"])
+	var ua2 := OS.get_cmdline_user_args()
+	var hv := ua2.find("--haunt-verify")
+	if first and hv >= 0 and hv + 1 < ua2.size():
+		hud_visible = false
+		var only: Array = []
+		var ho := ua2.find("--haunt-only")
+		if ho >= 0 and ho + 1 < ua2.size():
+			only = Array(ua2[ho + 1].split(","))
+		var ver: Node = preload("res://engine/script/haunt_verify.gd").new()
+		add_child(ver)
+		ver.call_deferred("run", self, haunt, ctx, ua2[hv + 1], only)
 	if first:
 		_set_view(cli["view"])
 	print("BUILD world=%s seed=%s season=%s quality=%s entities=%d decor=%d ms=%d hash=%s" % [layout["world_id"], layout["seed"],
@@ -1174,7 +1192,9 @@ func _tour_step(delta: float) -> void:
 	_tour_collide(prev, p, delta, snap)
 	var moved := Vector2(_tour_base.x - prev.x, _tour_base.z - prev.z).length()
 	_bob_d += moved
-	var bobk := float(demo.get("player", {}).get("head_bob", 0.0)) * clampf(moved / maxf(delta, 0.001) / 1.2, 0.0, 1.0)
+	var spd_now := moved / maxf(delta, 0.001)
+	# springer man gungar huvudet mer (amplitud ×2 vid 3 m/s); frekvensen följer sträckan
+	var bobk := float(demo.get("player", {}).get("head_bob", 0.0)) * clampf(spd_now / 1.2, 0.0, 1.0) * (1.0 + clampf((spd_now - 1.3) / 1.7, 0.0, 1.0))
 	var bob := Vector3(0, sin(_bob_d * PI / 0.72) * 0.028, 0) + cam.global_transform.basis.x * sin(_bob_d * PI / 1.44) * 0.018
 	cam.position = _tour_base + bob * bobk
 	var look: Vector3 = pose[1]

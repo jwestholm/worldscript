@@ -270,6 +270,11 @@ static func rooms_points(ctx: Object, seg: Dictionary) -> Array:
 			var pp: Array = item["pos"]
 			var gy: float = ctx.ground(float(pp[0]), float(pp[1]))
 			cur_pos = Vector3(pp[0], gy, pp[1])
+			if not cur.is_empty():
+				# ut ur byggnaden: genom närmaste ytterdörr från rummet man är i
+				var outp := _enter_from_outside(ctx, cur, cur_pos)
+				outp.reverse()
+				pts.append_array(outp)
 			pts.append(cur_pos)
 			cur = {}
 			continue
@@ -331,6 +336,25 @@ static func plan_around(ctx: Object, pts: Array, r: float) -> Array:
 		if q2.distance_to(last) < 0.3 and absf(q2.y - last.y) < 0.15 and k < out.size() - 1:
 			continue
 		clean.append(q2)
+	# runda hörnen (Chaikin, två varv) där den rundade linjen fortfarande är fri: mjuk gång, inga knyckar
+	for it in 2:
+		var sm: Array = [clean[0]]
+		for k2 in range(1, clean.size() - 1):
+			var p0: Vector3 = clean[k2 - 1]
+			var p1: Vector3 = clean[k2]
+			var p2: Vector3 = clean[k2 + 1]
+			if absf(p0.y - p1.y) > 0.15 or absf(p2.y - p1.y) > 0.15:
+				sm.append(p1)
+				continue
+			var a := p1.lerp(p0, minf(0.25, 0.6 / maxf(p1.distance_to(p0), 0.01)))
+			var b := p1.lerp(p2, minf(0.25, 0.6 / maxf(p1.distance_to(p2), 0.01)))
+			if ctx.structure.nav_line(Vector2(a.x, a.z), Vector2(b.x, b.z), p1.y, r * 0.75):
+				sm.append(a)
+				sm.append(b)
+			else:
+				sm.append(p1)
+		sm.append(clean[-1])
+		clean = sm
 	return clean
 
 
@@ -440,8 +464,8 @@ static func _transition(ctx: Object, a: Dictionary, b: Dictionary) -> Array:
 		var bottom: Vector3 = stair_point(ctx, ref, "bottom")[0]
 		var top: Vector3 = stair_point(ctx, ref, "top")[0]
 		var landing: Vector3 = stair_point(ctx, ref, "landing")[0]
-		var approach := bottom + _low_dir(la) * 1.0
-		var leave := top - _low_dir(lb) * 1.0
+		var approach := bottom + _low_dir(la) * 0.45
+		var leave := top - _low_dir(lb) * 0.45
 		var seq := [approach, bottom, landing, top, leave]
 		if down:
 			seq.reverse()
@@ -644,6 +668,14 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 			if at_d + float(seg.get("ahead_m", 3.0)) > total:
 				var lastd: Vector3 = ((pts[-1] as Vector3) - (pts[-2] as Vector3)).normalized()
 				look = (pts[-1] as Vector3) + lastd * (at_d + float(seg.get("ahead_m", 3.0)) - total)
+			# "glance": [[u0, u1], ...] blicken kastas bakåt över axeln (jagad)
+			for gw in seg.get("glance", []):
+				var g0: float = gw[0]
+				var g1: float = gw[1]
+				var gk := smoothstep(g0, g0 + (g1 - g0) * 0.3, u) * (1.0 - smoothstep(g1 - (g1 - g0) * 0.3, g1, u))
+				if gk > 0.0:
+					var back := pos + (pos - look).rotated(Vector3.UP, 0.35)
+					look = look.lerp(back, gk)
 			var pp := [pos + Vector3(0, eye, 0), look + Vector3(0, eye * float(seg.get("look_drop", 0.92)), 0)]
 			return _blend(prev, pp, smoothstep(0.0, 0.15, u))
 		"fly":

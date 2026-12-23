@@ -20,10 +20,10 @@
  "variants": 1,
  "params": {},
  "haunt": [
-  "water"
+  "fill"
  ],
  "haunt_at": {
-  "water": [
+  "fill": [
    0.6,
    0.7,
    -0.3

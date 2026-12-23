@@ -19,6 +19,30 @@ static func world_schema() -> Dictionary:
 	return j.data
 
 
+## Läser ett världsdokument. "extends": "<fil>" (relativt dokumentet) = börja från en annan värld och
+## skriv över de fält som står här (fält för fält på översta nivån; lager ersätts som helhet).
+## -> [dokument, felmeddelande]
+static func load_doc(path: String, depth: int = 0) -> Array:
+	if not FileAccess.file_exists(path):
+		return [null, "Hittar inte världen: " + path]
+	var j := JSON.new()
+	if j.parse(FileAccess.get_file_as_string(path)) != OK:
+		return [null, "JSON-fel i %s rad %d: %s" % [path.get_file(), j.get_error_line(), j.get_error_message()]]
+	var d: Variant = j.data
+	if d is Dictionary and (d as Dictionary).has("extends"):
+		if depth > 4:
+			return [null, "extends: för djup kedja i " + path.get_file()]
+		var base := load_doc(path.get_base_dir().path_join(String(d["extends"])), depth + 1)
+		if base[0] == null:
+			return base
+		var merged: Dictionary = (base[0] as Dictionary).duplicate(true)
+		for k in d:
+			if k != "extends":
+				merged[k] = d[k]
+		d = merged
+	return [d, ""]
+
+
 ## Fullständig kontroll av ett världsdokument mot schema och katalog.
 static func validate(doc: Variant) -> PackedStringArray:
 	var errs := PackedStringArray()

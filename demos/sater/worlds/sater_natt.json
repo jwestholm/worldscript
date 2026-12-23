@@ -1,0 +1,8 @@
+{
+ "schema_version": 3,
+ "extends": "sater.json",
+ "world_id": "sater_natt",
+ "title": "Säters fasta paviljong – natt och åska",
+ "time_of_day": "night",
+ "weather": "storm"
+}

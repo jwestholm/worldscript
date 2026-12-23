@@ -76,7 +76,7 @@
     {
      "t": 0,
      "do": "effect",
-     "name": "water"
+     "name": "fill"
     },
     {
      "t": 1,
@@ -87,7 +87,7 @@
     }
    ],
    "target": {
-    "effect": "water"
+    "effect": "fill"
    },
    "distance": [
     2.0,
@@ -1729,6 +1729,12 @@
    "steps": [
     {
      "t": 0,
+     "do": "debris",
+     "at": "ahead",
+     "n": 16
+    },
+    {
+     "t": 0,
      "do": "sound",
      "sound": "sound.plaster_fall",
      "at": "near",
@@ -2445,6 +2451,116 @@
    "cooldown_s": 900,
    "max_per_run": 1,
    "where": "indoor",
+   "weight": 0.0,
+   "tags": [
+    "asylum",
+    "scripted"
+   ]
+  },
+  {
+   "id": "haunt.finale_charge",
+   "summary": "Ficklampan dör. När den tänds står någon längst bort i kulverten, och den börjar springa mot en. Den följer efter, steg för steg.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "torch",
+     "mode": "off",
+     "s": 1.5
+    },
+    {
+     "t": 0.3,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "near",
+     "db": -12
+    },
+    {
+     "t": 1.3,
+     "do": "figure",
+     "path": "charge",
+     "s": 24.0,
+     "speed": 2.9,
+     "chase": true,
+     "keep_m": 2.6,
+     "vanish_seen": false,
+     "step_sound": "sound.step_concrete",
+     "step_db": -1
+    },
+    {
+     "t": 1.45,
+     "do": "sound",
+     "sound": "sound.moan",
+     "at": "far_room",
+     "db": -3
+    }
+   ],
+   "intensity": [
+    0.9,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 0.0,
+   "tags": [
+    "asylum",
+    "scripted"
+   ]
+  },
+  {
+   "id": "haunt.finale_out",
+   "summary": "Ute: ytterdörren slår igen, man vänder sig om. I blixten står någon i dörren. Nästa blixt: tomt.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.door_slam",
+     "at": "near",
+     "db": 0
+    },
+    {
+     "t": 0.05,
+     "do": "clear"
+    },
+    {
+     "t": 2.2,
+     "do": "figure",
+     "path": "door_ext",
+     "s": 1.6,
+     "speed": 0.0,
+     "vanish_seen": false
+    },
+    {
+     "t": 2.25,
+     "do": "strike",
+     "near": 1.0,
+     "if_storm": false
+    },
+    {
+     "t": 2.6,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "near",
+     "db": -10
+    },
+    {
+     "t": 3.8,
+     "do": "clear"
+    },
+    {
+     "t": 4.6,
+     "do": "strike",
+     "near": 0.5,
+     "if_storm": false
+    }
+   ],
+   "intensity": [
+    0.9,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "any",
    "weight": 0.0,
    "tags": [
     "asylum",

@@ -21,6 +21,7 @@ func haunt(name: String, env: Dictionary) -> void:
 	match name:
 		"water": _water(at, env)
 		"flush": _sound(env, "sound.water_tap", at, -6.0)
+		"fill": _fill(at, env)
 		"mirror": _mirror_face(at, env)
 		"mirror_crack": _mirror_crack(at, env)
 		"swing": _swing(env, rng)
@@ -54,18 +55,22 @@ func _water(at: Vector3, env: Dictionary) -> void:
 	_sound(env, "sound.water_tap", at, -3.0)
 	var jet := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.006
-	cm.bottom_radius = 0.004
-	cm.height = 0.14
-	cm.radial_segments = 6
+	cm.top_radius = 0.011
+	cm.bottom_radius = 0.016
+	cm.height = 0.22
+	cm.radial_segments = 8
 	jet.mesh = cm
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.55, 0.52, 0.42, 0.55)
+	# rostigt vatten: brunaktigt, blankt, lite eget ljus så att det syns i mörkret
+	mat.albedo_color = Color(0.62, 0.5, 0.36, 0.75)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.roughness = 0.05
 	mat.metallic_specular = 1.0
+	mat.emission_enabled = true
+	mat.emission = Color(0.25, 0.2, 0.14)
+	mat.emission_energy_multiplier = 0.4
 	jet.material_override = mat
-	jet.position = at - Vector3(0, 0.07, 0)
+	jet.position = at - Vector3(0, 0.11, 0)
 	jet.scale = Vector3(1, 0.01, 1)
 	add_child(jet)
 	var tw := create_tween()
@@ -77,6 +82,29 @@ func _water(at: Vector3, env: Dictionary) -> void:
 
 
 ## En mörk gestalt syns i spegeln en kort stund, som om någon står bakom en.
+## Badkaret fylls: strålen ur kranen och en brunaktig vattenyta som stiger.
+func _fill(at: Vector3, env: Dictionary) -> void:
+	_water(at, env)
+	_done_after(14.0)
+	var fp: Array = (env.get("manifest", {}) as Dictionary).get("footprint_m", [1.6, 0.7])
+	var hgt := float((env.get("manifest", {}) as Dictionary).get("height_m", 0.6))
+	var surf := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(float(fp[0]) * 0.82, float(fp[1]) * 0.72)
+	surf.mesh = pm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.2, 0.15, 0.1, 0.85)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 0.03
+	mat.metallic_specular = 1.0
+	surf.material_override = mat
+	surf.position = Vector3(0, hgt * 0.2, 0)
+	add_child(surf)
+	var tw := create_tween()
+	tw.tween_interval(1.0)
+	tw.tween_property(surf, "position:y", hgt * 0.75, 9.0)
+
+
 func _mirror_face(at: Vector3, env: Dictionary) -> void:
 	_done_after(6.0)
 	var g := Node3D.new()
@@ -84,8 +112,23 @@ func _mirror_face(at: Vector3, env: Dictionary) -> void:
 	add_child(g)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.0, 0.0, 0.0, 0.0)
+	# blekt ansikte och axlar i det mörka glaset, mörka ögonhålor
+	mat.albedo_color = Color(0.62, 0.6, 0.55, 0.0)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var eye_m := StandardMaterial3D.new()
+	eye_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	eye_m.albedo_color = Color(0.0, 0.0, 0.0, 0.0)
+	eye_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for ex in [-0.024, 0.024]:
+		var e := MeshInstance3D.new()
+		var es := SphereMesh.new()
+		es.radius = 0.014
+		es.height = 0.02
+		e.mesh = es
+		e.position = Vector3(ex, 0.1, 0.006)
+		e.scale = Vector3(1, 1, 0.3)
+		e.material_override = eye_m
+		g.add_child(e)
 	for part in [[Vector3(0, 0.08, 0), Vector2(0.11, 0.15)], [Vector3(0, -0.17, 0), Vector2(0.34, 0.14)]]:
 		var q := MeshInstance3D.new()
 		var sm := SphereMesh.new()
@@ -97,9 +140,12 @@ func _mirror_face(at: Vector3, env: Dictionary) -> void:
 		q.material_override = mat
 		g.add_child(q)
 	var tw := create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.85, 0.12)
-	tw.tween_interval(0.5)
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.08)
+	tw.set_parallel(true)
+	tw.tween_property(mat, "albedo_color:a", 0.55, 0.15)
+	tw.tween_property(eye_m, "albedo_color:a", 0.9, 0.15)
+	tw.chain().tween_interval(0.7)
+	tw.chain().tween_property(mat, "albedo_color:a", 0.0, 0.08)
+	tw.parallel().tween_property(eye_m, "albedo_color:a", 0.0, 0.08)
 	tw.tween_callback(g.queue_free)
 	_sound(env, "sound.breath", at, -14.0)
 
