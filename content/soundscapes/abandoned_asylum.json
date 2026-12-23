@@ -182,5 +182,8 @@
    "chance": 0.7
   }
  ],
- "event_gap_s": 9
+ "event_gap_s": [
+  7,
+  24
+ ]
 }

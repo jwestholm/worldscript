@@ -40,7 +40,7 @@ var last_event := ""
 var _log := "--audio-log" in OS.get_cmdline_user_args()
 var _last_mat := ""
 var _t_synth := 0
-var _last_event_t := -1e9
+var _next_event_t := 0.0
 
 
 var _rec: AudioEffectRecord = null
@@ -332,10 +332,11 @@ func _events(delta: float, cam: Camera3D) -> void:
 			continue
 		# tystnad emellan: händelser (utom "free", t.ex. droppar) väntar in soundscape.event_gap_s
 		if not e.get("free", false):
-			if _t - _last_event_t < float(scape.get("event_gap_s", 0.0)):
-				_timers[i] = _rng.randf_range(2.0, 6.0)
+			if _t < _next_event_t:
+				_timers[i] = _rng.randf_range(1.0, 5.0)
 				continue
-			_last_event_t = _t
+			var gap: Variant = scape.get("event_gap_s", 0.0)
+			_next_event_t = _t + (_rng.randf_range(float(gap[0]), float(gap[1])) if gap is Array else float(gap))
 		play(e["sound"], e.get("where", "near"), float(e.get("db", -6.0)), cam)
 
 
