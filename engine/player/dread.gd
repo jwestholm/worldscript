@@ -9,6 +9,7 @@ extends Node
 const SHADER := preload("res://engine/presentation/shaders/dread.gdshader")
 
 var level := 0.0
+var enabled := true
 var cfg: Dictionary = {}
 var main: Node
 var haunt: Object
@@ -55,6 +56,9 @@ func _on_fired(_id: String, h: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	if main == null or rect == null:
+		return
+	if not enabled:
+		rect.visible = false
 		return
 	var cam: Camera3D = main.get("cam")
 	if cam == null:

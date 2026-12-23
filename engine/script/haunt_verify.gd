@@ -19,6 +19,10 @@ func run(main_node: Node, haunt_dir: Node, world_ctx: Object, out_dir: String, o
 	DirAccess.make_dir_recursive_absolute(dir)
 	haunt.auto = false
 	main.set("react_free", true)
+	# rädslan växer av 99 händelser i rad och mörkar bilderna: av under kontrollen
+	var dr: Variant = main.get("dread")
+	if dr != null and is_instance_valid(dr):
+		(dr as Node).set("enabled", false)
 	var pt: Variant = main.get("painter")
 	while pt != null and pt.pending() > 0:
 		await get_tree().process_frame

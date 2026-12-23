@@ -1939,7 +1939,21 @@
        "kind": "bathtub",
        "chance": 0.6,
        "place": "wall",
-       "along_wall": true
+       "along_wall": true,
+       "vary": {
+        "era": {
+         "1912": 0.6,
+         "1950": 0.25,
+         "1970": 0.15
+        },
+        "condition": [
+         0.7,
+         0.97
+        ]
+       },
+       "data": {
+        "taps_missing": 0.3
+       }
       }
      ],
      "office": [

@@ -35,8 +35,8 @@ void fragment() {
 	c = mix(c, vec3(lum), level * 0.4);
 	vec2 q = (SCREEN_UV - 0.5) * vec2(1.25, 1.0);
 	float r = length(q);
-	float tight = 0.75 - level * 0.33 - beat * level * 0.06;
-	float vig = smoothstep(tight, tight - 0.45 - (1.0 - level) * 0.3, r);
-	c *= mix(1.0, vig, clamp(level * 1.2, 0.0, 1.0));
+	float inner = 0.6 - level * 0.3 - beat * level * 0.05;
+	float vig = mix(1.0, 0.1, smoothstep(inner, inner + 0.5, r));
+	c *= mix(1.0, vig, level);
 	COLOR = vec4(c, 1.0);
 }

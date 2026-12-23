@@ -4,6 +4,7 @@ extends Node3D
 ## läser sina punkter ur kindens manifest ("haunt_at": {effekt: [x, y, z]} lokalt). env: audio, rng, cam, manifest.
 
 const Geo = preload("res://engine/presentation/geo.gd")
+const Shapes = preload("res://engine/presentation/shapes.gd")
 
 ## Ljuden effekterna använder (händelseregissören ser till att de syntetiseras)
 const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.floor_creak", "sound.glass_crack", "sound.light_hum", "sound.metal_clang", "sound.pipe_bang", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
@@ -50,14 +51,14 @@ func _done_after(s: float) -> void:
 
 
 ## Kranen hostar och vattnet rinner en stund: en tunn glänsande stråle och ett stänk.
-func _water(at: Vector3, env: Dictionary) -> void:
+func _water(at: Vector3, env: Dictionary, jet_len := 0.22) -> void:
 	_done_after(9.0)
 	_sound(env, "sound.water_tap", at, -3.0)
 	var jet := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.016
-	cm.bottom_radius = 0.024
-	cm.height = 0.22
+	cm.top_radius = 0.014
+	cm.bottom_radius = 0.026
+	cm.height = jet_len
 	cm.radial_segments = 8
 	jet.mesh = cm
 	var mat := StandardMaterial3D.new()
@@ -70,7 +71,7 @@ func _water(at: Vector3, env: Dictionary) -> void:
 	mat.emission = Color(0.25, 0.2, 0.14)
 	mat.emission_energy_multiplier = 1.2
 	jet.material_override = mat
-	jet.position = at - Vector3(0, 0.11, 0)
+	jet.position = at - Vector3(0, jet_len * 0.5, 0)
 	jet.scale = Vector3(1, 0.01, 1)
 	add_child(jet)
 	var tw := create_tween()
@@ -84,25 +85,48 @@ func _water(at: Vector3, env: Dictionary) -> void:
 ## En mörk gestalt syns i spegeln en kort stund, som om någon står bakom en.
 ## Badkaret fylls: strålen ur kranen och en brunaktig vattenyta som stiger.
 func _fill(at: Vector3, env: Dictionary) -> void:
-	_water(at, env)
+	_water(at, env, float(get_meta("fill_jet", 0.22)))
 	_done_after(14.0)
-	var fp: Array = (env.get("manifest", {}) as Dictionary).get("footprint_m", [1.6, 0.7])
-	var hgt := float((env.get("manifest", {}) as Dictionary).get("height_m", 0.6))
 	var surf := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(float(fp[0]) * 0.82, float(fp[1]) * 0.72)
-	surf.mesh = pm
+	var lo: float
+	var hi: float
+	var fm: Variant = get_meta("fill", null)
+	if fm is Array:
+		# karets egen insida: rundad yta som växer när den stiger (insidan vidgas uppåt)
+		var f: Array = fm
+		var st := Geo.begin()
+		Shapes.cap(st, Vector3.ZERO, [0.0, float(f[0]), float(f[1]), float(f[2])], true, 5)
+		var am := ArrayMesh.new()
+		st.generate_tangents()
+		st.commit(am)
+		surf.mesh = am
+		lo = float(f[3]) + 0.03
+		hi = float(f[4]) - 0.04
+		surf.scale = Vector3(0.62, 1, 0.78)
+	else:
+		var fp: Array = (env.get("manifest", {}) as Dictionary).get("footprint_m", [1.6, 0.7])
+		var hgt := float((env.get("manifest", {}) as Dictionary).get("height_m", 0.6))
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(float(fp[0]) * 0.82, float(fp[1]) * 0.72)
+		surf.mesh = pm
+		lo = hgt * 0.2
+		hi = hgt * 0.75
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.2, 0.15, 0.1, 0.85)
+	# rostbrunt, grumligt vatten: blankt så att lampan speglas i det
+	mat.albedo_color = Color(0.24, 0.15, 0.08, 0.92)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.03
+	mat.roughness = 0.02
 	mat.metallic_specular = 1.0
+	mat.emission_enabled = true
+	mat.emission = Color(0.05, 0.03, 0.015)
 	surf.material_override = mat
-	surf.position = Vector3(0, hgt * 0.2, 0)
+	surf.position = Vector3(0, lo, 0)
 	add_child(surf)
 	var tw := create_tween()
 	tw.tween_interval(1.0)
-	tw.tween_property(surf, "position:y", hgt * 0.75, 9.0)
+	tw.tween_property(surf, "position:y", hi, 10.0)
+	if fm is Array:
+		tw.parallel().tween_property(surf, "scale", Vector3.ONE, 10.0)
 
 
 func _mirror_face(at: Vector3, env: Dictionary) -> void:

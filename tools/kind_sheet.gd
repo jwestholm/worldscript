@@ -1,7 +1,7 @@
 extends SceneTree
 ## Provark för en kind: bygger föremålet med varje parameteruppsättning bredvid varandra framför en vägg, i två
 ## ljus (varmt glödlampsljus och kall ficklampa), och sparar en bild. Till för att se epoker, färger och skick.
-##   godot4 --audio-driver Dummy --path . --script res://tools/kind_sheet.gd -- <kind> <ut.png> '<json: [{param...}, ...]>' [spacing_m]
+##   godot4 --audio-driver Dummy --path . --script res://tools/kind_sheet.gd -- <kind> <ut.png> '<json: [{param..., "_yaw": grader}, ...]>' [spacing_m] [kamerahöjd_m]
 
 const Catalog = preload("res://engine/core/catalog.gd")
 const Style = preload("res://engine/presentation/style.gd")
@@ -18,6 +18,7 @@ func _run() -> void:
 	var out_path: String = ua[1] if ua.size() > 1 else "user://kind_sheet.png"
 	var sets: Array = JSON.parse_string(ua[2]) if ua.size() > 2 else [{}]
 	var spacing := float(ua[3]) if ua.size() > 3 else 0.8
+	var cam_h := float(ua[4]) if ua.size() > 4 else 1.15 # kamerans höjd (högre = ser ner i föremålen)
 	var cat: Object = Catalog.shared()
 	var man: Dictionary = cat.get_entry(cat.resolve(kind_id, "kind"))
 	var script: Script = cat.script_of(cat.resolve(kind_id, "kind"))
@@ -64,10 +65,14 @@ func _run() -> void:
 		var e := {"id": "sheet_%d" % i, "kind": kind_id, "variant": int(pset.get("variant", 0)), "data": pset}
 		var look := Schema.with_defaults(pset, man.get("params", {}))
 		var nd: Node3D = kind.node(e, look, style, null)
-		nd.position = Vector3(float(i) * spacing, 0, 0)
+		# stora föremål flyttas fram så att de inte går in i väggen
+		var fpz: Array = man.get("footprint_m", [0.5, 0.5])
+		nd.position = Vector3(float(i) * spacing, 0, maxf(0.0, maxf(float(fpz[0]), float(fpz[1])) * 0.5 - 0.2) if absf(float(pset.get("_yaw", 0.0))) > 1.0 else 0.0)
+		# "_yaw": vrid föremålet (grader), t.ex. ett badkar på tvären
+		nd.rotation.y = deg_to_rad(float(pset.get("_yaw", 0.0)))
 		w3.add_child(nd)
 		var lb := Label3D.new()
-		lb.text = ", ".join(pset.keys().map(func(k): return "%s" % [str(pset[k])]))
+		lb.text = ", ".join(pset.keys().filter(func(k): return not String(k).begins_with("_")).map(func(k): return "%s" % [str(pset[k])]))
 		lb.pixel_size = 0.0012
 		lb.position = Vector3(float(i) * spacing, 0.08, 0.35)
 		lb.modulate = Color(0.9, 0.9, 0.9)
@@ -87,7 +92,7 @@ func _run() -> void:
 	torch.shadow_enabled = true
 	var cam := Camera3D.new()
 	cam.fov = 42.0
-	cam.position = Vector3(width * 0.5 - spacing * 0.5, 1.15, maxf(width * 1.05, 1.8))
+	cam.position = Vector3(width * 0.5 - spacing * 0.5, cam_h, maxf(width * 1.05, 1.8))
 	w3.add_child(cam)
 	cam.look_at(Vector3(width * 0.5 - spacing * 0.5, 0.95, 0), Vector3.UP)
 	cam.current = true

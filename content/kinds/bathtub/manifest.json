@@ -4,29 +4,38 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Gjutjärnsbadkar på fötter.",
- "tags": [
-  "bathtub",
-  "bathroom",
-  "interior",
-  "hospital"
- ],
- "footprint_m": [
-  0.8,
-  1.7
- ],
+ "summary": "Badkar efter epok: 1912 gjutjärn med rullkant på lejonfötter och pelarkranar på kanten, 1950 inbyggt emaljkar med front, 1970 färgat kar med blandare och duschslang. Skicket blir slitage (smuts, rostränder under kranen, kantstötar, gulnad). Långsidan längs lokala z, kranänden mot -z, origo på golvet mitt under karet.",
+ "tags": ["bathtub", "bathroom", "interior", "hospital", "era"],
+ "footprint_m": [0.8, 1.7],
  "solid": true,
- "height_m": 0.6,
+ "height_m": 0.62,
  "variants": 1,
- "params": {},
- "haunt": [
-  "fill"
- ],
- "haunt_at": {
-  "fill": [
-   0.6,
-   0.7,
-   -0.3
-  ]
- }
+ "params": {
+  "era": {"type": "enum", "values": ["1912", "1950", "1970", "2026"], "default": "1912"},
+  "color": {"type": "any", "default": "", "doc": "namn ur epokens färger eller [r, g, b]; tomt = epokens första"},
+  "outside_color": {"type": "any", "default": "", "doc": "1912: utsidans färg (målad gjutjärn), namn ur outside_colors eller [r, g, b]"},
+  "condition": {"type": "num", "min": 0, "max": 1, "default": 0.4},
+  "taps_missing": {"type": "num", "min": 0, "max": 1, "default": 0.0}
+ },
+ "eras": {
+  "1912": {"style": "clawfoot", "w": 0.76, "l": 1.68, "top": 0.62, "body": 0.2, "material": "enamel",
+   "colors": {"vit": [0.88, 0.87, 0.82], "gräddvit": [0.86, 0.82, 0.72]},
+   "outside_colors": {"svart": [0.1, 0.1, 0.1], "gräddvit": [0.8, 0.77, 0.68], "grön": [0.22, 0.3, 0.26], "som insidan": []},
+   "feet": {"material": "iron", "color": [0.14, 0.13, 0.12]},
+   "taps": {"style": "pillar_pair", "material": "brass", "color": [0.62, 0.48, 0.26], "pipes": true}},
+  "1950": {"style": "built_in", "w": 0.72, "l": 1.6, "top": 0.56, "material": "enamel",
+   "colors": {"vit": [0.9, 0.9, 0.87], "ljusblå": [0.7, 0.8, 0.85], "ljusgrön": [0.72, 0.82, 0.72]},
+   "apron": {"material": "enamel"},
+   "taps": {"style": "cross_pair", "material": "chrome", "color": [0.78, 0.78, 0.8], "pipes": false}},
+  "1970": {"style": "built_in", "w": 0.7, "l": 1.7, "top": 0.55, "material": "enamel",
+   "colors": {"vit": [0.92, 0.91, 0.88], "avokado": [0.5, 0.56, 0.3], "brun": [0.42, 0.3, 0.22], "senapsgul": [0.78, 0.64, 0.28], "orange": [0.85, 0.45, 0.16]},
+   "apron": {"material": "plastic"},
+   "taps": {"style": "mixer_hose", "material": "chrome", "color": [0.78, 0.78, 0.8], "pipes": false}},
+  "2026": {"style": "built_in", "w": 0.75, "l": 1.7, "top": 0.58, "material": "plastic",
+   "colors": {"vit": [0.95, 0.95, 0.94]},
+   "apron": {"material": "plastic"},
+   "taps": {"style": "mixer_hose", "material": "chrome", "color": [0.82, 0.82, 0.84], "pipes": false}}
+ },
+ "haunt": ["fill"],
+ "haunt_at": {"fill": [0.0, 0.74, -0.72]}
 }

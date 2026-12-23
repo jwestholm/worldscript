@@ -81,9 +81,11 @@ void fragment() {
 	float rough = mix(1.0 - gloss_new, 0.75, wear * 0.8);
 	float met = metal;
 	// smuts: samlas i fläckar och nertill, mer på vågräta ytor
-	float g = fbm(uv * 9.0 + seed);
-	float gm = smoothstep(0.6 - grime * 0.45, 0.9, g + (1.0 - an.y) * 0.05 + (0.2 - clamp(lp.y, 0.0, 1.0)) * 0.3) * grime;
-	col = mix(col, grime_color.rgb, gm * 0.85);
+	// (två skalor, så att det inte blir stora kamouflagefläckar på stora föremål)
+	float g = fbm(uv * 9.0 + seed) * 0.6 + fbm(uv * 33.0 + seed * 1.7) * 0.4;
+	float low = (0.25 - clamp(lp.y, 0.0, 1.0)) * 0.6;
+	float gm = smoothstep(0.7 - grime * 0.32, 0.95, g + (1.0 - an.y) * 0.04 + low) * grime;
+	col = mix(col, grime_color.rgb, gm * 0.75);
 	rough = mix(rough, 0.9, gm);
 	// rinnande rost eller kalk under en punkt (kranen)
 	if (streak > 0.0) {
