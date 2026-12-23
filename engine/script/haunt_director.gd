@@ -24,6 +24,8 @@ const Catalog = preload("res://engine/core/catalog.gd")
 var enabled := true
 ## glimt för alla gestalter som inte själva säger något (bankens "figure_glimpse"): [syns, borta min, borta max] s
 var glimpse_default: Array = []
+var presence_count := {} ## närvaro -> hur många gånger den har visat sig
+var _stand_d := 0.0
 var auto := true # false: inga slumpade händelser (bara fire(id)), t.ex. vid verifiering
 var ctx: Object = null
 var audio: Object = null
@@ -197,6 +199,12 @@ func _try_fire(cam: Camera3D, only: String = "") -> bool:
 			continue
 		var wh: String = h.get("where", "any")
 		if wh == "indoor" and room.is_empty() or wh == "outdoor" and not room.is_empty():
+			continue
+		var fl: Array = h.get("floors", [])
+		if not fl.is_empty() and (room.is_empty() or not (String(room.get("floor", "")) in fl)):
+			continue
+		var nfl: Array = h.get("not_floors", [])
+		if not nfl.is_empty() and not room.is_empty() and String(room.get("floor", "")) in nfl:
 			continue
 		var rt: Array = h.get("room_types", [])
 		if not rt.is_empty() and (room.is_empty() or not (room.get("type", "") in rt)):
@@ -460,7 +468,18 @@ func figure_positions() -> Array:
 func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	if _figure_script == null or world_root == null:
 		return
+	# närvaro (presence: namn, presence_d: [långt bort, nära, antal gånger]): samma gestalt kommer tillbaka,
+	# lite närmare för varje gång
+	var pres := String(st.get("presence", ""))
+	_stand_d = 0.0
+	if pres != "":
+		var pd: Array = st.get("presence_d", [11.0, 4.0, 5])
+		var cnt := int(presence_count.get(pres, 0))
+		_stand_d = lerpf(float(pd[0]), float(pd[1]), clampf(float(cnt) / maxf(float(pd[2]), 1.0), 0.0, 1.0))
 	var path := _figure_path(String(st.get("path", "cross")), tg, cam)
+	_stand_d = 0.0
+	if pres != "" and path.size() >= 2:
+		presence_count[pres] = int(presence_count.get(pres, 0)) + 1
 	if path.size() < 2:
 		return
 	var f: Node3D = _figure_script.new()
@@ -478,6 +497,7 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	_figures.append({"node": f, "path": path, "i": 1, "life": float(st.get("s", 6.0)), "vanish": bool(st.get("vanish_seen", false)), "vanish_turn": bool(st.get("vanish_turn", false)),
 		"chase": bool(st.get("chase", false)), "crumbs": [], "keep": float(st.get("keep_m", 2.2)),
 		"step_sound": String(st.get("step_sound", "")), "step_db": float(st.get("step_db", -4.0)),
+		"creep": float(st.get("creep", 0.0)), "lean": float(st.get("lean", 0.0)),
 		"glimpse": st.get("glimpse", glimpse_default), "gl_t": float((st.get("glimpse", glimpse_default) as Array)[0]) if not (st.get("glimpse", glimpse_default) as Array).is_empty() else 0.0})
 	if String(st.get("step_sound", "")) != "" and audio != null:
 		audio.require([String(st["step_sound"])])
@@ -534,8 +554,9 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 			return []
 		"stand":
 			# så långt bort som sikten räcker (i en korridor långt, i ett litet rum nära dörren)
-			var dist := _visible_dist(eye, fwd, _rng.randf_range(7.0, 11.0))
-			if dist < 3.0:
+			var want_d := _rng.randf_range(7.0, 11.0) if _stand_d <= 0.0 else _stand_d
+			var dist := _visible_dist(eye, fwd, want_d)
+			if dist < minf(3.0, want_d * 0.8):
 				return []
 			# lite vid sidan, halvt i mörkret, inte mitt i bild
 			var p := feet + fwd * dist + side * _rng.randf_range(0.6, 1.4) * (1.0 if _rng.randf() < 0.5 else -1.0)
@@ -684,6 +705,19 @@ func _move_figures(delta: float, cam: Camera3D) -> void:
 				var flat := Vector3(d.x, 0, d.z)
 				if flat.length() > 0.01:
 					nd.look_at(nd.global_position + flat, Vector3.UP, true)
+		# smyger: rör sig mot en bara när man inte tittar dit, står still när man ser den
+		if float(f.get("creep", 0.0)) > 0.0:
+			var to2 := nd.global_position + Vector3(0, 1.3, 0) - cam.global_position
+			var seen := (-cam.global_transform.basis.z).dot(to2.normalized()) > 0.55
+			var flat2 := Vector3(-to2.x, 0, -to2.z)
+			if not seen and flat2.length() > float(f.get("keep", 2.2)):
+				var stepv := flat2.normalized() * float(f["creep"]) * delta
+				var np := nd.global_position + stepv
+				if ctx.structure.nav_free(Vector2(np.x, np.z), np.y, 0.2):
+					nd.global_position = np
+				nd.look_at(nd.global_position + flat2, Vector3.UP, true)
+			if float(f.get("lean", 0.0)) != 0.0:
+				nd.rotation.z = float(f["lean"])
 		# glimt: [syns s, borta min s, borta max s]: bara några bildrutor i taget, aldrig en tydlig gestalt
 		var gl: Variant = f.get("glimpse", [])
 		if gl is Array and (gl as Array).size() >= 3 and not nd.has_meta("mirror_only"):

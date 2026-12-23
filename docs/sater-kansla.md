@@ -48,15 +48,16 @@ Historia (för stämning, texter och skyltar):
 
 ## Plan
 
-1. **Mannen** (motor: en "närvaro" som återkommer) — står still, tittar, rör sig bara när man inte ser
+1. **[gjort] Mannen** (motor: en "närvaro" som återkommer: figure presence/presence_d, creep, lean; händelserna
+   haunt.mannen och haunt.mannen_kallare) — står still, tittar, rör sig bara när man inte ser
    honom, kommer närmare för varje gång, lutar huvudet. I källaren: rusar.
 2. **Det som har ändrats när man kommer tillbaka** (motor: tillstånd som ändras utom synhåll) — cellen som
    är öppen på vägen tillbaka, en stol som har flyttats, en dörr som var öppen är stängd.
 3. **Källaren** — rörgator i taket, lägre tak, ekande slag på rören, "huvudvärk" (tryck, sus, synfältet drar ihop
    sig, puls), skrik.
-4. **Puls och andning** (motor: spelarens tillstånd) — hjärtslag och andning som stiger med rädsla och
+4. **[gjort] Puls och andning** (motor: engine/player/dread.gd, demons player.dread) — hjärtslag och andning som stiger med rädsla och
    mörker, smalare synfält, skakig lampa.
-5. **Bildfel** (motor: efterbehandling) — gröna ränder och suddiga fläckar nära närvaron, som på fotona.
+5. **[gjort] Bildfel** (motor: shaders/dread.gdshader, styrs av rädslan och närheten till en gestalt) — gröna ränder och suddiga fläckar nära närvaron, som på fotona.
 6. **Miljön efter fotona** — tegel under putset ute, lejonfotsbadkaret i tegelrummet, portvaktens eltavlor,
    målade fönster vid entrén, celldörrar med glipa, översta våningens fönster med något i.
 

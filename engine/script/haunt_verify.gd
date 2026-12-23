@@ -129,6 +129,23 @@ func _stages() -> Dictionary:
 func _stage_for(h: Dictionary, stages: Dictionary) -> Array:
 	var wh: String = h.get("where", "any")
 	var base: Array = stages.get("outdoor" if wh == "outdoor" else "indoor", [])
+	# bara på vissa våningar (källaren): ställ dig i den längsta korridoren eller det största rummet där
+	var fls: Array = h.get("floors", [])
+	if not fls.is_empty():
+		var bestr: Dictionary = {}
+		for r in ctx.structure.rooms:
+			if String(r.get("floor", "")) in fls:
+				var sc := (r["rect"] as Rect2).get_area() * (3.0 if r.get("type", "") == "corridor" else 1.0)
+				if bestr.is_empty() or sc > float(bestr["_sc"]):
+					bestr = r.duplicate()
+					bestr["_sc"] = sc
+		if not bestr.is_empty():
+			var rc: Rect2 = bestr["rect"]
+			var lx := rc.size.x >= rc.size.y
+			var a := rc.position + rc.size * (Vector2(0.1, 0.5) if lx else Vector2(0.5, 0.1))
+			var b := rc.position + rc.size * (Vector2(0.95, 0.5) if lx else Vector2(0.5, 0.95))
+			var y := float(bestr["y"]) + 1.65
+			base = [Vector3(a.x, y, a.y), Vector3(b.x, y - 0.1, b.y), String(bestr["id"])]
 	for st in h.get("steps", []):
 		if bool(st.get("mirror_only", false)) or (st.get("do", "") == "effect" and String(st.get("name", "")).begins_with("mirror")):
 			var sp := _stage_reflector(h)

@@ -2667,6 +2667,138 @@
     "asylum",
     "mirror"
    ]
+  },
+  {
+   "id": "haunt.mannen",
+   "summary": "Mannen: står en bit bort och tittar, lugn. Rör sig bara när man inte ser honom, och kommer lite närmare för varje gång. Är borta när ljuset träffar honom.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "stand",
+     "presence": "mannen",
+     "presence_d": [
+      12.0,
+      3.5,
+      6
+     ],
+     "s": 14.0,
+     "speed": 0.0,
+     "vanish_seen": true,
+     "creep": 0.5,
+     "keep_m": 2.8,
+     "lean": 0.12,
+     "glimpse": [
+      0.6,
+      0.15,
+      0.7
+     ]
+    },
+    {
+     "t": 1.2,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "far_room",
+     "db": -20
+    }
+   ],
+   "intensity": [
+    0.15,
+    1.0
+   ],
+   "cooldown_s": 75,
+   "max_per_run": 6,
+   "where": "indoor",
+   "not_floors": [
+    "k"
+   ],
+   "weight": 1.6,
+   "tags": [
+    "asylum",
+    "presence"
+   ]
+  },
+  {
+   "id": "haunt.mannen_kallare",
+   "summary": "I källaren slår han om: han står längst bort i kulverten, lutar huvudet, och rusar sedan mot en. Lampan dör precis innan.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "stand",
+     "presence": "mannen",
+     "presence_d": [
+      9.0,
+      6.0,
+      6
+     ],
+     "s": 4.5,
+     "speed": 0.0,
+     "vanish_seen": false,
+     "lean": 0.2,
+     "glimpse": [
+      0.5,
+      0.2,
+      0.4
+     ]
+    },
+    {
+     "t": 0.2,
+     "do": "sound",
+     "sound": "sound.pipe_bang",
+     "at": "far_room",
+     "db": -2
+    },
+    {
+     "t": 1.6,
+     "do": "torch",
+     "mode": "flicker",
+     "s": 1.4
+    },
+    {
+     "t": 2.0,
+     "do": "figure",
+     "path": "charge",
+     "s": 2.2,
+     "speed": 4.6,
+     "chase": true,
+     "keep_m": 1.2,
+     "vanish_seen": false,
+     "step_sound": "sound.step_concrete",
+     "step_db": -2
+    },
+    {
+     "t": 2.05,
+     "do": "sound",
+     "sound": "sound.moan",
+     "at": "near",
+     "db": -4
+    },
+    {
+     "t": 4.3,
+     "do": "clear"
+    },
+    {
+     "t": 4.4,
+     "do": "react",
+     "s": 2.2
+    }
+   ],
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 600,
+   "max_per_run": 1,
+   "where": "indoor",
+   "floors": [
+    "k"
+   ],
+   "weight": 2.0,
+   "tags": [
+    "asylum",
+    "presence"
+   ]
   }
  ]
 }
