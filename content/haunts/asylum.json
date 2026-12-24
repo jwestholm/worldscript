@@ -3810,6 +3810,44 @@
     "wet",
     "unseen"
    ]
+  },
+  {
+   "id": "haunt.chair_creeps",
+   "summary": "En stol står i rummet. Varje gång man tittar bort står den lite närmare, vänd mot en. Man ser den aldrig röra sig, hör bara ett svagt skrap bakom sig.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "creep",
+     "s": 120.0,
+     "gap": 2.4,
+     "step_m": 0.6,
+     "stop_m": 1.1,
+     "sound": "sound.chair_scrape",
+     "db": -20
+    }
+   ],
+   "target": {
+    "effect": "occupied",
+    "lift": 0.5
+   },
+   "distance": [
+    2.5,
+    9.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 600,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.0,
+   "tags": [
+    "asylum",
+    "unseen",
+    "object"
+   ]
   }
  ]
 }

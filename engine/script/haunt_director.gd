@@ -33,6 +33,7 @@ const GLASS_FOG = preload("res://engine/presentation/shaders/glass_fog.gdshader"
 const Lettering = preload("res://engine/presentation/lettering.gd")
 var _graffiti_at: Array = [] ## klottrets platser, för att inte skriva ovanpå
 var _walks: Array = [] ## osynliga gångare som lämnar våta fotspår: {pts, i, next, every, sound, db0, db1}
+var _creeps: Array = [] ## föremål som kryper närmare när man inte ser: {node, until, next, step, stop, sound, db, moves}
 var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på]
 var _spot := Vector3.INF ## där senaste platssteget hände (imman på glaset ...), för ljud med at "spot"
 var enabled := true
@@ -166,6 +167,8 @@ func _process_body(delta: float) -> void:
 	_move_figures(delta, cam)
 	if not _walks.is_empty() or not _wet.is_empty():
 		_walk_prints(delta)
+	if not _creeps.is_empty():
+		_creep(delta, cam)
 	if not enabled:
 		return
 	_t += delta
@@ -473,6 +476,13 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			_prints_around(st, cam)
 		"footprints":
 			_footprints(st, cam)
+		"creep":
+			# målet (en stol, en rullstol) kryper närmare, bara när man inte ser det
+			var cn: Node = tg.get("node")
+			if cn and is_instance_valid(cn) and cn is Node3D:
+				_creeps.append({"node": cn, "until": _t + float(st.get("s", 60.0)), "next": float(st.get("gap", 2.0)), "gap": float(st.get("gap", 2.0)),
+					"step": float(st.get("step_m", 0.55)), "stop": float(st.get("stop_m", 1.2)), "sound": String(st.get("sound", "")),
+					"db": float(st.get("db", -16.0)), "face": bool(st.get("face", true)), "moves": 0})
 		"glass_write":
 			_glass_write(st, cam)
 		"wall_write":
@@ -918,6 +928,50 @@ func _walk_prints(delta: float) -> void:
 		if float(e[1]) > float(e[2]) + float(e[3]):
 			(e[4] as Node).queue_free()
 	_wet = _wet.filter(func(e2: Array) -> bool: return float(e2[1]) <= float(e2[2]) + float(e2[3]))
+
+
+func _creep(delta: float, cam: Camera3D) -> void:
+	var eye := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	for c in _creeps:
+		var nd: Node3D = c["node"]
+		if not is_instance_valid(nd):
+			c["until"] = -1.0
+			continue
+		var p := nd.global_position
+		var to := Vector2(eye.x - p.x, eye.z - p.z)
+		var dist := to.length()
+		var seen: bool = fwd.dot((p + Vector3(0, 0.5, 0) - eye).normalized()) > 0.5 and not ctx.structure.sight_blocked(eye, p + Vector3(0, 0.5, 0))
+		c["next"] = float(c["next"]) - delta
+		if seen:
+			# den som ser den får aldrig se den röra sig: vänta en stund efter att blicken lämnat den
+			c["next"] = maxf(float(c["next"]), float(c["gap"]) * 0.6)
+			continue
+		if float(c["next"]) > 0.0 or dist <= float(c["stop"]) or _t > float(c["until"]):
+			continue
+		var stp := minf(float(c["step"]), dist - float(c["stop"]))
+		var q := Vector2(p.x, p.z) + to.normalized() * stp
+		var feet_y := p.y
+		# aldrig in i eller genom en vägg: den glider längs väggen, och fastnar den stannar den där den står
+		q = ctx.structure.push_out(q, feet_y, 0.25, 1.2)
+		if q.distance_to(Vector2(p.x, p.z)) < 0.08 or ctx.structure.sight_blocked(p + Vector3(0, 0.6, 0), Vector3(q.x, p.y + 0.6, q.y), 0.0):
+			if hlog:
+				print("HAUNT creep %s: fast" % nd.name)
+			c["until"] = -1.0
+			continue
+		nd.global_position = Vector3(q.x, p.y, q.y)
+		if c["face"]:
+			# vänd mot en (lite snett: ingen ställer en stol exakt)
+			nd.rotation.y = atan2(to.x, to.y) + _rng.randf_range(-0.15, 0.15)
+		if String(c["sound"]) != "" and audio:
+			audio.play(String(c["sound"]), [q.x, p.y + 0.3, q.y], float(c["db"]))
+		c["moves"] = int(c["moves"]) + 1
+		_last_snd = Vector3(q.x, p.y + 0.5, q.y)
+		_last_snd_t = _t
+		c["next"] = float(c["gap"]) * _rng.randf_range(0.8, 1.6)
+		if hlog:
+			print("HAUNT creep %s: %.1f m kvar" % [nd.name, dist - stp])
+	_creeps = _creeps.filter(func(c2: Dictionary) -> bool: return _t <= float(c2["until"]))
 
 
 ## Puts som lossnar ur taket och faller (at: "ahead" = en bit framför kameran, annars målet).
