@@ -407,6 +407,14 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			var nd: Node = tg.get("node")
 			if nd and is_instance_valid(nd):
 				nd.haunt(st["name"], {"audio": audio, "rng": _rng, "ctx": ctx, "cam": cam, "manifest": nd.get_meta("haunt_manifest", {})})
+		"effect_all":
+			# samma effekt på alla föremål som har den, inom radius från kameran (huvudströmbrytaren)
+			var rad := float(st.get("radius", 30.0))
+			for nd2 in targets.get(st["name"], []):
+				if is_instance_valid(nd2) and (nd2 as Node3D).global_position.distance_to(cam.global_position) < rad:
+					var env2 := {"audio": audio, "rng": _rng, "ctx": ctx, "cam": cam, "manifest": (nd2 as Node).get_meta("haunt_manifest", {}), "hold_s": float(st.get("hold_s", 1.4))}
+					(nd2 as Node).set("busy", false)
+					nd2.haunt(st["name"], env2)
 		"door":
 			if tg.has("door") and String(st.get("set", "")) != "":
 				# tyst och direkt: den som var öppen är stängd, den stängda står öppen (bara när man inte ser)

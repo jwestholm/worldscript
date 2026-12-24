@@ -1,5 +1,46 @@
-{"catalog": 1, "id": "ceiling_lamp", "type": "kind", "script": "kind.gd", "render": "node", "variants": 4,
+{
+ "catalog": 1,
+ "id": "ceiling_lamp",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "variants": 4,
  "summary": "Taklampa som hänger i en sladd från taket: emaljskärm, glasklot, naken glödlampa eller nedfallen. Kan gunga och blinka till.",
- "tags": ["lamp", "ceiling", "light", "pendant", "interior", "hospital"],
- "footprint_m": [0.4, 0.4], "haunt": ["swing", "flicker"], "haunt_at": {"flicker": [0.0, -0.9, 0.0]},
- "params": {"ceiling_h": {"type": "num", "min": 2.0, "max": 6.0, "default": 3.0}}}
+ "tags": [
+  "lamp",
+  "ceiling",
+  "light",
+  "pendant",
+  "interior",
+  "hospital"
+ ],
+ "footprint_m": [
+  0.4,
+  0.4
+ ],
+ "haunt": [
+  "swing",
+  "flicker",
+  "mains"
+ ],
+ "haunt_at": {
+  "flicker": [
+   0.0,
+   -0.9,
+   0.0
+  ],
+  "mains": [
+   0.0,
+   -0.9,
+   0.0
+  ]
+ },
+ "params": {
+  "ceiling_h": {
+   "type": "num",
+   "min": 2.0,
+   "max": 6.0,
+   "default": 3.0
+  }
+ }
+}

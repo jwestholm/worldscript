@@ -3309,6 +3309,58 @@
     "asylum",
     "papers"
    ]
+  },
+  {
+   "id": "haunt.mains_on",
+   "summary": "Huvudströmbrytaren: alla lampor i huset tänds på en gång med en smäll från elcentralen, lyser en sekund och slocknar. Huset har varit utan ström i trettio år.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.metal_clang",
+     "at": "below",
+     "db": -6
+    },
+    {
+     "t": 0.15,
+     "do": "effect_all",
+     "name": "mains",
+     "radius": 28.0,
+     "hold_s": 1.3
+    },
+    {
+     "t": 0.2,
+     "do": "sound",
+     "sound": "sound.light_hum",
+     "at": "target",
+     "db": -4
+    },
+    {
+     "t": 2.4,
+     "do": "react",
+     "s": 2.0
+    }
+   ],
+   "target": {
+    "effect": "mains",
+    "lift": -0.6
+   },
+   "distance": [
+    1.0,
+    12.0
+   ],
+   "intensity": [
+    0.6,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 0.6,
+   "tags": [
+    "asylum",
+    "light"
+   ]
   }
  ]
 }

@@ -27,6 +27,7 @@ func haunt(name: String, env: Dictionary) -> void:
 		"mirror_crack": _mirror_crack(at, env)
 		"swing": _swing(env, rng)
 		"flicker": _flicker(at, env, rng)
+		"mains": _mains(at, env, rng)
 		"scrape": _slide(env, "sound.chair_scrape", rng.randf_range(0.12, 0.32), rng.randf_range(-0.35, 0.35), 0.5)
 		"shift": _slide(env, "sound.bed_scrape", rng.randf_range(0.05, 0.12), rng.randf_range(-0.06, 0.06), 0.35)
 		"roll": _slide(env, "sound.wheel_squeak", rng.randf_range(0.5, 1.2), rng.randf_range(-0.25, 0.25), 2.6)
@@ -241,6 +242,32 @@ func _flicker(at: Vector3, env: Dictionary, rng: RandomNumberGenerator) -> void:
 		tw.tween_interval(rng.randf_range(0.03, 0.25))
 		tw.tween_property(lt, "light_energy", 0.0, 0.03)
 		tw.tween_interval(rng.randf_range(0.05, 0.35))
+	tw.tween_callback(lt.queue_free)
+
+
+## Huvudströmbrytaren (paviljongen hade en som tände hela huset): lampan tänds med full styrka, samtidigt
+## som alla andra, lyser en stund och slocknar i ett fladder. Ingen skugga (många lampor på en gång).
+func _mains(at: Vector3, env: Dictionary, rng: RandomNumberGenerator) -> void:
+	var pend := get_node_or_null("Pendant") as Node3D
+	var lt := OmniLight3D.new()
+	lt.light_color = Color(1.0, 0.8, 0.55)
+	lt.omni_range = 6.0
+	lt.light_energy = 0.0
+	lt.shadow_enabled = false
+	lt.position = at
+	(pend if pend else self).add_child(lt)
+	_done_after(4.0)
+	var on_s := float(env.get("hold_s", 1.4))
+	var tw := create_tween()
+	tw.tween_property(lt, "light_energy", 2.4, 0.04)
+	tw.tween_property(lt, "light_energy", 1.9, 0.12)
+	tw.tween_interval(on_s + rng.randf_range(-0.1, 0.1))
+	for k in rng.randi_range(2, 4):
+		tw.tween_property(lt, "light_energy", 0.2, 0.03)
+		tw.tween_interval(rng.randf_range(0.02, 0.08))
+		tw.tween_property(lt, "light_energy", 1.6, 0.03)
+		tw.tween_interval(rng.randf_range(0.03, 0.1))
+	tw.tween_property(lt, "light_energy", 0.0, 0.25)
 	tw.tween_callback(lt.queue_free)
 
 
