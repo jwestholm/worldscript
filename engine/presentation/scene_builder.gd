@@ -9,6 +9,7 @@ extends RefCounted
 const Catalog = preload("res://engine/core/catalog.gd")
 const Schema = preload("res://engine/core/schema.gd")
 const TerrainBuilder = preload("res://engine/presentation/terrain_builder.gd")
+const WallCheck = preload("res://engine/presentation/wall_check.gd")
 
 
 static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
@@ -57,6 +58,12 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 					else:
 						objects.add_child(nd)
 					stats["nodes"] += 1
+	# inget genom väggar: föremål vars geometri går in i en vägg flyttas ut (kinds med "wall_fit": false hoppas över)
+	var no_fit: Array = []
+	for kid in kinds:
+		if (kinds[kid][0] as Dictionary).get("wall_fit", true) == false:
+			no_fit.append(kid)
+	stats["wall_fit"] = WallCheck.fit(objects, ctx.structure, no_fit)
 	var meshes := {}
 	for key in groups:
 		var list: Array = groups[key]

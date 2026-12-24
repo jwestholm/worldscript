@@ -1,11 +1,59 @@
-{"catalog": 1, "id": "window_paint", "type": "kind", "script": "kind.gd", "render": "node",
+{
+ "catalog": 1,
+ "id": "window_paint",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
  "summary": "Målad fönsterruta: naiva bilder i starka färger (blommor, sol, båt, kyrkfönsterrutor, fåglar) med mörka konturer, målade direkt på glaset och flagnade. Allt målas av en shader på grafikkortet. Lokalt: rutan i xy-planet, mittpunkt i origo, framsidan mot +z.",
- "tags": ["window", "paint", "glass", "interior", "decor"],
- "footprint_m": [1.0, 0.05], "solid": false, "height_m": 1.5,
+ "tags": [
+  "window",
+  "paint",
+  "glass",
+  "interior",
+  "decor"
+ ],
+ "footprint_m": [
+  1.0,
+  0.05
+ ],
+ "solid": false,
+ "height_m": 1.5,
  "params": {
-  "w": {"type": "num", "min": 0.1, "max": 4, "default": 1.0},
-  "h": {"type": "num", "min": 0.1, "max": 4, "default": 1.5},
-  "motif": {"type": "enum", "values": ["auto", "flowers", "sun", "boat", "blocks", "birds"], "default": "auto"},
-  "condition": {"type": "num", "min": 0, "max": 1, "default": 0.6, "doc": "hur mycket färg som har flagnat bort"},
-  "seed": {"type": "num", "default": 0}
- }}
+  "w": {
+   "type": "num",
+   "min": 0.1,
+   "max": 4,
+   "default": 1.0
+  },
+  "h": {
+   "type": "num",
+   "min": 0.1,
+   "max": 4,
+   "default": 1.5
+  },
+  "motif": {
+   "type": "enum",
+   "values": [
+    "auto",
+    "flowers",
+    "sun",
+    "boat",
+    "blocks",
+    "birds"
+   ],
+   "default": "auto"
+  },
+  "condition": {
+   "type": "num",
+   "min": 0,
+   "max": 1,
+   "default": 0.6,
+   "doc": "hur mycket färg som har flagnat bort"
+  },
+  "seed": {
+   "type": "num",
+   "default": 0
+  }
+ },
+ "wall_fit": false
+}

@@ -76,5 +76,6 @@
    "default": 0.6,
    "doc": "hur mycket av glaset som är översprejat"
   }
- }
+ },
+ "wall_fit": false
 }

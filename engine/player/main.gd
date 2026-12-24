@@ -8,6 +8,7 @@ const Layout = preload("res://engine/core/layout.gd")
 const WorldBuilder = preload("res://engine/pipeline/world_builder.gd")
 const Style = preload("res://engine/presentation/style.gd")
 const SceneBuilder = preload("res://engine/presentation/scene_builder.gd")
+const WallCheck = preload("res://engine/presentation/wall_check.gd")
 const Atmosphere = preload("res://engine/presentation/atmosphere.gd")
 const ActorSystem = preload("res://engine/actors/actor_system.gd")
 const Rules = preload("res://engine/script/rules.gd")
@@ -688,9 +689,15 @@ func _apply_build(res: Dictionary) -> void:
 				push_warning("dörrblad utan nod: %s" % d["id"])
 		elif not d["fixed"]:
 			push_warning("dörr utan nod: %s" % d["id"])
+	_fit_doors.call_deferred()
+	if "--wall-check" in OS.get_cmdline_user_args():
+		_wall_check.call_deferred()
 	audio.setup(ctx, style, String(res["doc"].get("soundscape", "")), float(demo.get("player", {}).get("eye_m", 1.65)), hash(String(layout["seed"])))
 	haunt.glimpse_default = demo.get("player", {}).get("figure_glimpse", [])
-	haunt.setup(ctx, world_root, audio, self, res["doc"].get("haunts", []), hash(String(layout["seed"])) + int(Time.get_ticks_usec() % 100000))
+	# --haunt-seed N: samma spökhändelser varje gång (inspelningar, jämförelser); annars nya varje körning
+	var hs_i := OS.get_cmdline_user_args().find("--haunt-seed")
+	var hseed := int(OS.get_cmdline_user_args()[hs_i + 1]) if hs_i >= 0 else int(Time.get_ticks_usec() % 100000)
+	haunt.setup(ctx, world_root, audio, self, res["doc"].get("haunts", []), hash(String(layout["seed"])) + hseed)
 	painter.collect(world_root)
 	reflections = Reflections.new()
 	reflections.name = "Reflections"
@@ -710,6 +717,8 @@ func _apply_build(res: Dictionary) -> void:
 		weather.flashed.connect(haunt.on_flash)
 	build_ms = Time.get_ticks_msec() - int(res["t0"])
 	var ua2 := OS.get_cmdline_user_args()
+	if "--no-hud" in ua2:
+		hud_visible = false # rena bilder (filminspelning, skärmdumpar)
 	var hv := ua2.find("--haunt-verify")
 	if first and hv >= 0 and hv + 1 < ua2.size():
 		hud_visible = false
@@ -1318,6 +1327,37 @@ func _start_tour(name: String = "") -> void:
 		_print_tour_list()
 
 
+## Inget genom väggar: dörrbladens svängintervall krymps så att de aldrig går in i en vägg (behöver noderna i trädet).
+func _fit_doors() -> void:
+	if ctx == null or ctx.get("structure") == null:
+		return
+	var n := WallCheck.fit_doors(ctx.structure, door_nodes)
+	if "--wall-check" in OS.get_cmdline_user_args():
+		print("WALLDOORS %d dörrar begränsade" % n)
+
+
+## Utvecklarkontroll: föremål vars geometri går in i en vägg (--wall-check). Skriver WALLCLIP-rader.
+func _wall_check() -> void:
+	for i in 3:
+		await get_tree().process_frame
+	var objs := world_root.get_node_or_null("Objects")
+	if objs == null:
+		return
+	var skip: Array = demo.get("dev", {}).get("wall_check_skip", ["building_shell", "pipe_run", "graffiti", "window_paint", "perimeter_wall"])
+	print("WALLFIT %d föremål flyttade ut ur väggar" % int(stats.get("wall_fit", 0)))
+	var hits := WallCheck.check(objs, ctx.structure, skip)
+	for h in hits:
+		print("WALLCLIP %s %s %.3f m vid %s" % [h["id"], h["kind"], float(h["depth"]), str((h["at"] as Vector3).snapped(Vector3.ONE * 0.01))])
+		if "--wall-check-v" in OS.get_cmdline_user_args():
+			print("   lokalt %s vägg %s" % [str((h["local"] as Vector3).snapped(Vector3.ONE * 0.005)), str(h["wall"])])
+			var nd: Node = objs.get_node_or_null(String(h["id"]).replace("/", "_").replace(":", "_"))
+			if nd:
+				var e: Dictionary = nd.get_meta("entity")
+				var rm: Dictionary = ctx.structure.room_at(float(e["x"]), float(e["z"]), float(e["y"]) + 0.5)
+				print("   pos (%.2f, %.2f) rot %.0f° data %s rum %s %s" % [float(e["x"]), float(e["z"]), rad_to_deg(float(e["rot"])), str(e.get("data", {})), rm.get("id", "-"), str(rm.get("rect", ""))])
+	print("WALLCHECK %d föremål i väggar" % hits.size())
+
+
 ## Turens längd (och med --tour-list varje segment): skrivs när världen finns (bygget går i en tråd).
 func _print_tour_list() -> void:
 	var tr: Dictionary = demo.get("tours", {}).get(tour_name, demo.get("tour", {})) if tour_name != "" else demo.get("tour", {})
@@ -1408,6 +1448,9 @@ func _tour_step(delta: float) -> void:
 			tour_t = total - 0.001
 			return
 		_end_hold = 0.0
+		if "--tour-once" in OS.get_cmdline_user_args():
+			get_tree().quit() # en varv (filminspelning)
+			return
 		if _end_card:
 			_end_card.queue_free()
 			_end_card = null

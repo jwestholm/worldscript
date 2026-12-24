@@ -70,6 +70,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	mi2.set_instance_shader_parameter("seed", rs.rng(0.0, 100.0))
 	mi2.set_instance_shader_parameter("decay", clampf(wear, 0.2, 1.0))
 	mi2.set_instance_shader_parameter("damage", clampf(wear * 0.6, 0.0, 1.0))
+	mi2.set_meta("in_wall", true) # karmen sitter i väggen med flit (väggkontrollen hoppar över den)
 	root.add_child(mi2)
 	return root
 

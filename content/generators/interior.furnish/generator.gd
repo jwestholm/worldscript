@@ -93,6 +93,9 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 					if pose.is_empty():
 						continue
 					pos = pose[0]
+					if pl != "ceiling" and pl != "window":
+						# inget genom väggar: den vridna lådan hålls innanför väggarnas insida (även fasta platser)
+						pos = _inside(rect, pos, float(pose[1]), hw, hd, side_t)
 					ok = rect.grow(-0.05).has_point(pos)
 					var fixed_at: bool = rule.has("at")
 					for dp in doors:
@@ -171,6 +174,23 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 				if km.get("solid", false):
 					# ägare = entitetens id, så att kollisionen kan följa med om föremålet flyttas
 					_collide(ctx, pos, rot, hw, hd, y, float(km.get("height_m", 0.8)), lid + "/" + String(out[-1]["id"]).get_file())
+	return out
+
+
+## Flyttar in en vriden låda (halva bredden hw längs lokal x, halva djupet hd längs lokal z) så att den
+## ryms innanför väggarnas insida. side_t = väggtjocklek per sida [min y, max y, min x, max x].
+static func _inside(r: Rect2, pos: Vector2, rot: float, hw: float, hd: float, side_t: Array) -> Vector2:
+	var c := absf(cos(rot))
+	var s := absf(sin(rot))
+	var ex := c * hw + s * hd + 0.02
+	var ez := s * hw + c * hd + 0.02
+	var x0 := r.position.x + float(side_t[2]) * 0.5 + ex
+	var x1 := r.end.x - float(side_t[3]) * 0.5 - ex
+	var z0 := r.position.y + float(side_t[0]) * 0.5 + ez
+	var z1 := r.end.y - float(side_t[1]) * 0.5 - ez
+	var out := pos
+	out.x = clampf(pos.x, x0, x1) if x0 <= x1 else (x0 + x1) * 0.5
+	out.y = clampf(pos.y, z0, z1) if z0 <= z1 else (z0 + z1) * 0.5
 	return out
 
 

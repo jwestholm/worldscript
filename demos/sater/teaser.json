@@ -1,0 +1,105 @@
+{
+ "about": "Facebook-film (under en minut) ur en inspelning av rundturen: tools/make_teaser.py demos/sater/teaser.json. Tiderna är videotid (rundturens tid + laddningen, 13,6 s med --haunt-seed 7).",
+ "source": "/tmp/claude-1000/s/465484569513/scratchpad/vid/full.avi",
+ "out": "/home/jw/worldscript/shots/sater_facebook.mp4",
+ "size": [
+  1024,
+  768
+ ],
+ "fps": 30,
+ "look": "eq=gamma=1.32:brightness=0.015:saturation=1.08",
+ "font": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+ "font_bold": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+ "segments": [
+  {
+   "card": [
+    "Inga 3D-modeller.",
+    "Inga bilder.",
+    "Inga ljudfiler."
+   ],
+   "dur": 4.5,
+   "audio_from": 14,
+   "size": 54
+  },
+  {
+   "from": 14.0,
+   "to": 18.5,
+   "fade_in": 0.6,
+   "text": [
+    "Allt – huset, ljuset, ljuden, spökena –",
+    "är skrivet som text och byggs på grafikkortet."
+   ],
+   "size": 30
+  },
+  {
+   "from": 21.5,
+   "to": 33.5,
+   "speed": 4,
+   "badge": "▶▶ 4×",
+   "text": [
+    "En rundvandring i Säters gamla mentalsjukhus"
+   ],
+   "size": 34
+  },
+  {
+   "from": 34,
+   "to": 366,
+   "speed": 40,
+   "badge": "▶▶ 40×",
+   "text": [
+    "Varje vägg, dörr och fläck räknas fram av koden"
+   ],
+   "size": 30
+  },
+  {
+   "from": 366,
+   "to": 370.5
+  },
+  {
+   "from": 371,
+   "to": 425,
+   "speed": 27,
+   "badge": "▶▶ 27×",
+   "text": [
+    "Ljuden skapas av koden – inga inspelningar"
+   ],
+   "size": 30
+  },
+  {
+   "from": 426,
+   "to": 435
+  },
+  {
+   "from": 437,
+   "to": 646,
+   "speed": 40,
+   "badge": "▶▶ 40×",
+   "text": [
+    "Spökena följer ett manus i text – aldrig likadant två gånger"
+   ],
+   "size": 28
+  },
+  {
+   "from": 650.5,
+   "to": 656,
+   "look": "eq=gamma=1.75:brightness=0.03:saturation=1.05"
+  },
+  {
+   "from": 657,
+   "to": 668,
+   "speed": 4,
+   "badge": "▶▶ 4×"
+  },
+  {
+   "from": 668,
+   "to": 674,
+   "card_over": [
+    "WorldScript",
+    "Världar byggda av text.",
+    "Körs helt lokalt på din dator."
+   ],
+   "size": 44,
+   "fade_out": 1.6
+  }
+ ]
+}

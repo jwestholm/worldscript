@@ -1,12 +1,83 @@
-{"catalog": 1, "id": "pipe_run", "type": "kind", "script": "kind.gd", "render": "node",
+{
+ "catalog": 1,
+ "id": "pipe_run",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
  "summary": "Rörgata: parallella rör längs lokala +X, i upphängningar från taket. Rören kan vara isolerade (tjock, trasig isolering med band) eller nakna (rostigt järn). Origo i rörgatans början, i takhöjd.",
- "tags": ["pipe", "basement", "industrial", "ceiling", "utility"],
- "footprint_m": [1.0, 0.6], "solid": false, "height_m": 0.5,
+ "tags": [
+  "pipe",
+  "basement",
+  "industrial",
+  "ceiling",
+  "utility"
+ ],
+ "footprint_m": [
+  1.0,
+  0.6
+ ],
+ "solid": false,
+ "height_m": 0.5,
  "params": {
-  "length_m": {"type": "num", "min": 0.5, "max": 200, "default": 10},
-  "pipes": {"type": "any", "default": [[0.0, -0.25, 0.09, true], [0.28, -0.22, 0.06, true], [0.5, -0.18, 0.03, false]], "doc": "[[sidled m, höjd under taket m, radie m (med isolering), isolerad], ...]"},
-  "hanger_m": {"type": "num", "min": 0.5, "max": 5, "default": 1.6, "doc": "avstånd mellan upphängningarna"},
-  "condition": {"type": "num", "min": 0, "max": 1, "default": 0.8},
-  "insulation_color": {"type": "any", "default": [0.72, 0.7, 0.64]},
-  "iron_color": {"type": "any", "default": [0.3, 0.28, 0.26]}
- }}
+  "length_m": {
+   "type": "num",
+   "min": 0.5,
+   "max": 200,
+   "default": 10
+  },
+  "pipes": {
+   "type": "any",
+   "default": [
+    [
+     0.0,
+     -0.25,
+     0.09,
+     true
+    ],
+    [
+     0.28,
+     -0.22,
+     0.06,
+     true
+    ],
+    [
+     0.5,
+     -0.18,
+     0.03,
+     false
+    ]
+   ],
+   "doc": "[[sidled m, höjd under taket m, radie m (med isolering), isolerad], ...]"
+  },
+  "hanger_m": {
+   "type": "num",
+   "min": 0.5,
+   "max": 5,
+   "default": 1.6,
+   "doc": "avstånd mellan upphängningarna"
+  },
+  "condition": {
+   "type": "num",
+   "min": 0,
+   "max": 1,
+   "default": 0.8
+  },
+  "insulation_color": {
+   "type": "any",
+   "default": [
+    0.72,
+    0.7,
+    0.64
+   ]
+  },
+  "iron_color": {
+   "type": "any",
+   "default": [
+    0.3,
+    0.28,
+    0.26
+   ]
+  }
+ },
+ "wall_fit": false
+}

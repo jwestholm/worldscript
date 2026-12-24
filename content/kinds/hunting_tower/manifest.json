@@ -1,4 +1,22 @@
-{"catalog": 1, "id": "hunting_tower", "type": "kind", "script": "kind.gd", "render": "node",
+{
+ "catalog": 1,
+ "id": "hunting_tower",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
  "summary": "Jakttorn av trä: fyra ben, plattform, litet skjul med skjutglugg, stege.",
- "tags": ["structure", "tower", "hunting", "wooden", "forest", "lookout", "human"],
- "footprint_m": [2.4, 2.4]}
+ "tags": [
+  "structure",
+  "tower",
+  "hunting",
+  "wooden",
+  "forest",
+  "lookout",
+  "human"
+ ],
+ "footprint_m": [
+  2.4,
+  2.4
+ ],
+ "wall_fit": false
+}

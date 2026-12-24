@@ -57,5 +57,6 @@
    "default": 0.92,
    "doc": "lägre = äldre, blekt"
   }
- }
+ },
+ "wall_fit": false
 }

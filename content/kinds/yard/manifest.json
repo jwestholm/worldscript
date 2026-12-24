@@ -1,2 +1,16 @@
-{"catalog": 1, "id": "yard", "type": "kind", "script": "kind.gd", "render": "surface", "surface": "yard",
- "summary": "Gårdsplan (ritas i marken): grus och nött gräs; plogad vintertid.", "tags": ["yard", "gravel", "surface", "human"]}
+{
+ "catalog": 1,
+ "id": "yard",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "surface",
+ "surface": "yard",
+ "summary": "Gårdsplan (ritas i marken): grus och nött gräs; plogad vintertid.",
+ "tags": [
+  "yard",
+  "gravel",
+  "surface",
+  "human"
+ ],
+ "wall_fit": false
+}
