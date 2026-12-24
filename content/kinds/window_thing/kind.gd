@@ -67,7 +67,11 @@ static func _sheet(root: Node3D, w: float, h: float, glass: float, rs: Object, s
 					if q[1] == rows:
 						yy -= rs.rng(-0.08, 0.12)
 					pts.append(Vector3((u - 0.5) * sw, yy, sin(u * 6.0 + k) * 0.025 + vv * 0.04))
+				# gulnat och smutsigt, mest nertill där det slagit mot fönsterbänken; enstaka mörka fläckar
 				var shade := col.darkened(0.15 * float(r) / rows + rs.rng(0.0, 0.06))
+				shade = shade.lerp(Color(0.48, 0.4, 0.26), clampf(rs.rng(0.0, 0.2) + float(r) / rows * 0.35, 0.0, 0.8))
+				if rs.f() < 0.08:
+					shade = shade.lerp(Color(0.25, 0.2, 0.15), 0.5)
 				var mid: Vector3 = (pts[0] + pts[2]) * 0.5
 				Geo.face4(st, pts[0], pts[1], pts[2], pts[3], mid + Vector3(0, 0, 1), shade)
 				Geo.face4(st, pts[0], pts[1], pts[2], pts[3], mid - Vector3(0, 0, 1), shade.darkened(0.2))
