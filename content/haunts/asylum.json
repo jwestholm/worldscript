@@ -3732,6 +3732,84 @@
     "asylum",
     "writing"
    ]
+  },
+  {
+   "id": "haunt.wet_steps",
+   "summary": "Allt blir tyst. Framme på golvet dyker ett vått fotspår upp, sedan ett till: bara fötter som kommer gående mot en, med blöta steg, ingen syns. De stannar en halvmeter framför en, två fötter bredvid varandra. Någon andas där. Det droppar från något som står still. Spåren torkar bort efter en stund.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 16.0,
+     "fade": 2.0
+    },
+    {
+     "t": 1.4,
+     "do": "footprints",
+     "from_m": [
+      3.0,
+      6.5
+     ],
+     "stop_m": 0.6,
+     "every": 0.66,
+     "db": [
+      -14.0,
+      -4.0
+     ]
+    },
+    {
+     "t": 2.2,
+     "do": "react",
+     "s": 1.6
+    },
+    {
+     "t": 10.5,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "spot",
+     "db": -9
+    },
+    {
+     "t": 12.2,
+     "do": "sound",
+     "sound": "sound.drip",
+     "at": "spot",
+     "db": -8
+    },
+    {
+     "t": 13.4,
+     "do": "sound",
+     "sound": "sound.drip",
+     "at": "spot",
+     "db": -9
+    },
+    {
+     "t": 14.1,
+     "do": "torch",
+     "mode": "flicker",
+     "s": 0.8
+    },
+    {
+     "t": 14.9,
+     "do": "sound",
+     "sound": "sound.drip",
+     "at": "spot",
+     "db": -10
+    }
+   ],
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.0,
+   "tags": [
+    "asylum",
+    "wet",
+    "unseen"
+   ]
   }
  ]
 }

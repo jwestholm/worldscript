@@ -28,9 +28,12 @@ const Reflections = preload("res://engine/presentation/reflections.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 
 const HANDPRINT = preload("res://engine/presentation/shaders/handprint.gdshader")
+const FOOTPRINT = preload("res://engine/presentation/shaders/footprint.gdshader")
 const GLASS_FOG = preload("res://engine/presentation/shaders/glass_fog.gdshader")
 const Lettering = preload("res://engine/presentation/lettering.gd")
 var _graffiti_at: Array = [] ## klottrets platser, för att inte skriva ovanpå
+var _walks: Array = [] ## osynliga gångare som lämnar våta fotspår: {pts, i, next, every, sound, db0, db1}
+var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på]
 var _spot := Vector3.INF ## där senaste platssteget hände (imman på glaset ...), för ljud med at "spot"
 var enabled := true
 ## glimt för alla gestalter som inte själva säger något (bankens "figure_glimpse"): [syns, borta min, borta max] s
@@ -161,6 +164,8 @@ func _process_body(delta: float) -> void:
 	# pågående händelser och figurer spelas klart även när slumpen är avstängd (bilder, --haunt-fire)
 	_run_active(delta, cam)
 	_move_figures(delta, cam)
+	if not _walks.is_empty() or not _wet.is_empty():
+		_walk_prints(delta)
 	if not enabled:
 		return
 	_t += delta
@@ -466,6 +471,8 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 				audio.hush(float(st.get("s", 8.0)), float(st.get("fade", 1.5)))
 		"prints_around":
 			_prints_around(st, cam)
+		"footprints":
+			_footprints(st, cam)
 		"glass_write":
 			_glass_write(st, cam)
 		"wall_write":
@@ -798,6 +805,119 @@ func _prints_around(st: Dictionary, cam: Camera3D) -> void:
 		_last_snd_t = _t
 	if hlog:
 		print("HAUNT %d handavtryck runt %s" % [n, eye])
+
+
+## Våta fotspår av bara fötter som kommer gående mot en, ett i taget med blöta steg, och stannar framför en
+## (två fötter bredvid varandra). Ingen syns. Spåren börjar så långt bort det går i blickens riktning (helst rakt
+## fram, annars upp till 30 grader åt sidan), på golvet och fritt från väggar. Spåren torkar bort efter en stund.
+## st: from_m [min, max], stop_m, every (s mellan stegen), sound, db [långt bort, nära], dry_after, dry_s.
+func _footprints(st: Dictionary, cam: Camera3D) -> void:
+	if world_root == null:
+		return
+	var eye := cam.global_position
+	var feet_y: float = eye.y - (player.eye_height() if player else 1.65)
+	var e2 := Vector2(eye.x, eye.z)
+	var f3 := -cam.global_transform.basis.z
+	var fw := Vector2(f3.x, f3.z).normalized()
+	var rng_m: Array = st.get("from_m", [3.0, 7.0])
+	var stop := float(st.get("stop_m", 0.6))
+	var best_d := 0.0
+	var best_dir := fw
+	for k in 5:
+		# rakt fram först, sedan växelvis åt sidorna (högst 30 grader: inom synfältet)
+		var ang := deg_to_rad(15.0 * float((k + 1) / 2) * (1.0 if k % 2 == 1 else -1.0))
+		var dir := fw.rotated(ang)
+		var d := stop
+		while d < float(rng_m[1]):
+			var q := e2 + dir * d
+			if ctx.structure.push_out(q, feet_y, 0.3, 1.8) != q or ctx.structure.room_at(q.x, q.y, feet_y + 0.3).is_empty():
+				break
+			d += 0.1
+		d -= 0.2
+		# rakt fram vinner om det räcker; en sida måste vara klart längre
+		if d > best_d + (1.5 if k > 0 else 0.0):
+			best_d = d
+			best_dir = dir
+		if k == 0 and d >= float(rng_m[1]) - 0.3:
+			break
+	if best_d < float(rng_m[0]):
+		if hlog:
+			print("HAUNT footprints: inget fritt golv (%.1f m)" % best_d)
+		return
+	var floor_y := feet_y
+	var room: Dictionary = ctx.structure.room_at(eye.x, eye.z, feet_y + 0.3)
+	if not room.is_empty():
+		floor_y = float(room["y"])
+	# stegen från långt bort mot en; foten pekar mot en, vänster och höger om gånglinjen
+	var toward := -best_dir
+	var side := Vector2(-toward.y, toward.x)
+	var stride := 0.55
+	var pts: Array = []
+	var d2 := best_d
+	var left := _rng.randf() < 0.5
+	while d2 > stop + 0.05:
+		var c := e2 + best_dir * d2 + side * (0.09 if left else -0.09) + Vector2(_rng.randf_range(-0.02, 0.02), _rng.randf_range(-0.02, 0.02))
+		pts.append([Vector3(c.x, floor_y + 0.004, c.y), toward.rotated(_rng.randf_range(-0.12, 0.12) + (0.1 if left else -0.1)), left])
+		left = not left
+		d2 -= stride
+	# den sista foten ställs bredvid den förra: den står still framför en
+	var lastp: Array = pts[-1]
+	var lc: Vector3 = lastp[0]
+	var off := side * (0.18 if lastp[2] else -0.18)
+	pts.append([lc - Vector3(off.x, 0, off.y), toward.rotated(_rng.randf_range(-0.06, 0.06)), not lastp[2]])
+	var db: Array = st.get("db", [-12.0, -3.0])
+	_walks.append({"pts": pts, "i": 0, "next": 0.0, "every": float(st.get("every", 0.6)), "sound": String(st.get("sound", "sound.step_wet")),
+		"db0": float(db[0]), "db1": float(db[1]), "dry_after": float(st.get("dry_after", 12.0)), "dry_s": float(st.get("dry_s", 40.0))})
+	if hlog:
+		print("HAUNT footprints: %d steg från %.1f m" % [pts.size(), best_d])
+
+
+func _walk_prints(delta: float) -> void:
+	for w in _walks:
+		w["next"] = float(w["next"]) - delta
+		if float(w["next"]) > 0.0:
+			continue
+		var pts: Array = w["pts"]
+		var i := int(w["i"])
+		var pt: Array = pts[i]
+		var at: Vector3 = pt[0]
+		var dir: Vector2 = pt[1]
+		var mi := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(0.12, 0.28) * _rng.randf_range(0.97, 1.05)
+		mi.mesh = pm
+		var sm := ShaderMaterial.new()
+		sm.shader = FOOTPRINT
+		sm.set_shader_parameter("size", pm.size)
+		sm.set_shader_parameter("seed", float(i) * 0.37 + _rng.randf())
+		sm.set_shader_parameter("left", 1.0 if pt[2] else 0.0)
+		sm.set_shader_parameter("appear", 0.0)
+		mi.material_override = sm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world_root.add_child(mi)
+		mi.global_position = at
+		# planets -z (UV y = 0) är tårna: vänd det mot gångriktningen
+		mi.rotation.y = atan2(-dir.x, -dir.y)
+		_wet.append([sm, 0.0, float(w["dry_after"]), float(w["dry_s"]), mi])
+		var k := float(i) / maxf(1.0, float(pts.size() - 1))
+		if audio:
+			audio.play(String(w["sound"]), [at.x, at.y + 0.05, at.z], lerpf(float(w["db0"]), float(w["db1"]), k))
+		_spot = at + Vector3(0, 0.05, 0)
+		_last_snd = _spot
+		_last_snd_t = _t
+		i += 1
+		w["i"] = i
+		# den sista foten ställs ner strax efter den förra (den stannar), annars i jämn takt med lite ojämnhet
+		w["next"] = (0.28 if i == pts.size() - 1 else float(w["every"]) * _rng.randf_range(0.9, 1.12))
+	_walks = _walks.filter(func(w2: Dictionary) -> bool: return int(w2["i"]) < (w2["pts"] as Array).size())
+	for e in _wet:
+		e[1] = float(e[1]) + delta
+		var sm2: ShaderMaterial = e[0]
+		sm2.set_shader_parameter("appear", clampf(float(e[1]) / 0.12, 0.0, 1.0))
+		sm2.set_shader_parameter("dry", clampf((float(e[1]) - float(e[2])) / float(e[3]), 0.0, 1.0))
+		if float(e[1]) > float(e[2]) + float(e[3]):
+			(e[4] as Node).queue_free()
+	_wet = _wet.filter(func(e2: Array) -> bool: return float(e2[1]) <= float(e2[2]) + float(e2[3]))
 
 
 ## Puts som lossnar ur taket och faller (at: "ahead" = en bit framför kameran, annars målet).

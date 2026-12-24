@@ -1,0 +1,22 @@
+{
+ "catalog": 1,
+ "id": "sound.step_wet",
+ "type": "sound",
+ "summary": "Ett vått, bart fotsteg: en dov smäll och ett klafs när foten lyfts.",
+ "tags": [
+  "footstep",
+  "wet",
+  "bare"
+ ],
+ "recipe": "step",
+ "synth": {
+  "thump_hz": 85,
+  "thump_d": 0.035,
+  "noise_hz": 1600,
+  "noise_d": 0.05,
+  "click": 0.05,
+  "toe": 0.75
+ },
+ "variants": 6,
+ "gain_db": -2
+}
