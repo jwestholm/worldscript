@@ -411,8 +411,14 @@
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 8,
-    "search": "auto"
+    "hold": 13,
+    "search": "auto",
+    "haunt": [
+     {
+      "id": "haunt.wet_steps",
+      "t": 0.5
+     }
+    ]
    },
    {
     "do": "rooms",
