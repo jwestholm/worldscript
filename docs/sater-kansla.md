@@ -115,6 +115,12 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 17. [gjort] Föremålen är åldrade (damm, fläckar, repor), golven smutsiga längs väggarna, fasaden väderbiten.
 18. Prestanda: speglar/glas med lätt miljö och glas var tredje bildruta (turen 30 -> 52-60 fps); --fps-log
     visar tid per system (engine/core/prof.gd).
+19. [gjort 24/12 kväll] Ännu fler skrämslar utan gestalt: ljus under en stängd dörr med fötternas skuggor
+    (haunt.light_under_door), lamporna som tänds mot en (haunt.lights_coming, steget chain, i turen segment 6),
+    telefonen som ringer (haunt.phone_rings, kind wall_phone, ljudreceptet bell, i turen segment 9).
+20. [gjort 24/12 kväll] Ytorna: spindelväv i takhörnen (kind cobweb), hårfina porslinssprickor, hel färg som är
+    fläckig med hårfina sprickor och penseldrag, målad smyg i öppningarna, dammkorn som bara syns i ljus,
+    dammig luft inomhus (volymetrisk, hög kvalitet). Turens CPU-tid 5 -> 1 ms per bildruta.
 
 ## Motor-todo (inte bara Säter)
 
