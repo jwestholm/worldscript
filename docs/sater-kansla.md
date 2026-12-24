@@ -74,7 +74,7 @@ Historia (för stämning, texter och skyltar):
    målade fönster vid entrén, celldörrar med glipa, översta våningens fönster med något i.
 
 10. **[pågår] Realism i ytorna** (inga texturer: shaders och geometri): dörrarna i trä eller plåt med krackelerad färg, rost, repor och bucklor (content/kinds/door/door.gdshader). Det sprejade trådglaset i den låsta dörren (sprayed_glass.gdshader). Hänglås, hasp och kedja av rundad geometri. Handavtryck som riktiga avtryck. Marmortrappor nötta av ett sekel fötter (building_shell/marble.gdshader). Kvar: trapphusets väggar, smuts på fasaden även på håll, entrén, taket (sågtänder).
-11. **[att göra] Inget genom väggar**: sneda och hängande dörrar, möbler (en säng stod i en vägg). Kontrolleras i bygget, inte bara visuellt.
+11. **[gjort, --wall-check 0 och --clip-log rent i turen 24/12] Inget genom väggar**: sneda och hängande dörrar, möbler (en säng stod i en vägg). Kontrolleras i bygget, inte bara visuellt.
 12. **[gjort 24/12] Läkarrummet** (närvarorummet 2_cellb5, kind dossier, haunt.pen_writes, haunt.chair_flash, turens lean_m): man sitter i den andra stolen och tittar ner på pappren (ett foto, märklig text, varningar). Spökevent (inte alltid): en penna skriver medan man tittar. Eller: någon syns i den andra stolen i en enda bildruta och är borta.
 
 ## Plan för dygnet 2026-12-24/25
@@ -89,15 +89,17 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 
 1. [gjort] Huset utifrån: smuts på hela fasaden (även på håll), rinnränder under fönster, sot efter bränderna, mossa
    nedtill, taket utan sågtänder, entrén igenspikad med plankor, staket som rivits ner.
-2. Rastgården: muren från 50-talet, äppelträd (gamla, vildvuxna), spår av odlingar.
-3. Svalor som flyger in och ut genom trasiga fönster (skymning).
+2. [gjort, äppelträd] Rastgården: muren från 50-talet, äppelträd (kind apple, frukt kvar och nedfallen) (gamla, vildvuxna), spår av odlingar.
+3. [gjort] Svalor som flyger in och ut genom trasiga fönster (skymning).
 4. [gjort] Tavlor (ny kind picture, ram + målning i shader, damm): spökevent att tavlan glider snett, och att man dammar av
    en tavla och ser ett gammalt foto (shader: sepia, korn, en gruppbild utan ansikten).
 5. [gjort] Läkarrummet: sitta i den andra stolen, titta ner på pappren (foto, märklig text, varningar), en penna som
    skriver (spökevent, inte alltid), och någon i den andra stolen i en enda bildruta.
-6. Celler: några trädörrar från 1964–65 bland plåtdörrarna, fönsterluckor i några celler, stålsängar.
-7. Dagrum: sänkt tak (skivor som hänger ner), linoleum som släpper över trägolv.
+6. [gjort] Celler (door wood_share, building style cell_shutters; sängarna är redan stålsängar): några trädörrar från 1964–65 bland plåtdörrarna, fönsterluckor i några celler, stålsängar.
+7. [gjort] Dagrum (båda dagrummen ceiling dropped, linoleum): sänkt tak (skivor som hänger ner), linoleum som släpper över trägolv.
 8. Allt som syns ska ha struktur: fortsätt gå igenom med närbilder (radiatorer, handfat, sängar, lampor).
+9. [gjort] Huvudströmbrytaren (haunt.mains_on): alla lampor tänds på en gång efter trettio år utan ström, och slocknar.
+10. [gjort] Dagrummet i turen: man går fram till tavlan och dammet torkas bort framför en.
 
 ## Motor-todo (inte bara Säter)
 
