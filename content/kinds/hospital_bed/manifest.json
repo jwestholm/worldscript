@@ -21,6 +21,19 @@
  "variants": 3,
  "params": {},
  "haunt": [
-  "shift"
- ]
+  "shift",
+  "sheet"
+ ],
+ "haunt_variants": {
+  "sheet": [
+   0
+  ]
+ },
+ "haunt_at": {
+  "sheet": [
+   0,
+   0.59,
+   0
+  ]
+ }
 }

@@ -34,6 +34,8 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##     effekten name som syns framför en slår till ett i taget, längst bort först (något närmar sig genom
 ##     lamporna); den närmaste alltid vid t + (max-1)*every
 ##   hush {s, fade}: omgivningens ljud dör bort (bara andningen kvar)
+##   draped {at_y, width, length, s, sit_sound, gone_sound, db}: någon ligger under ett lakan på målet (en säng).
+##     Tittar man bort sitter den upp under lakanet; tittar man bort igen är den borta och lakanet ligger platt.
 ## Alla steg: if_far_m = görs bara om man står minst så långt från målet (en telefon slutar ringa när man kommer fram).
 ##   prints_around {count, cluster, tint}: handavtryck på väggarna runt en
 ## Ett steg som inte kan göras där man står (ingen vägg, ruta, dörr eller golv) avbryter resten av händelsen.
@@ -160,7 +162,11 @@ func _collect(n: Node, cat: Object) -> void:
 			var e: Dictionary = c.get_meta("entity")
 			var m: Dictionary = cat.get_entry(cat.resolve(e["kind"], "kind"))
 			c.set_meta("haunt_manifest", m)
+			# haunt_variants {effekt: [varianter]}: effekten finns bara på de varianterna (bäddad säng, inte vält)
+			var hv: Dictionary = m.get("haunt_variants", {})
 			for eff in m.get("haunt", []):
+				if hv.has(eff) and not (float(e.get("variant", 0)) in (hv[eff] as Array).map(func(x: Variant) -> float: return float(x))):
+					continue
 				if not targets.has(eff):
 					targets[eff] = []
 				targets[eff].append(c)
@@ -520,6 +526,8 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			traces.footprints(st, cam)
 		"chain":
 			traces.chain(st, cam)
+		"draped":
+			traces.draped(st, tg.get("node"), cam)
 		"under_door":
 			if tg.has("door"):
 				traces.under_door(st, int(tg["door"]), cam)

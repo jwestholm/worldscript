@@ -4158,6 +4158,52 @@
     "sound",
     "phone"
    ]
+  },
+  {
+   "id": "haunt.under_the_sheet",
+   "summary": "På en säng ligger någon under ett lakan, stilla, med tårna uppåt. Tittar man bort och tillbaka sitter den upp under lakanet, vänd mot en. Tittar man bort igen är sängen tom och lakanet ligger platt.",
+   "steps": [
+    {
+     "t": 0.0,
+     "do": "draped",
+     "at_y": 0.59,
+     "width": 0.9,
+     "length": 1.86,
+     "s": 120.0,
+     "sit_sound": "sound.chain_squeak",
+     "gone_sound": "sound.floor_creak",
+     "db": -14
+    },
+    {
+     "t": 0.2,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "spot",
+     "db": -24
+    }
+   ],
+   "target": {
+    "effect": "sheet",
+    "lift": 0.0
+   },
+   "distance": [
+    2.5,
+    9.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.0,
+   "tags": [
+    "asylum",
+    "unseen",
+    "bed"
+   ]
   }
  ]
 }

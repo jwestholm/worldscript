@@ -5,6 +5,7 @@ extends RefCounted
 ## här finns bara spåren och deras förlopp. Steg: footprints, creep, face_all, in_wall, under_door.
 
 const UNDER_DOOR = preload("res://engine/presentation/shaders/under_door.gdshader")
+const SHEET = preload("res://engine/presentation/shaders/sheet.gdshader")
 const FOOTPRINT = preload("res://engine/presentation/shaders/footprint.gdshader")
 
 var dr: Node ## regissören
@@ -12,6 +13,7 @@ var _walks: Array = [] ## osynliga gångare som lämnar våta fotspår: {pts, i,
 var _creeps: Array = [] ## föremål som kryper närmare när man inte ser: {node, until, next, step, stop, sound, db, moves}
 var _doorlights: Array = [] ## ljus under en stängd dörr med fötter som kommer: {mat, mi, t, s, ...}
 var _crawls: Array = [] ## något som kravlar inuti väggen bredvid en: {left, s, next, every, sound, thump, knock, db}
+var _drapes: Array = [] # kroppar under lakan (draped): {mi, phase, seen_s, unseen_s, left, ...}
 var _chain: Array = [] # lampor som slår till i tur och ordning (chain)
 var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på, nod]
 
@@ -28,6 +30,8 @@ func tick(delta: float, cam: Camera3D) -> void:
 		_door_light(delta)
 	if not _chain.is_empty():
 		_chain_step(delta)
+	if not _drapes.is_empty():
+		_drape_step(delta, cam)
 
 
 ## Något kommer närmare genom lamporna (steget chain): föremål med effekten name som man ser framför sig
@@ -427,3 +431,210 @@ func _creep(delta: float, cam: Camera3D) -> void:
 		if dr.hlog:
 			print("HAUNT creep %s: %.1f m kvar" % [nd.name, dist - stp])
 	_creeps = _creeps.filter(func(c2: Dictionary) -> bool: return dr._t <= float(c2["until"]))
+
+
+## Någon ligger under ett lakan på målet (steget draped): lokalt på målet ligger kroppen längs z med huvudet
+## mot -z, ovanpå at_y. Fas 0 ligger, 1 sitter upp, 2 borta (lakanet platt, ligger kvar). Byter bara när man
+## inte ser: först efter att man har sett den en stund.
+func draped(st: Dictionary, nd: Node, cam: Camera3D) -> void:
+	if nd == null or not is_instance_valid(nd) or not (nd is Node3D):
+		dr._abort = true
+		return
+	var w := float(st.get("width", 0.92))
+	var l := float(st.get("length", 1.9))
+	var seed: int = (dr._rng as RandomNumberGenerator).randi() % 1000
+	var mi := MeshInstance3D.new()
+	mi.mesh = _drape_mesh(w, l, 0, seed)
+	var m := ShaderMaterial.new()
+	m.shader = SHEET
+	mi.material_override = m
+	mi.position = Vector3(0, float(st.get("at_y", 0.58)), 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	(nd as Node3D).add_child(mi)
+	_drapes.append({"mi": mi, "phase": 0, "seen_s": 0.0, "unseen_s": 0.0, "left": float(st.get("s", 90.0)), "w": w, "l": l, "seed": seed,
+		"sit": String(st.get("sit_sound", "")), "gone": String(st.get("gone_sound", "")), "db": float(st.get("db", -12.0))})
+	var at := mi.global_position
+	dr._spot = at
+	if dr.hlog:
+		print("HAUNT lakan på %s vid %s" % [nd.name, at])
+
+
+func _drape_step(delta: float, cam: Camera3D) -> void:
+	var eye := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	var keep: Array = []
+	for d in _drapes:
+		var mi: MeshInstance3D = d["mi"]
+		if not is_instance_valid(mi):
+			continue
+		var p := mi.global_position + Vector3(0, 0.25, 0)
+		var seen: bool = fwd.dot((p - eye).normalized()) > 0.55 and eye.distance_to(p) < 14.0 and not dr.ctx.structure.sight_blocked(eye, p)
+		d["left"] = float(d["left"]) - delta
+		if seen:
+			d["seen_s"] = float(d["seen_s"]) + delta
+			d["unseen_s"] = 0.0
+		else:
+			d["unseen_s"] = float(d["unseen_s"]) + delta
+		var ph := int(d["phase"])
+		var turn: bool = not seen and float(d["unseen_s"]) > 0.35 and (float(d["seen_s"]) > (1.0 if ph == 0 else 0.6) or float(d["left"]) < 0.0)
+		if ph < 2 and turn:
+			ph += 1 if float(d["left"]) >= 0.0 else 2 - ph
+			d["phase"] = ph
+			d["seen_s"] = 0.0
+			mi.mesh = _drape_mesh(float(d["w"]), float(d["l"]), ph, int(d["seed"]))
+			if ph == 1:
+				# den som sitter upp vänder sig lite mot en (ansiktet åt fotändan, +z)
+				var to: Vector3 = (mi.get_parent() as Node3D).global_transform.affine_inverse() * eye
+				mi.rotation.y = clampf(atan2(to.x, to.z), -0.45, 0.45)
+			else:
+				mi.rotation.y = 0.0
+			var snd := String(d["sit"]) if ph == 1 else String(d["gone"])
+			if snd != "":
+				dr.audio.play(snd, [p.x, p.y, p.z], float(d["db"]))
+				dr._last_snd = p
+				dr._last_snd_t = dr._t
+			if dr.hlog:
+				print("HAUNT lakan: %s" % ("sitter upp" if ph == 1 else "borta"))
+		keep.append(d)
+	_drapes = keep
+
+
+## Lakanet över en kropp: ett rutnät över sängen som vilar på kroppens form (huvud, bröst, höfter, ben, fötter
+## med tårna uppåt), spänt mellan dem som tyg och hänger ner över kanterna. pose 0 ligger, 1 sitter (överkroppen
+## vriden upp kring höften), 2 ingen kropp (platt med veck).
+static func _drape_mesh(w: float, l: float, pose: int, seed: int) -> ArrayMesh:
+	var rs := RandomNumberGenerator.new()
+	rs.seed = seed
+	var nx := 26
+	var nz := 52
+	var ox := w * 0.5 + 0.24
+	var oz0 := -l * 0.5 - 0.08
+	var oz1 := l * 0.5 + 0.14
+	var hs := PackedFloat32Array()
+	hs.resize((nx + 1) * (nz + 1))
+	var body := PackedFloat32Array()
+	body.resize(hs.size())
+	var inside := PackedByteArray()
+	inside.resize(hs.size())
+	var shapes: Array = [] # [cx, cz, rx, rz, top]
+	if pose != 2:
+		var sc := l / 1.9
+		# huvud, bröst, mage, höfter, lår, smalben, fötter (tårna upp), armarna längs sidorna
+		shapes = [[0.0, -0.75 * sc, 0.085, 0.1, 0.16], [0.0, -0.47 * sc, 0.2, 0.17 * sc, 0.15], [0.0, -0.21 * sc, 0.17, 0.15 * sc, 0.11],
+			[0.0, 0.02 * sc, 0.19, 0.14 * sc, 0.12], [-0.085, 0.3 * sc, 0.075, 0.22 * sc, 0.095], [0.085, 0.3 * sc, 0.075, 0.22 * sc, 0.095],
+			[-0.08, 0.62 * sc, 0.06, 0.2 * sc, 0.075], [0.08, 0.62 * sc, 0.06, 0.2 * sc, 0.075],
+			[-0.1, 0.84 * sc, 0.065, 0.075, 0.12], [0.1, 0.84 * sc, 0.065, 0.075, 0.12],
+			[-0.25, -0.25 * sc, 0.05, 0.3 * sc, 0.07], [0.25, -0.25 * sc, 0.05, 0.3 * sc, 0.07]]
+	var hip_z := 0.04 * l / 1.9
+	if pose == 1:
+		# sitter: bara benen ligger kvar under lakanet; överkroppen blir ett eget tygstycke (_sit_drape)
+		shapes = shapes.filter(func(sh: Array) -> bool: return float(sh[1]) > hip_z + 0.05)
+	for j in nz + 1:
+		for i in nx + 1:
+			var x := lerpf(-ox, ox, float(i) / nx)
+			var z := lerpf(oz0, oz1, float(j) / nz)
+			var k := j * (nx + 1) + i
+			var bh := 0.0
+			for sh in shapes:
+				var dx := (x - float(sh[0])) / float(sh[2])
+				var dz := (z - float(sh[1])) / float(sh[3])
+				var q := 1.0 - dx * dx - dz * dz
+				if q > 0.0:
+					bh = maxf(bh, float(sh[4]) * pow(q, 0.4)) # flat ovansida (en kropp, inte klot)
+			body[k] = bh
+			var ins := absf(x) <= w * 0.5 and z >= -l * 0.5 and z <= l * 0.5
+			inside[k] = 1 if ins else 0
+			# utanför sängen hänger tyget ner (med lite veck), annars ligger det på madrassen
+			var over := maxf(absf(x) - w * 0.5, 0.0) + maxf(z - l * 0.5, 0.0) + maxf(-l * 0.5 - z, 0.0)
+			hs[k] = 0.012 + bh if ins else -over * 1.6 + 0.01
+	# tyget spänns mellan kroppens toppar (avspänning: aldrig under kroppen, sjunker mellan stöden)
+	for it in 40:
+		for j in range(1, nz):
+			for i in range(1, nx):
+				var k := j * (nx + 1) + i
+				if inside[k] == 0:
+					continue
+				var avg := (hs[k - 1] + hs[k + 1] + hs[k - nx - 1] + hs[k + nx + 1]) * 0.25
+				hs[k] = maxf(body[k] + 0.012, avg - 0.0035)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var j0 := 0
+	if pose == 1:
+		# lakanets huvudända har följt med överkroppen upp: rutnätet börjar vid höften
+		j0 = clampi(int((hip_z + 0.02 - oz0) / (oz1 - oz0) * nz), 0, nz - 1)
+	for j in range(j0, nz + 1):
+		for i in nx + 1:
+			var x := lerpf(-ox, ox, float(i) / nx)
+			var z := lerpf(oz0, oz1, float(j) / nz)
+			var k := j * (nx + 1) + i
+			var y := hs[k]
+			# veck: mjuka vågor i tyget, mest där det hänger och där det är platt
+			y += sin(x * 23.0 + z * 7.0 + float(seed)) * 0.004 + sin(z * 17.0 - x * 5.0) * 0.003
+			if inside[k] == 0:
+				x += sin(z * 14.0 + float(seed)) * 0.012 * minf(-y * 4.0, 1.0) * signf(x)
+			var v := Vector3(x, y, z)
+			st.set_uv(Vector2(float(i) / nx, float(j) / nz))
+			st.add_vertex(v)
+	for j in nz - j0:
+		for i in nx:
+			var a0 := j * (nx + 1) + i
+			st.add_index(a0)
+			st.add_index(a0 + 1)
+			st.add_index(a0 + nx + 1)
+			st.add_index(a0 + 1)
+			st.add_index(a0 + nx + 2)
+			st.add_index(a0 + nx + 1)
+	st.generate_normals()
+	var mesh := st.commit()
+	if pose == 1:
+		_sit_drape(mesh, Vector3(0, 0, hip_z - 0.14), seed)
+	return mesh
+
+
+## Överkroppen som sitter upp under lakanet: tyget faller från huvudet över axlarna och ner runt kroppen och
+## lägger sig i en vid kjol på madrassen. Elliptiska ringar uppifrån och ner (bredare över axlarna än djupt),
+## hängande veck under axlarna. Ansiktet åt +z, huvudet lite framåtlutat.
+static func _sit_drape(mesh: ArrayMesh, c: Vector3, seed: int) -> void:
+	var na := 40
+	var nh := 30
+	var top := 0.86
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in nh + 1:
+		var u := float(k) / nh # 0 = toppen av huvudet, 1 = nere på madrassen
+		var h := top * (1.0 - u)
+		var rx: float
+		var rz: float
+		if h > 0.68:
+			var q := clampf((top - h) / 0.18, 0.0, 1.0)
+			rx = 0.105 * sqrt(q * (2.0 - q))
+			rz = 0.115 * sqrt(q * (2.0 - q))
+		elif h > 0.52:
+			# från huvudet spänns tyget ut över axlarna (ingen hals syns), sluttande axlar
+			var w := (0.68 - h) / 0.16
+			rx = lerpf(0.105, 0.28, smoothstep(0.0, 1.0, w))
+			rz = lerpf(0.115, 0.15, w)
+		else:
+			# ner längs kroppen (smalare vid midjan), och sist ut i en kjol på madrassen
+			var waist := 1.0 - 0.12 * sin(PI * clampf((0.52 - h) / 0.4, 0.0, 1.0))
+			var f := smoothstep(0.14, 0.0, h)
+			rx = 0.27 * waist + 0.16 * f
+			rz = 0.15 * waist + 0.2 * f
+		var lean := 0.05 * smoothstep(0.5, 0.9, h) # huvudet framåt
+		for a in na + 1:
+			var th := TAU * float(a) / na
+			var fold := 1.0 + (0.07 * sin(th * 7.0 + float(seed)) + 0.04 * sin(th * 13.0 + h * 9.0)) * smoothstep(0.62, 0.15, h)
+			var v := c + Vector3(cos(th) * rx * fold, h, sin(th) * rz * fold + lean)
+			st.set_uv(Vector2(float(a) / na, u))
+			st.add_vertex(v)
+	for k in nh:
+		for a in na:
+			var i0 := k * (na + 1) + a
+			st.add_index(i0)
+			st.add_index(i0 + na + 1)
+			st.add_index(i0 + 1)
+			st.add_index(i0 + 1)
+			st.add_index(i0 + na + 1)
+			st.add_index(i0 + na + 2)
+	st.generate_normals()
+	st.commit(mesh)
