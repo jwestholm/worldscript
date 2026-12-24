@@ -3,10 +3,12 @@ shader_type spatial;
 #include "res://engine/presentation/shaders/noise.gdshaderinc"
 varying vec3 wpos;
 varying vec2 info;
+varying vec4 room; // rummets rektangel i världen (x0, z0, x1, z1), eller 0
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	info = UV2;
+	room = CUSTOM0;
 }
 
 void fragment() {
@@ -46,9 +48,34 @@ void fragment() {
 		c *= (0.8 + 0.3 * hash12(floor(g))) * (0.85 + 0.3 * gnoise(p * 40.0));
 		c = mix(c, c * 0.5, joint);
 	}
+	// längs väggarna: dammet och smutsen samlas (ingen går där, ingen sopar), flagor från väggen ligger
+	// i en rand vid foten, tätast i hörnen; mitt i rummet och i korridorens gångstråk är golvet nött och mörkare
+	float wall_d = 9.0;
+	float corner = 0.0;
+	if (room.z > room.x + 0.1) {
+		vec2 dlo = p - room.xy;
+		vec2 dhi = room.zw - p;
+		vec2 dm = min(dlo, dhi);
+		wall_d = min(dm.x, dm.y);
+		corner = (1.0 - smoothstep(0.0, 0.9, dm.x)) * (1.0 - smoothstep(0.0, 0.9, dm.y));
+	}
+	float wn2 = fbm2(p * 2.0 + 41.0);
+	float edge_band = 1.0 - smoothstep(0.05, 0.45 + 0.3 * wn2, wall_d);
+	// närmast foten: ljust puts- och färgdamm som rasat ner; utanför det en mörkare smutsrand; hörnen fulla
+	float powder = 1.0 - smoothstep(0.0, 0.16 + 0.12 * wn2, wall_d - 0.04 * gnoise(p * 9.0));
+	c = mix(c, c * vec3(0.55, 0.51, 0.45), clamp((edge_band - powder) * 0.9 + corner * 0.4, 0.0, 1.0) * (0.5 + 0.5 * dust));
+	c = mix(c, vec3(0.56, 0.54, 0.49) * (0.85 + 0.25 * fbm2(p * 14.0)), clamp(powder * 0.65 + corner * 0.25, 0.0, 1.0) * (0.4 + 0.6 * dust));
+	rough = mix(rough, 0.97, powder);
+	// flagor vid väggfoten: ljusa, kantiga skärvor i en smal rand
+	float chips = step(0.78, gnoise(p * 34.0)) * (1.0 - smoothstep(0.02, 0.22 + 0.15 * wn2, wall_d)) * (0.5 + 0.5 * dust);
+	c = mix(c, vec3(0.62, 0.6, 0.55) * (0.8 + 0.3 * gnoise(p * 90.0)), chips * 0.75);
+	// gångstråket: mitt i, bort från väggarna, slitet och lite blankare
+	float lane = smoothstep(0.5, 1.3, wall_d);
+	rough -= lane * 0.12;
+	c *= 1.0 - lane * 0.08;
 	// damm, putsflagor, fukt
 	float dd = fbm4(p * 0.35 + 11.0);
-	c = mix(c, vec3(0.55, 0.52, 0.47) * (0.85 + 0.3 * gnoise(p * 20.0)), smoothstep(0.35, 0.8, dd) * dust);
+	c = mix(c, vec3(0.55, 0.52, 0.47) * (0.85 + 0.3 * gnoise(p * 20.0)), smoothstep(0.35, 0.8, dd) * dust * (1.0 - 0.6 * lane + 0.4 * edge_band));
 	// putsflagor: små, gråbruna, i drivor (inte jämnt strött konfetti)
 	float drift = smoothstep(0.5, 0.72, fbm2(p * 0.7 + 23.0));
 	float flakes = step(0.86, gnoise(p * 21.0)) * dust * drift;

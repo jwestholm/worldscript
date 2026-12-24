@@ -137,8 +137,10 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		r["sound_floor"] = fm # läses av ljudmotorn (fotsteg)
 		var fcol: Color = (sc.get("floor_color", Color(0.5, 0.5, 0.5)) as Color).srgb_to_linear()
 		var dust := clampf(float(r["decay"]) * 1.2, 0.0, 1.0)
+		# custom0 = rummets rektangel i världen (x0, z0, x1, z1): golvshadern samlar smuts och flagor längs väggarna
+		var rr := Color(rect.position.x, rect.position.y, rect.end.x, rect.end.y)
 		for part in _subtract(rect, fholes):
-			_hquad(floors, part, y, true, fcol, Color(0, 0, 0, 0), Vector2(y, y + h), Vector2(FLOOR_MATS.get(fm, 0), dust), O)
+			_hquad(floors, part, y, true, fcol, rr, Vector2(y, y + h), Vector2(FLOOR_MATS.get(fm, 0), dust), O)
 		var ccol: Color = (sc.get("ceiling", Color(0.8, 0.79, 0.74)) as Color).srgb_to_linear()
 		ccol.a = clampf(float(r["decay"]) * 0.9, 0.0, 1.0)
 		var cu := Color(ccol.r, ccol.g, ccol.b, -100.0)
