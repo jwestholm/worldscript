@@ -481,6 +481,9 @@ func _events(delta: float, cam: Camera3D) -> void:
 			continue
 		if e.get("outdoor", false) and inside:
 			continue
+		# bara i vissa rum (rummets schema eller typ, t.ex. "basement"): källarens droppar och rör
+		if e.has("rooms") and not (String(room_now.get("scheme", "")) in e["rooms"] or String(room_now.get("type", "")) in e["rooms"]):
+			continue
 		var dk: float = style.dark if style else 0.0
 		if e.get("day", false) and dk > 0.6 or e.get("night", false) and dk < 0.6:
 			continue

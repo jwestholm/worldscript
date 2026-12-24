@@ -200,6 +200,47 @@
    "where": "outside",
    "db": -8,
    "night": true
+  },
+  {
+   "sound": "sound.drip",
+   "every_s": [
+    1.2,
+    4.0
+   ],
+   "where": "near",
+   "db": -11,
+   "indoor": true,
+   "free": true,
+   "rooms": [
+    "basement"
+   ]
+  },
+  {
+   "sound": "sound.drip",
+   "every_s": [
+    2.5,
+    7.0
+   ],
+   "where": "far_room",
+   "db": -9,
+   "indoor": true,
+   "free": true,
+   "rooms": [
+    "basement"
+   ]
+  },
+  {
+   "sound": "sound.pipe_bang",
+   "every_s": [
+    30,
+    80
+   ],
+   "where": "near",
+   "db": -10,
+   "indoor": true,
+   "rooms": [
+    "basement"
+   ]
   }
  ],
  "event_gap_s": [
