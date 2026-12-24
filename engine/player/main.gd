@@ -421,8 +421,12 @@ func _indoor_fog(inside: bool, dt: float) -> void:
 	var c := Color(f[0], f[1], f[2])
 	env.fog_light_color = (_fog_base[0] as Color).lerp(c, k)
 	env.fog_density = lerpf(float(_fog_base[1]), float(f[3]), k)
-	env.volumetric_fog_albedo = (_fog_base[2] as Color).lerp(c, k)
-	env.volumetric_fog_density = lerpf(float(_fog_base[3]), float(f[3]) * 0.8, k)
+	# dammig luft (demo.player.indoor_air = [r, g, b, täthet]): den volymetriska dimman sprider ljus, så
+	# ficklampans kägla och fönstrens ljus syns i luften; mörkret förblir mörkt (inget omgivningsljus i den)
+	var air: Array = demo.get("player", {}).get("indoor_air", [])
+	var vc := Color(air[0], air[1], air[2]) if air.size() >= 4 else c
+	env.volumetric_fog_albedo = (_fog_base[2] as Color).lerp(vc, k)
+	env.volumetric_fog_density = lerpf(float(_fog_base[3]), float(air[3]) if air.size() >= 4 else float(f[3]) * 0.8, k)
 	# inne lyser inte himlen: skymningens lila omgivningsljus byts mot ett svagt, neutralt
 	# (demo.player.indoor_ambient = [r, g, b, styrka]); rummens prober och lampor står för resten
 	var ia: Array = demo.get("player", {}).get("indoor_ambient", [])

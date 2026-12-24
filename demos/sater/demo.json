@@ -69,7 +69,13 @@
    0.63,
    0.22
   ],
-  "breath_sound": "sound.breath"
+  "breath_sound": "sound.breath",
+  "indoor_air": [
+   0.6,
+   0.58,
+   0.55,
+   0.05
+  ]
  },
  "views": [
   {
