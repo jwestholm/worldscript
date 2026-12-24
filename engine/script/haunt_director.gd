@@ -30,6 +30,9 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##     och uppåt; sist ett knack vid huvudet. Sätter "spot".
 ##   under_door {s, walk_s, light, sound, db}: ljus under måldörren (target {door, closed}); fötternas skuggor
 ##     kommer och stannar bakom den; ljuset slocknar tvärt. Sätter "spot".
+##   chain {name, radius, every, hold_s, max, min, min_dot, sound, db, step_sound, step_db}: föremålen med
+##     effekten name som syns framför en slår till ett i taget, längst bort först (något närmar sig genom
+##     lamporna); den närmaste alltid vid t + (max-1)*every
 ##   hush {s, fade}: omgivningens ljud dör bort (bara andningen kvar)
 ##   prints_around {count, cluster, tint}: handavtryck på väggarna runt en
 ## Ett steg som inte kan göras där man står (ingen vägg, ruta, dörr eller golv) avbryter resten av händelsen.
