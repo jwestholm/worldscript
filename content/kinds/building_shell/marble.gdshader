@@ -86,8 +86,20 @@ void fragment() {
 	vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
 	NORMAL = normalize(abs(det) * NORMAL - grad * 0.0012);
 
+	// utomhus (vertexfärgens alfa 0.5): lav i fläckar, mossa i fogar och mot kanterna, väderbiten och mörkare
+	float outdoor = step(COLOR.a, 0.75);
+	if (outdoor > 0.5) {
+		c *= 0.82;
+		float lichen = smoothstep(0.6, 0.75, fbm4(wp.xz * 6.0 + wp.y * 3.0 + 4.0)) * (1.0 - polish * 0.7);
+		c = mix(c, vec3(0.55, 0.56, 0.45), lichen * 0.55);
+		float moss = clamp(dirt * 1.3, 0.0, 1.0) * smoothstep(0.35, 0.7, fbm4(wp.xz * 9.0 + 2.0));
+		c = mix(c, vec3(0.13, 0.17, 0.08), moss * 0.75);
+		float wet = smoothstep(0.5, 0.8, fbm2(wp.xz * 0.8 + 13.0)) * 0.35;
+		c *= 1.0 - wet;
+		pits = max(pits, lichen * 0.3);
+	}
 	ALBEDO = c;
 	// blankt där det är nött (polerat av fötter), matt och dammigt annars; smuts och damm mattar
-	ROUGHNESS = clamp(mix(0.62, 0.14, polish) + dust * 0.25 + grime * 0.3 + pits * 0.3, 0.1, 1.0);
+	ROUGHNESS = clamp(mix(0.62, 0.14, polish) + dust * 0.25 + grime * 0.3 + pits * 0.3 + outdoor * 0.15, 0.1, 1.0);
 	SPECULAR = mix(0.4, 0.65, polish);
 }

@@ -1681,7 +1681,7 @@
      ]
     },
     "style": {
-     "facade_decay": 0.3,
+     "facade_decay": 0.58,
      "facade_decay_zones": [
       [
        21.5,

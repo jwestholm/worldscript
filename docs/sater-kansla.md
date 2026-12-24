@@ -77,6 +77,28 @@ Historia (för stämning, texter och skyltar):
 11. **[att göra] Inget genom väggar**: sneda och hängande dörrar, möbler (en säng stod i en vägg). Kontrolleras i bygget, inte bara visuellt.
 12. **[att göra] Läkarrummet**: man sitter i den andra stolen och tittar ner på pappren (ett foto, märklig text, varningar). Spökevent (inte alltid): en penna skriver medan man tittar. Eller: någon syns i den andra stolen i en enda bildruta och är borta.
 
+## Plan för dygnet 2026-12-24/25
+
+Ur källorna (Läkartidningen 1999 "Säters fasta paviljong – en skönhet i förfall", SVT 2021): Ture Stenberg,
+öppnad 29 maj 1912 med 13 män, 27 platser, stängd 1989, riven efter 2021. Tjocka väggar. Ytterdörren igenspikad.
+Portvakten satt i ett rum och styrde ytterporten inifrån. Svalor flyger in och ut genom de trasiga
+cellfönstren. Rastgården hade först ett högt plank, sedan en mur från 50-talet, med äppelträd där patienterna
+sådde och satte potatis. Celldörrarna byttes 1964–65 mot enklare trädörrar, och de fasta träsängarna mot stålsängar.
+Fönsterluckor finns kvar i några celler. Dagrummen har sänkt tak och linoleum över trägolvet. En central
+strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs ner gång på gång.
+
+1. Huset utifrån: smuts på hela fasaden (även på håll), rinnränder under fönster, sot efter bränderna, mossa
+   nedtill, taket utan sågtänder, entrén igenspikad med plankor, staket som rivits ner.
+2. Rastgården: muren från 50-talet, äppelträd (gamla, vildvuxna), spår av odlingar.
+3. Svalor som flyger in och ut genom trasiga fönster (skymning).
+4. Tavlor (ny kind, ram + målning i shader, damm): spökevent att tavlan glider snett, och att man dammar av
+   en tavla och ser ett gammalt foto (shader: sepia, korn, en gruppbild utan ansikten).
+5. Läkarrummet: sitta i den andra stolen, titta ner på pappren (foto, märklig text, varningar), en penna som
+   skriver (spökevent, inte alltid), och någon i den andra stolen i en enda bildruta.
+6. Celler: några trädörrar från 1964–65 bland plåtdörrarna, fönsterluckor i några celler, stålsängar.
+7. Dagrum: sänkt tak (skivor som hänger ner), linoleum som släpper över trägolv.
+8. Allt som syns ska ha struktur: fortsätt gå igenom med närbilder (radiatorer, handfat, sängar, lampor).
+
 ## Motor-todo (inte bara Säter)
 
 - **3D-läge som inställning** (motorn, av som standard, per spel): (a) anaglyf för pappersglasögon röd/grön

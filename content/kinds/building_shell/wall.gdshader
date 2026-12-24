@@ -143,6 +143,19 @@ void fragment() {
 	c = mix(c, c * vec3(0.72, 0.62, 0.45), streak * 0.6);
 	c = mix(c, c * vec3(0.82, 0.74, 0.58), stain * 0.6);
 	c *= 1.0 - stain_ring * 0.25 * decay;
+	// fasaden: vittring som syns även på håll (stora fläckar, regnränder från taket och fönsterblecken,
+	// alger och stänk nedtill, mörkare i hörn); allt på meterskala så att det inte jämnas ut på avstånd
+	if (mode > 0.5 && mode < 1.5) {
+		float big = fbm4(p * 0.11 + 2.0);
+		c *= 0.74 + 0.3 * big;
+		float rain = smoothstep(0.48, 0.86, fbm2(vec2(p.x * 3.2, p.y * 0.05 + seed)) * 0.75 + fbm2(vec2(p.x * 9.0, p.y * 0.2)) * 0.25);
+		rain *= 0.45 + 0.55 * smoothstep(3.5, 0.0, below_ceil) + 0.3 * smoothstep(0.6, 0.9, fract(wpos.y / 3.4 + 0.1));
+		c = mix(c, c * vec3(0.5, 0.48, 0.42), clamp(rain, 0.0, 1.0) * 0.75);
+		float splash = smoothstep(1.4, 0.0, wpos.y - (floor_y + 1.5)) * (0.5 + 0.5 * fbm2(p * 1.3));
+		c = mix(c, vec3(0.2, 0.23, 0.16), splash * 0.55);
+		float algae = smoothstep(0.62, 0.8, fbm4(p * 0.6 + 21.0)) * (0.4 + 0.6 * smoothstep(2.5, 0.0, below_ceil));
+		c = mix(c, c * vec3(0.55, 0.65, 0.45), algae * 0.6);
+	}
 	float mold = smoothstep(0.7, 0.85, fbm4(p * 2.3 + 7.0)) * (1.0 - smoothstep(0.0, 1.2, above)) * decay;
 	c = mix(c, vec3(0.08, 0.1, 0.06), mold * 0.7);
 	// sot från branden: underifrån och uppåt, fläckigt

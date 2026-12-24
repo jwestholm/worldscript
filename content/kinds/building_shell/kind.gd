@@ -169,7 +169,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	for s in spec["stairs"]:
 		_stairs(trim, stone, walls, schemes, s, O, origin, rs)
 	for stp in spec.get("steps", []):
-		_entrance(trim, roofm, roof_n, stp, O, g, facade)
+		_entrance(trim, stone, roofm, roof_n, stp, O, g, facade, rs)
 	# ---------- tak ----------
 	var roof: Dictionary = spec["roof"]
 	var tile_col := Color(0.42, 0.16, 0.10)
@@ -574,8 +574,9 @@ func _stairs(trim: SurfaceTool, stone: SurfaceTool, walls_m: Mesher, schemes: Di
 ## nött ned i mitten av gångstråket (mest nära nosen), en rundad nos som nötts av, och ett sättsteg ned
 ## till steget under. Vertexfärg till marble.gdshader: r = nötning (polerat), g = smuts (hörn, bakkant),
 ## b = stegets egen ton (lagade steg är ljusare/gulare).
-static func _marble_step(st: SurfaceTool, r: Rect2, along_x: bool, neg: bool, d0: float, d1: float, width: float, top: float, bot: float, lane_u: float, rs: Object, O: Vector3) -> void:
+static func _marble_step(st: SurfaceTool, r: Rect2, along_x: bool, neg: bool, d0: float, d1: float, width: float, top: float, bot: float, lane_u: float, rs: Object, O: Vector3, outdoor := false) -> void:
 	var cols := maxi(8, int(width / 0.08))
+	var oa := 0.5 if outdoor else 1.0 # vertexfärgens alfa: 0.5 = utomhus (lav, mossa, väder)
 	var depth := d1 - d0
 	var tone: float = rs.f()
 	var wear_k: float = rs.rng(0.7, 1.2)
@@ -605,7 +606,7 @@ static func _marble_step(st: SurfaceTool, r: Rect2, along_x: bool, neg: bool, d0
 			var dip := wv * 0.014 * (0.35 + 0.65 * smoothstep(0.1, 0.95, t)) * sin(PI * clampf(t * 1.02, 0.0, 1.0) * 0.5 + 0.3)
 			var y := top - dip
 			var dist := d1 - t * (depth - nose_r)
-			pts.append([to_world.call(dist, u, y), Color(wv * smoothstep(0.05, 0.6, t), edge * 0.8 + (1.0 - t) * 0.25, tone, 1.0)])
+			pts.append([to_world.call(dist, u, y), Color(wv * smoothstep(0.05, 0.6, t), edge * 0.8 + (1.0 - t) * 0.25, tone, oa)])
 		# nosen: kvartscirkel, avnött (större radie där det är slitet), ibland en kantstöt
 		var nr := nose_r + wv * 0.012
 		var ny0 := top - wv * 0.014 * 0.95
@@ -617,10 +618,10 @@ static func _marble_step(st: SurfaceTool, r: Rect2, along_x: bool, neg: bool, d0
 			if chipped:
 				dd += 0.012
 				yy -= 0.008
-			pts.append([to_world.call(dd, u, yy), Color(wv * (1.0 - float(a) * 0.2), 0.3, tone, 1.0)])
+			pts.append([to_world.call(dd, u, yy), Color(wv * (1.0 - float(a) * 0.2), 0.3, tone, oa)])
 		# sättsteget ned till steget under (lite indraget under nosen)
-		pts.append([to_world.call(d0 + 0.012, u, top - 0.045), Color(0.0, 0.4, tone, 1.0)])
-		pts.append([to_world.call(d0 + 0.012, u, bot - 0.02), Color(0.0, 0.85, tone, 1.0)])
+		pts.append([to_world.call(d0 + 0.012, u, top - 0.045), Color(0.0, 0.4, tone, oa)])
+		pts.append([to_world.call(d0 + 0.012, u, bot - 0.02), Color(0.0, 0.85, tone, oa)])
 		rows.append(pts)
 	for k in cols:
 		var ra: Array = rows[k]
@@ -676,7 +677,7 @@ static func _is_spine(a: Vector2, b: Vector2, s: Dictionary) -> bool:
 	return m.x > r.position.x + 0.2 and m.x < r.end.x - 0.2 and m.y > r.position.y + 0.2 and m.y < r.end.y - 0.2
 
 
-func _entrance(trim: SurfaceTool, roofm: SurfaceTool, roof_n: Array, stp: Dictionary, O: Vector3, g: float, facade: Dictionary) -> void:
+func _entrance(trim: SurfaceTool, stone: SurfaceTool, roofm: SurfaceTool, roof_n: Array, stp: Dictionary, O: Vector3, g: float, facade: Dictionary, rs: Object) -> void:
 	var r: Rect2 = stp["rect"]
 	var y0: float = stp["y0"]
 	var y1: float = stp["y1"]
@@ -702,7 +703,10 @@ func _entrance(trim: SurfaceTool, roofm: SurfaceTool, roof_n: Array, stp: Dictio
 		else:
 			cpos = Vector3(r.get_center().x, (top + y0 - 0.2) * 0.5, (r.position.y + depth * 0.5) if neg else (r.position.y + d0 + depth * 0.5))
 			half = Vector3(r.size.x * 0.5, (top - y0 + 0.2) * 0.5, depth * 0.5)
-		Geo.box(trim, cpos - O, half, granite.darkened(0.04 * (i % 2)))
+		# stommen sänks under stenen; själva stegen är nötta stenblock (samma profil och shader som trapphuset)
+		Geo.box(trim, cpos - O - Vector3(0, 0.03, 0), half, granite.darkened(0.25))
+		var w_st := r.size.y if along_x else r.size.x
+		_marble_step(stone, r, along_x, neg, d0, run * float(i + 1) / n if i < n - 1 else run, w_st, top, top - (y1 - y0) / n, 0.5, rs, O, true)
 	# skärmtak över dörren
 	var door: Vector2 = stp["door"]
 	var outv := Vector3(0, 0, 1)
@@ -729,6 +733,38 @@ func _entrance(trim: SurfaceTool, roofm: SurfaceTool, roof_n: Array, stp: Dictio
 	var p2 := base + side * (w + 0.1) + Vector3(0, 0.55, 0)
 	var p3 := base - side * (w + 0.1) + Vector3(0, 0.55, 0)
 	_roof_quad(roofm, roof_n, p0, p1, p2, p3, Color(0.25, 0.3, 0.28, 0.6))
+	if stp.get("boarded", true):
+		_boarded(trim, Vector3(door.x, y1, door.y) - O + outv * 0.29, side, outv, hash(door))
+
+
+## Entrén spikades igen när huset stängdes (1989); sedan dess har plankorna brutits loss av besökare. Kvar:
+## en planka snett över dörrens övre hörn (över huvudhöjd), en som hänger i en spik längs karmen, ljusa spår
+## och spikhål där plankor satt, och ett par plankor på trappan. Passagen är fri.
+static func _boarded(trim: SurfaceTool, base: Vector3, side: Vector3, outv: Vector3, seed_i: int) -> void:
+	var gray := Color(0.42, 0.4, 0.36)
+	var dark := Color(0.26, 0.24, 0.21)
+	var r := func(k: int) -> float: return float(absi(hash([seed_i, k])) % 1000) / 1000.0
+	var bs := func(ang: float) -> Basis: return Basis(side, Vector3.UP, outv).rotated(outv, ang)
+	var hw := 0.62
+	# snett över övre hörnet, spikad i båda ändar
+	var a: float = 0.55 + r.call(1) * 0.25
+	Geo.box(trim, base + side * (hw * 0.45) + Vector3(0, 2.05, 0) + outv * 0.02, Vector3(0.55, 0.05, 0.012), gray, bs.call(a))
+	# hänger i en spik vid karmen, svängd nedåt
+	var hang := base - side * (hw - 0.04) + Vector3(0, 1.55, 0) + outv * 0.03
+	var la := 0.65
+	var ang: float = PI * 0.5 - 0.12 - r.call(2) * 0.25
+	Geo.box(trim, hang + (side * cos(ang) - Vector3.UP * sin(ang)) * la * 0.5 * -1.0 + Vector3(0, 0, 0), Vector3(la * 0.5, 0.045, 0.012), dark, bs.call(-ang))
+	# ljusa spår där plankor satt tvärs över (skyddad färg under), med spikhål
+	for k in 3:
+		var yk: float = 0.55 + k * 0.55 + (r.call(10 + k) - 0.5) * 0.1
+		for sx in [-1.0, 1.0]:
+			Geo.box(trim, base + side * sx * (hw + 0.07) + Vector3(0, yk, 0) + outv * 0.004, Vector3(0.07, 0.048, 0.002), Color(0.62, 0.58, 0.5))
+			Geo.box(trim, base + side * sx * (hw + 0.07) + Vector3(0, yk, 0) + outv * 0.007, Vector3(0.006, 0.006, 0.002), Color(0.08, 0.07, 0.06))
+	# lösa plankor på trappan och marken
+	for k in 3:
+		var p: Vector3 = base + outv * (0.6 + r.call(20 + k) * 1.2) + side * (r.call(30 + k) - 0.5) * 1.6 + Vector3(0, 0.02 - k * 0.17 * r.call(40 + k), 0)
+		var yaw: float = r.call(50 + k) * PI
+		Geo.box(trim, p, Vector3(0.6, 0.012, 0.05), gray.darkened(r.call(60 + k) * 0.3), Basis(Vector3.UP, yaw))
 
 
 static func _roof_quad(st: SurfaceTool, cnt: Array, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, col: Color) -> void:
@@ -769,48 +805,71 @@ func _hip_roof(st: SurfaceTool, cnt: Array, trim: SurfaceTool, dark: SurfaceTool
 		return false
 	var under := Color(0.22, 0.17, 0.12)
 	var ul := under.srgb_to_linear()
-	for ix in nx:
-		for iz in nz:
-			var x0 := r.position.x + r.size.x * ix / nx
-			var x1 := r.position.x + r.size.x * (ix + 1) / nx
-			var z0 := r.position.y + r.size.y * iz / nz
-			var z1 := r.position.y + r.size.y * (iz + 1) / nz
-			var cx := (x0 + x1) * 0.5
-			var cz := (z0 + z1) * 0.5
-			if in_hole.call(cx, cz):
-				continue
-			var q := [Vector3(x0, hfn.call(x0, z0), z0), Vector3(x1, hfn.call(x1, z0), z0), Vector3(x1, hfn.call(x1, z1), z1), Vector3(x0, hfn.call(x0, z1), z1)]
-			# analytisk normal för den takyta cellens mitt hör till
-			var dx := minf(cx - r.position.x, r.end.x - cx)
-			var dz := minf(cz - r.position.y, r.end.y - cz)
-			var nrm: Vector3
-			if dz <= dx:
-				var sgn := -1.0 if (cz - r.position.y) < (r.end.y - cz) else 1.0
-				nrm = Vector3(0, 1, sgn * pitch).normalized()
-			else:
-				var sgn2 := -1.0 if (cx - r.position.x) < (r.end.x - cx) else 1.0
-				nrm = Vector3(sgn2 * pitch, 1, 0).normalized()
-			var moss := clampf(0.3 + 0.5 * sin(cx * 0.3) * sin(cz * 0.5), 0.0, 1.0) * 0.8
-			var lc := tile.srgb_to_linear()
-			lc.a = moss
-			var slope := sqrt(1.0 + pitch * pitch)
-			for k in [0, 2, 1, 0, 3, 2]:
-				var pv: Vector3 = q[k]
-				st.set_normal(nrm)
-				st.set_color(lc)
-				if dz <= dx:
-					st.set_uv(Vector2(pv.x, minf(pv.z - r.position.y, r.end.y - pv.z) * slope))
-				else:
-					st.set_uv(Vector2(pv.z, minf(pv.x - r.position.x, r.end.x - pv.x) * slope))
-				st.add_vertex(pv - O)
-			# undersida (syns från vinden)
-			for k in [0, 1, 2, 0, 2, 3]:
-				var pv2: Vector3 = q[k]
-				st.set_normal(-nrm)
-				st.set_color(Color(ul.r, ul.g, ul.b, 0.0))
-				st.set_uv(Vector2(pv2.x, pv2.z))
-				st.add_vertex(pv2 - O - Vector3(0, 0.04, 0))
-			cnt[0] += 2
+	# fyra exakta takytor (två trapetser, två trianglar): graterna och nocken blir raka linjer, inga sågtänder
+	var x0 := r.position.x
+	var x1 := r.end.x
+	var z0 := r.position.y
+	var z1 := r.end.y
+	var hd := minf(r.size.x, r.size.y) * 0.5
+	var y0 := eave_y - 0.35
+	var y1 := y0 + pitch * hd
+	var faces: Array = []
+	if r.size.x >= r.size.y:
+		var zc := (z0 + z1) * 0.5
+		faces.append([Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1 - hd, y1, zc), Vector3(x0 + hd, y1, zc)])
+		faces.append([Vector3(x1, y0, z1), Vector3(x0, y0, z1), Vector3(x0 + hd, y1, zc), Vector3(x1 - hd, y1, zc)])
+		faces.append([Vector3(x0, y0, z1), Vector3(x0, y0, z0), Vector3(x0 + hd, y1, zc), Vector3(x0 + hd, y1, zc)])
+		faces.append([Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x1 - hd, y1, zc), Vector3(x1 - hd, y1, zc)])
+	else:
+		var xc := (x0 + x1) * 0.5
+		faces.append([Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(xc, y1, z1 - hd), Vector3(xc, y1, z0 + hd)])
+		faces.append([Vector3(x0, y0, z1), Vector3(x0, y0, z0), Vector3(xc, y1, z0 + hd), Vector3(xc, y1, z1 - hd)])
+		faces.append([Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(xc, y1, z0 + hd), Vector3(xc, y1, z0 + hd)])
+		faces.append([Vector3(x1, y0, z1), Vector3(x0, y0, z1), Vector3(xc, y1, z1 - hd), Vector3(xc, y1, z1 - hd)])
+	var slope := sqrt(1.0 + pitch * pitch)
+	for f in faces:
+		var a: Vector3 = f[0]
+		var b: Vector3 = f[1]
+		var c: Vector3 = f[2]
+		var d: Vector3 = f[3]
+		var nu := maxi(1, int(ceil(a.distance_to(b) / cell)))
+		var nv := maxi(1, int(ceil(a.distance_to(d) / cell / slope * slope)))
+		var eave_dir := (b - a).normalized()
+		var nrm := (b - a).cross(d - a).normalized()
+		if nrm.y < 0.0:
+			nrm = -nrm
+		var pt := func(u: float, v: float) -> Vector3:
+			return a.lerp(b, u).lerp(d.lerp(c, u), v)
+		for iv in nv:
+			for iu in nu:
+				var u0 := float(iu) / nu
+				var u1 := float(iu + 1) / nu
+				var v0 := float(iv) / nv
+				var v1 := float(iv + 1) / nv
+				var q := [pt.call(u0, v0), pt.call(u1, v0), pt.call(u1, v1), pt.call(u0, v1)]
+				var cc: Vector3 = (q[0] + q[1] + q[2] + q[3]) * 0.25
+				if in_hole.call(cc.x, cc.z):
+					continue
+				var moss := clampf(0.3 + 0.5 * sin(cc.x * 0.3) * sin(cc.z * 0.5), 0.0, 1.0) * 0.8
+				var lc := tile.srgb_to_linear()
+				lc.a = moss
+				# Godot: medurs framsida sett längs normalen
+				var tri_order := [0, 2, 1, 0, 3, 2] if (q[1] - q[0]).cross(q[3] - q[0]).dot(nrm) > 0.0 else [0, 1, 2, 0, 2, 3]
+				for k in tri_order:
+					var pv: Vector3 = q[k]
+					st.set_normal(nrm)
+					st.set_color(lc)
+					st.set_uv(Vector2((pv - a).dot(eave_dir), (pv.y - y0) / maxf(pitch, 0.01) * slope))
+					st.add_vertex(pv - O)
+				# undersida (syns från vinden)
+				var under_order := [0, 1, 2, 0, 2, 3] if tri_order[1] == 2 else [0, 2, 1, 0, 3, 2]
+				for k in under_order:
+					var pv2: Vector3 = q[k]
+					st.set_normal(-nrm)
+					st.set_color(Color(ul.r, ul.g, ul.b, 0.0))
+					st.set_uv(Vector2(pv2.x, pv2.z))
+					st.add_vertex(pv2 - O - Vector3(0, 0.04, 0))
+				cnt[0] += 2
 	# takfot (fris) runt om
 	var ec := Color(0.32, 0.24, 0.18)
 	Geo.box(trim, Vector3(r.get_center().x, eave_y - 0.42, r.position.y) - O, Vector3(r.size.x * 0.5, 0.1, 0.03), ec)
