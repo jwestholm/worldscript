@@ -1,5 +1,5 @@
 shader_type spatial;
-// Golv: COLOR.rgb = grundfärg, UV2.x = material (0 betong, 1 linoleum, 2 trä, 3 klinker, 4 granit), UV2.y = skräp/damm 0..1
+// Golv: COLOR.rgb = grundfärg, COLOR.a = 1 - fukt (mer stående vatten), UV2.x = material (0 betong, 1 linoleum, 2 trä, 3 klinker, 4 granit), UV2.y = skräp/damm 0..1
 #include "res://engine/presentation/shaders/noise.gdshaderinc"
 varying vec3 wpos;
 varying vec2 info;
@@ -82,7 +82,9 @@ void fragment() {
 	c = mix(c, vec3(0.5, 0.47, 0.42) * (0.8 + 0.3 * gnoise(p * 60.0)), flakes * 0.6);
 	// fukt och vattenpölar: en mörk fuktfläck med en blank, plan vattenyta i mitten (speglar fönster
 	// och lampor via skärmspeglingen); dammet flyter inte på vattnet utan samlas i en rand runt kanten
-	float wn = fbm4(p * 0.22 + 70.0) + 0.04 * gnoise(p * 3.0);
+	// fuktiga golv (källaren): fler och större pölar, och vatten som står längs väggarna där golvet sjunkit
+	float fdamp = 1.0 - COLOR.a;
+	float wn = fbm4(p * 0.22 + 70.0) + 0.04 * gnoise(p * 3.0) + fdamp * (0.07 + 0.05 * (1.0 - smoothstep(0.1, 0.7, wall_d)));
 	float damp = smoothstep(0.56, 0.64, wn);
 	float pool = smoothstep(0.645, 0.65, wn);
 	float rim = smoothstep(0.635, 0.645, wn) - pool;

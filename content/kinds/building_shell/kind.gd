@@ -136,6 +136,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		var fm: String = r["floor_mat"] if r["floor_mat"] != "" else String(sc.get("floor", "concrete"))
 		r["sound_floor"] = fm # läses av ljudmotorn (fotsteg)
 		var fcol: Color = (sc.get("floor_color", Color(0.5, 0.5, 0.5)) as Color).srgb_to_linear()
+		# COLOR.a = 1 - fukt: ett fuktigt golv (källaren) har mer stående vatten
+		fcol.a = 1.0 - clampf(float(sc.get("damp", 0.0)), 0.0, 1.0)
 		var dust := clampf(float(r["decay"]) * 1.2, 0.0, 1.0)
 		# custom0 = rummets rektangel i världen (x0, z0, x1, z1): golvshadern samlar smuts och flagor längs väggarna
 		var rr := Color(rect.position.x, rect.position.y, rect.end.x, rect.end.y)
