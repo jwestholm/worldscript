@@ -21,7 +21,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var st := Geo.begin()
 	var dark := Geo.begin()
 	var h := 2.3 if w > 1.2 else 2.1
-	var frame := paint.lerp(Color(0.84, 0.83, 0.78), 0.6)
+	var frame := paint.lerp(Color(0.66, 0.64, 0.58), 0.35) # fodret: dörrens kulör, lite ljusare (inte vitt)
 	# karm (foder på båda sidor)
 	for sz in [-1.0, 1.0]:
 		var z: float = sz * (t * 0.5 + 0.01)
