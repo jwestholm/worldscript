@@ -535,7 +535,9 @@ func _glass_write(st: Dictionary, cam: Camera3D) -> void:
 				var look := to.normalized().dot(fwd)
 				if look < 0.35:
 					continue
-				if ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(pc.x - outv.x * 0.3, pc.z - outv.z * 0.3), eye.y - 0.8, 0.5):
+				# fri sikt längs den verkliga siktlinjen (höjden följer linjen: genom dörröppningen, inte överstycket)
+				var inner := pc - outv * (float(w.get("t", 0.5)) * 0.62 + 0.15)
+				if ctx.structure.sight_blocked(eye, inner):
 					continue
 				var sc := look / (dist + 0.5)
 				if sc > best_s:

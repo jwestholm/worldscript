@@ -16,13 +16,17 @@ uniform float seed = 0.0;
 void fragment() {
 	vec2 uv = UV;
 	vec2 p = uv * size;
-	// imman växer ur andningspunkten, flikig kant, tätast i mitten
-	float d = length((uv - origin) * size * vec2(1.0, 1.25));
-	float edge = fog * 0.55 + 0.08 * (fbm2(p * 7.0 + seed) - 0.5);
-	float f = smoothstep(edge, edge - 0.12, d) * (0.75 + 0.25 * fbm2(p * 22.0 + seed));
+	// imman växer ur andningspunkten: en mjuk, flikig fläck (inte hela rutan), plus kondens i nederkanten
+	float d = length((uv - origin) * size * vec2(1.0, 1.15));
+	float edge = fog * 0.3 + 0.05 * (fbm2(p * 9.0 + seed) - 0.5);
+	float f = smoothstep(edge, edge - 0.1, d);
+	f = max(f, smoothstep(0.86, 1.0, uv.y) * fog * 0.6 * (0.6 + 0.4 * fbm2(p * 14.0)));
+	// pärlor: små droppar gör imman kornig, tätare i mitten
+	float bead = smoothstep(0.55, 0.75, gnoise(p * 160.0 + seed));
+	f *= 0.55 + 0.25 * fbm2(p * 30.0 + seed) + 0.2 * bead;
 	f *= 1.0 - fade;
 	// fingret: texten ligger i rutans mitt; skrivs fram från vänster (spegelvänt: från höger)
-	vec2 tuv = (uv - vec2(0.5)) / vec2(0.82, 0.5) + vec2(0.5);
+	vec2 tuv = (uv - vec2(0.5, 0.5)) / vec2(0.8, 0.62) + vec2(0.5, 0.62);
 	if (mirror > 0.5) tuv.x = 1.0 - tuv.x;
 	float inside = step(0.0, tuv.x) * step(tuv.x, 1.0) * step(0.0, tuv.y) * step(tuv.y, 1.0);
 	float w = texture(writing, clamp(tuv, 0.0, 1.0)).a * inside;
@@ -37,7 +41,7 @@ void fragment() {
 		drop = max(drop, texture(writing, vec2(tuv.x, clamp(ty, 0.0, 1.0))).a * inside * shown * (1.0 - float(i) / 6.0));
 	}
 	w = max(w, drop * run * 0.8);
-	float a = f * 0.62 * (1.0 - w * 0.95);
+	float a = f * 0.5 * (1.0 - w * 0.97);
 	// imman sprider ljuset: ljus och mjuk; torkat glas är mörkt och klart
 	ALBEDO = vec3(0.78, 0.8, 0.8);
 	ROUGHNESS = 0.9;

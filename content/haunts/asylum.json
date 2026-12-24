@@ -3615,7 +3615,8 @@
      "mirror": true,
      "fog_s": 2.6,
      "write_s": 3.8,
-     "hold_s": 30
+     "hold_s": 30,
+     "reach_m": 5.5
     },
     {
      "t": 0.1,
@@ -3651,7 +3652,7 @@
    },
    "distance": [
     0.6,
-    4.0
+    5.5
    ],
    "in_view": true,
    "intensity": [

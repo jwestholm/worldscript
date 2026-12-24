@@ -136,6 +136,26 @@ func push_out(p: Vector2, y: float, r: float, body_h: float = 1.6) -> Vector2:
 	return p
 
 
+## Skymd sikt mellan två punkter i 3D: väggar som skär linjen i linjens egen höjd (genom en dörröppning
+## men inte genom överstycket). Möbler (tunna kollisionslådor, t < min_t) skymmer inte.
+func sight_blocked(a: Vector3, b: Vector3, min_t: float = 0.08) -> bool:
+	var n := int(ceilf(Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z)) / 0.25))
+	for k in range(1, n):
+		var q := a.lerp(b, float(k) / n)
+		var p := Vector2(q.x, q.z)
+		var ids: Array = _wall_grid.get(Vector2i(floori(p.x / CELL), floori(p.y / CELL)), [])
+		for i in ids:
+			var w: Dictionary = walls[i]
+			if float(w["t"]) < min_t or q.y < float(w["y0"]) or q.y > float(w["y1"]):
+				continue
+			var wa: Vector2 = w["a"]
+			var ab: Vector2 = (w["b"] as Vector2) - wa
+			var t := clampf((p - wa).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+			if p.distance_to(wa + ab * t) < float(w["t"]) * 0.5:
+				return true
+	return false
+
+
 ## Fri sikt längs en sträcka (för kamera och ljud), höjd y.
 func blocked_line(a: Vector2, b: Vector2, y: float, span: float = 2.0) -> bool:
 	var n := int(ceilf(a.distance_to(b) / 0.4))

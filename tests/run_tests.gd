@@ -158,6 +158,12 @@ func _init() -> void:
 	# dörröppningen till en cell går att passera
 	var door := Vector2(32.0 + 9.0 + 1.62, kr.position.y)
 	_ok(stc.push_out(door, ky, 0.3).distance_to(door) < 0.05, "en öppen celldörr går att gå igenom")
+	# sikt: längs korridoren fri, genom cellväggen skymd, genom dörröppningen i ögonhöjd fri men inte genom överstycket
+	var kc := kr.get_center()
+	_ok(not stc.sight_blocked(Vector3(kr.position.x + 1.0, ky + 1.6, kc.y), Vector3(kr.end.x - 1.0, ky + 1.6, kc.y)), "fri sikt längs korridoren")
+	_ok(stc.sight_blocked(Vector3(cw.x, ky + 1.6, kc.y), Vector3(cw.x, ky + 1.6, kr.position.y - 2.0)), "cellväggen skymmer sikten")
+	_ok(not stc.sight_blocked(Vector3(door.x, ky + 1.6, kc.y), Vector3(door.x, ky + 1.6, kr.position.y - 1.5)), "fri sikt genom dörröppningen")
+	_ok(stc.sight_blocked(Vector3(door.x, ky + 2.6, kc.y), Vector3(door.x, ky + 2.6, kr.position.y - 1.5)), "överstycket över dörren skymmer")
 	var up: Dictionary = stc.room("fasta/2_korr")
 	var tr: Dictionary = stc.room("fasta/1_trapp")
 	var trc: Rect2 = tr["rect"]
