@@ -214,9 +214,15 @@ void fragment() {
 		c *= 0.74 + 0.3 * big;
 		// en grå smutshinna över allt (avgaser, sot från bränderna, alger): färgen är aldrig ren
 		c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(0.95, 0.92, 0.86), 0.28 + 0.2 * big);
-		float rain = smoothstep(0.4, 0.8, fbm2(vec2(p.x * 3.2, p.y * 0.05 + seed)) * 0.75 + fbm2(vec2(p.x * 9.0, p.y * 0.2)) * 0.25);
-		rain *= 0.45 + 0.55 * smoothstep(3.5, 0.0, below_ceil) + 0.3 * smoothstep(0.6, 0.9, fract(wpos.y / 3.4 + 0.1));
-		c = mix(c, c * vec3(0.5, 0.48, 0.42), clamp(rain, 0.0, 1.0) * 0.75);
+		// regnränder: glesa, där vatten runnit från takfoten och våningsbanden; olika långa, smala i kanten och
+		// bredare uppe, och en svag allmän nedsmutsning uppifrån (inte jämna ränder som på en panel)
+		float coln = fbm2(vec2(p.x * 1.1, 3.0 + seed));
+		float colm = smoothstep(0.52, 0.72, coln);
+		float thin = smoothstep(0.3, 0.7, fbm2(vec2(p.x * 6.0, p.y * 0.12 + 4.0)) + 0.15 * smoothstep(0.6, 0.0, below_ceil));
+		float rlen = 0.5 + 2.4 * fbm2(vec2(p.x * 0.8, 8.0 + seed));
+		float fall = smoothstep(rlen, 0.0, below_ceil);
+		float rain = colm * thin * fall * (0.7 + 0.3 * fbm2(p * 2.2)) + 0.22 * smoothstep(2.2, 0.0, below_ceil) * fbm2(p * 0.7 + 3.0);
+		c = mix(c, c * vec3(0.55, 0.52, 0.46), clamp(rain, 0.0, 1.0) * 0.7);
 		float splash = smoothstep(1.4, 0.0, wpos.y - (floor_y + 1.5)) * (0.5 + 0.5 * fbm2(p * 1.3));
 		c = mix(c, vec3(0.2, 0.23, 0.16), splash * 0.55);
 		float algae = smoothstep(0.62, 0.8, fbm4(p * 0.6 + 21.0)) * (0.4 + 0.6 * smoothstep(2.5, 0.0, below_ceil));
