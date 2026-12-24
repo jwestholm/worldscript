@@ -18,12 +18,16 @@ var _smat: ShaderMaterial
 
 ## seated: sitter på en stol (sitsen i origo + 0.46 m, framåt +Z), syns direkt utan att tona in. Sätts före add_child.
 var seated := false
+## syns direkt med full täthet (en bildruta rakt framför en), ingen intoning
+var instant := false
 
 
 func _ready() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = SHADER
 	_mat.set_shader_parameter("alpha", 0.0)
+	if instant:
+		_fade = 1.0
 	if seated:
 		_build_seated()
 		return

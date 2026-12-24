@@ -8,7 +8,7 @@ const Rng = preload("res://engine/core/rng.gd")
 const SR := 22050
 const VERSION := 7 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
-	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring", "scream"]
+	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring", "scream", "stinger"]
 
 
 static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloat32Array:
@@ -29,6 +29,7 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		"breath": x = _breath(p, rs)
 		"moan": x = _moan(p, rs)
 		"scream": x = _scream(p, rs)
+		"stinger": x = _stinger(p, rs)
 		"trickle": x = _trickle(p, rs)
 		"bird": x = _bird(p, rs)
 		"caw": x = _caw(p, rs)
@@ -521,6 +522,43 @@ static func _scream(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 			y += bank[k][1] * gs[k]
 		var env := minf(1.0, t / 0.05) * minf(1.0, (dur - t) / 0.25)
 		x[i] = tanh(y * 2.5) * env
+	return x
+
+
+## Chock (skräckfilmens "stinger"): allt på en gång i samma ögonblick: en smäll av brus, ett kluster av
+## falska stråkar (sågtänder i små sekunder) som glider nedåt, metalliskt skrik (oharmoniska delton) och ett
+## basdunk som känns i magen. Klingar av på ett par sekunder.
+static func _stinger(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = float(p.get("seconds", 2.0))
+	var x := _buf(dur)
+	var base: float = float(p.get("hz", 233.0)) * rs.rng(0.9, 1.1)
+	var cl := [1.0, 1.059, 1.335, 1.414, 2.0, 2.12]
+	var ph := PackedFloat32Array()
+	ph.resize(cl.size())
+	var mt := [1.0, 2.76, 5.4, 8.93]
+	var mph := PackedFloat32Array()
+	mph.resize(mt.size())
+	var hp := PackedFloat32Array([0.0, 0.0, 0.0])
+	var sub := 0.0
+	for i in x.size():
+		var t := float(i) / SR
+		var bend := 1.0 - 0.18 * (1.0 - exp(-t * 1.6))
+		var y := 0.0
+		for k in cl.size():
+			ph[k] += base * float(cl[k]) * bend * (1.0 + 0.004 * sin(TAU * (5.0 + k) * t)) / SR
+			y += (fmod(ph[k], 1.0) * 2.0 - 1.0) * (0.22 if k < 4 else 0.12)
+		y *= exp(-t * 1.4) * minf(1.0, t / 0.004)
+		var m := 0.0
+		for k in mt.size():
+			mph[k] += base * 3.1 * float(mt[k]) / SR
+			m += sin(TAU * mph[k]) / (1.0 + k)
+		y += m * 0.35 * exp(-t * 3.0)
+		var nz := rs.rng(-1.0, 1.0)
+		_svf_step(hp, nz, _fc(3000.0), 0.7)
+		y += (nz - hp[0]) * exp(-t * 28.0) * 0.9
+		sub += 46.0 * (1.0 - 0.4 * t / dur) / SR
+		y += sin(TAU * sub) * exp(-t * 2.2) * 0.9
+		x[i] = tanh(y * 1.6)
 	return x
 
 

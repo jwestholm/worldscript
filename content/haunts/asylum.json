@@ -3495,6 +3495,107 @@
     "asylum",
     "voice"
    ]
+  },
+  {
+   "id": "haunt.cellar_dark",
+   "summary": "Källaren: allt ljud dör bort, bara andningen. Ficklampan fladdrar och slocknar. I mörkret viskar något precis bakom en, steg runt en. Lampan tänds, man vänder sig om: tomt. Man vänder tillbaka: någon står tätt framför en, en bildruta, en smäll, mörkt. När ljuset kommer tillbaka sitter det färska handavtryck på väggarna runt en.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 15.0,
+     "fade": 2.5
+    },
+    {
+     "t": 1.6,
+     "do": "torch",
+     "mode": "flicker",
+     "s": 1.2
+    },
+    {
+     "t": 3.0,
+     "do": "torch",
+     "mode": "off",
+     "s": 3.4
+    },
+    {
+     "t": 3.6,
+     "do": "sound",
+     "sound": "sound.step_concrete",
+     "at": "behind",
+     "db": -10
+    },
+    {
+     "t": 4.25,
+     "do": "sound",
+     "sound": "sound.step_concrete",
+     "at": "behind",
+     "db": -9
+    },
+    {
+     "t": 5.0,
+     "do": "sound",
+     "sound": "sound.whisper",
+     "at": "behind",
+     "db": -3
+    },
+    {
+     "t": 6.5,
+     "do": "react",
+     "s": 2.4
+    },
+    {
+     "t": 10.9,
+     "do": "figure",
+     "path": "face",
+     "s": 0.1,
+     "speed": 0.0,
+     "instant": true,
+     "vanish_seen": false
+    },
+    {
+     "t": 10.9,
+     "do": "sound",
+     "sound": "sound.stinger",
+     "at": "player",
+     "db": -2
+    },
+    {
+     "t": 11.0,
+     "do": "torch",
+     "mode": "off",
+     "s": 1.6
+    },
+    {
+     "t": 11.05,
+     "do": "clear"
+    },
+    {
+     "t": 11.8,
+     "do": "prints_around",
+     "count": 9
+    },
+    {
+     "t": 12.8,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "near",
+     "db": -8
+    }
+   ],
+   "intensity": [
+    0.9,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 0.0,
+   "tags": [
+    "asylum",
+    "scripted",
+    "cellar"
+   ]
   }
  ]
 }

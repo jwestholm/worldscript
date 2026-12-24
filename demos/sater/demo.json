@@ -841,14 +841,14 @@
       ]
      }
     ],
-    "speed_mps": 0.75,
+    "speed_mps": 0.6,
     "ahead_m": 2.6,
     "look_drop": 0.96,
-    "hold": 5.0,
+    "hold": 15.0,
     "haunt": [
      {
-      "id": "haunt.finale_charge",
-      "t": 1.0
+      "id": "haunt.cellar_dark",
+      "t": 0.5
      }
     ]
    },

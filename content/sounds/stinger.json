@@ -1,0 +1,11 @@
+{
+ "catalog": 1,
+ "id": "sound.stinger",
+ "type": "sound",
+ "summary": "Chockljud när något plötsligt syns: brussmäll, falska stråkar som glider ner, metalliskt skrik och basdunk.",
+ "tags": ["stinger", "jumpscare", "shock", "horror"],
+ "recipe": "stinger",
+ "synth": {"hz": 233, "seconds": 2.2},
+ "variants": 3,
+ "gain_db": 0
+}

@@ -251,7 +251,21 @@ func zone_for(room: Dictionary) -> Dictionary:
 	return {"size": size, "wet": clampf(0.12 + 0.32 * hard * (0.4 + size), 0.05, 0.6), "damp": 1.0 - hard * 0.7, "lp": lp, "indoor": 1.0}
 
 
+var _hush_left := 0.0
+var _hush_fade := 1.5
+var _hush_db := 0.0
+
+
+## Omgivningen tystnar (bäddarna, vinden): s sekunder, med fade sekunders in- och uttoning.
+func hush(s: float, fade: float = 1.5) -> void:
+	_hush_left = s
+	_hush_fade = maxf(0.05, fade)
+
+
 func _update_zone(delta: float) -> void:
+	_hush_left = maxf(0.0, _hush_left - delta)
+	var want := -45.0 if _hush_left > 0.0 else 0.0
+	_hush_db = move_toward(_hush_db, want, 45.0 / _hush_fade * delta)
 	_zone = zone_for(room_now)
 	var k := 1.0 - exp(-delta * 2.5)
 	for key in _zone_now:
@@ -267,6 +281,7 @@ func _update_zone(delta: float) -> void:
 	var lpf := AudioServer.get_bus_effect(ia, 0) as AudioEffectLowPassFilter
 	if lpf:
 		lpf.cutoff_hz = _zone_now["lp"]
+	AudioServer.set_bus_volume_db(ia, _hush_db)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Master"), volume_db)
 
 

@@ -440,6 +440,12 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 				player.react_to(rp, float(st.get("s", 3.0)))
 		"figure":
 			_spawn_figure(st, tg, cam)
+		"hush":
+			# allt ljud från omgivningen dör bort (vind, surr, droppar): bara andningen kvar
+			if audio and audio.has_method("hush"):
+				audio.hush(float(st.get("s", 8.0)), float(st.get("fade", 1.5)))
+		"prints_around":
+			_prints_around(st, cam)
 		"debris":
 			_debris(st, tg, cam)
 		"print":
@@ -479,6 +485,59 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			var wth: Variant = player.get("weather") if player else null
 			if wth != null and (wth as Object).has_method("strike") and (not st.get("if_storm", true) or float((wth as Object).get("per_min")) > 0.0):
 				(wth as Object).strike(float(st.get("near", 1.0)))
+
+
+## Handavtryck på väggarna runt en (som om något gått runt en i mörkret och tagit i väggarna): letar väggar
+## inom 2 m i alla riktningar och sätter count avtryck på dem, i ögonhöjd och lägre, våta och mörka.
+func _prints_around(st: Dictionary, cam: Camera3D) -> void:
+	if world_root == null:
+		return
+	var eye := cam.global_position
+	var feet_y: float = eye.y - (player.eye_height() if player else 1.65)
+	var e2 := Vector2(eye.x, eye.z)
+	var hits: Array = []
+	var nd := 24
+	for k in nd:
+		var a := TAU * float(k) / nd + _rng.randf_range(-0.1, 0.1)
+		var dir := Vector2(cos(a), sin(a))
+		var lo := 0.0
+		var hi := float(st.get("reach_m", 2.2))
+		if not ctx.structure.blocked_line(e2, e2 + dir * hi, feet_y + 1.2, 0.05):
+			continue
+		for it in 10:
+			var mid := (lo + hi) * 0.5
+			if ctx.structure.blocked_line(e2, e2 + dir * mid, feet_y + 1.2, 0.05):
+				hi = mid
+			else:
+				lo = mid
+		hits.append([e2 + dir * (lo - 0.006), dir])
+	hits.shuffle()
+	var n := mini(int(st.get("count", 7)), hits.size())
+	var tint: Array = st.get("tint", [0.16, 0.1, 0.08, 0.8])
+	for i in n:
+		var h2: Vector2 = hits[i][0]
+		var d2: Vector2 = hits[i][1]
+		var n3 := Vector3(d2.x, 0, d2.y)
+		var mi := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.14, 0.24) * _rng.randf_range(0.9, 1.1)
+		mi.mesh = qm
+		var sm := ShaderMaterial.new()
+		sm.shader = HANDPRINT
+		sm.set_shader_parameter("size", qm.size)
+		sm.set_shader_parameter("seed", _rng.randf() * 50.0)
+		sm.set_shader_parameter("smear", _rng.randf_range(0.3, 0.9))
+		sm.set_shader_parameter("tint", Color(tint[0], tint[1], tint[2], tint[3]))
+		mi.material_override = sm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world_root.add_child(mi)
+		var c := Vector3(h2.x, feet_y + _rng.randf_range(0.7, 1.75), h2.y)
+		mi.global_position = c
+		# framsidan mot en (bort från väggen)
+		mi.look_at(c + n3, Vector3.UP)
+		mi.rotate_object_local(Vector3(0, 0, 1), _rng.randf_range(-0.8, 0.8))
+	if hlog:
+		print("HAUNT %d handavtryck runt %s" % [n, eye])
 
 
 ## Puts som lossnar ur taket och faller (at: "ahead" = en bit framför kameran, annars målet).
@@ -580,6 +639,8 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	if path.size() < 2:
 		return
 	var f: Node3D = _figure_script.new()
+	if bool(st.get("instant", false)):
+		f.set("instant", true)
 	world_root.add_child(f)
 	f.global_position = path[0]
 	if bool(st.get("mirror_only", false)):
@@ -595,6 +656,7 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 		"chase": bool(st.get("chase", false)), "crumbs": [], "keep": float(st.get("keep_m", 2.2)),
 		"step_sound": String(st.get("step_sound", "")), "step_db": float(st.get("step_db", -4.0)),
 		"creep": float(st.get("creep", 0.0)), "lean": float(st.get("lean", 0.0)),
+		"face_d": (path[0] as Vector3).distance_to(cam.global_position - Vector3(0, player.eye_height() if player else 1.65, 0)) if String(st.get("path", "")) == "face" else 0.0,
 		"glimpse": st.get("glimpse", glimpse_default), "gl_t": float((st.get("glimpse", glimpse_default) as Array)[0]) if not (st.get("glimpse", glimpse_default) as Array).is_empty() else 0.0})
 	if String(st.get("step_sound", "")) != "" and audio != null:
 		audio.require([String(st["step_sound"])])
@@ -657,6 +719,13 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 			var mid := Vector3(lr.get_center().x, float(s["mid"]), lr.get_center().y)
 			var bot := _lane_pt(la, false)
 			return [top, _lane_pt(lb, false), mid, _lane_pt(la, true), bot, bot + (bot - _lane_pt(la, true)).normalized() * 2.0]
+		"face":
+			# rakt framför en, så nära att den fyller bilden (en enda bildruta): bara om det finns plats
+			for dd in [0.75, 0.95, 1.2]:
+				var q: Vector3 = feet + fwd * dd
+				if ctx.structure.nav_free(Vector2(q.x, q.z), feet.y, 0.1) and not ctx.structure.blocked_line(Vector2(feet.x, feet.z), Vector2(q.x, q.z), feet.y + 1.0, 0.1):
+					return [q, q - fwd * 0.01]
+			return []
 		"behind":
 			# rakt bakom en, lite snett, vänd mot en (ses i en spegel eller ett mörkt fönster)
 			var sgn := 1.0 if _rng.randf() < 0.5 else -1.0
@@ -781,6 +850,14 @@ func _move_figures(delta: float, cam: Camera3D) -> void:
 	for f in _figures:
 		var nd: Node3D = f["node"]
 		f["life"] = float(f["life"]) - delta
+		if f.get("face_d", 0.0) > 0.0 and is_instance_valid(nd):
+			# rakt framför en hela sin korta tid, även om blicken rör sig: fyller bilden
+			var fw := -cam.global_transform.basis.z
+			fw.y = 0.0
+			fw = fw.normalized()
+			var ft := cam.global_position - Vector3(0, player.eye_height() if player else 1.65, 0) + fw * float(f["face_d"])
+			nd.global_position = ft
+			nd.look_at(ft - fw, Vector3.UP, true)
 		var path: Array = f["path"]
 		var i: int = f["i"]
 		if f.get("chase", false):
