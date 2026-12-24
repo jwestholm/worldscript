@@ -111,12 +111,16 @@ void fragment() {
 		float mortar;
 		vec3 bc = brick_col(p, mortar);
 		c = mix(c, bc, l3 * step(0.45, decay) * (mode > 2.5 ? 0.0 : 1.0));
-		bump = (l1 * 0.3 + l2 * 0.5 + l3 * 0.6) * (mode > 2.5 ? 0.15 : 1.0);
+		// reliefen ur mjukare lager (färgskiktet är tunt: en skarp kant ger annars en svart tuschlinje)
+		float sl1 = smoothstep(t1 - 0.03, t1 + 0.01, n + edge_n);
+		float sl2 = smoothstep(t2 - 0.03, t2 + 0.01, n2 + edge_n) * sl1;
+		float sl3 = smoothstep(t3 - 0.03, t3 + 0.01, n2 + edge_n) * sl2;
+		bump = (sl1 * 0.3 + sl2 * 0.5 + sl3 * 0.6) * (mode > 2.5 ? 0.15 : 1.0);
 		// mörk kant där färgen släppt
 		float rim1 = smoothstep(t1 - 0.006, t1, n + edge_n) - smoothstep(t1 - 0.002, t1 + 0.002, n + edge_n);
 		float rim2 = (smoothstep(t2 - 0.006, t2, n2 + edge_n) - smoothstep(t2 - 0.002, t2 + 0.002, n2 + edge_n)) * l1;
 		float rim = max(rim1, 0.0) * step(0.02, decay) + max(rim2, 0.0);
-		c *= 1.0 - 0.4 * clamp(rim, 0.0, 1.0);
+		c *= 1.0 - 0.28 * clamp(rim, 0.0, 1.0);
 		// färgen som släpper lyfter i kanten: en ljus läpp precis utanför skuggan
 		float lift = smoothstep(t1 - 0.012, t1 - 0.006, n + edge_n) - smoothstep(t1 - 0.006, t1 - 0.003, n + edge_n);
 		c += vec3(0.12) * max(lift, 0.0) * step(0.02, decay) * step(mode, 2.5);
@@ -167,7 +171,7 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = 0.25;
 	// enkel relief ur förfallsnivåerna
-	vec2 dh = vec2(dFdx(bump), dFdy(bump)) * 3.0;
+	vec2 dh = vec2(dFdx(bump), dFdy(bump)) * 1.6;
 	NORMAL_MAP = vec3(0.5 - dh.x, 0.5 + dh.y, 1.0); // xy runt 0.5 = plant (normaliseras inte: det lutar normalen)
 	NORMAL_MAP_DEPTH = 1.0;
 }
