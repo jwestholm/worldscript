@@ -42,8 +42,9 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 			if state == "fallen":
 				# bladet har lossnat och ligger på golvet en bit in i rummet, lite snett
 				var lie := Node3D.new()
-				lie.position = Vector3(hinge_x + dirx * rs.rng(-0.2, 0.3), 0.03 + 0.02 * li, -side * (0.4 + rs.rng(0.0, 0.6)))
-				lie.rotation = Vector3(side * PI * 0.5, rs.rng(-0.5, 0.5), 0.0)
+				# (rakt in från karmen och bara lite vridet: ett 0.8 m brett blad som vrids mycket når sidoväggarna)
+				lie.position = Vector3(hinge_x + dirx * rs.rng(-0.05, 0.12), 0.03 + 0.02 * li, -side * (0.35 + rs.rng(0.0, 0.5)))
+				lie.rotation = Vector3(side * PI * 0.5, rs.rng(-0.18, 0.18), 0.0)
 				lie.position.z -= side * 0.0
 				root.add_child(lie)
 				lie.add_child(leaf)

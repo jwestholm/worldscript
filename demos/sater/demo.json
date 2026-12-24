@@ -482,16 +482,30 @@
      {
       "room": "fasta/1_dag",
       "at": [
-       0.55,
-       0.5
+       0.32,
+       0.2
       ]
      }
     ],
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 5,
-    "look_around_deg": 80
+    "hold": 9,
+    "look_at": {
+     "room": "fasta/1_dag",
+     "at": [
+      0.319,
+      0.02
+     ],
+     "h": 1.55
+    },
+    "lean_m": 0.35,
+    "haunt": [
+     {
+      "id": "haunt.picture_wiped",
+      "t": 3.2
+     }
+    ]
    },
    {
     "do": "rooms",
@@ -499,8 +513,8 @@
      {
       "room": "fasta/1_dag",
       "at": [
-       0.55,
-       0.5
+       0.32,
+       0.2
       ]
      },
      "fasta/1_korr",
@@ -557,15 +571,15 @@
      {
       "room": "fasta/2_cellb5",
       "at": [
-       0.61,
+       0.1,
        0.62
       ]
      },
      {
       "room": "fasta/2_cellb5",
       "at": [
-       0.61,
-       0.2
+       0.1,
+       0.22
       ]
      },
      {
