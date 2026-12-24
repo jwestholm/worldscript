@@ -108,7 +108,12 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 14. [gjort] Nya skrämslar utan gestalt: imma på rutan med spegelvänd fingertext skriven från utsidan på andra
     våningen och en knackning (haunt.glass_written); kladdande bakom en, och när man vänder sig står det skrivet
     i färskt blod (haunt.written_behind, i turen efter cellb6).
-15. Prestanda: speglar/glas med lätt miljö och glas var tredje bildruta (turen 30 -> 52-60 fps); --fps-log
+15. [gjort] Fler skrämslar utan gestalt: våta fotspår som kommer gående (haunt.wet_steps, i turen i salen), en stol
+    som kryper närmare när man inte ser (haunt.chair_creeps), alla stolar vända mot en (haunt.chairs_turned), något
+    som kravlar i väggen mot huvudet (haunt.in_the_wall).
+16. [gjort] Källaren är fuktig: mörk fuktzon med saltrand, vattenfläckar, rost, mögel, pölar, täta droppar och rör.
+17. [gjort] Föremålen är åldrade (damm, fläckar, repor), golven smutsiga längs väggarna, fasaden väderbiten.
+18. Prestanda: speglar/glas med lätt miljö och glas var tredje bildruta (turen 30 -> 52-60 fps); --fps-log
     visar tid per system (engine/core/prof.gd).
 
 ## Motor-todo (inte bara Säter)
