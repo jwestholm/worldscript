@@ -101,6 +101,15 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 8. Allt som syns ska ha struktur: fortsätt gå igenom med närbilder (radiatorer, handfat, sängar, lampor).
 9. [gjort] Huvudströmbrytaren (haunt.mains_on): alla lampor tänds på en gång efter trettio år utan ström, och slocknar.
 10. [gjort] Dagrummet i turen: man går fram till tavlan och dammet torkas bort framför en.
+11. [gjort] Ljuset inomhus: neutralt (inte skymningens lila), fönsterviktat per rum, SSAO, SSIL, SSR (vattenpölar
+    som speglar dörrkarmar), färggradering. Normalkartorna rättade (de lutade alla ytor).
+12. [gjort] Takflagor (kind ceiling_peel), gammalt kakel i baden, mjuka flagkanter på väggarna.
+13. [gjort] Källarfinalen (haunt.cellar_dark): tystnad, lampan dör, steg bakom, ett ansikte i en bildruta, avtryck runt en.
+14. [gjort] Nya skrämslar utan gestalt: imma på rutan med spegelvänd fingertext skriven från utsidan på andra
+    våningen och en knackning (haunt.glass_written); kladdande bakom en, och när man vänder sig står det skrivet
+    i färskt blod (haunt.written_behind, i turen efter cellb6).
+15. Prestanda: speglar/glas med lätt miljö och glas var tredje bildruta (turen 30 -> 52-60 fps); --fps-log
+    visar tid per system (engine/core/prof.gd).
 
 ## Motor-todo (inte bara Säter)
 
