@@ -120,11 +120,20 @@ void fragment() {
 		col = mix(col, under_color.rgb, c);
 		rough = mix(rough, 0.7, c);
 	}
-	// sprickor i porslin: tunna mörka linjer, smuts i dem
+	// sprickor i porslin: hårfina, slingrande linjer som tunnas ut och tar slut, brunt av smuts som sugits in
+	// (en svag gloria runt), och ett fint nät av krackelering i glasyren där sprickorna går
 	if (cracks > 0.0) {
-		float e = cell_edge(uv * 7.0 + seed);
-		float lnn = (1.0 - smoothstep(0.0, 0.035, e)) * step(1.0 - cracks, vn(uv * 3.0 + 11.0));
-		col = mix(col, grime_color.rgb * 0.35, lnn * 0.9);
+		vec2 wuv = uv * 7.0 + seed + vec2(vn(uv * 9.0), vn(uv * 9.0 + 5.0)) * 0.45;
+		float e = cell_edge(wuv);
+		float w = 0.006 + 0.016 * vn(uv * 13.0 + 2.0);
+		float line = 1.0 - smoothstep(0.0, w, e);
+		float halo = 1.0 - smoothstep(0.0, w * 5.0, e);
+		float zone = smoothstep(1.0 - cracks, 1.0 - cracks + 0.18, vn(uv * 3.0 + 11.0));
+		float broken = smoothstep(0.32, 0.55, vn(uv * 10.0 + 3.0));
+		float craze = 1.0 - smoothstep(0.0, 0.025, cell_edge(uv * 26.0 + seed * 3.0));
+		col = mix(col, grime_color.rgb * 0.9, halo * zone * broken * 0.22);
+		col = mix(col, grime_color.rgb * 0.5, line * zone * broken * 0.7);
+		col = mix(col, grime_color.rgb * 0.8, craze * zone * 0.12);
 	}
 	ALBEDO = col;
 	METALLIC = met;
