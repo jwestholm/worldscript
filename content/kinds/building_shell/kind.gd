@@ -10,6 +10,7 @@ const Rng = preload("res://engine/core/rng.gd")
 const WALL_SHADER = preload("res://content/kinds/building_shell/wall.gdshader")
 const FLOOR_SHADER = preload("res://content/kinds/building_shell/floor.gdshader")
 const ROOF_SHADER = preload("res://content/kinds/building_shell/roof.gdshader")
+const MARBLE_SHADER = preload("res://content/kinds/building_shell/marble.gdshader")
 const FLOOR_MATS := {"concrete": 0, "linoleum": 1, "wood": 2, "tile": 3, "granite": 4}
 const MODES := {"paint": 0, "facade": 1, "tile": 2, "plain": 3, "brick": 4}
 
@@ -74,6 +75,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	var trim := Geo.begin()   # karmar, galler, räcken, bjälkar (vertexfärg)
 	var glass := Geo.begin()
 	var dark := Geo.begin()   # mörka hål (oval glugg, sotiga bjälkar)
+	var stone := Geo.begin()  # trappornas marmor (nötta steg, egen shader)
 	var roofm := SurfaceTool.new()
 	roofm.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var roof_n := [0]
@@ -165,7 +167,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		lights.append(spec["windows"][i])
 	# ---------- trappor ----------
 	for s in spec["stairs"]:
-		_stairs(trim, floors, s, O, origin, schemes)
+		_stairs(trim, stone, walls, schemes, s, O, origin, rs)
 	for stp in spec.get("steps", []):
 		_entrance(trim, roofm, roof_n, stp, O, g, facade)
 	# ---------- tak ----------
@@ -203,6 +205,12 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		return m))
 	Geo.commit(trim, mesh, style.vc_mat("bshell_trim", 0.8))
 	Geo.commit(dark, mesh, style.vc_mat("bshell_dark", 1.0))
+	stone.generate_normals()
+	Geo.commit(stone, mesh, style.cached("bshell_marble", func() -> ShaderMaterial:
+		var m := ShaderMaterial.new()
+		m.shader = MARBLE_SHADER
+		m.set_shader_parameter("seed", float(style.seed % 89))
+		return m))
 	if roof_n[0] > 0:
 		roofm.index()
 		roofm.commit(mesh)
@@ -469,7 +477,7 @@ func _window(trim: SurfaceTool, glass: SurfaceTool, w: Dictionary, O: Vector3, b
 
 # ---------- trappor ----------
 
-func _stairs(trim: SurfaceTool, floors: Mesher, s: Dictionary, O: Vector3, origin: Vector2, _schemes: Dictionary) -> void:
+func _stairs(trim: SurfaceTool, stone: SurfaceTool, walls_m: Mesher, schemes: Dictionary, s: Dictionary, O: Vector3, origin: Vector2, rs: Object) -> void:
 	var concrete := Color(0.55, 0.54, 0.5)
 	for ln in s["lanes"]:
 		var r: Rect2 = ln["rect"]
@@ -481,35 +489,30 @@ func _stairs(trim: SurfaceTool, floors: Mesher, s: Dictionary, O: Vector3, origi
 		var along_x := axis.ends_with("x")
 		var run := r.size.x if along_x else r.size.y
 		var neg := axis.begins_with("-")
+		var width := r.size.y if along_x else r.size.x
+		# gångstråket: folk går lite åt ena sidan (ledstången, svängen), samma för hela loppet
+		var lane_u: float = 0.5 + rs.rng(-0.12, 0.12)
 		for i in n:
 			var top := ya + rise * (i + 1) / n
+			var bot := ya + rise * i / n
 			var d0 := run * float(i) / n
 			var d1 := run * float(i + 1) / n
-			# avstånd från rampens låga ände
-			var lo := d0
-			var hi := d1
+			_marble_step(stone, r, along_x, neg, d0, d1, width, top, bot, lane_u, rs, O)
+			# stomme under steget (syns inte, men täcker glipor mot undersidan)
+			var thick := 0.2
 			var cpos: Vector3
 			var half: Vector3
-			var thick := rise / n + 0.22
 			if along_x:
-				var x0 := (r.end.x - hi) if neg else (r.position.x + lo)
-				cpos = Vector3(x0 + (hi - lo) * 0.5, top - thick * 0.5, r.get_center().y)
-				half = Vector3((hi - lo) * 0.5 + 0.01, thick * 0.5, r.size.y * 0.5)
+				var x0 := (r.end.x - d1) if neg else (r.position.x + d0)
+				cpos = Vector3(x0 + (d1 - d0) * 0.5, bot - 0.02 - thick * 0.5, r.get_center().y)
+				half = Vector3((d1 - d0) * 0.5 + 0.01, thick * 0.5, r.size.y * 0.5)
 			else:
-				var z0 := (r.end.y - hi) if neg else (r.position.y + lo)
-				cpos = Vector3(r.get_center().x, top - thick * 0.5, z0 + (hi - lo) * 0.5)
-				half = Vector3(r.size.x * 0.5, thick * 0.5, (hi - lo) * 0.5 + 0.01)
-			Geo.box(trim, cpos - O, half, concrete.darkened(0.06 * (i % 2)))
-			# slitna, mörkare nosar
-			var nose := cpos + Vector3(0, thick * 0.5, 0)
-			if along_x:
-				nose.x += (-half.x if not neg else half.x)
-				Geo.box(trim, nose - O, Vector3(0.025, 0.006, half.z), concrete.darkened(0.35))
-			else:
-				nose.z += (-half.z if not neg else half.z)
-				Geo.box(trim, nose - O, Vector3(half.x, 0.006, 0.025), concrete.darkened(0.35))
+				var z0 := (r.end.y - d1) if neg else (r.position.y + d0)
+				cpos = Vector3(r.get_center().x, bot - 0.02 - thick * 0.5, z0 + (d1 - d0) * 0.5)
+				half = Vector3(r.size.x * 0.5, thick * 0.5, (d1 - d0) * 0.5 + 0.01)
+			Geo.box(trim, cpos - O, half, concrete.darkened(0.2))
 	var lr: Rect2 = s["landing"]
-	Geo.box(trim, Vector3(lr.get_center().x, float(s["mid"]) - 0.12, lr.get_center().y) - O, Vector3(lr.size.x * 0.5, 0.12, lr.size.y * 0.5), concrete)
+	_marble_slab(stone, lr, float(s["mid"]), O, rs)
 	# mellanvägg och räcken
 	for wl in s["walls"]:
 		var a: Vector2 = (wl[0] as Vector2) + origin
@@ -530,8 +533,19 @@ func _stairs(trim: SurfaceTool, floors: Mesher, s: Dictionary, O: Vector3, origi
 				Geo.box(trim, Vector3(p.x, (ya2 + yb2) * 0.5, p.y) - O, Vector3(0.009, (yb2 - ya2) * 0.5, 0.009), iron)
 		else:
 			# murade väggar: mellanväggen och trappans sidor (även under lopp B, så man inte ser in under trappan)
-			var plaster := Color(0.62, 0.66, 0.6) if _is_spine(a, b, s) else Color(0.66, 0.68, 0.62)
-			Geo.box(trim, Vector3(mid.x, (ya2 + yb2) * 0.5, mid.y) - O, Vector3(half_len + 0.06, (yb2 - ya2) * 0.5, 0.07), plaster, bs)
+			# samma väggshader som rummen (trapphusets schema): bröstning, flagnande puts, smuts
+			var ext := dirv * 0.06
+			var pc := {"a": a - ext, "b": b + ext, "horizontal": absf(dirv.x) > absf(dirv.y), "t": 0.14,
+				"y0": ya2, "y1": yb2, "scheme_a": "stair", "scheme_b": "stair",
+				"decay_a": float(s.get("decay", 0.65)), "decay_b": float(s.get("decay", 0.65)),
+				"burnt": false, "fy": ya2, "cy": yb2}
+			if not pc["horizontal"]:
+				pc["a"] = Vector2(mid.x, minf(a.y, b.y) - 0.06)
+				pc["b"] = Vector2(mid.x, maxf(a.y, b.y) + 0.06)
+			else:
+				pc["a"] = Vector2(minf(a.x, b.x) - 0.06, mid.y)
+				pc["b"] = Vector2(maxf(a.x, b.x) + 0.06, mid.y)
+			_wall_piece(walls_m, pc, O, schemes, {}, 0.0, [], origin, 0.0, 0.0, {})
 			if yb2 > float(s["y1"]) + 0.1 and yb2 < float(s["y1"]) + 1.5:
 				Geo.box(trim, Vector3(mid.x, yb2 + 0.02, mid.y) - O, Vector3(half_len + 0.08, 0.025, 0.1), Color(0.3, 0.2, 0.12), bs)
 	# släta, sneda undersidor på loppen
@@ -554,6 +568,106 @@ func _stairs(trim: SurfaceTool, floors: Mesher, s: Dictionary, O: Vector3, origi
 			bsl = Basis(Vector3(1, 0, 0), -ang * sgn)
 			hh = Vector3(r2.size.x * 0.5, 0.06, runl * 0.5 / cos(ang))
 		Geo.box(trim, c - O, hh, concrete.darkened(0.15), bsl)
+
+
+## Ett marmorsteg som profil: steget delas i remsor över bredden; varje remsa har ett plansteg som är
+## nött ned i mitten av gångstråket (mest nära nosen), en rundad nos som nötts av, och ett sättsteg ned
+## till steget under. Vertexfärg till marble.gdshader: r = nötning (polerat), g = smuts (hörn, bakkant),
+## b = stegets egen ton (lagade steg är ljusare/gulare).
+static func _marble_step(st: SurfaceTool, r: Rect2, along_x: bool, neg: bool, d0: float, d1: float, width: float, top: float, bot: float, lane_u: float, rs: Object, O: Vector3) -> void:
+	var cols := maxi(8, int(width / 0.08))
+	var depth := d1 - d0
+	var tone: float = rs.f()
+	var wear_k: float = rs.rng(0.7, 1.2)
+	var chip: float = rs.f()
+	# profilen längs djupet: t = 0 bakkant (d1, vid sättsteget ovanför) ... 1 nosen (d0); sedan nosen runt och ned
+	var prof_t: Array[float] = [0.0, 0.25, 0.5, 0.7, 0.85, 0.94, 1.0]
+	var nose_r := 0.018
+	var to_world := func(dist: float, u: float, y: float) -> Vector3:
+		var w := (u - 0.5) * width
+		if along_x:
+			var x := (r.end.x - dist) if neg else (r.position.x + dist)
+			return Vector3(x, y, r.get_center().y + w) - O
+		var z := (r.end.y - dist) if neg else (r.position.y + dist)
+		return Vector3(r.get_center().x + w, y, z) - O
+	# fram = mot nosen, nedför trappan (stegen stiger med avståndet, så nosen sitter vid d0)
+	var fwd := (Vector3(1, 0, 0) if neg else Vector3(-1, 0, 0)) if along_x else (Vector3(0, 0, 1) if neg else Vector3(0, 0, -1))
+	var rows: Array = [] # rows[k] = [ [pos, color], ... ] per profilpunkt
+	for k in cols + 1:
+		var u := float(k) / cols
+		# nötningen: gaussisk kring gångstråket, djupast vid nosen; kanterna mot väggarna orörda
+		var g := exp(-pow((u - lane_u) / 0.26, 2.0))
+		var g2 := exp(-pow((u - (1.0 - lane_u)) / 0.2, 2.0)) * 0.35 # de som går åt andra hållet
+		var wv := clampf((g + g2) * wear_k, 0.0, 1.2)
+		var edge := 1.0 - smoothstep(0.0, 0.12, minf(u, 1.0 - u))
+		var pts: Array = []
+		for t in prof_t:
+			var dip := wv * 0.014 * (0.35 + 0.65 * smoothstep(0.1, 0.95, t)) * sin(PI * clampf(t * 1.02, 0.0, 1.0) * 0.5 + 0.3)
+			var y := top - dip
+			var dist := d1 - t * (depth - nose_r)
+			pts.append([to_world.call(dist, u, y), Color(wv * smoothstep(0.05, 0.6, t), edge * 0.8 + (1.0 - t) * 0.25, tone, 1.0)])
+		# nosen: kvartscirkel, avnött (större radie där det är slitet), ibland en kantstöt
+		var nr := nose_r + wv * 0.012
+		var ny0 := top - wv * 0.014 * 0.95
+		var chipped := chip < 0.35 and absf(u - fposmod(chip * 7.3, 1.0)) < 0.06
+		for a in 4:
+			var ang := (float(a) + 1.0) / 4.0 * PI * 0.5
+			var dd := d0 + nr - sin(ang) * nr
+			var yy := ny0 - nr + cos(ang) * nr
+			if chipped:
+				dd += 0.012
+				yy -= 0.008
+			pts.append([to_world.call(dd, u, yy), Color(wv * (1.0 - float(a) * 0.2), 0.3, tone, 1.0)])
+		# sättsteget ned till steget under (lite indraget under nosen)
+		pts.append([to_world.call(d0 + 0.012, u, top - 0.045), Color(0.0, 0.4, tone, 1.0)])
+		pts.append([to_world.call(d0 + 0.012, u, bot - 0.02), Color(0.0, 0.85, tone, 1.0)])
+		rows.append(pts)
+	for k in cols:
+		var ra: Array = rows[k]
+		var rb: Array = rows[k + 1]
+		for j in ra.size() - 1:
+			_quad_vc(st, ra[j], rb[j], rb[j + 1], ra[j + 1], fwd)
+
+
+## Vilplanet: en marmorplatta med lätt nötning i gångstråket och smuts i hörnen.
+static func _marble_slab(st: SurfaceTool, lr: Rect2, y: float, O: Vector3, rs: Object) -> void:
+	var nx := maxi(4, int(lr.size.x / 0.15))
+	var nz := maxi(4, int(lr.size.y / 0.15))
+	var tone: float = rs.f()
+	var grid: Array = []
+	for iz in nz + 1:
+		var row: Array = []
+		for ix in nx + 1:
+			var u := float(ix) / nx
+			var v := float(iz) / nz
+			var c2 := Vector2(u - 0.5, v - 0.5)
+			var wv := exp(-c2.length_squared() / 0.08) * 0.8
+			var edge := 1.0 - smoothstep(0.0, 0.1, minf(minf(u, 1.0 - u), minf(v, 1.0 - v)))
+			var p := Vector3(lr.position.x + u * lr.size.x, y - wv * 0.006, lr.position.y + v * lr.size.y) - O
+			row.append([p, Color(wv, edge * 0.9, tone, 1.0)])
+		grid.append(row)
+	for iz in nz:
+		for ix in nx:
+			_quad_vc(st, grid[iz][ix], grid[iz][ix + 1], grid[iz + 1][ix + 1], grid[iz + 1][ix], Vector3(0, 0, 1))
+
+
+## Fyrhörning ur fyra [punkt, färg]: a→b längs bredden, a→d längs profilen. Framsidan vänds så att den pekar
+## "upp och fram" (profilens riktning vriden ett kvarts varv i planet fram/upp; fram = f). Normalerna räknas
+## sedan av generate_normals.
+static func _quad_vc(st: SurfaceTool, a: Array, b: Array, c: Array, d: Array, f: Vector3) -> void:
+	var pa: Vector3 = a[0]
+	var pb: Vector3 = b[0]
+	var pd: Vector3 = d[0]
+	var t := pd - pa
+	var want := Vector3.UP * t.dot(f) - f * t.y
+	var n := (pb - pa).cross(pd - pa)
+	# Godot: framsidan har cross(b-a, c-a) mot betraktaren negativ (medurs)
+	var order: Array = [a, c, b, a, d, c] if n.dot(want) > 0.0 else [a, b, c, a, c, d]
+	for q in order:
+		var pp: Vector3 = q[0]
+		st.set_color(q[1])
+		st.set_uv(Vector2(pp.x + pp.z, pp.y))
+		st.add_vertex(pp)
 
 
 static func _is_spine(a: Vector2, b: Vector2, s: Dictionary) -> bool:

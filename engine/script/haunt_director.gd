@@ -439,10 +439,11 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 				var al := Vector3(-n3.z, 0, n3.x)
 				var mi := MeshInstance3D.new()
 				var qm := QuadMesh.new()
-				qm.size = Vector2(0.11, 0.15) * _rng.randf_range(0.9, 1.1)
+				qm.size = Vector2(0.14, 0.24) * _rng.randf_range(0.9, 1.08)
 				mi.mesh = qm
 				var sm := ShaderMaterial.new()
 				sm.shader = HANDPRINT
+				sm.set_shader_parameter("size", qm.size)
 				sm.set_shader_parameter("seed", _rng.randf() * 50.0)
 				sm.set_shader_parameter("smear", _rng.randf_range(0.2, 0.7))
 				var tint: Array = st.get("tint", [0.36, 0.34, 0.3, 0.55])

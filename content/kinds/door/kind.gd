@@ -4,6 +4,8 @@ extends RefCounted
 ## fallen (bladet ligger på golvet), gone (bara karmen). Motorn (ctx.structure.doors) rör bladen.
 
 const Geo = preload("res://engine/presentation/geo.gd")
+const Wear = preload("res://engine/presentation/wear.gd")
+const GLASS = preload("res://content/kinds/door/sprayed_glass.gdshader")
 
 
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
@@ -65,6 +67,9 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	Geo.commit(dark, mesh2, style.vc_mat("door_dark", 1.0))
 	var mi2 := MeshInstance3D.new()
 	mi2.mesh = mesh2
+	mi2.set_instance_shader_parameter("seed", rs.rng(0.0, 100.0))
+	mi2.set_instance_shader_parameter("decay", clampf(wear, 0.2, 1.0))
+	mi2.set_instance_shader_parameter("damage", clampf(wear * 0.6, 0.0, 1.0))
 	root.add_child(mi2)
 	return root
 
@@ -93,7 +98,7 @@ static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wea
 		Geo.box(ls, Vector3(cx - dirx * (lw * 0.25 + hx * 0.5), hcy, 0), Vector3((lw * 0.5 - hx) * 0.5, hy, th), col)
 		Geo.box(ls, Vector3(cx + dirx * (lw * 0.25 + hx * 0.5), hcy, 0), Vector3((lw * 0.5 - hx) * 0.5, hy, th), col)
 		if locked:
-			_locked_window(ls, gl, Vector3(cx, hcy, 0), hx, hy, th, float(p.get("spray", 0.6)), rs)
+			_locked_frame(ls, Vector3(cx, hcy, 0), hx, hy, th)
 		elif typ == "cell":
 			# luckan: ibland borta (mörkt hål), annars en plåt med ram
 			if rs.f() < 0.6:
@@ -125,28 +130,6 @@ static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wea
 		Geo.box(ls, Vector3(hx2 - dirx * 0.055, 1.07, sz2 * (th + 0.052)), Vector3(0.062, 0.008, 0.01), metal.darkened(0.05))
 		Geo.box(ls, Vector3(hx2, 0.93, sz2 * (th + 0.011)), Vector3(0.011, 0.011, 0.004), metal.darkened(0.3))
 	Geo.box(ls, Vector3(cx, 0.13, th + 0.002), Vector3(lw * 0.5 - 0.02, 0.12, 0.002), col.darkened(0.35))
-	if locked:
-		# hasp och hänglås på korridorsidan, en kedja som hänger i en båge
-		var vs: float = p.get("view_side", 1.0)
-		var iron := Color(0.2, 0.18, 0.16)
-		var hy2 := 1.2
-		var ex := dirx * (lw - 0.03)
-		Geo.box(ls, Vector3(ex - dirx * 0.07, hy2, vs * (th + 0.006)), Vector3(0.09, 0.022, 0.005), iron)
-		Geo.box(ls, Vector3(ex + dirx * 0.06, hy2, vs * (th + 0.02)), Vector3(0.012, 0.03, 0.02), iron.lightened(0.1))
-		Geo.box(ls, Vector3(ex + dirx * 0.06, hy2 - 0.07, vs * (th + 0.03)), Vector3(0.028, 0.032, 0.012), Color(0.38, 0.33, 0.22))
-		Geo.box(ls, Vector3(ex + dirx * 0.06, hy2 - 0.03, vs * (th + 0.03)), Vector3(0.018, 0.012, 0.004), Color(0.5, 0.5, 0.48))
-		# länkarna omlott, varannan på kant, längs en hängande båge
-		var links := 30
-		var prev := Vector2(ex + dirx * 0.06, hy2 - 0.07)
-		for k in range(1, links + 1):
-			var u := float(k) / links
-			var cur := Vector2(lerpf(ex + dirx * 0.06, ex - dirx * 0.28, u), hy2 - 0.07 - sin(u * PI) * 0.16)
-			var mid := (prev + cur) * 0.5
-			var dv := cur - prev
-			var bs := Basis(Vector3(0, 0, 1), atan2(dv.y, dv.x))
-			var hs := Vector3(dv.length() * 0.75, 0.0045, 0.0015) if k % 2 == 0 else Vector3(dv.length() * 0.75, 0.0015, 0.0045)
-			Geo.box(ls, Vector3(mid.x, mid.y, vs * (th + 0.035)), hs, Color(0.3, 0.27, 0.23), bs)
-			prev = cur
 	var mesh := ArrayMesh.new()
 	Geo.commit(ls, mesh, _paint_mat(style, 0.72))
 	Geo.commit(dk, mesh, style.vc_mat("door_dark", 1.0))
@@ -159,45 +142,173 @@ static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wea
 		return m))
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
+	# ytan per dörrblad (door.gdshader): trä eller plåt, slitage, skador, var handtaget sitter
+	mi.set_instance_shader_parameter("seed", rs.rng(0.0, 100.0))
+	mi.set_instance_shader_parameter("steel", 1.0 if typ == "cell" else 0.0)
+	mi.set_instance_shader_parameter("decay", clampf(wear * 0.9 + 0.1, 0.0, 1.0))
+	mi.set_instance_shader_parameter("damage", clampf(wear * rs.rng(0.5, 1.3), 0.0, 1.0))
+	mi.set_instance_shader_parameter("handle", Vector2(hx2, 1.07))
+	if locked:
+		var hcy2 := 1.5
+		mi.add_child(_sprayed_glass(Vector3(cx, hcy2, 0), 0.13, 0.16, float(p.get("spray", 0.6)), rs))
+		mi.add_child(_lock_hardware(dirx, lw, th, float(p.get("view_side", 1.0)), hx2, rs, style))
 	return mi
 
 
-## Observationsfönster i en låst dörr: trådglas i ett rutnät där sprejfärg täcker en del av rutorna,
-## med glipor man kan lysa in genom. Ram runt om.
-static func _locked_window(ls: SurfaceTool, gl: SurfaceTool, c: Vector3, hx: float, hy: float, th: float, spray: float, rs: Object) -> void:
+## Ram runt observationsfönstret i en låst dörr (båda sidor).
+static func _locked_frame(ls: SurfaceTool, c: Vector3, hx: float, hy: float, th: float) -> void:
 	var fr := Color(0.3, 0.3, 0.29)
 	for sz in [-1.0, 1.0]:
 		Geo.box(ls, c + Vector3(0, hy + 0.012, sz * (th + 0.004)), Vector3(hx + 0.024, 0.012, 0.004), fr)
 		Geo.box(ls, c + Vector3(0, -hy - 0.012, sz * (th + 0.004)), Vector3(hx + 0.024, 0.012, 0.004), fr)
 		Geo.box(ls, c + Vector3(-hx - 0.012, 0, sz * (th + 0.004)), Vector3(0.012, hy, 0.004), fr)
 		Geo.box(ls, c + Vector3(hx + 0.012, 0, sz * (th + 0.004)), Vector3(0.012, hy, 0.004), fr)
-	var nx := 16
-	var ny := 20
-	var cw := hx * 2.0 / nx
-	var ch := hy * 2.0 / ny
-	# färgen kommer i ett par drag snett över glaset
-	var a0: float = rs.rng(-0.6, 0.6)
-	# samma färg som varningen (röd), ibland vit: syns mot mörkret bakom
-	var paint := Color(0.62, 0.07, 0.06, 0.97) if rs.f() < 0.65 else Color(0.82, 0.81, 0.77, 0.97)
-	for iy in ny:
-		for ix in nx:
-			var q := Vector2((ix + 0.5) / nx - 0.5, (iy + 0.5) / ny - 0.5)
-			# två drag (ett snett, ett nästan vågrätt) med ojämna kanter och sprut runt om
-			var band := absf(q.y - q.x * a0 + sin(q.x * 9.0 + a0 * 4.0) * 0.08)
-			var band2 := absf(q.y + 0.22 + q.x * 0.15 + sin(q.x * 13.0) * 0.04)
-			var edge: float = rs.rng(-0.06, 0.06)
-			var sprayed: bool = band < spray * 0.3 + edge or band2 < spray * 0.12 + edge * 0.5 or rs.f() < spray * 0.06
-			var col := paint if sprayed else Color(0.3, 0.33, 0.31, 0.38)
-			var pc := c + Vector3(-hx + cw * (ix + 0.5), -hy + ch * (iy + 0.5), 0)
-			Geo.box(gl, pc, Vector3(cw * 0.5, ch * 0.5, 0.003), col)
-	# trådnätet i glaset
-	var wire := Color(0.15, 0.15, 0.15, 0.9)
-	for k in 5:
-		var y := -hy + hy * 2.0 * (k + 0.5) / 5.0
-		Geo.box(gl, c + Vector3(0, y, 0.0045), Vector3(hx, 0.0012, 0.0008), wire)
-	for k2 in 4:
-		var x := -hx + hx * 2.0 * (k2 + 0.5) / 4.0
-		Geo.box(gl, c + Vector3(x, 0, 0.0045), Vector3(0.0012, hy, 0.0008), wire)
+
+
+## Glaset i observationsfönstret: trådglas, smutsigt och översprejat (sprayed_glass.gdshader räknar allt).
+## Samma röda färg som varningen, ibland vit: syns mot mörkret bakom.
+static func _sprayed_glass(c: Vector3, hx: float, hy: float, spray: float, rs: Object) -> MeshInstance3D:
+	var red: bool = rs.f() < 0.65
+	var q := QuadMesh.new()
+	q.size = Vector2(hx * 2.0, hy * 2.0)
+	var m := ShaderMaterial.new()
+	m.shader = GLASS
+	m.set_shader_parameter("paint", Color(0.48, 0.045, 0.035) if red else Color(0.82, 0.81, 0.77))
+	m.set_shader_parameter("spray", spray)
+	m.set_shader_parameter("size", q.size)
+	q.material = m
+	var gi := MeshInstance3D.new()
+	gi.name = "SprayedGlass"
+	gi.mesh = q
+	gi.position = c
+	gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gi.set_instance_shader_parameter("seed", rs.rng(0.0, 50.0))
+	return gi
+
+
+## Hasp, märla, hänglås och kedja på ena sidan (vs) av en låst dörr. Rundad geometri (rör, lofts), slitna
+## metallmaterial (worn.gdshader): rostigt järn, mässing som mörknat, kedja i stål med rost.
+static func _lock_hardware(dirx: float, lw: float, th: float, vs: float, hx2: float, rs: Object, style: Object) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Lock"
+	var ir := Geo.begin()   # hasp och märla
+	var ch := Geo.begin()   # kedja
+	var c0 := Color(1, 1, 1)
+	var hy2 := 1.2
+	var ex := dirx * (lw - 0.03)
+	var sx := ex + dirx * 0.06   # märlan sitter i karmen
+	var zf := vs * (th + 0.003)
+	# haspen: ett plattjärn över springan med ett slitsat hål om märlan, gångjärnsknut och nitar
+	var a := ex - dirx * 0.16
+	var hb := 0.02
+	var t := 0.0022
+	var seg_box := func(x0: float, x1: float, y0: float, y1: float) -> void:
+		Geo.box(ir, Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, zf), Vector3(absf(x1 - x0) * 0.5, (y1 - y0) * 0.5, t), c0)
+	seg_box.call(a, sx - dirx * 0.009, hy2 - hb, hy2 + hb)
+	seg_box.call(sx + dirx * 0.009, sx + dirx * 0.026, hy2 - hb, hy2 + hb)
+	seg_box.call(sx - dirx * 0.009, sx + dirx * 0.009, hy2 + 0.015, hy2 + hb)
+	seg_box.call(sx - dirx * 0.009, sx + dirx * 0.009, hy2 - hb, hy2 - 0.015)
+	Geo.cylinder(ir, Vector3(a, hy2 - hb - 0.004, zf), Vector3(a, hy2 + hb + 0.004, zf), 0.0055, 8, c0)
+	for k in 3:
+		var rx := lerpf(a + dirx * 0.03, sx - dirx * 0.04, float(k) / 2.0)
+		for ry in [-0.01, 0.01]:
+			Geo.cylinder(ir, Vector3(rx, hy2 + ry, zf), Vector3(rx, hy2 + ry, zf + vs * (t + 0.0025)), 0.0032, 6, c0)
+	# märlan: en böjd bygel ut från karmen, genom hålet i haspen
+	var stp: Array = []
+	var rad: Array = []
+	var cols: Array = []
+	for k in 13:
+		var ang := PI * float(k) / 12.0
+		stp.append(Vector3(sx, hy2 + cos(ang) * 0.011, vs * (th + 0.004 + sin(ang) * 0.02)))
+		rad.append(0.0028)
+		cols.append([c0, c0, c0, c0, c0, c0])
+	Geo.tube(ir, stp, rad, 6, cols, 1.0)
+	# hänglåset: egen nod (lutar lite), böjeln genom märlan
+	var lock := Node3D.new()
+	lock.name = "Padlock"
+	lock.position = Vector3(sx, hy2 - 0.029, vs * (th + 0.016))
+	lock.rotation = Vector3(0, 0.0 if vs > 0 else PI, rs.rng(-0.12, 0.12))
+	var body := Geo.begin()
+	var sh := Geo.begin()
+	var y0 := -0.055
+	var y1 := -0.004
+	Geo.loft(body, [[-0.012, 0.021, y0 + 0.003, y1 - 0.003, 0.006], [-0.0095, 0.024, y0, y1, 0.009], [0.0095, 0.024, y0, y1, 0.009], [0.012, 0.021, y0 + 0.003, y1 - 0.003, 0.006]], c0, 3)
+	Geo.box(body, Vector3(0, y0 + 0.014, 0.0122), Vector3(0.0022, 0.006, 0.0006), Color(0.05, 0.05, 0.05))
+	var sp: Array = []
+	var sr: Array = []
+	var sc: Array = []
+	sp.append(Vector3(-0.0135, y1 - 0.002, 0))
+	for k in 11:
+		var ang2 := PI * float(k) / 10.0
+		sp.append(Vector3(-cos(ang2) * 0.0135, 0.016 + sin(ang2) * 0.0135, 0))
+	sp.append(Vector3(0.0135, y1 - 0.002, 0))
+	for k in sp.size():
+		sr.append(0.0034)
+		sc.append([c0, c0, c0, c0, c0, c0, c0])
+	Geo.tube(sh, sp, sr, 7, sc, 1.0)
+	var lm := ArrayMesh.new()
+	Geo.commit(body, lm, Wear.material(style, "brass", [0.5, 0.42, 0.24], 0.85))
+	Geo.commit(sh, lm, Wear.material(style, "iron", [0.5, 0.5, 0.5], 0.6))
+	var lmi := MeshInstance3D.new()
+	lmi.mesh = lm
+	lock.add_child(lmi)
+	root.add_child(lock)
+	# kedjan: ovala länkar längs en hängande kurva från böjeln, genom trycket och ned
+	var zc := vs * (th + 0.03)
+	var ctrl: Array[Vector3] = [
+		Vector3(sx, hy2 - 0.02, vs * (th + 0.016)),
+		Vector3((sx + hx2) * 0.5 + dirx * 0.01, hy2 - 0.17, zc),
+		Vector3(hx2, 1.07, zc),
+		Vector3(hx2 - dirx * 0.025, 0.95, zc + vs * 0.004),
+		Vector3(hx2 - dirx * 0.015, 0.82 + rs.rng(-0.03, 0.03), zc + vs * 0.006)]
+	var path: Array[Vector3] = []
+	for i in ctrl.size() - 1:
+		var p0: Vector3 = ctrl[maxi(i - 1, 0)]
+		var p1: Vector3 = ctrl[i]
+		var p2: Vector3 = ctrl[i + 1]
+		var p3: Vector3 = ctrl[mini(i + 2, ctrl.size() - 1)]
+		for k in 16:
+			var u := float(k) / 16.0
+			path.append(0.5 * ((2.0 * p1) + (-p0 + p2) * u + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u * u + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * u * u * u))
+	path.append(ctrl[ctrl.size() - 1])
+	var pitch := 0.019
+	var along := 0.0
+	var next := 0.0
+	var idx := 0
+	for i in path.size() - 1:
+		var pa: Vector3 = path[i]
+		var pb: Vector3 = path[i + 1]
+		var sl := pa.distance_to(pb)
+		while next <= along + sl:
+			var f := (next - along) / maxf(sl, 0.0001)
+			var cpos := pa.lerp(pb, f)
+			var d := (pb - pa).normalized()
+			# varannan länk står vinkelrätt mot nästa (omlott)
+			var side := Vector3(0, 0, 1).cross(d).normalized() if idx % 2 == 0 else Vector3(0, 0, 1)
+			side = side.rotated(d, rs.rng(-0.25, 0.25))
+			var lp: Array = []
+			var lr: Array = []
+			var lc: Array = []
+			for k in 13:
+				var ang3 := TAU * float(k) / 12.0
+				# stadion: raka sidor, runda ändar
+				var cx3 := cos(ang3)
+				var e := signf(cx3) * pow(absf(cx3), 0.6)
+				lp.append(cpos + d * e * 0.0105 + side * sin(ang3) * 0.0048)
+				lr.append(0.0021)
+				lc.append([c0, c0, c0, c0, c0])
+			Geo.tube(ch, lp, lr, 5, lc, 1.0)
+			idx += 1
+			next += pitch
+		along += sl
+	var hm := ArrayMesh.new()
+	Geo.commit(ir, hm, Wear.material(style, "iron", [0.24, 0.22, 0.2], 0.9))
+	Geo.commit(ch, hm, Wear.material(style, "iron", [0.42, 0.41, 0.4], 0.75))
+	var hmi := MeshInstance3D.new()
+	hmi.mesh = hm
+	root.add_child(hmi)
+	Wear.seed_node(root, "lock%.2f" % rs.f())
+	return root
 
 
 static func _paint_mat(style: Object, rough: float) -> ShaderMaterial:

@@ -73,6 +73,10 @@ Historia (för stämning, texter och skyltar):
 6. **[delvis] Miljön efter fotona** (gjort: lejonfotsbadkar 1912, celldörrar i grå plåt med glipa, målade fönster i dagrummet: content/kinds/window_paint, decor.window_paint) — tegel under putset ute, lejonfotsbadkaret i tegelrummet, portvaktens eltavlor,
    målade fönster vid entrén, celldörrar med glipa, översta våningens fönster med något i.
 
+10. **[pågår] Realism i ytorna** (inga texturer: shaders och geometri): dörrarna i trä eller plåt med krackelerad färg, rost, repor och bucklor (content/kinds/door/door.gdshader). Det sprejade trådglaset i den låsta dörren (sprayed_glass.gdshader). Hänglås, hasp och kedja av rundad geometri. Handavtryck som riktiga avtryck. Marmortrappor nötta av ett sekel fötter (building_shell/marble.gdshader). Kvar: trapphusets väggar, smuts på fasaden även på håll, entrén, taket (sågtänder).
+11. **[att göra] Inget genom väggar**: sneda och hängande dörrar, möbler (en säng stod i en vägg). Kontrolleras i bygget, inte bara visuellt.
+12. **[att göra] Läkarrummet**: man sitter i den andra stolen och tittar ner på pappren (ett foto, märklig text, varningar). Spökevent (inte alltid): en penna skriver medan man tittar. Eller: någon syns i den andra stolen i en enda bildruta och är borta.
+
 ## Lusthuset (content/kinds/gazebo, världens lager "lusthus")
 Byggt efter referensbilden: öppen åttkant av trä, kryssat räcke, bänkar längs räcket, valmat tak och snaran i
 takbjälken. Det står på rastgården bakom paviljongen, mellan lövträden, rakt utanför cellen i vyn "En cell", så att

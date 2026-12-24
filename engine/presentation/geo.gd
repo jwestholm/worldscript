@@ -213,9 +213,11 @@ static func tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3,
 
 
 static func commit(st: SurfaceTool, mesh: ArrayMesh, mat: Material, name: String = "") -> void:
+	# ett tomt verktyg lägger inte till någon yta: då får materialet inte hamna på föregående yta
+	var before := mesh.get_surface_count()
 	st.commit(mesh)
 	var i := mesh.get_surface_count() - 1
-	if i >= 0:
+	if i >= before:
 		mesh.surface_set_material(i, mat)
 		if name != "":
 			mesh.surface_set_name(i, name)

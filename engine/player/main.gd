@@ -1077,6 +1077,18 @@ func _do_shot() -> void:
 			feet_y = eye_y - eye_height()
 			cli["view"] = -1
 			print("LOOK-DECAL ", ent.name, " ", c)
+	var ck := OS.get_cmdline_user_args().find("--cam")
+	if ck >= 0:
+		# utvecklarvy: kameran på en plats "x,y,z,yaw,pitch" (grader; yaw 0 = mot -z)
+		var cv: PackedStringArray = OS.get_cmdline_user_args()[ck + 1].split(",")
+		cam.global_position = Vector3(float(cv[0]), float(cv[1]), float(cv[2]))
+		yaw = deg_to_rad(float(cv[3])) if cv.size() > 3 else 0.0
+		pitch = deg_to_rad(float(cv[4])) if cv.size() > 4 else 0.0
+		cam.rotation = Vector3(pitch, yaw, 0)
+		eye_y = cam.global_position.y
+		feet_y = eye_y - eye_height()
+		cli["view"] = -1
+		print("CAM ", cam.global_position, " yaw ", rad_to_deg(yaw), " pitch ", rad_to_deg(pitch))
 	var lk := OS.get_cmdline_user_args().find("--look-door")
 	if lk >= 0 and not door_nodes.is_empty():
 		# utvecklarvy: framför dörr nummer N ("N" eller "N:-1" för andra sidan, "N:1:0.6" = avstånd)
