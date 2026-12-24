@@ -160,9 +160,18 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	var broken := float(bst.get("broken_glass", 0.45))
 	var lights: Array = []
 	var panes: Array = [] # glaset i varje fönster blir en egen spegelyta (motorns reflections)
+	var room_type := {}
+	for r2 in spec["rooms"]:
+		# rummens id har byggnadens prefix ("fasta/1_cellb0"), fönstrens inte
+		room_type[str(r2["id"]).get_slice("/", str(r2["id"]).get_slice_count("/") - 1)] = str(r2["type"])
+	var shutter_share := float(bst.get("cell_shutters", 0.3))
 	for i in spec["windows"].size():
 		var wg := Geo.begin()
 		_window(trim, wg, spec["windows"][i], O, bars_on, broken, rs, i)
+		# fönsterluckor på insidan: borttagna i de flesta rum, kvar i en del celler (Läkartidningen 1999)
+		var wd: Dictionary = spec["windows"][i]
+		if String(room_type.get(str(wd.get("room", "")), "")) in ["cell", "isolation"] and rs.rng(0.0, 1.0) < shutter_share:
+			_shutters(trim, wd, O, rs)
 		panes.append([wg, spec["windows"][i]])
 		lights.append(spec["windows"][i])
 	# ---------- trappor ----------
@@ -474,6 +483,53 @@ func _window(trim: SurfaceTool, glass: SurfaceTool, w: Dictionary, O: Vector3, b
 	Geo.box(trim, c + outv * (t * 0.5 + 0.05) - Vector3(0, hh + 0.03, 0), Vector3(hw + 0.05, 0.02, 0.09), Color(0.35, 0.36, 0.36), bs)
 	Geo.box(trim, c - outv * (t * 0.5 - 0.05) - Vector3(0, hh + 0.02, 0), Vector3(hw + 0.08, 0.025, 0.12), Color(0.74, 0.72, 0.66), bs)
 
+
+
+## Inre fönsterluckor av trä (två blad, gångjärn i smygens kanter): stängda (bara springor ljus), en öppen,
+## båda uppslagna mot väggen, eller ett blad som hänger snett i ett gångjärn.
+static func _shutters(trim: SurfaceTool, w: Dictionary, O: Vector3, rs: Object) -> void:
+	var c2: Vector2 = w["c"]
+	var hz: bool = w["horizontal"]
+	var ww: float = w["w"]
+	var y0: float = w["y0"]
+	var y1: float = w["y1"]
+	var t: float = w["t"]
+	var outv := Vector3(0, 0, w["out"]) if hz else Vector3(w["out"], 0, 0)
+	var inv := -outv
+	var along := Vector3(1, 0, 0) if hz else Vector3(0, 0, 1)
+	var c := Vector3(c2.x, (y0 + y1) * 0.5, c2.y) - O + inv * (t * 0.5 + 0.025)
+	var hh := (y1 - y0) * 0.5 + 0.03
+	var lw := ww * 0.5 + 0.02
+	var paint := Color(0.5, 0.55, 0.48).lerp(Color(0.42, 0.36, 0.28), rs.rng(0.0, 0.6))
+	var mode: float = rs.rng(0.0, 1.0)
+	for side: float in [-1.0, 1.0]:
+		var hinge: Vector3 = c + along * side * lw
+		var ang := 0.0 # 0 = stängd, PI/2 = rakt ut i rummet, ~PI = mot väggen
+		if mode < 0.3:
+			ang = rs.rng(0.0, 0.04)
+		elif mode < 0.6:
+			ang = rs.rng(0.0, 0.05) if side < 0.0 else rs.rng(1.2, 2.6)
+		elif mode < 0.85:
+			ang = rs.rng(2.6, 3.0)
+		else:
+			ang = rs.rng(0.3, 1.6)
+		# bladets riktning från gångjärnet: in mot fönstrets mitt (stängt), vrids ut i rummet (öppet)
+		var closed: Vector3 = -along * side
+		var dir: Vector3 = (closed * cos(ang) + inv * sin(ang)).normalized()
+		var nrm: Vector3 = dir.cross(Vector3.UP).normalized()
+		var bs := Basis(dir, Vector3.UP, nrm)
+		var droop := Vector3.ZERO
+		if mode >= 0.85 and side > 0.0:
+			bs = bs.rotated(nrm, 0.12)
+			droop = Vector3(0, -0.06, 0)
+		var mid := hinge + dir * (lw * 0.5) + droop
+		Geo.box(trim, mid, Vector3(lw * 0.5 - 0.005, hh, 0.012), paint.darkened(rs.rng(0.0, 0.15)), bs)
+		# fyllningar (relief) på båda sidor
+		for k in [-1.0, 1.0]:
+			for sz in [-1.0, 1.0]:
+				Geo.box(trim, mid + Vector3(0, k * hh * 0.5, 0) + nrm * sz * 0.014, Vector3(lw * 0.5 - 0.06, hh * 0.38, 0.003), paint.darkened(0.12), bs)
+		Geo.box(trim, hinge + Vector3(0, hh * 0.6, 0), Vector3(0.012, 0.05, 0.012), Color(0.25, 0.22, 0.2))
+		Geo.box(trim, hinge - Vector3(0, hh * 0.6, 0), Vector3(0.012, 0.05, 0.012), Color(0.25, 0.22, 0.2))
 
 # ---------- trappor ----------
 

@@ -84,7 +84,20 @@ static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wea
 	var th := 0.022 if typ != "cell" else 0.03
 	var hl := h - 0.01
 	var locked: bool = p.get("locked", false)
-	if typ == "cell" or typ == "double":
+	# cell: de massiva dörrarna byttes 1964-65 mot enklare trädörrar (Läkartidningen 1999): släta
+	# skivdörrar med ett runt titthål och en matlucka; en del cellers dörrar (wood_share) är sådana
+	var wood_cell: bool = typ == "cell" and not locked and rs.f() < float(p.get("wood_share", 0.35))
+	if wood_cell:
+		th = 0.024
+		Geo.box(ls, Vector3(cx, hl * 0.5, 0), Vector3(lw * 0.5 - 0.01, hl * 0.5, th), col)
+		# titthålet: en liten mässingsring med mörkt glas, på båda sidor
+		for sz in [-1.0, 1.0]:
+			Geo.cylinder(ls, Vector3(cx, 1.52, sz * th), Vector3(cx, 1.52, sz * (th + 0.006)), 0.018, 10, Color(0.5, 0.42, 0.24), true)
+			Geo.cylinder(dk, Vector3(cx, 1.52, sz * (th + 0.0062)), Vector3(cx, 1.52, sz * (th + 0.0068)), 0.009, 10, Color(0.03, 0.03, 0.04), true)
+		# matluckan: en inskuren lucka med ram och liten regel
+		Geo.box(ls, Vector3(cx, 0.9, th + 0.004), Vector3(0.17, 0.1, 0.004), col.darkened(0.18))
+		Geo.box(ls, Vector3(cx + dirx * 0.12, 0.9, th + 0.011), Vector3(0.03, 0.008, 0.006), Color(0.4, 0.38, 0.35))
+	elif typ == "cell" or typ == "double":
 		# titthål (cell) eller glasparti (pardörr)
 		# cell: en smal stående glipa (fotona från Säter), pardörr: glasparti; låst: ett observationsfönster
 		var hx := 0.035 if typ == "cell" else lw * 0.3
@@ -145,7 +158,7 @@ static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wea
 	mi.mesh = mesh
 	# ytan per dörrblad (door.gdshader): trä eller plåt, slitage, skador, var handtaget sitter
 	mi.set_instance_shader_parameter("seed", rs.rng(0.0, 100.0))
-	mi.set_instance_shader_parameter("steel", 1.0 if typ == "cell" else 0.0)
+	mi.set_instance_shader_parameter("steel", 1.0 if typ == "cell" and not wood_cell else 0.0)
 	mi.set_instance_shader_parameter("decay", clampf(wear * 0.9 + 0.1, 0.0, 1.0))
 	mi.set_instance_shader_parameter("damage", clampf(wear * rs.rng(0.5, 1.3), 0.0, 1.0))
 	mi.set_instance_shader_parameter("handle", Vector2(hx2, 1.07))

@@ -478,7 +478,8 @@
       "type": "dayroom",
       "scheme": "dayroom",
       "decay": 0.75,
-      "name": "Dagrum, övre"
+      "name": "Dagrum, övre",
+      "ceiling": "dropped"
      },
      {
       "id": "2_vakt",
