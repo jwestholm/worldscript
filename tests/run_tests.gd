@@ -74,6 +74,21 @@ func _init() -> void:
 	var trees_less: int = lay_less["entities"].filter(func(e): return e["kind"] == "spruce").size()
 	_ok(trees_full == trees_less, "skogen påverkas inte av att aktörslagret tas bort")
 
+	# ADR 0003: motorn nämner inget innehåll. Inget katalog-id (sound.x, haunt.x, graffiti_style.x ...) i engine/
+	var ids := {}
+	for m in cat.entries.values():
+		if String(m.get("id", "")).contains("."):
+			ids[String(m["id"])] = true
+		for hb in (m as Dictionary).get("bank", []):
+			ids[String(hb.get("id", ""))] = true
+	var leaks: Array = []
+	for f in _files("res://engine", ["gd", "gdshader"]):
+		var txt := FileAccess.get_file_as_string(f)
+		for id in ids:
+			if txt.contains("\"%s\"" % id):
+				leaks.append("%s i %s" % [id, f])
+	_ok(not ids.is_empty() and leaks.is_empty(), "motorn nämner inga innehålls-id (%d prövade) %s" % [ids.size(), str(leaks)])
+
 	print("== reserverade ytor respekteras")
 	var built := WorldBuilder.build(world, "0x17")
 	var ctx: Object = built["ctx"]
@@ -415,3 +430,17 @@ class FakeAudio:
 
 	func play(sid: String, _where: Variant = "near", _db: float = -6.0) -> void:
 		played.append(sid)
+
+
+## Alla filer under dir (rekursivt) med en av ändelserna.
+func _files(dir: String, exts: Array) -> Array:
+	var out: Array = []
+	var d := DirAccess.open(dir)
+	if d == null:
+		return out
+	for sub in d.get_directories():
+		out += _files(dir.path_join(sub), exts)
+	for f in d.get_files():
+		if f.get_extension() in exts:
+			out.append(dir.path_join(f))
+	return out

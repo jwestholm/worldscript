@@ -1076,7 +1076,8 @@ func _update_hud() -> void:
 	if not hud_visible:
 		return
 	var season_label: String = style.season.get("label", style.season_id) if style else "?"
-	if style and style.daytime_id != "daytime.day":
+	# dygnstiden nämns bara om den skiljer sig från dagsljus (världens standard: ingen daytime alls)
+	if style and not style.daytime.is_empty() and float(style.daytime.get("dark", 0.0)) > 0.0:
 		season_label += ", " + String(style.daytime.get("label", style.daytime_id))
 	var view_name: String = _views()[cur_view]["name"] if not _views().is_empty() else ""
 	var t := "WorldScript  |  %s  |  seed %s  |  %s  |  %s  |  vy: %s%s\n" % [doc.get("title", doc.get("world_id", "")), layout["seed"], season_label,

@@ -94,7 +94,7 @@ func get_entry(id: String) -> Dictionary:
 	return entries.get(id, {})
 
 
-## Löser kortnamn: "winter" -> "season.winter" när typen är känd.
+## Löser kortnamn: "namn" -> "typ.namn" när typen är känd.
 func resolve(name: String, type: String) -> String:
 	if entries.has(name) and entries[name]["type"] == type:
 		return name

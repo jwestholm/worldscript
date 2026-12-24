@@ -3616,7 +3616,8 @@
      "fog_s": 2.6,
      "write_s": 3.8,
      "hold_s": 30,
-     "reach_m": 5.5
+     "reach_m": 5.5,
+     "style": "graffiti_style.finger"
     },
     {
      "t": 0.1,

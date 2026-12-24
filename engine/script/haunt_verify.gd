@@ -9,6 +9,7 @@ var haunt: Node
 var ctx: Object
 var dir := ""
 var report: PackedStringArray = []
+var _aborted_seen := {}
 
 
 func run(main_node: Node, haunt_dir: Node, world_ctx: Object, out_dir: String, only: Array) -> void:
@@ -85,7 +86,11 @@ func run(main_node: Node, haunt_dir: Node, world_ctx: Object, out_dir: String, o
 		var pl: Array = main.audio.played_log
 		for si in range(mini(log0, pl.size()), pl.size()):
 			sounds[String(pl[si]).get_file()] = true
-		report.append("%-34s %s steg=%d/%d figurer=%d ljud=%s plats=%s" % [id, "OK " if ok else "AVFYRADES INTE", done if done > 0 else (steps.size() if ok else 0), steps.size(), figs, ",".join(sounds.keys()), pose[2]])
+		var ab0: int = (haunt.get("aborted_count") as Dictionary).get(id, 0)
+		if ab0 > _aborted_seen.get(id, 0):
+			ok = false
+		_aborted_seen[id] = ab0
+		report.append("%-34s %s steg=%d/%d figurer=%d ljud=%s plats=%s" % [id, "OK " if ok else ("AVBRÖTS" if ab0 > 0 else "AVFYRADES INTE"), done if done > 0 else (steps.size() if ok else 0), steps.size(), figs, ",".join(sounds.keys()), pose[2]])
 		# städa: inga kvarvarande figurer eller pågående steg mellan händelserna
 		for f in haunt.get("_figures"):
 			if is_instance_valid(f["node"]):

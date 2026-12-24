@@ -36,6 +36,7 @@ var _walks: Array = [] ## osynliga gångare som lämnar våta fotspår: {pts, i,
 var _creeps: Array = [] ## föremål som kryper närmare när man inte ser: {node, until, next, step, stop, sound, db, moves}
 var _crawls: Array = [] ## något som kravlar inuti väggen bredvid en: {left, until, s, next, every, sound, thump, db}
 var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på]
+var aborted_count := {} ## id -> hur många gånger händelsen avbrutits (verifieringen rapporterar det)
 var _abort := false ## ett steg som inte kunde göras (ingen vägg, ingen ruta): resten av händelsen hoppas över
 var _spot := Vector3.INF ## där senaste platssteget hände (imman på glaset ...), för ljud med at "spot"
 var enabled := true
@@ -422,6 +423,8 @@ func _run_active(delta: float, cam: Camera3D) -> void:
 			if _abort:
 				_abort = false
 				a["done"] = steps.size()
+				var aid := String(a["h"].get("id", ""))
+				aborted_count[aid] = int(aborted_count.get(aid, 0)) + 1
 				# en tystnad som händelsen började med släpps (annars blir det tyst för ingenting)
 				if audio and audio.has_method("hush"):
 					for st0 in steps:
@@ -575,7 +578,7 @@ func _wall_write(st: Dictionary, cam: Camera3D) -> void:
 		var tmp: Variant = texts[ti]
 		texts[ti] = texts[tj]
 		texts[tj] = tmp
-	var gp := {"text": "", "style_id": String(st.get("style", "graffiti_style.blood")), "palette": int(st.get("palette", 2)), "seed": _rng.randi() % 997,
+	var gp := {"text": "", "style_id": String(st.get("style", "")), "palette": int(st.get("palette", 2)), "seed": _rng.randi() % 997,
 		"size": float(st.get("size", 0.36)), "slant": _rng.randf_range(-0.06, 0.06), "opacity": 0.95}
 	var graf: Script = load("res://content/kinds/graffiti/kind.gd")
 	var halves: Array = []
@@ -749,7 +752,7 @@ func _glass_write(st: Dictionary, cam: Camera3D) -> void:
 	var painter: Node = player.get("painter") if player else null
 	if painter != null:
 		var cat: Object = Catalog.shared()
-		var sty: Dictionary = cat.get_entry(cat.resolve("graffiti_style.finger", "graffiti_style"))
+		var sty: Dictionary = cat.get_entry(cat.resolve(String(st.get("style", "")), "graffiti_style"))
 		var spec := Lettering.build(text, sty, {"fill": [1.0, 1.0, 1.0]}, _rng.randi() % 1000)
 		painter.request("glassfog:" + text, spec, func(tex: Texture2D) -> void:
 			if is_instance_valid(mi):
