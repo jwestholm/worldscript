@@ -21,10 +21,16 @@
  "haunt": [
   "scrape",
   "topple",
-  "occupied"
+  "occupied",
+  "flash_sit"
  ],
  "haunt_at": {
   "occupied": [
+   0,
+   0.45,
+   0
+  ],
+  "flash_sit": [
    0,
    0.45,
    0

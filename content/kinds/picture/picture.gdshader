@@ -187,14 +187,22 @@ void fragment() {
 	vec3 c;
 	int sj = int(subject + 0.5);
 	// målat: kanterna är penseldrag, inte linjer (förskjut bildkoordinaterna med brus)
-	if (sj != 2) {
+	if (sj != 2 && sj < 4) {
 		uv += vec2(gnoise(p * 38.0) - 0.5, gnoise(p * 38.0 + 7.0) - 0.5) * 0.006;
 	}
 	if (sj == 0) c = landscape(uv, p);
 	else if (sj == 1) c = portrait(uv, p);
 	else if (sj == 2) c = photo(uv, p);
-	else c = house1912(uv, p);
-	float painted = sj == 2 ? 0.0 : 1.0;
+	else if (sj == 3) c = house1912(uv, p);
+	else {
+		// 4: porträttfoto (journalfoto): samma gestalt, sepia, korn och vinjett; ansiktet repat
+		vec3 pc = portrait(uv, p);
+		float l = dot(pc, vec3(0.3, 0.59, 0.11)) * 1.9 + 0.08;
+		l *= 1.0 - 0.5 * pow(length((uv - 0.5) * vec2(1.0, 1.1)) * 1.4, 2.5);
+		l += (gnoise(p * 240.0) - 0.5) * 0.08;
+		c = mix(vec3(0.1, 0.065, 0.035), vec3(0.82, 0.72, 0.55), clamp(l, 0.0, 1.0));
+	}
+	float painted = (sj == 2 || sj >= 4) ? 0.0 : 1.0;
 	// penselstruktur och fernissan som gulnat och mörknat, mest där den lagts tjockt
 	float br = strokes(p * 4.0, 60.0);
 	c *= 1.0 + (br - 0.5) * 0.12 * painted;

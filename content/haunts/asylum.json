@@ -3245,6 +3245,70 @@
     "asylum",
     "picture"
    ]
+  },
+  {
+   "id": "haunt.chair_flash",
+   "summary": "Någon sitter i stolen mitt emot. En bildruta, sedan är stolen tom.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "flash_sit"
+    }
+   ],
+   "target": {
+    "effect": "flash_sit",
+    "lift": 0.9
+   },
+   "distance": [
+    0.8,
+    3.5
+   ],
+   "in_view": true,
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 500,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 0.7,
+   "tags": [
+    "asylum",
+    "figure"
+   ]
+  },
+  {
+   "id": "haunt.pen_writes",
+   "summary": "Pennan på bordet reser sig och skriver en ny rad medan man tittar ner på pappret.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "pen_write"
+    }
+   ],
+   "target": {
+    "effect": "pen_write",
+    "lift": 0.05
+   },
+   "distance": [
+    0.3,
+    1.6
+   ],
+   "in_view": true,
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.5,
+   "tags": [
+    "asylum",
+    "papers"
+   ]
   }
  ]
 }

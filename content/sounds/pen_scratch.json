@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "sound.pen_scratch",
+ "type": "sound",
+ "summary": "En penna som raspar mot papper, ett kort drag.",
+ "tags": [
+  "pen",
+  "paper",
+  "scratch",
+  "writing",
+  "spooky"
+ ],
+ "recipe": "scrape",
+ "synth": {
+  "seconds": 0.32,
+  "res_hz": 2900,
+  "lp_hz": 7500
+ },
+ "variants": 4,
+ "gain_db": -6
+}

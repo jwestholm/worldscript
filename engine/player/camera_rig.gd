@@ -611,7 +611,8 @@ static func tour_pose(tour: Dictionary, t: float, ctx: Object, layout: Dictionar
 	return prev if not prev.is_empty() else [Vector3.ZERO, Vector3.FORWARD]
 
 
-## Under ett "hold": sätta sig ("sit_m": så mycket lägre ögonen kommer), titta på något ("look_at": {room, at, h}),
+## Under ett "hold": sätta sig ("sit_m": så mycket lägre ögonen kommer), titta på något ("look_at": {room, at, h};
+## "lean_m": luta sig fram mot det),
 ## och söka av rummet med lampan ("search": "auto" = föremålen i rummet, eller en lista {room, at, h}):
 ## blicken går till varje föremål i tur och ordning, stannar och lyser runt det.
 static func _hold_pose(seg: Dictionary, pose: Array, w: float, hold: float, ctx: Object, layout: Dictionary) -> Array:
@@ -643,6 +644,12 @@ static func _hold_pose(seg: Dictionary, pose: Array, w: float, hold: float, ctx:
 		if not lp.is_empty():
 			var tgt: Vector3 = (lp[0] as Vector3) + Vector3(0, float(la.get("h", 0.8)), 0)
 			look = look.lerp(tgt, smoothstep(0.0, 0.12, w) * (1.0 - smoothstep(0.93, 1.0, w)))
+			# "lean_m": luta sig fram mot det man tittar på (läsa papper på ett bord)
+			if seg.has("lean_m"):
+				var kl := smoothstep(0.05, 0.25, w) * (1.0 - smoothstep(0.9, 0.98, w))
+				var hz := Vector3(tgt.x - eye_p.x, 0, tgt.z - eye_p.z)
+				if hz.length() > 0.05:
+					eye_p += hz.normalized() * minf(float(seg["lean_m"]), hz.length() - 0.15) * kl
 	if seg.has("search"):
 		var targets := search_targets(seg, eye_p, ctx, layout)
 		if not targets.is_empty():

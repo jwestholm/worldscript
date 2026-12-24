@@ -16,10 +16,17 @@ var _smoke: GPUParticles3D
 var _smat: ShaderMaterial
 
 
+## seated: sitter på en stol (sitsen i origo + 0.46 m, framåt +Z), syns direkt utan att tona in. Sätts före add_child.
+var seated := false
+
+
 func _ready() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = SHADER
 	_mat.set_shader_parameter("alpha", 0.0)
+	if seated:
+		_build_seated()
+		return
 	var body := Node3D.new()
 	add_child(body)
 	_part(body, _capsule(0.17, 0.75), Vector3(0, 1.32, 0), Vector3(1.0, 1.0, 0.65))
@@ -91,11 +98,41 @@ func _make_smoke() -> void:
 	add_child(_smoke)
 
 
+## Sittande: lätt framåtlutad, händerna i knät, huvudet sänkt och lite på sned. Ingen rök (den ska bara synas
+## en bildruta, skarpt).
+func _build_seated() -> void:
+	_fade = 1.0
+	_mat.set_shader_parameter("alpha", 1.0)
+	var body := Node3D.new()
+	body.rotation.x = 0.14
+	body.position = Vector3(0, 0.46, -0.08)
+	add_child(body)
+	_part(body, _capsule(0.17, 0.72), Vector3(0, 0.42, 0), Vector3(1.0, 1.0, 0.65))
+	_part(body, _capsule(0.2, 0.42), Vector3(0, 0.12, 0.02), Vector3(1.0, 1.0, 0.75))
+	_part(body, _capsule(0.05, 0.16), Vector3(0, 0.8, 0.02), Vector3.ONE)
+	_head = Node3D.new()
+	_head.position = Vector3(0, 0.84, 0.03)
+	_head.rotation = Vector3(0.35, 0.0, 0.22)
+	body.add_child(_head)
+	_part(_head, _sphere(0.115), Vector3(0, 0.12, 0.02), Vector3(0.95, 1.12, 1.0))
+	for sx in [-1.0, 1.0]:
+		# lår framåt, smalben ner till golvet
+		_part(self, _capsule(0.07, 0.5), Vector3(sx * 0.1, 0.5, 0.16), Vector3.ONE)
+		(get_child(get_child_count() - 1) as Node3D).rotation.x = PI * 0.5
+		_part(self, _capsule(0.06, 0.5), Vector3(sx * 0.1, 0.24, 0.4), Vector3.ONE)
+		# armar ner längs sidan, underarmarna in mot knät
+		_part(body, _capsule(0.045, 0.34), Vector3(sx * 0.21, 0.52, 0.02), Vector3.ONE)
+		_part(self, _capsule(0.04, 0.32), Vector3(sx * 0.13, 0.56, 0.2), Vector3.ONE)
+		(get_child(get_child_count() - 1) as Node3D).rotation = Vector3(PI * 0.42, 0, -sx * 0.4)
+
+
 func set_running(r: bool) -> void:
 	_run = r
 
 
 func _process(delta: float) -> void:
+	if seated:
+		return
 	_t += delta
 	_fade = minf(1.0, _fade + delta * 2.5)
 	_mat.set_shader_parameter("alpha", _fade)

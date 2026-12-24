@@ -557,8 +557,22 @@
      {
       "room": "fasta/2_cellb5",
       "at": [
-       0.36,
-       0.6
+       0.61,
+       0.62
+      ]
+     },
+     {
+      "room": "fasta/2_cellb5",
+      "at": [
+       0.61,
+       0.2
+      ]
+     },
+     {
+      "room": "fasta/2_cellb5",
+      "at": [
+       0.4,
+       0.25
       ]
      }
     ],
@@ -566,25 +580,30 @@
     "ahead_m": 2.2,
     "look_drop": 0.96,
     "hold": 16,
-    "sit_m": 0.5,
+    "sit_m": 0.55,
     "look_at": {
      "room": "fasta/2_cellb5",
      "at": [
-      0.44,
-      0.17
+      0.39,
+      0.33
      ],
-     "h": 0.65
+     "h": 0.77
     },
     "haunt": [
      {
-      "id": "haunt.presence_chair",
-      "t": 6.0
+      "id": "haunt.pen_writes",
+      "t": 3.0
      },
      {
-      "id": "haunt.torch_flicker",
-      "t": 8.6
+      "id": "haunt.chair_flash",
+      "t": 11.5
+     },
+     {
+      "id": "haunt.presence_chair",
+      "t": 12.5
      }
-    ]
+    ],
+    "lean_m": 0.18
    },
    {
     "do": "rooms",

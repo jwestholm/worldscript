@@ -91,10 +91,13 @@ func setup(world_ctx: Object, root: Node3D, audio_dir: Object, main: Object, ids
 		# föremålens effekter: skriptets konstant SOUNDS (motorn känner inte till innehållets skript)
 		for lst in targets.values():
 			for nd in lst:
+				# skriptet och dess basskript: SOUNDS (gemensamma) och SOUNDS_EXTRA (det egna föremålets)
 				var scr: Script = (nd as Object).get_script()
-				if scr:
-					for sx in scr.get_script_constant_map().get("SOUNDS", []):
+				while scr:
+					var cm: Dictionary = scr.get_script_constant_map()
+					for sx in cm.get("SOUNDS", []) + cm.get("SOUNDS_EXTRA", []):
 						sids[sx] = true
+					scr = scr.get_base_script()
 				break
 		audio.require(sids.keys())
 	_figure_script = load("res://content/kinds/shadow_figure/figure.gd") if ResourceLoader.exists("res://content/kinds/shadow_figure/figure.gd") else null

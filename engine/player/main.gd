@@ -45,6 +45,7 @@ var _react_t := 0.0 # kvar av en reaktion (kameran vänder sig mot ett ljud och 
 var _react_dur := 0.0
 var _react_pos := Vector3.ZERO
 var _torch_off := 0.0
+var _tour_look_d := -1.0 # turens avstånd till det den tittar på (lampan riktas dit)
 var _pause_kind := ""
 var _bob_d := 0.0 # stegfas: ett heltal per steg (huvudgung och stegljud i takt)
 var _tour_base := Vector3.ZERO
@@ -532,7 +533,17 @@ func _torch_step(delta: float) -> void:
 	if torch == null:
 		return
 	var want := cam.global_transform
+	var eye := want.origin
 	want.origin += want.basis.x * 0.22 - want.basis.y * 0.28
+	# lampan riktas mot det man tittar på (inte parallellt med blicken): tittar man ner är det nära (papper på
+	# ett bord, golvet), annars längre bort. Annars hamnar ljuset under bordet när man sitter och läser.
+	var fwd := -cam.global_transform.basis.z
+	var conv := lerpf(5.0, 0.75, smoothstep(0.15, 0.65, -fwd.y))
+	if touring and _tour_look_d > 0.0:
+		conv = clampf(_tour_look_d, 0.6, 8.0)
+	var aim_at := eye + fwd * conv
+	if aim_at.distance_to(want.origin) > 0.1:
+		want = want.looking_at(aim_at, Vector3.UP)
 	var t := torch.global_transform
 	var q := t.basis.get_rotation_quaternion().slerp(want.basis.get_rotation_quaternion(), 1.0 - exp(-9.0 * delta))
 	var shk: float = dread.shake() if dread != null else 1.0
@@ -1487,6 +1498,10 @@ func _tour_step(delta: float) -> void:
 			if tour_t < float(th[0]) and tour_t + delta >= float(th[0]):
 				haunt.fire(th[1])
 		tour_t += delta
+	# --tour-until T: avsluta när turen nått T sekunder (korta inspelningar av ett ställe med --tour-from)
+	var tu := OS.get_cmdline_user_args().find("--tour-until")
+	if tu >= 0 and tour_t >= float(OS.get_cmdline_user_args()[tu + 1]):
+		get_tree().quit()
 	if "--fps-log" in OS.get_cmdline_user_args() and int(tour_t / 10.0) != int((tour_t - delta) / 10.0):
 		print("FPS t=%.0f %d" % [tour_t, Engine.get_frames_per_second()])
 	# slutskylt (turens "end": {text, sub, at_s, hold_s}): visas när turen är slut, eller at_s sekunder före slutet
@@ -1564,6 +1579,7 @@ func _tour_step(delta: float) -> void:
 	if flat > 0.01 and _react_t <= 0.0:
 		ld.y = clampf(ld.y, -flat * 0.9, flat * 0.36)
 		look = cam.position + ld
+	_tour_look_d = look.distance_to(cam.position)
 	var want := cam.global_transform.looking_at(look, Vector3.UP).basis.get_rotation_quaternion()
 	var have := cam.global_transform.basis.get_rotation_quaternion()
 	cam.quaternion = want if snap else have.slerp(want, 1.0 - exp(-rate * delta))

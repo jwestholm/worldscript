@@ -35,6 +35,7 @@ func haunt(name: String, env: Dictionary) -> void:
 		"knock": _sound(env, "sound.pipe_bang", at, -4.0)
 		"book_drop": _book_drop(env, rng)
 		"occupied": _occupied(at, env)
+		"flash_sit": _flash_sit(at, env)
 		"flutter": _flutter(env, rng)
 
 
@@ -319,6 +320,20 @@ func _occupied(at: Vector3, env: Dictionary) -> void:
 	tw.tween_property(self, "position:y", position.y - 0.006, 0.4)
 	tw.tween_interval(1.4)
 	tw.tween_callback(func(): _sound(env, "sound.breath", at + Vector3(0, 0.6, 0), -12.0))
+
+
+## Någon sitter på stolen, i två bildrutor, och är borta. Inget ljud när den syns; ett knarr efteråt.
+func _flash_sit(at: Vector3, env: Dictionary) -> void:
+	_done_after(6.0)
+	var fig: Node3D = load("res://content/kinds/shadow_figure/figure.gd").new()
+	fig.set("seated", true)
+	fig.position = Vector3(at.x, at.y - 0.5, at.z)
+	add_child(fig)
+	for i in 2:
+		await get_tree().process_frame
+	fig.queue_free()
+	await get_tree().create_timer(0.7).timeout
+	_sound(env, "sound.floor_creak", at, -12.0)
 
 
 ## Papper lyfter och lägger sig igen, som i ett drag.

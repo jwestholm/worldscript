@@ -75,7 +75,7 @@ Historia (för stämning, texter och skyltar):
 
 10. **[pågår] Realism i ytorna** (inga texturer: shaders och geometri): dörrarna i trä eller plåt med krackelerad färg, rost, repor och bucklor (content/kinds/door/door.gdshader). Det sprejade trådglaset i den låsta dörren (sprayed_glass.gdshader). Hänglås, hasp och kedja av rundad geometri. Handavtryck som riktiga avtryck. Marmortrappor nötta av ett sekel fötter (building_shell/marble.gdshader). Kvar: trapphusets väggar, smuts på fasaden även på håll, entrén, taket (sågtänder).
 11. **[att göra] Inget genom väggar**: sneda och hängande dörrar, möbler (en säng stod i en vägg). Kontrolleras i bygget, inte bara visuellt.
-12. **[att göra] Läkarrummet**: man sitter i den andra stolen och tittar ner på pappren (ett foto, märklig text, varningar). Spökevent (inte alltid): en penna skriver medan man tittar. Eller: någon syns i den andra stolen i en enda bildruta och är borta.
+12. **[gjort 24/12] Läkarrummet** (närvarorummet 2_cellb5, kind dossier, haunt.pen_writes, haunt.chair_flash, turens lean_m): man sitter i den andra stolen och tittar ner på pappren (ett foto, märklig text, varningar). Spökevent (inte alltid): en penna skriver medan man tittar. Eller: någon syns i den andra stolen i en enda bildruta och är borta.
 
 ## Plan för dygnet 2026-12-24/25
 
@@ -87,13 +87,13 @@ sådde och satte potatis. Celldörrarna byttes 1964–65 mot enklare trädörrar
 Fönsterluckor finns kvar i några celler. Dagrummen har sänkt tak och linoleum över trägolvet. En central
 strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs ner gång på gång.
 
-1. Huset utifrån: smuts på hela fasaden (även på håll), rinnränder under fönster, sot efter bränderna, mossa
+1. [gjort] Huset utifrån: smuts på hela fasaden (även på håll), rinnränder under fönster, sot efter bränderna, mossa
    nedtill, taket utan sågtänder, entrén igenspikad med plankor, staket som rivits ner.
 2. Rastgården: muren från 50-talet, äppelträd (gamla, vildvuxna), spår av odlingar.
 3. Svalor som flyger in och ut genom trasiga fönster (skymning).
-4. Tavlor (ny kind, ram + målning i shader, damm): spökevent att tavlan glider snett, och att man dammar av
+4. [gjort] Tavlor (ny kind picture, ram + målning i shader, damm): spökevent att tavlan glider snett, och att man dammar av
    en tavla och ser ett gammalt foto (shader: sepia, korn, en gruppbild utan ansikten).
-5. Läkarrummet: sitta i den andra stolen, titta ner på pappren (foto, märklig text, varningar), en penna som
+5. [gjort] Läkarrummet: sitta i den andra stolen, titta ner på pappren (foto, märklig text, varningar), en penna som
    skriver (spökevent, inte alltid), och någon i den andra stolen i en enda bildruta.
 6. Celler: några trädörrar från 1964–65 bland plåtdörrarna, fönsterluckor i några celler, stålsängar.
 7. Dagrum: sänkt tak (skivor som hänger ner), linoleum som släpper över trägolv.

@@ -1,0 +1,56 @@
+{
+ "catalog": 1,
+ "id": "dossier",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Journalmapp på ett bord: mapp av kartong, maskinskrivna blad (journal, PM med varningar och stämpel), ett gammalt foto och ett handskrivet blad med en penna. Spöke pen_write: pennan reser sig och skriver en ny rad medan man tittar. Framsidan (läsaren) är lokalt +z.",
+ "tags": [
+  "papers",
+  "journal",
+  "desk",
+  "text",
+  "interior",
+  "haunt"
+ ],
+ "footprint_m": [
+  0.5,
+  0.4
+ ],
+ "solid": false,
+ "height_m": 0.02,
+ "variants": 1,
+ "params": {
+  "journal": {
+   "type": "string",
+   "default": "SÄTERS SJUKHUS     FASTA PAVILJONGEN\nJournal nr 114/1937      Avd. B  Cell 5\n\n14/3  Pat. lugn under förmiddagen. Vägrar\n      sätta sig på stolen vid bordet.\n      Säger att den är upptagen.\n2/4   Pat. talar till någon i rummet.\n      Svarar ej på tilltal. Sitter vänd\n      mot den andra stolen hela dagen.\n19/4  Nattvakten har hört två röster\n      från cell 5. Pat. var ensam.\n3/5   Pat. har skrivit på väggen. Samma\n      ord. Tvättat bort. Åter på morgonen.\n11/5  Pat. vill byta stol. Avslaget.",
+   "doc": "maskinskrivet journalblad (radbrytningar med \\n)"
+  },
+  "memo": {
+   "type": "string",
+   "default": "P.M. till personalen  (avd. B)\n\n1. Cell B5 hålles låst nattetid.\n2. Ingen vistas i rummet ensam.\n3. Stolen vid bordet får ej flyttas.\n4. Om patienten frågar vem som\n   sitter där: svara inte.\n5. Sitt aldrig i den andra stolen.\n\n                   Överläkaren",
+   "doc": "maskinskrivet PM"
+  },
+  "stamp": {
+   "type": "string",
+   "default": "VARNING"
+  },
+  "note": {
+   "type": "array",
+   "default": ["HAN VÄNTAR", "PÅ SIN STOL"],
+   "doc": "handskrivna rader som redan står på bladet (versaler)"
+  },
+  "write": {
+   "type": "array",
+   "default": ["NU SITTER", "HAN DÄR"],
+   "doc": "raderna pennan skriver vid pen_write"
+  }
+ },
+ "haunt": [
+  "pen_write"
+ ],
+ "haunt_at": {
+  "pen_write": [0.06, 0.02, 0.02]
+ },
+ "wall_fit": false
+}
