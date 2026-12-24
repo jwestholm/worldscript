@@ -114,6 +114,22 @@
     "chips": 0.5,
     "cracks": 0.4
    }
+  },
+  "cast_paint": {
+   "gloss": 0.45,
+   "metal": 0,
+   "under": [
+    0.32,
+    0.17,
+    0.08
+   ],
+   "ages": {
+    "grime": 1.0,
+    "chips": 1.0,
+    "rust": 0.6,
+    "streak": 0.6,
+    "yellow": 0.4
+   }
   }
  }
 }

@@ -103,6 +103,17 @@ void fragment() {
 		met = mix(met, 0.1, r);
 		rough = mix(rough, 0.95, r);
 	}
+	// målad metall (gjutjärn): färgen har släppt i flagor och rosten under syns, med en brun rand av rost
+	// som trängt in under färgen runt varje flaga; mest nertill och på kanterna
+	if (rust > 0.0 && metal < 0.5) {
+		float f = fbm(uv * 13.0 + seed * 0.7) * 0.75 + fbm(uv * 41.0 + seed) * 0.25 + low * 0.5;
+		float th = 0.74 - rust * 0.22;
+		float halo = smoothstep(th - 0.1, th, f);
+		float flake = smoothstep(th, th + 0.012, f);
+		col = mix(col, rust_color.rgb * 0.95, halo * 0.45);
+		col = mix(col, mix(rust_color.rgb * 0.6, under_color.rgb, vn(uv * 90.0)), flake);
+		rough = mix(rough, 0.95, flake);
+	}
 	// kantstötar: emaljen borta, mörkt under
 	if (chips > 0.0) {
 		float c = smoothstep(1.0 - chips * 0.14, 1.0 - chips * 0.12, fbm(uv * 30.0 + 7.0)) * step(0.5, fbm(uv * 5.0));
