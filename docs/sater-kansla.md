@@ -54,7 +54,7 @@ Historia (för stämning, texter och skyltar):
 2. **[gjort, dörrar] Det som har ändrats när man kommer tillbaka** (minne av sedda dörrar, target seen_ago, door set flip; haunt.door_changed) (motor: tillstånd som ändras utom synhåll) — cellen som
    är öppen på vägen tillbaka, en stol som har flyttats, en dörr som var öppen är stängd.
 3. **[delvis] Källaren** — rörgator i taket (content/kinds/pipe_run, decor.pipes, lagret "ror"), lägre tak, ekande slag på rören, "huvudvärk" (tryck, sus, synfältet drar ihop
-   sig, puls), skrik.
+   sig, puls), skrik ([gjort 24/12] sound.scream_far, haunt.scream_far/scream_below).
 4. **[gjort] Puls och andning** (motor: engine/player/dread.gd, demons player.dread) — hjärtslag och andning som stiger med rädsla och
    mörker, smalare synfält, skakig lampa.
 5. **[gjort] Bildfel** (motor: shaders/dread.gdshader, styrs av rädslan och närheten till en gestalt) — gröna ränder och suddiga fläckar nära närvaron, som på fotona.
