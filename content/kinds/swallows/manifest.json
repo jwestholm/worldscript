@@ -1,0 +1,75 @@
+{
+ "catalog": 1,
+ "id": "swallows",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Svalor som flyger runt ett hus i snabba svep, och in och ut genom (trasiga) fönster. En flock; varje fågel styr mot mål runt fasaden och väljer ibland ett fönster att flyga in i, för att en stund senare komma ut ur ett annat.",
+ "tags": [
+  "birds",
+  "swallow",
+  "animal",
+  "ambient",
+  "building"
+ ],
+ "footprint_m": [
+  0.2,
+  0.2
+ ],
+ "solid": false,
+ "height_m": 0.1,
+ "params": {
+  "count": {
+   "type": "int",
+   "min": 1,
+   "max": 60,
+   "default": 14
+  },
+  "building": {
+   "type": "string",
+   "default": "",
+   "doc": "byggnaden vars fönster de flyger in i (tom = första)"
+  },
+  "window_share": {
+   "type": "num",
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "doc": "andel av fönstren de använder"
+  },
+  "height_m": {
+   "type": "array",
+   "default": [
+    2.5,
+    10.0
+   ]
+  },
+  "margin_m": {
+   "type": "array",
+   "default": [
+    1.5,
+    9.0
+   ],
+   "doc": "hur långt utanför fasaden de svänger"
+  },
+  "speed_mps": {
+   "type": "num",
+   "min": 2,
+   "max": 20,
+   "default": 9.0
+  },
+  "size": {
+   "type": "num",
+   "min": 0.3,
+   "max": 4,
+   "default": 1.0,
+   "doc": "skala (1 = verklig svala, 32 cm vingbredd); större syns på håll"
+  },
+  "favor": {
+   "type": "array",
+   "default": [],
+   "doc": "[x, z]: flocken håller sig helst nära punkten"
+  }
+ },
+ "wall_fit": false
+}

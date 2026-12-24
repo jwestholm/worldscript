@@ -2696,6 +2696,34 @@
    }
   },
   {
+   "use": "structure.place",
+   "id": "svalor",
+   "params": {
+    "kind": "swallows",
+    "at": [
+     [
+      60.0,
+      50.0,
+      0
+     ]
+    ],
+    "data": {
+     "count": 22,
+     "building": "fasta",
+     "window_share": 0.45,
+     "size": 1.8,
+     "height_m": [
+      3.0,
+      15.0
+     ],
+     "favor": [
+      60.0,
+      64.0
+     ]
+    }
+   }
+  },
+  {
    "use": "vegetation.forest",
    "id": "trad",
    "params": {
