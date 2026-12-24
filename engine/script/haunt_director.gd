@@ -22,7 +22,18 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   sound {at: "spot"}: där förra steget hände (rutan, avtrycken, texten)
 ##   wall_write {text: [..], style, size, at: behind|ahead, reach_m}: en text målas på väggen bakom en (eller framför,
 ##     om man inte ser dit) med klottrets bokstäver; ligger kvar. Sätter "spot".
-## Inga händelser är skrivna i motorn: allt står i content/haunts/*.json.
+##   footprints {from_m, stop_m, every, sound, db: [långt, nära], dry_after, dry_s}: våta fotspår av bara fötter
+##     kommer gående mot en (i blickens riktning, på fritt golv) och stannar framför en; torkar bort. Sätter "spot".
+##   creep {s, gap, step_m, stop_m, sound, db, face}: målet (en stol) flyttas närmare bara när man inte ser det
+##   face_all {name, radius, same_room}: alla föremål med effekten name som man inte ser vänds mot en
+##   in_wall {s, every, lead_m, sound, thump, knock, db}: något kravlar inuti väggen intill, längs väggen mot en
+##     och uppåt; sist ett knack vid huvudet. Sätter "spot".
+##   under_door {s, walk_s, light, sound, db}: ljus under måldörren (target {door, closed}); fötternas skuggor
+##     kommer och stannar bakom den; ljuset slocknar tvärt. Sätter "spot".
+##   hush {s, fade}: omgivningens ljud dör bort (bara andningen kvar)
+##   prints_around {count, cluster, tint}: handavtryck på väggarna runt en
+## Ett steg som inte kan göras där man står (ingen vägg, ruta, dörr eller golv) avbryter resten av händelsen.
+## Inga händelser är skrivna i motorn: allt står i content/haunts/*.json, även ljuden (inga standardljud).
 
 const Reflections = preload("res://engine/presentation/reflections.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
