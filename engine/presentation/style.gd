@@ -175,6 +175,16 @@ func vc_mat(key: String = "vc", roughness: float = 0.92) -> StandardMaterial3D:
 		return m)
 
 
+## Vertexfärg med ålder (damm uppåt, smuts nedtill, fläckar, repor, relief): enkla föremål i övergivna hus.
+## Ett material per nyckel; skicket ur stilens "aged" {dust, grime} om den finns.
+func aged_mat(key: String = "aged", roughness: float = 0.75) -> ShaderMaterial:
+	return cached("aged:%s:%.2f" % [key, roughness], func() -> ShaderMaterial:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://engine/presentation/shaders/prop_aged.gdshader")
+		m.set_shader_parameter("rough", lerpf(roughness, roughness * 0.6, wet))
+		return m)
+
+
 ## Vertexfärg * textur (t.ex. panel, plåt), textur upprepas i världs-UV.
 func tex_mat(key: String, tex_fn: Callable, roughness: float = 0.85, metallic: float = 0.0) -> StandardMaterial3D:
 	return cached("tex:%s" % key, func() -> StandardMaterial3D:

@@ -14,7 +14,7 @@ static func instance(kind: String, e: Dictionary, style: Object, build: Callable
 		var st := Geo.begin()
 		build.call(st, v, Geo.stream(hash(kind) + v * 7919))
 		var m := ArrayMesh.new()
-		Geo.commit(st, m, style.vc_mat("prop", 0.75))
+		Geo.commit(st, m, style.aged_mat("prop", 0.75))
 		return m)
 	var root: Node3D = HauntNode.new()
 	var mi := MeshInstance3D.new()
