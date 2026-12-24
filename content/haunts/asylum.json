@@ -3848,6 +3848,47 @@
     "unseen",
     "object"
    ]
+  },
+  {
+   "id": "haunt.chairs_turned",
+   "summary": "Man vänder ryggen åt rummet en stund. När man tittar tillbaka står alla stolar vända mot en, tysta.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "face_all",
+     "name": "occupied",
+     "radius": 9.0
+    },
+    {
+     "t": 0.3,
+     "do": "sound",
+     "sound": "sound.chair_scrape",
+     "at": "behind",
+     "db": -24
+    }
+   ],
+   "target": {
+    "effect": "occupied",
+    "lift": 0.5
+   },
+   "distance": [
+    1.5,
+    9.0
+   ],
+   "in_view": false,
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 0.8,
+   "tags": [
+    "asylum",
+    "unseen",
+    "object"
+   ]
   }
  ]
 }

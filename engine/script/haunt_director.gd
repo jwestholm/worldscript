@@ -476,6 +476,9 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			_prints_around(st, cam)
 		"footprints":
 			_footprints(st, cam)
+		"face_all":
+			# alla föremål med effekten inom radius som man inte ser vänds mot en (stolarna i rummet)
+			_face_all(st, cam)
 		"creep":
 			# målet (en stol, en rullstol) kryper närmare, bara när man inte ser det
 			var cn: Node = tg.get("node")
@@ -928,6 +931,30 @@ func _walk_prints(delta: float) -> void:
 		if float(e[1]) > float(e[2]) + float(e[3]):
 			(e[4] as Node).queue_free()
 	_wet = _wet.filter(func(e2: Array) -> bool: return float(e2[1]) <= float(e2[2]) + float(e2[3]))
+
+
+func _face_all(st: Dictionary, cam: Camera3D) -> void:
+	var eye := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	var rad := float(st.get("radius", 8.0))
+	var n := 0
+	for nd in targets.get(String(st.get("name", "occupied")), []):
+		if not is_instance_valid(nd) or not nd is Node3D:
+			continue
+		var p: Vector3 = (nd as Node3D).global_position
+		if p.distance_to(eye) > rad or absf(p.y - (eye.y - 1.6)) > 1.5:
+			continue
+		var c := p + Vector3(0, 0.5, 0)
+		if fwd.dot((c - eye).normalized()) > 0.45 and not ctx.structure.sight_blocked(eye, c):
+			continue
+		# bara i rum man kan se in i härifrån (inte genom väggar): annars hittar man det aldrig
+		if bool(st.get("same_room", true)) and ctx.structure.sight_blocked(Vector3(eye.x, p.y + 0.9, eye.z), Vector3(p.x, p.y + 0.9, p.z)):
+			continue
+		var to := Vector2(eye.x - p.x, eye.z - p.z)
+		(nd as Node3D).rotation.y = atan2(to.x, to.y) + _rng.randf_range(-0.08, 0.08)
+		n += 1
+	if hlog:
+		print("HAUNT face_all: %d vända mot en" % n)
 
 
 func _creep(delta: float, cam: Camera3D) -> void:
