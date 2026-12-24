@@ -38,7 +38,7 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   hush {s, fade}: omgivningens ljud dör bort (bara andningen kvar)
 ##   draped {at_y, width, length, s, sit_sound, gone_sound, db}: någon ligger under ett lakan på målet (en säng).
 ##     Tittar man bort sitter den upp under lakanet; tittar man bort igen är den borta och lakanet ligger platt.
-##   reach {half_w, s, react_s, sound, db}: en hand ligger på golvet vid målets långsida (under en säng) och kryper
+##   reach {half_w, s, react_s, lit_deg, sound, db}: en hand ligger på golvet vid målets långsida (under en säng) och kryper
 ##     ut; ser man den dras den snabbt in under sängen.
 ## Alla steg: if_far_m = görs bara om man står minst så långt från målet (en telefon slutar ringa när man kommer fram).
 ##   prints_around {count, cluster, tint}: handavtryck på väggarna runt en

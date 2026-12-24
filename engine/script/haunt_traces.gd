@@ -678,7 +678,7 @@ func reach(st: Dictionary, nd: Node, cam: Camera3D) -> void:
 	mi.position = Vector3(out_x - side * 0.05, 0.0, z)
 	n3.add_child(mi)
 	_reaches.append({"mi": mi, "out": out_x, "in": in_x, "side": side, "phase": 0, "seen_s": 0.0, "k": 0.0,
-		"left": float(st.get("s", 40.0)), "react": float(st.get("react_s", 0.3)),
+		"left": float(st.get("s", 40.0)), "react": float(st.get("react_s", 0.5)), "dot": cos(deg_to_rad(float(st.get("lit_deg", 20.0)))),
 		"sound": String(st.get("sound", "")), "db": float(st.get("db", -10.0))})
 	dr._spot = mi.global_position
 	if dr.hlog:
@@ -699,7 +699,8 @@ func _reach_step(delta: float, cam: Camera3D) -> void:
 		if int(r["phase"]) == 0:
 			# kryper sakta ut (fem centimeter), fingrarna först
 			mi.position.x = move_toward(mi.position.x, float(r["out"]), delta * 0.012)
-			var seen: bool = fwd.dot((p - eye).normalized()) > 0.72 and eye.distance_to(p) < 10.0 and not dr.ctx.structure.sight_blocked(eye, p + Vector3(0, 0.25, 0))
+			# "sedd" = ljuskäglan (blickens mitt) träffar den, inte bara i bildkanten
+			var seen: bool = fwd.dot((p - eye).normalized()) > float(r["dot"]) and eye.distance_to(p) < 10.0 and not dr.ctx.structure.sight_blocked(eye, p + Vector3(0, 0.25, 0))
 			r["seen_s"] = float(r["seen_s"]) + delta if seen else maxf(0.0, float(r["seen_s"]) - delta)
 			if float(r["seen_s"]) > float(r["react"]) or (float(r["left"]) < 0.0 and not seen):
 				r["phase"] = 1
