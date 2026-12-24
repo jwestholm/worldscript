@@ -4,6 +4,7 @@ extends RefCounted
 ## data.ceiling_h: rumshöjden (sätts av interior.furnish för place "ceiling").
 
 const Geo = preload("res://engine/presentation/geo.gd")
+const Wear = preload("res://engine/presentation/wear.gd")
 const HauntNode = preload("res://content/kinds/_shared/haunt_node.gd")
 
 
@@ -21,19 +22,23 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	root.add_child(pend)
 	var ps := Geo.begin()
 	var shade := Color(0.85, 0.86, 0.8).darkened(rs.rng(0.0, 0.25)) if rs.f() < 0.7 else Color(0.38, 0.45, 0.38)
+	# emaljskärmen i egna ytor med slitagematerial: utsidan i skärmens färg, insidan vit, mörk kant
+	var sh_out := Geo.begin()
+	var sh_in := Geo.begin()
+	var cond := clampf(float(p.get("condition", 0.85)), 0.0, 1.0)
 	var lamp_y := -drop
 	if v == 3:
 		drop = rs.rng(0.6, 1.2)
 		Geo.cylinder(ps, Vector3.ZERO, Vector3(0, -drop, 0), 0.004, 4, Color(0.1, 0.1, 0.1), false)
 		# skärmen på golvet
 		var fl := Basis(Vector3.RIGHT, PI * 0.55) * Basis(Vector3.UP, rs.rng(0, TAU))
-		_shade(fixed, Vector3(rs.rng(-0.3, 0.3), 0.12, rs.rng(-0.3, 0.3)), shade, fl)
+		_shade(null, Vector3(rs.rng(-0.3, 0.3), 0.12, rs.rng(-0.3, 0.3)), shade, fl, sh_out, sh_in)
 	else:
 		Geo.cylinder(ps, Vector3.ZERO, Vector3(0, lamp_y + 0.1, 0), 0.005, 4, Color(0.12, 0.12, 0.11), false)
-		Geo.cylinder(ps, Vector3(0, lamp_y + 0.12, 0), Vector3(0, lamp_y + 0.04, 0), 0.02, 8, Color(0.55, 0.5, 0.4), false)
+		Geo.cylinder(ps, Vector3(0, lamp_y + 0.12, 0), Vector3(0, lamp_y + 0.005, 0), 0.02, 8, Color(0.55, 0.5, 0.4), false)
 		match v:
 			0:
-				_shade(ps, Vector3(0, lamp_y, 0), shade, Basis())
+				_shade(ps, Vector3(0, lamp_y, 0), shade, Basis(), sh_out, sh_in)
 			1:
 				for k in 6:
 					var a := float(k) / 6.0 * TAU
@@ -46,6 +51,17 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	pend.add_child(mi)
+	if v == 0 or v == 3:
+		var sm := ArrayMesh.new()
+		Geo.commit(sh_out, sm, Wear.material(style, "enamel", [shade.r, shade.g, shade.b], cond), "shade_out")
+		Geo.commit(sh_in, sm, Wear.material(style, "enamel", [0.9, 0.89, 0.84], cond), "shade_in")
+		var smi := MeshInstance3D.new()
+		smi.mesh = sm
+		smi.set_instance_shader_parameter("seed", float(absi(hash(String(e["id"]))) % 1000) * 0.37)
+		if v == 3:
+			root.add_child(smi)
+		else:
+			pend.add_child(smi)
 	var mesh2 := ArrayMesh.new()
 	Geo.commit(fixed, mesh2, style.vc_mat("prop", 0.6))
 	var mi2 := MeshInstance3D.new()
@@ -54,17 +70,43 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	return root
 
 
-## Emaljskärm som en låg kon, öppning nedåt.
-static func _shade(st: SurfaceTool, at: Vector3, col: Color, b: Basis) -> void:
-	var n := 12
+## Emaljskärm (klockform, öppning nedåt) med vulstad kant och en glödlampa inuti. Utsidan i out, insidan i inn,
+## lamphållare och lampa i st (kan vara null när skärmen ligger på golvet).
+const PROFILE := [[0.034, 0.0], [0.055, -0.025], [0.1, -0.065], [0.155, -0.1], [0.19, -0.125], [0.205, -0.138]]
+
+
+static func _shade(st: SurfaceTool, at: Vector3, col: Color, b: Basis, out: SurfaceTool, inn: SurfaceTool) -> void:
+	var n := 20
+	var white := Color.WHITE
 	for k in n:
 		var a0 := float(k) / n * TAU
 		var a1 := float(k + 1) / n * TAU
-		var t0 := b * Vector3(cos(a0) * 0.04, 0.0, sin(a0) * 0.04) + at
-		var t1 := b * Vector3(cos(a1) * 0.04, 0.0, sin(a1) * 0.04) + at
-		var b0 := b * Vector3(cos(a0) * 0.2, -0.13, sin(a0) * 0.2) + at
-		var b1 := b * Vector3(cos(a1) * 0.2, -0.13, sin(a1) * 0.2) + at
-		var axis_pt := b * Vector3(0, -0.06, 0) + at
-		var far_pt := b * Vector3(cos((a0 + a1) * 0.5) * 2.0, 0.6, sin((a0 + a1) * 0.5) * 2.0) + at
-		Geo.face4(st, t0, t1, b1, b0, axis_pt, col)
-		Geo.face4(st, t0, t1, b1, b0, far_pt, col.darkened(0.45))
+		var am := (a0 + a1) * 0.5
+		for j in PROFILE.size() - 1:
+			var p0: Array = PROFILE[j]
+			var p1: Array = PROFILE[j + 1]
+			var t0 := b * Vector3(cos(a0) * p0[0], p0[1], sin(a0) * p0[0]) + at
+			var t1 := b * Vector3(cos(a1) * p0[0], p0[1], sin(a1) * p0[0]) + at
+			var b0 := b * Vector3(cos(a0) * p1[0], p1[1], sin(a0) * p1[0]) + at
+			var b1 := b * Vector3(cos(a1) * p1[0], p1[1], sin(a1) * p1[0]) + at
+			var r_out := b * Vector3(cos(am) * 3.0, 1.2, sin(am) * 3.0) + at
+			var r_in := b * Vector3(0, -0.4, 0) + at
+			Geo.face4(out, t0, t1, b1, b0, r_out, white)
+			Geo.face4(inn, t0, t1, b1, b0, r_in, white)
+	# den rullade kanten: ett tunt rör runt öppningen
+	var last: Array = PROFILE[PROFILE.size() - 1]
+	var ring: Array = []
+	for k in n + 1:
+		var a := float(k) / n * TAU
+		ring.append(b * Vector3(cos(a) * float(last[0]), float(last[1]), sin(a) * float(last[0])) + at)
+	var rc: Array = []
+	for k in ring.size():
+		rc.append([white, white, white, white, white])
+	var radii: Array = []
+	radii.resize(ring.size())
+	radii.fill(0.005)
+	Geo.tube(out, ring, radii, 5, rc, 0.0)
+	if st != null:
+		# lampa: frostad glödlampa i hållaren
+		Geo.cylinder(st, b * Vector3(0, -0.005, 0) + at, b * Vector3(0, -0.04, 0) + at, 0.018, 8, Color(0.3, 0.28, 0.24), true)
+		Geo.cylinder(st, b * Vector3(0, -0.04, 0) + at, b * Vector3(0, -0.1, 0) + at, 0.03, 8, Color(0.92, 0.9, 0.82), true)
