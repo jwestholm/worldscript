@@ -60,6 +60,14 @@ func _init() -> void:
 		_ok(_ids_unique(a), "seed %s: alla ID:n är unika" % sd)
 		results[sd] = {"hash": ha, "counts": Layout.count_by_kind(a)}
 	_ok(results["0x17"]["hash"] != results["0x2a"]["hash"] and results["0x2a"]["hash"] != results["0xbeef"]["hash"], "olika seeds ger olika layout")
+	# byggnader och inredning (Säter): samma seed två gånger ger samma layout, världen är giltig
+	var sater: Variant = WorldBuilder.load_doc("res://demos/sater/worlds/sater.json")[0]
+	_ok(sater != null and WorldBuilder.validate(sater).is_empty(), "Säter-världen är giltig")
+	if sater != null:
+		var sa: Dictionary = WorldBuilder.build(sater, String(sater["seed"]))["layout"]
+		var sb: Dictionary = WorldBuilder.build(sater, String(sater["seed"]))["layout"]
+		_ok(Layout.layout_hash(sa) == Layout.layout_hash(sb), "Säter: två körningar ger samma hash (%d entiteter)" % sa["entities"].size())
+		_ok(_ids_unique(sa), "Säter: alla ID:n är unika")
 	var c17: Dictionary = results["0x17"]["counts"]
 	for k in ["cabin", "car_estate", "hunting_tower", "hunter", "trail", "forest_road", "spruce", "birch", "rock", "bush"]:
 		_ok(c17.has(k), "layouten innehåller %s" % k)
