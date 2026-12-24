@@ -360,6 +360,41 @@ func _init() -> void:
 	rr.tick(0.1, Vector3(2, 5.6, 1))
 	_ok(fake.played == ["sound.knock"], "player_enters på rum (rect + våning) och handlingen play")
 
+	print("== händelser (banken mot regissören och katalogen)")
+	# varje steg är ett som regissören kan, varje ljud finns, varje effekt finns på någon kind
+	var cat3: Object = Catalog.shared()
+	var src := FileAccess.get_file_as_string("res://engine/script/haunt_director.gd")
+	var body := src.substr(src.find("func _step(st: Dictionary"))
+	body = body.substr(0, body.find("\nfunc ", 10))
+	var steps_known := {}
+	var rx := RegEx.create_from_string("\n\t\t\"([a-z_]+)\":")
+	for m in rx.search_all(body):
+		steps_known[m.get_string(1)] = true
+	var effects := {}
+	for km in cat3.of_type("kind"):
+		for eff in km.get("haunt", []):
+			effects[eff] = true
+	var bad_h: Array = []
+	var n_h := 0
+	for h in cat3.of_type("haunt"):
+		n_h += 1
+		var hid: String = h.get("id", "?")
+		var tg: Dictionary = h.get("target", {})
+		if tg.has("effect") and not effects.has(tg["effect"]):
+			bad_h.append("%s: okänd effekt %s" % [hid, tg["effect"]])
+		for st in h.get("steps", []):
+			var dd: String = st.get("do", "")
+			if not steps_known.has(dd):
+				bad_h.append("%s: okänt steg %s" % [hid, dd])
+			if dd in ["effect", "effect_all", "chain"] and not effects.has(st.get("name", "")):
+				bad_h.append("%s: okänd effekt %s" % [hid, st.get("name", "")])
+			for k in st:
+				var v: Variant = st[k]
+				if v is String and (v as String).begins_with("sound.") and cat3.resolve(v, "sound") == "":
+					bad_h.append("%s: okänt ljud %s" % [hid, v])
+	_ok(steps_known.size() > 15, "regissörens steg hittades (%d)" % steps_known.size())
+	_ok(n_h > 100 and bad_h.is_empty(), "alla %d händelser använder kända steg, effekter och ljud %s" % [n_h, ", ".join(bad_h.slice(0, 8))])
+
 	print("== regler")
 	_ok(Rules.validate(world["rules"], cat).is_empty(), "världens regler är giltiga")
 	_ok(not Rules.validate([{"id": "x", "when": {"event": "explode"}, "do": []}], cat).is_empty(), "okänd händelse avvisas")
