@@ -36,6 +36,7 @@ var _walks: Array = [] ## osynliga gångare som lämnar våta fotspår: {pts, i,
 var _creeps: Array = [] ## föremål som kryper närmare när man inte ser: {node, until, next, step, stop, sound, db, moves}
 var _crawls: Array = [] ## något som kravlar inuti väggen bredvid en: {left, until, s, next, every, sound, thump, db}
 var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på]
+var _abort := false ## ett steg som inte kunde göras (ingen vägg, ingen ruta): resten av händelsen hoppas över
 var _spot := Vector3.INF ## där senaste platssteget hände (imman på glaset ...), för ljud med at "spot"
 var enabled := true
 ## glimt för alla gestalter som inte själva säger något (bankens "figure_glimpse"): [syns, borta min, borta max] s
@@ -289,6 +290,7 @@ func _try_fire(cam: Camera3D, only: String = "") -> bool:
 	fired_count[hh["id"]] = int(fired_count.get(hh["id"], 0)) + 1
 	fired.emit(String(hh["id"]), hh)
 	_since = 0.0
+	_spot = Vector3.INF # platsen hör till händelsen: en gammal plats får inte återanvändas
 	_active.append({"h": hh, "t": 0.0, "done": 0, "target": pick[1]})
 	last = String(hh["id"]).get_file()
 	if hlog:
@@ -415,6 +417,17 @@ func _run_active(delta: float, cam: Camera3D) -> void:
 		while int(a["done"]) < steps.size() and float(steps[int(a["done"])].get("t", 0.0)) <= float(a["t"]):
 			_step(steps[int(a["done"])], a["target"], cam)
 			a["done"] = int(a["done"]) + 1
+			if _abort:
+				_abort = false
+				a["done"] = steps.size()
+				# en tystnad som händelsen började med släpps (annars blir det tyst för ingenting)
+				if audio and audio.has_method("hush"):
+					for st0 in steps:
+						if st0.get("do", "") == "hush":
+							audio.hush(0.0, 3.0)
+							break
+				if hlog:
+					print("HAUNT %s avbruten" % a["h"].get("id", ""))
 	_active = _active.filter(func(a): return int(a["done"]) < (a["h"].get("steps", []) as Array).size())
 
 
@@ -632,6 +645,7 @@ func _wall_write(st: Dictionary, cam: Camera3D) -> void:
 	if best.is_empty():
 		if hlog:
 			print("HAUNT wall_write: ingen vägg")
+		_abort = true
 		return
 	var hp: Vector2 = best[0]
 	var out2: Vector2 = best[1]
@@ -700,7 +714,9 @@ func _glass_write(st: Dictionary, cam: Camera3D) -> void:
 					best_s = sc
 					best = [pc, pane[1], outv]
 	if best.is_empty():
-		print("HAUNT glass_write: ingen hel ruta framför")
+		if hlog:
+			print("HAUNT glass_write: ingen hel ruta framför")
+		_abort = true
 		return
 	var pc2: Vector3 = best[0]
 	var half: Vector2 = best[1]
@@ -863,6 +879,7 @@ func _footprints(st: Dictionary, cam: Camera3D) -> void:
 	if best_d < float(rng_m[0]):
 		if hlog:
 			print("HAUNT footprints: inget fritt golv (%.1f m)" % best_d)
+		_abort = true
 		return
 	var floor_y := feet_y
 	var room: Dictionary = ctx.structure.room_at(eye.x, eye.z, feet_y + 0.3)
