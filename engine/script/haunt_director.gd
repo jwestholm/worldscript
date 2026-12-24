@@ -1,4 +1,5 @@
 extends Node
+const Prof = preload("res://engine/core/prof.gd")
 
 signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla, statistik)
 ## Händelseregissören: en bank av spökhändelser (katalogtypen "haunt") som slumpas under spelets gång.
@@ -137,6 +138,12 @@ func _collect(n: Node, cat: Object) -> void:
 
 
 func _process(delta: float) -> void:
+	Prof.begin("haunt")
+	_process_body(delta)
+	Prof.end("haunt")
+
+
+func _process_body(delta: float) -> void:
 	if ctx == null or haunts.is_empty():
 		return
 	var cam := get_viewport().get_camera_3d()

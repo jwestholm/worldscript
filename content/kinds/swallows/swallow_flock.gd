@@ -1,4 +1,5 @@
 extends Node3D
+const Prof = preload("res://engine/core/prof.gd")
 ## Svalflock: varje fågel är en liten mörk silhuett (kropp, två vingar i två leder, kluven stjärt) som flaxar
 ## snabbt och glider. Styrning: mot ett mål med begränsad svängradie och lite brus; målen ligger i en ring runt
 ## husets kontur, ibland ett fönster: då flyger den rakt in (försvinner en stund inne) och kommer senare ut ur
@@ -152,6 +153,12 @@ func _win_points(w: Dictionary) -> Array:
 
 
 func _process(delta: float) -> void:
+	Prof.begin("swallows")
+	_process_body(delta)
+	Prof.end("swallows")
+
+
+func _process_body(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	for b in birds:
 		_step(b, delta)

@@ -1,4 +1,5 @@
 extends Node
+const Prof = preload("res://engine/core/prof.gd")
 ## Ljudregissören (arkitektur-3 §4): bäddar (ambiens), akustiska zoner, fotsteg och händelser.
 ## Läser en soundscape ur katalogen och världens struktur (rum, golv, väggar). Allt ljud
 ## syntetiseras i bakgrunden (engine/audio/synth.gd) när en soundscape väljs; inget i layouten
@@ -167,6 +168,12 @@ func ready_count() -> int:
 
 
 func _process(delta: float) -> void:
+	Prof.begin("audio")
+	_process_body(delta)
+	Prof.end("audio")
+
+
+func _process_body(delta: float) -> void:
 	if _group >= 0:
 		if not WorkerThreadPool.is_group_task_completed(_group):
 			return

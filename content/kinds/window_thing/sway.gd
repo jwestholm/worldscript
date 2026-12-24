@@ -1,4 +1,5 @@
 extends "res://content/kinds/_shared/haunt_node.gd"
+const Prof = preload("res://engine/core/prof.gd")
 ## Långsam svängning i draget från trasiga fönster: barn med meta "sway" (radianer) vrids runt x och z.
 
 const SOUNDS_EXTRA := ["sound.draft_gust"]
@@ -7,6 +8,12 @@ var _t := 0.0
 
 
 func _process(delta: float) -> void:
+	Prof.begin("sway")
+	_process_body(delta)
+	Prof.end("sway")
+
+
+func _process_body(delta: float) -> void:
 	_t += delta
 	for c in get_children():
 		var a: float = c.get_meta("sway", 0.0)

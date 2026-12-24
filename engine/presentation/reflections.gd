@@ -1,4 +1,5 @@
 extends Node3D
+const Prof = preload("res://engine/core/prof.gd")
 ## Speglingar (motor). Speglar, fönsterglas och andra plana blanka ytor visar en kamerabild av världen,
 ## spegelvänd, med det som finns bakom spelaren. Små blanka saker (glas, kakel, kranar) fångar rumsprober.
 ##
@@ -28,6 +29,12 @@ var probes: Array = []
 var torch: SpotLight3D # spelarens lampa: träffar den en spegel kastas ljuset tillbaka (bounce)
 var _bounce: SpotLight3D
 var stats := {"live": 0, "candidates": 0}
+var _ctx: Object
+var _glass_every := 3
+# spegelkamerornas miljö: som huvudkamerans men utan de dyra skärmeffekterna (de syns knappt i en
+# liten, sliten spegel och kostar lika mycket som en hel bildruta till)
+var _mirror_env: Environment
+var _mirror_env_src: Environment
 var _log := "--refl-log" in OS.get_cmdline_user_args()
 var _log_t := 0.0
 var _log_n := 0
@@ -84,10 +91,11 @@ static func tag(mi: MeshInstance3D, c: Vector3, n: Vector3, up: Vector3, size: V
 	mi.layers = MASK_MIRROR
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("reflector", {"c": c, "n": n.normalized(), "u": up.normalized(), "hw": size.x * 0.5, "hh": size.y * 0.5,
-		"two_sided": kind == "glass" or bool(opts.get("two_sided", false)), "mat": mat, "live": 0.0})
+		"two_sided": kind == "glass" or bool(opts.get("two_sided", false)), "mat": mat, "live": 0.0, "kind": kind})
 
 
 func setup(cam: Camera3D, root: Node, ctx: Object, profile: Dictionary, light: SpotLight3D = null) -> void:
+	_ctx = ctx
 	main_cam = cam
 	torch = light
 	if torch:
@@ -102,6 +110,7 @@ func setup(cam: Camera3D, root: Node, ctx: Object, profile: Dictionary, light: S
 		_bounce.visible = false
 		add_child(_bounce)
 	max_live = int(profile.get("mirrors_max", 2))
+	_glass_every = int(profile.get("glass_every", 3))
 	res = int(profile.get("mirror_res", 384))
 	surfaces.clear()
 	_collect(root)
@@ -110,7 +119,7 @@ func setup(cam: Camera3D, root: Node, ctx: Object, profile: Dictionary, light: S
 		vp.size = Vector2i(res, res)
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		vp.msaa_3d = Viewport.MSAA_DISABLED
-		vp.positional_shadow_atlas_size = 1024
+		vp.positional_shadow_atlas_size = 0 # lampornas skuggor ritas annars om för varje spegel
 		var c := Camera3D.new()
 		c.cull_mask = 0xFFFFF & ~MASK_MIRROR
 		c.keep_aspect = Camera3D.KEEP_HEIGHT
@@ -131,6 +140,24 @@ func _collect(n: Node) -> void:
 			_collect(c)
 
 
+func _light_env(src: Environment) -> Environment:
+	if src == null:
+		return null
+	if _mirror_env == null or _mirror_env_src != src or Engine.get_process_frames() % 30 == 0:
+		_mirror_env = src.duplicate() as Environment
+		_mirror_env_src = src
+		_mirror_env.ssao_enabled = false
+		_mirror_env.ssil_enabled = false
+		_mirror_env.ssr_enabled = false
+		_mirror_env.sdfgi_enabled = false
+		_mirror_env.glow_enabled = false
+		if _mirror_env.volumetric_fog_enabled:
+			# volymdimman ersätts av vanlig dimma med samma färg
+			_mirror_env.volumetric_fog_enabled = false
+			_mirror_env.fog_enabled = true
+	return _mirror_env
+
+
 ## Ytor som skapas efter bygget (dörrar, händelser).
 func add(mi: MeshInstance3D) -> void:
 	if not mi in surfaces:
@@ -138,6 +165,12 @@ func add(mi: MeshInstance3D) -> void:
 
 
 func _process(delta: float) -> void:
+	Prof.begin("reflect")
+	_process_body(delta)
+	Prof.end("reflect")
+
+
+func _process_body(delta: float) -> void:
 	if main_cam == null or _pool.is_empty():
 		return
 	var eye := main_cam.global_position
@@ -172,6 +205,11 @@ func _process(delta: float) -> void:
 			continue
 		if not main_cam.is_position_in_frustum(c) and dist > maxf(hw, hh) * 1.2:
 			continue
+		# bakom en vägg (spegeln i rummet bredvid): ingen kamera
+		if dist > 1.5 and _ctx != null and _ctx.get("structure") != null:
+			var tip := c + n * 0.25
+			if _ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(tip.x, tip.z), minf(eye.y, c.y) - 0.6, 0.6):
+				continue
 		var score := area * (side / dist) / (dist * dist + 0.2)
 		cand.append([score, mi, c, n])
 	cand.sort_custom(func(a, b): return a[0] > b[0])
@@ -258,8 +296,17 @@ static func mirror_camera(eye: Vector3, c: Vector3, n: Vector3, u: Vector3) -> D
 
 ## Ställ spegelkameran: spegelpunkten bakom planet, blicken vinkelrätt mot planet, bildfönstret = ytans rektangel
 ## (närplanet ligger i spegelplanet, så inget bakom spegeln kommer med).
+## Glas speglar svagt: var tredje bildruta räcker (bild, kamera och shaderns parametrar ligger
+## kvar oförändrade emellan, så bilden glider inte). Riktiga speglar uppdateras varje bildruta.
+func _every(r: Dictionary) -> int:
+	return _glass_every if String(r.get("kind", "mirror")) == "glass" else 1
+
+
 func _drive(p: Dictionary, mi: MeshInstance3D, c: Vector3, n: Vector3, _score: float) -> void:
 	var r: Dictionary = mi.get_meta("reflector")
+	var ev := _every(r)
+	if ev > 1 and float(r["live"]) > 0.0 and (Engine.get_process_frames() + _pool.find(p)) % ev != 0:
+		return
 	var xf := mi.global_transform
 	var u: Vector3 = (xf.basis * (r["u"] as Vector3))
 	u = (u - n * u.dot(n)).normalized()
@@ -273,7 +320,7 @@ func _drive(p: Dictionary, mi: MeshInstance3D, c: Vector3, n: Vector3, _score: f
 	var near: float = mc["near"]
 	cam.set_frustum(hh * 2.0, mc["offset"], near, near + max_dist * 2.5)
 	var x: Vector3 = (mc["xf"] as Transform3D).basis.x
-	cam.environment = main_cam.environment
+	cam.environment = _light_env(main_cam.environment)
 	# upplösning efter hur stor ytan är på skärmen
 	var dist := maxf(0.2, eye.distance_to(c))
 	var frac := (hh * 2.0) / (2.0 * dist * tan(deg_to_rad(main_cam.fov) * 0.5))
@@ -287,7 +334,7 @@ func _drive(p: Dictionary, mi: MeshInstance3D, c: Vector3, n: Vector3, _score: f
 	var cur := vp.size
 	if absi(cur.x - w) > maxi(32, cur.x / 4) or absi(cur.y - h) > maxi(32, cur.y / 4):
 		vp.size = Vector2i(w, h)
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _every(r) <= 1 else SubViewport.UPDATE_ONCE
 	var mat: ShaderMaterial = r["mat"]
 	mat.set_shader_parameter("c_w", c)
 	mat.set_shader_parameter("x_w", x)

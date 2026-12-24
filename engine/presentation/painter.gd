@@ -1,4 +1,5 @@
 extends Node
+const Prof = preload("res://engine/core/prof.gd")
 ## Målare (motor): målar vektorbeskrivningar (lettering.gd: linjer, prickar, ytor) till texturer på grafikkortet.
 ## Linjerna är Line2D med en shader för spraykant, korn och avsmalning; bilden målas förmultiplicerad och
 ## räknas om till vanlig alfa i ett andra pass, och läses tillbaka en gång. Resultatet cachas per nyckel.
@@ -55,6 +56,12 @@ func pending() -> int:
 
 
 func _process(_delta: float) -> void:
+	Prof.begin("painter")
+	_process_body(_delta)
+	Prof.end("painter")
+
+
+func _process_body(_delta: float) -> void:
 	if _busy or _queue.is_empty():
 		return
 	_busy = true

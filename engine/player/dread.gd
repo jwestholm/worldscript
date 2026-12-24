@@ -1,4 +1,5 @@
 extends Node
+const Prof = preload("res://engine/core/prof.gd")
 ## Rädsla (motor): spelarens tillstånd 0..1. Stiger av händelser, mörker (lampan släckt), rumstyper (källaren)
 ## och närvaron av gestalter; sjunker långsamt. Ger hjärtslag och andning, ett synfält som drar ihop sig och
 ## pulserar, en skakigare lampa och bildfel nära en närvaro. Allt ställs in i demons player.dread:
@@ -89,6 +90,12 @@ func _on_fired(_id: String, h: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	Prof.begin("dread")
+	_process_body(delta)
+	Prof.end("dread")
+
+
+func _process_body(delta: float) -> void:
 	if main == null or rect == null:
 		return
 	if not enabled:

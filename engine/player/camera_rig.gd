@@ -587,10 +587,23 @@ static func _enter_from_outside(ctx: Object, r: Dictionary, from: Vector3) -> Ar
 	return [Vector3(o2.x, o2y if not is_nan(o2y) else outside.y, o2.z), Vector3(outside.x, outside.y, outside.z), dp[0]]
 
 
+## Slutställningen för varje passerat avsnitt räknas en gång per tur och värld (annars räknas alla
+## tidigare avsnitt om varje bildruta, och det växer med turens längd).
+static var _end_cache := {}
+static var _end_tour: Dictionary = {}
+static var _end_ctx: Object = null
+
+
 static func tour_pose(tour: Dictionary, t: float, ctx: Object, layout: Dictionary, actors: Object, demo: Dictionary) -> Array:
+	if not is_same(tour, _end_tour) or _end_ctx != ctx:
+		_end_cache = {}
+		_end_tour = tour
+		_end_ctx = ctx
 	var prev: Array = []
 	var acc := 0.0
+	var si := -1
 	for seg in tour.get("segments", []):
+		si += 1
 		var dur := seg_duration(seg, ctx)
 		var hold := float(seg.get("hold", 0.0))
 		var local := t - acc
@@ -606,7 +619,9 @@ static func tour_pose(tour: Dictionary, t: float, ctx: Object, layout: Dictionar
 				var d: Vector3 = (pose[1] as Vector3) - eye_p
 				pose = [eye_p, eye_p + d.rotated(Vector3.UP, ang) + Vector3(0, float(seg.get("look_up", 0.0)) * sin(PI * w), 0)]
 			return pose
-		prev = _seg_pose(seg, dur, dur, prev, ctx, layout, actors, demo)
+		if not _end_cache.has(si):
+			_end_cache[si] = _seg_pose(seg, dur, dur, prev, ctx, layout, actors, demo)
+		prev = _end_cache[si]
 		acc += dur + hold
 	return prev if not prev.is_empty() else [Vector3.ZERO, Vector3.FORWARD]
 

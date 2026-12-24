@@ -10,6 +10,7 @@ const Style = preload("res://engine/presentation/style.gd")
 const SceneBuilder = preload("res://engine/presentation/scene_builder.gd")
 const WallCheck = preload("res://engine/presentation/wall_check.gd")
 const Atmosphere = preload("res://engine/presentation/atmosphere.gd")
+const Prof = preload("res://engine/core/prof.gd")
 const ActorSystem = preload("res://engine/actors/actor_system.gd")
 const Rules = preload("res://engine/script/rules.gd")
 const Camera = preload("res://engine/player/camera_rig.gd")
@@ -923,9 +924,20 @@ func _next_season() -> void:
 	_rebuild()
 
 
+var _measure_on := false
+
+
 func _process(delta: float) -> void:
+	Prof.begin("m.all")
+	_process_main(delta)
+	Prof.end("m.all")
+
+
+func _process_main(delta: float) -> void:
+	Prof.begin("m.pre")
 	_poll_job()
 	_frames_step(delta)
+	Prof.end("m.pre")
 	poll_t += delta
 	if poll_t > 0.5:
 		poll_t = 0.0
@@ -937,17 +949,27 @@ func _process(delta: float) -> void:
 				last_mtime = FileAccess.get_modified_time(world_path)
 	if ctx == null:
 		return
+	Prof.frame()
+	Prof.begin("m.avatar")
+	Prof.end("m.avatar")
+	Prof.begin("m.tour")
 	if touring:
 		_tour_step(delta)
 	elif cli["bench"] <= 0.0 and not menu.visible:
 		_move(delta)
+	Prof.end("m.tour")
+	Prof.begin("m.doors")
 	_doors_step(minf(delta, 0.1))
+	Prof.end("m.doors")
 	if avatar:
 		var aim := Vector3.ZERO
 		if torch and torch.visible:
 			aim = -torch.global_transform.basis.z
 		avatar.follow(cam.global_position - Vector3(0, eye_height(), 0), cam.global_rotation.y, cam.global_rotation.x, aim)
+	Prof.begin("m.torch")
 	_torch_step(minf(delta, 0.1) if Engine.get_frames_drawn() > 2 else 1.0)
+	Prof.end("m.torch")
+	Prof.begin("m.fog")
 	if ctx.get("structure") != null:
 		var fp := cam.position - Vector3(0, float(demo.get("player", {}).get("eye_m", 1.7)), 0)
 		var inside: bool = not ctx.structure.room_at(fp.x, fp.z, fp.y + 0.9).is_empty()
@@ -955,10 +977,15 @@ func _process(delta: float) -> void:
 			dust.visible = inside
 		_indoor_fog(inside, minf(delta, 0.1))
 	# långa bildrutor (shaderkompilering efter ett bygge) får inte teleportera aktörer
+	Prof.end("m.fog")
 	var sim := minf(delta, 0.1)
+	Prof.begin("m.actors")
 	actors.tick(sim, cam.position)
 	rules.tick(sim, cam.position)
+	Prof.end("m.actors")
+	Prof.begin("m.hud")
 	_update_hud()
+	Prof.end("m.hud")
 
 
 func _move(delta: float) -> void:
@@ -1497,7 +1524,9 @@ func _first_named_tour() -> String:
 
 func _tour_step(delta: float) -> void:
 	var tour: Dictionary = demo.get("tours", {}).get(tour_name, demo.get("tour", {})) if tour_name != "" else demo.get("tour", {})
+	Prof.begin("t.len")
 	var total := Camera.tour_length(tour, ctx)
+	Prof.end("t.len")
 	if total <= 0.0:
 		_stop_tour()
 		return
@@ -1510,8 +1539,27 @@ func _tour_step(delta: float) -> void:
 	var tu := OS.get_cmdline_user_args().find("--tour-until")
 	if tu >= 0 and tour_t >= float(OS.get_cmdline_user_args()[tu + 1]):
 		get_tree().quit()
+	if "--fps-log" in OS.get_cmdline_user_args() and not _measure_on:
+		_measure_on = true
+		Prof.enabled = true
+		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	if "--fps-log" in OS.get_cmdline_user_args() and int(tour_t / 10.0) != int((tour_t - delta) / 10.0):
-		print("FPS t=%.0f %d" % [tour_t, Engine.get_frames_per_second()])
+		if Prof.enabled:
+			print("PROF " + Prof.report())
+			if reflections != null:
+				var names: Array = []
+				for pp in reflections._pool:
+					if pp["owner"] != null and is_instance_valid(pp["owner"]):
+						var o: Node = pp["owner"]
+						names.append("%s@%s %s" % [o.name, o.get_parent().name, (pp["vp"] as SubViewport).size])
+				print("MIRRORS ", names)
+		print("FPS t=%.0f %d draws=%d prims=%dk objs=%d gpu_ms=%.1f cpu_ms=%.1f proc_ms=%.1f" % [tour_t, Engine.get_frames_per_second(),
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0),
+			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+			RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()),
+			RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()) + RenderingServer.get_frame_setup_time_cpu(),
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
 	# slutskylt (turens "end": {text, sub, at_s, hold_s}): visas när turen är slut, eller at_s sekunder före slutet
 	var endc: Dictionary = tour.get("end", {})
 	if not endc.is_empty() and _end_card == null and tour_t >= total - float(endc.get("at_s", 0.0)):
@@ -1534,15 +1582,22 @@ func _tour_step(delta: float) -> void:
 		if tour.get("cycle_times", false):
 			_next_time()
 	# dörrar som turen själv öppnar och stänger (titta in): bladen följer manuset, knarr via farten
-	for dt2 in Camera.tour_doors(tour, tour_t, ctx):
+	Prof.begin("t.doors")
+	var tdl: Array = Camera.tour_doors(tour, tour_t, ctx)
+	Prof.end("t.doors")
+	for dt2 in tdl:
 		var dd: Dictionary = ctx.structure.doors[dt2[0]]
 		var th_new: float = dt2[1]
 		dd["vel"] = (th_new - float(dd["theta"])) / maxf(delta, 0.001)
 		dd["theta"] = th_new
 		dd["pushed"] = true
+	Prof.begin("t.pose")
 	var pose: Array = Camera.tour_pose(tour, tour_t, ctx, layout, actors, demo)
+	Prof.end("t.pose")
 	# stopp i promenaden: en rädd blick eller en vändning höjer pulsen, ett snabbt andetag
+	Prof.begin("t.pause")
 	var pz: Array = Camera.tour_pause(tour, tour_t, ctx)
+	Prof.end("t.pause")
 	if str(pz[0]) != _pause_kind:
 		_pause_kind = str(pz[0])
 		if _pause_kind == "listen" and dread:
@@ -1560,7 +1615,9 @@ func _tour_step(delta: float) -> void:
 	var prev := _tour_base
 	var snap := tour_t <= 0.1 or _tour_snap
 	_tour_base = p if snap else _tour_base.lerp(p, 1.0 - exp(-6.0 * delta))
+	Prof.begin("t.collide")
 	_tour_collide(prev, p, delta, snap)
+	Prof.end("t.collide")
 	if "--clip-log" in OS.get_cmdline_user_args() and not snap:
 		_clip_check(prev)
 	if "--pos-log" in OS.get_cmdline_user_args() and int(tour_t * 2.0) != int((tour_t - delta) * 2.0):

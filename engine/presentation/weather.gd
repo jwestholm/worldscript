@@ -1,4 +1,5 @@
 extends Node3D
+const Prof = preload("res://engine/core/prof.gd")
 ## Väder i scenen (katalogtypen weather, via style.weather): regn och blixtar. Återanvändbart i alla världar.
 ## - Regn: GPU-partiklar i en låda som följer kameran. En höjdfältskollision (också den följer kameran)
 ##   gör att tak stoppar regnet; under ett takhål regnar det in. Nedslagen stänker.
@@ -71,6 +72,12 @@ func strike(near: float = -1.0) -> void:
 
 
 func _process(delta: float) -> void:
+	Prof.begin("weather")
+	_process_body(delta)
+	Prof.end("weather")
+
+
+func _process_body(delta: float) -> void:
 	_t += delta
 	var cam := get_viewport().get_camera_3d()
 	if _rain != null and cam != null:
