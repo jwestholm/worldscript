@@ -52,11 +52,47 @@ void fragment() {
 	float bump = 0.0;
 	// kakel nertill
 	if (mode > 1.5 && mode < 2.5 && wpos.y < upper.a) {
-		vec2 t = fract(p / 0.15);
-		float grout = 1.0 - step(0.05, t.x) * step(0.05, t.y);
-		float th = hash12(floor(p / 0.15) + 3.0);
-		paint = mix(vec3(0.86, 0.87, 0.84) * (0.94 + 0.08 * th), vec3(0.45, 0.44, 0.40), grout);
-		rough = mix(0.25, 0.9, grout);
+		// gammalt kakel: gulnad glasyr som skiftar från platta till platta, smutsiga fogar, krackelering,
+		// kantstötta hörn, spruckna och bortfallna plattor (fästmassan syns), lite skeva plattor
+		vec2 tc = p / 0.15;
+		vec2 cell = floor(tc);
+		vec2 t = fract(tc);
+		float th = hash12(cell + 3.0);
+		float th2 = hash12(cell + 11.0);
+		float grout = 1.0 - smoothstep(0.035, 0.06, t.x) * smoothstep(0.035, 0.06, t.y) * smoothstep(0.035, 0.06, 1.0 - t.x) * smoothstep(0.035, 0.06, 1.0 - t.y);
+		vec3 glaze = mix(vec3(0.8, 0.79, 0.72), vec3(0.74, 0.74, 0.7), th) * (0.92 + 0.1 * th2);
+		glaze = mix(glaze, glaze * vec3(0.93, 0.88, 0.76), smoothstep(0.6, 0.9, fbm2(p * 0.8 + 2.0)) * decay);
+		// smutsfilm över allt (tvål, kalk, damm i decennier), tätast nedåt och i fläckar; kalkränder uppifrån
+		float film = 0.3 + 0.45 * fbm4(p * 1.3 + 8.0) + 0.25 * (1.0 - smoothstep(0.0, 1.0, above));
+		glaze = mix(glaze, glaze * vec3(0.7, 0.66, 0.58), clamp(film, 0.0, 1.0) * (0.4 + 0.6 * decay));
+		float lime = smoothstep(0.62, 0.85, fbm2(vec2(p.x * 7.0, p.y * 0.5) + 13.0)) * decay;
+		glaze = mix(glaze, glaze * vec3(0.82, 0.8, 0.74), lime * 0.6);
+		// krackelering i glasyren: fina sprickor i cellmönster
+		vec2 cq = p * 38.0 + th * 9.0;
+		float cr = abs(fract(cq.x + 0.3 * sin(cq.y * 1.7)) - 0.5) * abs(fract(cq.y + 0.3 * sin(cq.x * 1.3)) - 0.5);
+		float craze = (1.0 - smoothstep(0.0, 0.012, cr)) * decay * step(0.5, th2) * 0.35;
+		glaze *= 1.0 - craze;
+		// kantstött hörn: grått gods syns
+		vec2 ce = min(t, 1.0 - t);
+		float chip = step(th2, 0.25 * decay) * (1.0 - smoothstep(0.08, 0.12, ce.x + ce.y + 0.05 * gnoise(p * 90.0)));
+		// en spricka rakt över plattan
+		float crack = 0.0;
+		if (th < 0.12 * decay) {
+			float ang = th2 * 6.28;
+			vec2 dr = vec2(cos(ang), sin(ang));
+			crack = 1.0 - smoothstep(0.0, 0.012, abs(dot(t - 0.5, vec2(-dr.y, dr.x)) + 0.03 * sin(dot(t, dr) * 20.0)));
+		}
+		// bortfallen platta: fästmassa med kamspår, mörkare, inte blank
+		float gone = step(hash12(cell + 29.0), 0.05 * decay);
+		vec3 mortar_c = vec3(0.46, 0.45, 0.41) * (0.8 + 0.25 * fbm2(p * 12.0));
+		vec3 grout_c = mix(vec3(0.4, 0.38, 0.33), vec3(0.2, 0.18, 0.15), decay * 0.6 + 0.3 * fbm2(p * 3.0));
+		vec3 adhesive = vec3(0.5, 0.49, 0.45) * (0.85 + 0.15 * sin(t.y * 60.0));
+		paint = mix(glaze, vec3(0.55, 0.53, 0.5), chip);
+		paint = mix(paint, grout_c, max(grout, crack * 0.8));
+		paint = mix(paint, adhesive, gone);
+		rough = mix(mix(0.18, 0.9, max(grout, chip)), 0.95, gone);
+		// skeva plattor: små lutningar som får glansen att hoppa mellan plattorna
+		bump = (th - 0.5) * 0.04 * (t.x - 0.5) + (th2 - 0.5) * 0.04 * (t.y - 0.5) - grout * 0.05 - gone * 0.08 - chip * 0.03;
 	}
 	// bröstningslist
 	if (mode < 0.5 && abs(wpos.y - upper.a) < 0.025) {
