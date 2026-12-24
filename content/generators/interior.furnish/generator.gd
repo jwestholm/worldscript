@@ -93,13 +93,13 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 					if pose.is_empty():
 						continue
 					pos = pose[0]
-					if pl != "ceiling" and pl != "window":
+					if not pl.begins_with("ceiling") and pl != "window":
 						# inget genom väggar: den vridna lådan hålls innanför väggarnas insida (även fasta platser)
 						pos = _inside(rect, pos, float(pose[1]), hw, hd, side_t)
 					ok = rect.grow(-0.05).has_point(pos)
 					var fixed_at: bool = rule.has("at")
 					for dp in doors:
-						if pos.distance_to(dp) < maxf(hw, hd) + 0.75 and rule.get("place", "floor") != "ceiling":
+						if pos.distance_to(dp) < maxf(hw, hd) + 0.75 and not String(rule.get("place", "floor")).begins_with("ceiling"):
 							ok = false
 					for sr in stairs:
 						if (sr as Rect2).has_point(pos) and room["type"] == "stair":
@@ -112,7 +112,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 								ok = false
 					if fixed_at:
 						ok = true
-					elif keep > 0.0 and pl != "center" and pl != "ceiling" and not rule.get("in_lane", false):
+					elif keep > 0.0 and pl != "center" and not pl.begins_with("ceiling") and not rule.get("in_lane", false):
 						# avstånd till föremålets kant (ungefär: mitten minus halva smala sidan)
 						var edge := minf(hw, hd)
 						if pos.distance_to(rect.get_center()) - edge < keep:
@@ -121,7 +121,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 							var cq := Geometry2D.get_closest_point_to_segment(pos, ln[0], ln[1])
 							if pos.distance_to(cq) - edge < keep * 0.8:
 								ok = false
-					if pl == "ceiling":
+					if pl.begins_with("ceiling"):
 						rad = -100.0 # krockar inte med golvföremål
 						# inget tak att hänga i: översta våningen under ett hål i taket (brandskadan)
 						if room["floor"] == spec["order"][-1]:
@@ -132,14 +132,14 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 					for q in placed:
 						if pos.distance_to(q[0]) < rad + float(q[1]) and not fixed_at:
 							ok = false
-					if ok and not fixed_at and pl != "ceiling" and passage > 0.0 and km.get("solid", false):
+					if ok and not fixed_at and not pl.begins_with("ceiling") and passage > 0.0 and km.get("solid", false):
 						ok = _passage_ok(rect, _box(pos, float(pose[1]), hw, hd), boxes, passage + wall_t)
 					if ok:
 						break
 				if not ok:
 					continue
 				placed.append([pos, rad])
-				if pl != "ceiling" and km.get("solid", false):
+				if not pl.begins_with("ceiling") and km.get("solid", false):
 					boxes.append(_box(pos, float(pose[1]), hw, hd))
 				var data: Dictionary = (rule.get("data", {}) as Dictionary).duplicate(true)
 				data["room"] = room["id"]
@@ -164,8 +164,9 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 						data[key] = snappedf(lerpf(float(vv[0]), float(vv[1]), fr), 0.01)
 					elif vv is Array and not (vv as Array).is_empty():
 						data[key] = vv[mini(int(fr * (vv as Array).size()), (vv as Array).size() - 1)]
-				if pl == "ceiling":
-					data["ceiling_h"] = room["h"]
+				if pl.begins_with("ceiling"):
+					# undertak (plattor 0,5 m under bjälklaget): det som hänger i taket hänger i plattorna
+					data["ceiling_h"] = float(room["h"]) - (0.5 if String(room.get("ceiling", "flat")) == "dropped" else 0.0)
 				var variants := int(rule.get("variants", km.get("variants", 1)))
 				var var_i := int(rule["variant"]) if rule.has("variant") else int(rng.f(3 * 1009 + i, ri, k) * variants)
 				var rot: float = pose[1]
@@ -270,6 +271,10 @@ func _pose(place: String, r: Rect2, hw: float, hd: float, wall_t: float, wins: A
 			if r.size.x >= r.size.y:
 				return [Vector2(lerpf(r.position.x, r.end.x, t2), ctr.y + rng.range_f(20 * 1009 + c, -0.2, 0.2, a, b)), 0.0]
 			return [Vector2(ctr.x + rng.range_f(20 * 1009 + c, -0.2, 0.2, a, b), lerpf(r.position.y, r.end.y, t2)), 0.0]
+		"ceiling_scatter":
+			# var som helst i taket (flagor, sladdar, fukt): inte i rad som lamporna
+			var ins := 0.35
+			return [Vector2(lerpf(r.position.x + ins, r.end.x - ins, rng.f(21 * 1009 + c, a, b)), lerpf(r.position.y + ins, r.end.y - ins, rng.f(22 * 1009 + c, a, b))), rng.f(23 * 1009 + c, a, b) * TAU]
 		"center":
 			return [r.get_center() + Vector2(rng.range_f(13 * 1009 + c, -0.4, 0.4, a, b), rng.range_f(14 * 1009 + c, -0.4, 0.4, a, b)), rng.f(15 * 1009 + c, a, b) * TAU]
 	var m := maxf(hw, hd) + 0.2

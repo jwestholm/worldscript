@@ -2386,6 +2386,15 @@
       "chance": 0.3,
       "place": "floor",
       "variants": 3
+     },
+     {
+      "kind": "ceiling_peel",
+      "count": [
+       0,
+       3
+      ],
+      "place": "ceiling_scatter",
+      "variants": 6
      }
     ],
     "keep_clear_m": 0.45,

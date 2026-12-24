@@ -1,0 +1,14 @@
+{
+ "catalog": 1,
+ "id": "ceiling_peel",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "variants": 6,
+ "summary": "Takfärg som släppt: flak som rullat sig och hänger ner, målad sida ut och smutsig puts på insidan, några nästan lösa.",
+ "tags": ["ceiling", "paint", "peel", "decay", "interior", "building"],
+ "footprint_m": [1.2, 1.2],
+ "solid": false,
+ "height_m": 0.6,
+ "params": {}
+}
