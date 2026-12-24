@@ -521,17 +521,10 @@ func _make_dust(amount: float) -> GPUParticles3D:
 	pm.color_ramp = gt
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.008, 0.008)
-	var m := StandardMaterial3D.new()
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = Color(0.9, 0.86, 0.78, 0.55)
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	m.distance_fade_min_distance = 0.35
-	m.distance_fade_max_distance = 1.2
+	q.size = Vector2(0.014, 0.014)
+	# runda, mjuka korn som bara syns i ljus (dust.gdshader: inget omgivningsljus, glittrar i motljus)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://engine/presentation/shaders/dust.gdshader")
 	q.material = m
 	p.draw_pass_1 = q
 	p.position = Vector3(0, 0, -2.5)
