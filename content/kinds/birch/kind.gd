@@ -94,6 +94,30 @@ func mesh(variant: int, style: Object) -> ArrayMesh:
 				var cc := base.darkened(0.2).lerp(base.lightened(0.1), clampf(d.y * 0.5 + 0.5, 0.0, 1.0))
 				Geo.card(cards, p, tx * sz, ty * sz, (d * 0.7 + Vector3.UP * 0.3).normalized(), cc, 1.0)
 				card_n += 1
+	# frukt (äppelträd): några kvar på grenarna, nedfallna i gräset runt stammen
+	if sh.has("fruit"):
+		var fr: Dictionary = sh["fruit"]
+		var fcols: Array = fr.get("colors", [[0.6, 0.12, 0.08]])
+		var pt_rng: Array = fr.get("per_tip", [0, 2])
+		for tip in tips:
+			for q in int(r.rng(float(pt_rng[0]), float(pt_rng[1]) + 0.99)):
+				var fc: Array = fcols[int(r.f() * fcols.size()) % fcols.size()]
+				var col := Color(fc[0], fc[1], fc[2]).darkened(r.rng(0.0, 0.25))
+				var fp := (tip as Vector3) + Vector3(r.rng(-0.5, 0.5), r.rng(-0.5, 0.1), r.rng(-0.5, 0.5))
+				var cfa := func(_n: Vector3) -> Color: return col
+				Geo.blob(leaf, fp, 0.04, 0.9, r, cfa, 1.0)
+				leaf_n += 1
+		var gr: Array = fr.get("ground", [0, 0])
+		for q in int(r.rng(float(gr[0]), float(gr[1]) + 0.99)):
+			var fc2: Array = fcols[int(r.f() * fcols.size()) % fcols.size()]
+			# nedfallna: bruna, ruttnande
+			var col2 := Color(fc2[0], fc2[1], fc2[2]).lerp(Color(0.25, 0.16, 0.08), r.rng(0.3, 0.8))
+			var ang := r.rng(0.0, TAU)
+			var dist := r.rng(0.4, float(sh["crown"][1]) * 1.4)
+			var gp := Vector3(cos(ang) * dist, float(fr.get("ground_y", 0.17)), sin(ang) * dist)
+			var cfb := func(_n: Vector3) -> Color: return col2
+			Geo.blob(leaf, gp, 0.038, 0.7, r, cfb, 1.0)
+			leaf_n += 1
 	var mesh := Geo.finish(wood, 1, leaf, leaf_n, cards, card_n)
 	var tm: Material = style.tree_mat()
 	var cm: Material = style.card_mat(sh["tex"], func(): return Veg.card_texture(sh["tex"]))

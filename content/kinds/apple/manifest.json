@@ -1,0 +1,4 @@
+{"catalog": 1, "id": "apple", "type": "kind", "script": "kind.gd", "render": "instanced",
+ "summary": "Gammalt äppelträd: lågt, knotigt, lutar; äpplen kvar på grenarna och nedfallna i gräset. Följer årstiden.",
+ "tags": ["tree", "deciduous", "apple", "fruit", "orchard", "garden", "yard", "vegetation"],
+ "placement": {"sink_m": 0.15}, "wind": true, "footprint_m": [1.2, 1.2]}

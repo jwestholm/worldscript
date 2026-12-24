@@ -2659,10 +2659,10 @@
      ]
     ],
     "inside_trees": {
-     "kind": "broadleaf",
-     "count": 7,
+     "kind": "apple",
+     "count": 9,
      "variants": 4,
-     "spacing_m": 7
+     "spacing_m": 5
     }
    }
   },
