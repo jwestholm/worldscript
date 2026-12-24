@@ -382,7 +382,13 @@
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 1
+    "hold": 7.5,
+    "haunt": [
+     {
+      "id": "haunt.written_behind",
+      "t": 0.4
+     }
+    ]
    },
    {
     "do": "rooms",

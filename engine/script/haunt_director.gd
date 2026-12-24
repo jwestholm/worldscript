@@ -30,6 +30,7 @@ const Catalog = preload("res://engine/core/catalog.gd")
 const HANDPRINT = preload("res://engine/presentation/shaders/handprint.gdshader")
 const GLASS_FOG = preload("res://engine/presentation/shaders/glass_fog.gdshader")
 const Lettering = preload("res://engine/presentation/lettering.gd")
+var _graffiti_at: Array = [] ## klottrets platser, för att inte skriva ovanpå
 var _spot := Vector3.INF ## där senaste platssteget hände (imman på glaset ...), för ljud med at "spot"
 var enabled := true
 ## glimt för alla gestalter som inte själva säger något (bankens "figure_glimpse"): [syns, borta min, borta max] s
@@ -526,49 +527,96 @@ func _wall_write(st: Dictionary, cam: Camera3D) -> void:
 	var fw2 := Vector2(fw3.x, fw3.z).normalized()
 	var want_behind := String(st.get("at", "behind")) == "behind"
 	var reach := float(st.get("reach_m", 3.5))
+	var texts: Array = (st.get("text", ["BAKOM DIG"]) as Array).duplicate()
+	for ti in range(texts.size() - 1, 0, -1):
+		var tj := _rng.randi() % (ti + 1)
+		var tmp: Variant = texts[ti]
+		texts[ti] = texts[tj]
+		texts[tj] = tmp
+	var gp := {"text": "", "style_id": String(st.get("style", "graffiti_style.blood")), "palette": int(st.get("palette", 2)), "seed": _rng.randi() % 997,
+		"size": float(st.get("size", 0.36)), "slant": _rng.randf_range(-0.06, 0.06), "opacity": 0.95}
+	var graf: Script = load("res://content/kinds/graffiti/kind.gd")
+	var halves: Array = []
+	for tx in texts:
+		gp["text"] = tx
+		halves.append((graf.size_of(gp) as Vector2).x * 0.5)
+	# texten får krympa för att få plats mellan dörrarna, men inte under min_size (då går den inte att läsa)
+	var base_size := float(gp["size"])
+	var min_k := float(st.get("min_size", 0.16)) / base_size
+	var min_half: float = float(halves.min()) * min_k
+	# klottret som redan finns: inte ovanpå (då går det inte att läsa)
+	if _graffiti_at.is_empty() and player != null:
+		for e in (player.get("layout") as Dictionary).get("entities", []):
+			if String(e.get("kind", "")) == "graffiti":
+				_graffiti_at.append(Vector3(float(e["x"]), float(e["y"]), float(e["z"])))
 	var best: Array = []
 	var best_s := -9.0
-	for k in 36:
-		var a := TAU * float(k) / 36.0
-		var dir := Vector2(cos(a), sin(a))
-		var facing := dir.dot(fw2)
-		if (want_behind and facing > -0.45) or (not want_behind and facing < 0.6):
-			continue
-		var d := 0.3
-		while d < reach:
-			var q := e2 + dir * d
-			var po: Vector2 = ctx.structure.push_out(q, feet_y, 0.03, 1.8)
-			if po != q:
-				var nw := (po - q).normalized()
-				# väggen ska vara rak och bred nog åt båda håll (inte en dörrkarm eller ett hörn)
-				var hit := po - nw * 0.027
-				var tg := Vector2(-nw.y, nw.x)
-				var ok := true
-				for sx: float in [-0.8, 0.8]:
-					var q2 := hit + tg * sx + nw * 0.06
-					if ctx.structure.push_out(q2, feet_y, 0.03, 1.8) != q2:
-						ok = false
-					var q3 := hit + tg * sx - nw * 0.05
-					if ctx.structure.push_out(q3, feet_y, 0.03, 1.8) == q3:
-						ok = false
-				if ok:
-					var sc := (-facing if want_behind else facing) - absf(d - 1.8) * 0.2 - absf(nw.dot(-dir) - 1.0)
-					if sc > best_s:
-						best_s = sc
-						best = [hit, nw]
-				break
-			d += 0.03
+	# först där inget klotter finns; finns ingen sådan vägg får texten skrivas över klottret
+	for pass_i in 2:
+		if not best.is_empty():
+			break
+		var avoid := pass_i == 0
+		for k in 36:
+			var a := TAU * float(k) / 36.0
+			var dir := Vector2(cos(a), sin(a))
+			var facing := dir.dot(fw2)
+			if (want_behind and facing > 0.25) or (not want_behind and facing < 0.6):
+				continue
+			var d := 0.3
+			while d < reach:
+				var q := e2 + dir * d
+				var po: Vector2 = ctx.structure.push_out(q, feet_y, 0.03, 1.8)
+				if po != q:
+					var nw := (po - q).normalized()
+					# hur långt väggen är rak och fri åt vardera hållet (dörrar, hörn, pelare och klotter stoppar)
+					var hit := po - nw * 0.027
+					var tg := Vector2(-nw.y, nw.x)
+					var free := [0.0, 0.0]
+					for side in 2:
+						var sg := -1.0 if side == 0 else 1.0
+						var ext := 0.0
+						while ext < 2.0:
+							var e1 := ext + 0.1
+							var qa := hit + tg * sg * e1 + nw * 0.06
+							var qb := hit + tg * sg * e1 - nw * 0.05
+							if ctx.structure.push_out(qa, feet_y, 0.03, 1.8) != qa or ctx.structure.push_out(qb, feet_y, 0.03, 1.8) == qb:
+								break
+							var blocked := false
+							for g3: Vector3 in _graffiti_at:
+								if absf(g3.y - (feet_y + 1.5)) > 1.4:
+									continue
+								var rel := Vector2(g3.x, g3.z) - hit
+								# samma sida av väggen (klottret sitter på ytan, mitt emot räknas inte)
+								if avoid and rel.dot(nw) > -0.08 and rel.dot(nw) < 0.3 and absf(rel.dot(tg) - sg * e1) < 0.25:
+									blocked = true
+							if blocked:
+								break
+							ext = e1
+						free[side] = ext
+					var fh: float = (float(free[0]) + float(free[1])) * 0.5
+					if fh >= min_half:
+						var ctr: Vector2 = hit + tg * (float(free[1]) - float(free[0])) * 0.5
+						var sc := (-facing if want_behind else facing) - absf(d - 1.8) * 0.2 + fh * 0.3
+						if sc > best_s:
+							best_s = sc
+							best = [ctr, nw, fh]
+					break
+				d += 0.03
 	if best.is_empty():
 		if hlog:
 			print("HAUNT wall_write: ingen vägg")
 		return
 	var hp: Vector2 = best[0]
 	var out2: Vector2 = best[1]
+	var room_half: float = best[2]
+	var text := ""
+	for ti in texts.size():
+		if float(halves[ti]) * min_k <= room_half:
+			text = String(texts[ti])
+			gp["size"] = base_size * minf(1.0, room_half / float(halves[ti]))
+			break
+	gp["text"] = text
 	var out3 := Vector3(out2.x, 0, out2.y)
-	var texts: Array = st.get("text", ["BAKOM DIG"])
-	var text := String(texts[_rng.randi() % texts.size()])
-	var gp := {"text": text, "style_id": String(st.get("style", "graffiti_style.blood")), "palette": int(st.get("palette", 2)), "seed": _rng.randi() % 997,
-		"size": float(st.get("size", 0.45)), "slant": _rng.randf_range(-0.06, 0.06), "opacity": 0.95}
 	var cat: Object = Catalog.shared()
 	var man: Dictionary = cat.get_entry(cat.resolve("graffiti", "kind"))
 	var sty: Object = player.get("style") if player else null
