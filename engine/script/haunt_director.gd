@@ -34,6 +34,7 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##     effekten name som syns framför en slår till ett i taget, längst bort först (något närmar sig genom
 ##     lamporna); den närmaste alltid vid t + (max-1)*every
 ##   hush {s, fade}: omgivningens ljud dör bort (bara andningen kvar)
+## Alla steg: if_far_m = görs bara om man står minst så långt från målet (en telefon slutar ringa när man kommer fram).
 ##   prints_around {count, cluster, tint}: handavtryck på väggarna runt en
 ## Ett steg som inte kan göras där man står (ingen vägg, ruta, dörr eller golv) avbryter resten av händelsen.
 ## Inga händelser är skrivna i motorn: allt står i content/haunts/*.json, även ljuden (inga standardljud).
@@ -451,6 +452,13 @@ func _run_active(delta: float, cam: Camera3D) -> void:
 
 func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	var pos: Vector3 = tg.get("pos", cam.global_position)
+	# if_far_m: steget görs bara om man är minst så långt från målet (det slutar när man kommer fram)
+	if st.has("if_far_m") and tg.has("pos"):
+		var dh := Vector2(pos.x - cam.global_position.x, pos.z - cam.global_position.z).length()
+		if dh < float(st["if_far_m"]):
+			if hlog:
+				print("HAUNT steg %s hoppas över: %.1f m från målet" % [st.get("do", ""), dh])
+			return
 	match st.get("do", ""):
 		"sound":
 			var at: Variant = st.get("at", "target")

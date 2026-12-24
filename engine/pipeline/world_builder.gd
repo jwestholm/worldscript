@@ -10,7 +10,7 @@ const Layout = preload("res://engine/core/layout.gd")
 const WorldContext = preload("res://engine/world/world_context.gd")
 const Rules = preload("res://engine/script/rules.gd")
 const WORLD_SCHEMA := "res://engine/schema/world.json"
-const ENGINE_VERSION := "0.3.2"
+const ENGINE_VERSION := "0.3.3"
 
 
 static func world_schema() -> Dictionary:

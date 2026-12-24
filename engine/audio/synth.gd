@@ -6,9 +6,9 @@ extends RefCounted
 const Rng = preload("res://engine/core/rng.gd")
 
 const SR := 22050
-const VERSION := 7 # höj när ett recept ändras (ogiltigförklarar cachen)
+const VERSION := 8 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
-	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring", "scream", "stinger"]
+	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring", "scream", "stinger", "bell"]
 
 
 static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloat32Array:
@@ -43,6 +43,7 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		"rain": x = _rain(p, rs)
 		"thunder": x = _thunder(p, rs)
 		"ring": x = _ring(p, rs)
+		"bell": x = _bell(p, rs)
 		_:
 			x = PackedFloat32Array()
 			x.resize(SR / 10)
@@ -765,6 +766,37 @@ static func _ring(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 		var tone := sin(TAU * f0 * t) * 0.6 + sin(TAU * (f0 + beat) * t) * 0.4
 		_svf_step(s, rs.rng(-1.0, 1.0), _fc(320.0), 0.7)
 		x[i] = tone * env * 0.22 + s[0] * env * float(p.get("press", 0.5))
+	return x
+
+
+## Ringklocka (gammal telefon, väckarklocka): en hammare slår växelvis på två små klockor strike_hz gånger i
+## sekunden i on_s sekunder, sedan klingar de ut. Klockorna är metall (inharmoniska deltoner); den andra är
+## stämd lite lägre. Ett anslag är skarpt med ett litet klick av hammaren.
+static func _bell(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var on_s: float = float(p.get("on_s", 1.0)) * rs.rng(0.95, 1.05)
+	var x := _buf(on_s + 1.4)
+	var f0: float = float(p.get("hz", 1150.0)) * rs.rng(0.98, 1.02)
+	var fb := [f0, f0 * float(p.get("second", 0.89))]
+	var ratios := [1.0, 2.32, 4.25, 6.63]
+	var amps := [1.0, 0.45, 0.22, 0.1]
+	var rate: float = float(p.get("strike_hz", 19.0))
+	var n := int(on_s * rate)
+	for k in n:
+		var t0 := float(k) / rate + rs.rng(-0.002, 0.002)
+		var f: float = fb[k % 2]
+		var a := rs.rng(0.8, 1.0)
+		var i0 := int(t0 * SR)
+		var len := mini(int(1.2 * SR), x.size() - i0)
+		for m in ratios.size():
+			var fk: float = f * float(ratios[m])
+			var dk: float = 0.35 / (1.0 + m * 1.2)
+			var ph := rs.rng(0.0, TAU)
+			for i in len:
+				var tt := float(i) / SR
+				x[i0 + i] += sin(ph + TAU * fk * tt) * float(amps[m]) * a * exp(-tt / dk) * 0.25
+		# hammarens klick
+		for i in mini(int(0.004 * SR), x.size() - i0):
+			x[i0 + i] += rs.rng(-1.0, 1.0) * 0.15 * (1.0 - float(i) / (0.004 * SR))
 	return x
 
 

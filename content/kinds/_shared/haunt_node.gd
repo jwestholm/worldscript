@@ -7,7 +7,7 @@ const Geo = preload("res://engine/presentation/geo.gd")
 const Shapes = preload("res://engine/presentation/shapes.gd")
 
 ## Ljuden effekterna använder (händelseregissören ser till att de syntetiseras)
-const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.floor_creak", "sound.glass_crack", "sound.light_hum", "sound.metal_clang", "sound.pipe_bang", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
+const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.floor_creak", "sound.glass_crack", "sound.light_hum", "sound.metal_clang", "sound.phone_ring", "sound.pipe_bang", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
 
 var busy := false
 
@@ -33,6 +33,7 @@ func haunt(name: String, env: Dictionary) -> void:
 		"roll": _slide(env, "sound.wheel_squeak", rng.randf_range(0.5, 1.2), rng.randf_range(-0.25, 0.25), 2.6)
 		"topple": _topple(env, rng)
 		"rattle": _shake(env, "sound.metal_clang", 0.012, 0.9)
+		"ring": _ring(at, env, rng)
 		"knock": _sound(env, "sound.pipe_bang", at, -4.0)
 		"book_drop": _book_drop(env, rng)
 		"occupied": _occupied(at, env)
@@ -315,6 +316,20 @@ func _shake(env: Dictionary, sid: String, amp: float, dur: float) -> void:
 	for k in int(dur / 0.05):
 		tw.tween_property(self, "position", p0 + Vector3(rng.randf_range(-amp, amp), 0, rng.randf_range(-amp, amp)), 0.05)
 	tw.tween_property(self, "position", p0, 0.05)
+
+
+## Telefonen ringer en signal: klockan, och luren skallrar i klykan (barnet "Handset").
+func _ring(at: Vector3, env: Dictionary, rng: RandomNumberGenerator) -> void:
+	_done_after(1.3)
+	_sound(env, "sound.phone_ring", at, -2.0)
+	var hs := get_node_or_null("Handset") as Node3D
+	if hs == null:
+		return
+	var p0 := hs.position
+	var tw := create_tween()
+	for k in 20:
+		tw.tween_property(hs, "position", p0 + Vector3(rng.randf_range(-0.0015, 0.0015), rng.randf_range(0.0, 0.002), 0), 0.05)
+	tw.tween_property(hs, "position", p0, 0.05)
 
 
 ## En bok glider ut ur hyllan och faller (barnen "Book*").

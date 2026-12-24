@@ -671,6 +671,21 @@ func _place(where: Variant, cam: Camera3D, feet: Vector3) -> Vector3:
 		"outside":
 			var a := _rng.randf() * TAU
 			return feet + Vector3(cos(a), 0.0, sin(a)) * _rng.randf_range(15.0, 40.0) + Vector3(0, 1.5, 0)
+		"room_behind":
+			# mitt i ett rum bakom en (3–12 m), på samma våning: där man nyss gick förbi
+			if ctx and ctx.get("structure") != null:
+				var best := Vector3.INF
+				var bd := INF
+				for r in ctx.structure.rooms:
+					var c: Vector2 = (r["rect"] as Rect2).get_center()
+					var to := c - Vector2(feet.x, feet.z)
+					var dd := to.length()
+					if dd > 3.0 and dd < 12.0 and absf(float(r["y"]) - feet.y) < 1.5 and to.normalized().dot(Vector2(fwd.x, fwd.z)) < -0.3 and dd < bd:
+						bd = dd
+						best = Vector3(c.x, float(r["y"]) + 1.3, c.y)
+				if best != Vector3.INF:
+					return best
+			return cam.global_position - fwd * 5.0
 		"far_room":
 			if ctx and ctx.get("structure") != null and not (ctx.structure.rooms as Array).is_empty():
 				var cands: Array = []

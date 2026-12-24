@@ -4074,6 +4074,90 @@
     "light",
     "approach"
    ]
+  },
+  {
+   "id": "haunt.phone_rings",
+   "summary": "Någonstans ringer en gammal telefon, signal efter signal, i ett hus där ledningarna klipptes för trettio år sedan. Den tystnar när man kommer fram. Sedan ringer det igen, i rummet man just gick förbi, där det inte finns någon telefon.",
+   "steps": [
+    {
+     "t": 0.0,
+     "do": "effect",
+     "name": "ring",
+     "if_far_m": 2.2
+    },
+    {
+     "t": 5.0,
+     "do": "effect",
+     "name": "ring",
+     "if_far_m": 2.2
+    },
+    {
+     "t": 10.0,
+     "do": "effect",
+     "name": "ring",
+     "if_far_m": 2.2
+    },
+    {
+     "t": 15.0,
+     "do": "effect",
+     "name": "ring",
+     "if_far_m": 2.2
+    },
+    {
+     "t": 20.0,
+     "do": "effect",
+     "name": "ring",
+     "if_far_m": 2.2
+    },
+    {
+     "t": 25.0,
+     "do": "effect",
+     "name": "ring",
+     "if_far_m": 2.2
+    },
+    {
+     "t": 31.0,
+     "do": "sound",
+     "sound": "sound.phone_ring",
+     "at": "room_behind",
+     "db": -7
+    },
+    {
+     "t": 31.6,
+     "do": "react",
+     "s": 2.5
+    },
+    {
+     "t": 36.0,
+     "do": "sound",
+     "sound": "sound.phone_ring",
+     "at": "room_behind",
+     "db": -9
+    }
+   ],
+   "target": {
+    "effect": "ring",
+    "lift": -0.3
+   },
+   "distance": [
+    4.0,
+    20.0
+   ],
+   "in_view": false,
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.0,
+   "tags": [
+    "asylum",
+    "unseen",
+    "sound",
+    "phone"
+   ]
   }
  ]
 }

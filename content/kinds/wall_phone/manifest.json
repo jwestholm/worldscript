@@ -1,0 +1,16 @@
+{
+ "catalog": 1,
+ "id": "wall_phone",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Väggtelefon från 1950-talet: svart bakelit på en träplatta, fingerskiva, luren i klykan och en spiralsladd. Kan ringa (effekten ring: klockan och luren som skallrar i klykan).",
+ "tags": ["phone", "telephone", "wall", "interior", "building", "1950"],
+ "footprint_m": [0.3, 0.2],
+ "solid": false,
+ "height_m": 1.7,
+ "variants": 1,
+ "params": {},
+ "haunt": ["ring"],
+ "haunt_at": {"ring": [0, 1.5, 0.1]}
+}

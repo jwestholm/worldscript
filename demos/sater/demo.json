@@ -496,6 +496,10 @@
     "look_around_deg": 32,
     "haunt": [
      {
+      "id": "haunt.phone_rings",
+      "t": 2.0
+     },
+     {
       "id": "haunt.door_changed",
       "t": 30.0
      },

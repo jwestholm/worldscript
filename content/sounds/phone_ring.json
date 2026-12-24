@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "sound.phone_ring",
+ "type": "sound",
+ "summary": "En gammal telefon ringer: ringklockans hammare mellan två klockor, en signal (en sekund) som klingar ut.",
+ "tags": [
+  "phone",
+  "telephone",
+  "bell",
+  "ring",
+  "spooky"
+ ],
+ "recipe": "bell",
+ "synth": {
+  "on_s": 1.0,
+  "hz": 1150,
+  "strike_hz": 19
+ },
+ "variants": 2,
+ "gain_db": -3
+}
