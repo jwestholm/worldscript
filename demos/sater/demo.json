@@ -62,7 +62,13 @@
     -12
    ],
    "glitch_mode": "torch"
-  }
+  },
+  "indoor_ambient": [
+   0.68,
+   0.67,
+   0.63,
+   0.22
+  ]
  },
  "views": [
   {

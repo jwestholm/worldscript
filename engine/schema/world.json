@@ -20,7 +20,15 @@
       "sun_elevation_deg": {"type": "num", "min": -10, "max": 90, "optional": true},
       "sun_azimuth_deg": {"type": "num", "min": 0, "max": 360, "optional": true},
       "fog_density": {"type": "num", "min": 0, "max": 0.1, "optional": true},
-      "exposure": {"type": "num", "min": 0.2, "max": 4, "optional": true}
+      "exposure": {"type": "num", "min": 0.2, "max": 4, "optional": true},
+      "ambient": {"type": "num", "min": 0, "max": 4, "optional": true, "doc": "skala på himlens omgivningsljus"},
+      "grade": {"type": "object", "optional": true, "doc": "färggradering: contrast, saturation, brightness (1 = oförändrat)", "fields": {
+        "contrast": {"type": "num", "min": 0.5, "max": 2, "default": 1.0},
+        "saturation": {"type": "num", "min": 0, "max": 2, "default": 1.0},
+        "brightness": {"type": "num", "min": 0.3, "max": 2, "default": 1.0}}},
+      "ssao_radius": {"type": "num", "min": 0.1, "max": 4, "optional": true},
+      "ssao_intensity": {"type": "num", "min": 0, "max": 8, "optional": true},
+      "ssil": {"type": "num", "min": 0, "max": 4, "optional": true, "doc": "styrka på studsljuset i skärmrymden"}
     }
   },
   "wind": {"type": "object", "default": {"strength": 0.4}, "fields": {"strength": {"type": "num", "min": 0, "max": 2, "default": 0.4}}},

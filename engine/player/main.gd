@@ -413,7 +413,8 @@ func _indoor_fog(inside: bool, dt: float) -> void:
 	if f.size() < 4 or style == null:
 		return
 	if _fog_base.is_empty():
-		_fog_base = [env.fog_light_color, env.fog_density, env.volumetric_fog_albedo, env.volumetric_fog_density, env.ssao_intensity, env.ssao_radius]
+		_fog_base = [env.fog_light_color, env.fog_density, env.volumetric_fog_albedo, env.volumetric_fog_density, env.ssao_intensity, env.ssao_radius,
+			env.ambient_light_sky_contribution, env.ambient_light_color, env.ambient_light_energy]
 	_fog_in = move_toward(_fog_in, 1.0 if inside else 0.0, dt * 0.8) if cli["shot"] == "" else (1.0 if inside else 0.0)
 	var k := smoothstep(0.0, 1.0, _fog_in)
 	var c := Color(f[0], f[1], f[2])
@@ -421,6 +422,13 @@ func _indoor_fog(inside: bool, dt: float) -> void:
 	env.fog_density = lerpf(float(_fog_base[1]), float(f[3]), k)
 	env.volumetric_fog_albedo = (_fog_base[2] as Color).lerp(c, k)
 	env.volumetric_fog_density = lerpf(float(_fog_base[3]), float(f[3]) * 0.8, k)
+	# inne lyser inte himlen: skymningens lila omgivningsljus byts mot ett svagt, neutralt
+	# (demo.player.indoor_ambient = [r, g, b, styrka]); rummens prober och lampor står för resten
+	var ia: Array = demo.get("player", {}).get("indoor_ambient", [])
+	if ia.size() >= 4:
+		env.ambient_light_sky_contribution = lerpf(float(_fog_base[6]), 0.0, k)
+		env.ambient_light_color = (_fog_base[7] as Color).lerp(Color(ia[0], ia[1], ia[2]), k)
+		env.ambient_light_energy = lerpf(float(_fog_base[8]), float(ia[3]), k)
 	# inne: tätare kontaktskuggor (möbler står på golvet) och lite mindre färg, tyngre
 	env.ssao_intensity = lerpf(float(_fog_base[4]), 2.6, k)
 	env.ssao_radius = lerpf(float(_fog_base[5]), 0.9, k)

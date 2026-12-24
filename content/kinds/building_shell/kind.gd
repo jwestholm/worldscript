@@ -1059,7 +1059,7 @@ func _interior_light(root: Node3D, spec: Dictionary, O: Vector3, style: Object, 
 			probe.ambient_color = Color(ac[0], ac[1], ac[2])
 			probe.ambient_color_energy = amb * (1.0 + 4.0 * float(part[1])) * (0.5 if float(r["y"]) < g - 1.0 else 1.0)
 			probe.blend_distance = 0.05 if float(part[1]) == 0.0 else 1.0
-			probe.intensity = 0.3
+			probe.intensity = float(bst.get("probe_reflect", 0.3))
 			probe.max_distance = 30.0
 			root.add_child(probe)
 	var day := 1.0 - dk
@@ -1072,7 +1072,9 @@ func _interior_light(root: Node3D, spec: Dictionary, O: Vector3, style: Object, 
 		var hz: bool = w["horizontal"]
 		var inward := Vector3(0, 0, -float(w["out"])) if hz else Vector3(-float(w["out"]), 0, 0)
 		var l := SpotLight3D.new()
-		l.light_color = sky.lerp(Color(0.85, 0.88, 0.92), 0.5)
+		# himmelsljus inomhus är kallt och grått (ett fönster ser mest moln och himmel, inte horisontens färg)
+		var wc: Array = bst.get("window_light_color", [0.66, 0.72, 0.8])
+		l.light_color = Color(wc[0], wc[1], wc[2]).lerp(sky, 0.15)
 		l.light_energy = fill * (0.55 if w["type"] == "basement" else 1.0)
 		l.spot_range = 6.5
 		l.spot_angle = 62.0

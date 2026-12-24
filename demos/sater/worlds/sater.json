@@ -12,7 +12,12 @@
   "strength": 0.6
  },
  "atmosphere": {
-  "fog_density": 0.012
+  "fog_density": 0.012,
+  "grade": {
+   "contrast": 1.18,
+   "saturation": 0.72,
+   "brightness": 1.0
+  }
  },
  "layers": [
   {
@@ -1699,10 +1704,12 @@
       "brick": 0.08
      },
      "interior_ambient_color": [
-      0.6,
-      0.63,
-      0.58
-     ]
+      0.66,
+      0.68,
+      0.7
+     ],
+     "room_ambient": 0.22,
+     "probe_reflect": 0.35
     },
     "door_paint": {
      "cell": [

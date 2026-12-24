@@ -30,8 +30,32 @@ static func apply(env: Environment, sun: DirectionalLight3D, style: Object) -> v
 	env.fog_sky_affect = 0.2
 	env.fog_aerial_perspective = 0.1
 	env.ssao_enabled = bool(p["ssao"])
-	env.ssao_radius = 1.5
-	env.ssao_intensity = 1.6
+	# skuggor i hörn, skarvar och under möbler: tätt och kraftigt (det som gör ett rum verkligt), plus
+	# finare detalj nära ytor
+	env.ssao_radius = float(style.a("ssao_radius", 0.9))
+	env.ssao_intensity = float(style.a("ssao_intensity", 2.8))
+	env.ssao_power = 1.7
+	env.ssao_detail = 1.2
+	env.ssao_light_affect = 0.15
+	# global belysning (studsljus från fönster och lampor) och studsljus i skärmrymden
+	env.sdfgi_enabled = bool(p.get("sdfgi", false)) and bool(style.a("gi", true))
+	if env.sdfgi_enabled:
+		env.sdfgi_use_occlusion = true
+		env.sdfgi_cascades = 4
+		env.sdfgi_min_cell_size = 0.15
+		env.sdfgi_energy = float(style.a("gi_energy", 1.0))
+		env.sdfgi_bounce_feedback = 0.6
+	env.ssil_enabled = bool(p.get("ssil", false))
+	if env.ssil_enabled:
+		env.ssil_radius = 4.0
+		env.ssil_intensity = float(style.a("ssil", 1.0))
+	# färggradering: lite mer kontrast och mindre mättnad (som foton av övergivna hus), ur stilen
+	var cg: Dictionary = style.a("grade", {})
+	env.adjustment_enabled = not cg.is_empty()
+	if env.adjustment_enabled:
+		env.adjustment_contrast = float(cg.get("contrast", 1.0))
+		env.adjustment_saturation = float(cg.get("saturation", 1.0))
+		env.adjustment_brightness = float(cg.get("brightness", 1.0))
 	env.glow_enabled = true
 	env.glow_intensity = 0.25 + 0.5 * style.dark
 	env.volumetric_fog_enabled = bool(p["volumetric_fog"])
@@ -66,3 +90,4 @@ static func _star_texture(seed_value: int) -> Texture2D:
 			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				img.set_pixel(posmod(x + o.x, w), clampi(y + o.y, 0, h - 1), Color(c.r, c.g, c.b, c.a * 0.35))
 	return ImageTexture.create_from_image(img)
+

@@ -300,6 +300,12 @@ func _drive(p: Dictionary, mi: MeshInstance3D, c: Vector3, n: Vector3, _score: f
 func _room_probes(ctx: Object) -> void:
 	if ctx == null or ctx.get("structure") == null:
 		return
+	# fönsteryta per rum (rum utan fönster blir mörkare, rum med många fönster ljusare)
+	var win_area := {}
+	for bid in ctx.structure.buildings:
+		for w in (ctx.structure.buildings[bid] as Dictionary).get("windows", []):
+			var rid := "%s/%s" % [bid, String(w.get("room", ""))]
+			win_area[rid] = float(win_area.get(rid, 0.0)) + float(w["w"]) * (float(w["y1"]) - float(w["y0"]))
 	var n := 0
 	for rm in ctx.structure.rooms:
 		if n >= 40:
@@ -312,7 +318,26 @@ func _room_probes(ctx: Object) -> void:
 		pr.origin_offset = Vector3(0, -hgt * 0.5 + 1.5, 0)
 		pr.box_projection = true
 		pr.interior = true
-		pr.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+		# omgivningsljuset i rummet: neutralt (byggnadens stil), styrkan efter hur mycket fönster rummet har.
+		# Speglingen (infångad en gång) hålls svag: den färgas av skymningen i fångstögonblicket.
+		var bst: Dictionary = {}
+		var bid2 := String(rm["id"]).get_slice("/", 0)
+		if ctx.structure.buildings.has(bid2):
+			bst = (ctx.structure.buildings[bid2] as Dictionary).get("style", {})
+		var ac: Array = bst.get("interior_ambient_color", [0.62, 0.66, 0.72])
+		var base := float(bst.get("room_ambient", 0.0))
+		if base > 0.0:
+			var wa := float(win_area.get(String(rm["id"]), 0.0)) / maxf(1.0, rc.get_area())
+			var k := 0.3 + 0.7 * clampf(wa * 4.0, 0.0, 1.0)
+			if float(rm["y"]) < -0.5:
+				k *= float(bst.get("basement_ambient", 0.5))
+			pr.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+			pr.ambient_color = Color(ac[0], ac[1], ac[2])
+			pr.ambient_color_energy = base * k
+			pr.intensity = float(bst.get("probe_reflect", 1.0))
+		else:
+			pr.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+			pr.intensity = float(bst.get("probe_reflect", 1.0))
 		pr.update_mode = ReflectionProbe.UPDATE_ONCE
 		pr.cull_mask = 0xFFFFF & ~MASK_REFLECTION_ONLY & ~MASK_MIRROR
 		pr.max_distance = maxf(rc.size.x, rc.size.y) + 2.0
