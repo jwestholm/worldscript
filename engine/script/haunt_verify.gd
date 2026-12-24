@@ -211,6 +211,11 @@ func _stage_for(h: Dictionary, stages: Dictionary) -> Array:
 				var eye2 := Vector3(q2.x, fy2 + 1.65, q2.y)
 				var low := Vector3(lr.get_center().x, float(tg["stair"]["mid"]) + 0.6, lr.get_center().y)
 				return [eye2, low, "%s trappkrön %.1f m" % [String(ctx.structure.room_at(q2.x, q2.y, fy2 + 0.9).get("id", "")).get_file(), float(back)], tg]
+		if tg.has("locked"):
+			# framför den låsta dörren, med blicken i titthålet
+			var nv: Vector2 = tg["locked"]["n"]
+			var sq := Vector2(p.x, p.z) + nv * 0.75
+			return [Vector3(sq.x, float(tg["locked"]["y"]) + 1.65, sq.y), p, "låst dörr " + String(tg["locked"]["id"]).get_file(), tg]
 		var troom: Dictionary = ctx.structure.room_at(p.x, p.z, floor_y + 0.9)
 		var tries: Array = []
 		for pass_k in 2:

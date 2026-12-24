@@ -21,6 +21,7 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 const Reflections = preload("res://engine/presentation/reflections.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 
+const HANDPRINT = preload("res://engine/presentation/shaders/handprint.gdshader")
 var enabled := true
 ## glimt för alla gestalter som inte själva säger något (bankens "figure_glimpse"): [syns, borta min, borta max] s
 var glimpse_default: Array = []
@@ -344,6 +345,11 @@ func target_list(h: Dictionary, feet: Vector3) -> Array:
 					continue
 			var hp: Vector2 = d["hinge"]
 			list.append({"pos": Vector3(hp.x, float(d["y0"]) + 1.2, hp.y), "door": i})
+	elif tdef.has("locked"):
+		# låsta dörrar med titthål: målet är fönstret (man står och lyser in)
+		for b in ctx.structure.buildings.values():
+			for lk in b.get("locked", []):
+				list.append({"pos": lk["pos"], "locked": lk})
 	elif tdef.has("window"):
 		for b in ctx.structure.buildings.values():
 			for w in b.get("windows", []):
@@ -425,6 +431,31 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			_spawn_figure(st, tg, cam)
 		"debris":
 			_debris(st, tg, cam)
+		"print":
+			# ett handavtryck på insidan av glaset i en låst dörr (blir kvar)
+			if tg.has("locked") and world_root != null:
+				var lk: Dictionary = tg["locked"]
+				var n3 := Vector3((lk["n"] as Vector2).x, 0, (lk["n"] as Vector2).y)
+				var al := Vector3(-n3.z, 0, n3.x)
+				var mi := MeshInstance3D.new()
+				var qm := QuadMesh.new()
+				qm.size = Vector2(0.11, 0.15) * _rng.randf_range(0.9, 1.1)
+				mi.mesh = qm
+				var sm := ShaderMaterial.new()
+				sm.shader = HANDPRINT
+				sm.set_shader_parameter("seed", _rng.randf() * 50.0)
+				sm.set_shader_parameter("smear", _rng.randf_range(0.2, 0.7))
+				var tint: Array = st.get("tint", [0.36, 0.34, 0.3, 0.55])
+				sm.set_shader_parameter("tint", Color(tint[0], tint[1], tint[2], tint[3]))
+				mi.material_override = sm
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				world_root.add_child(mi)
+				var c: Vector3 = (lk["glass"] as Vector3) - n3 * 0.012 + al * _rng.randf_range(-0.06, 0.06) + Vector3(0, _rng.randf_range(-0.05, 0.05), 0)
+				mi.global_position = c
+				mi.look_at(c - n3, Vector3.UP)
+				mi.rotate_object_local(Vector3(0, 0, 1), _rng.randf_range(-0.5, 0.5))
+				if hlog:
+					print("HAUNT handavtryck vid %s" % c)
 		"clear":
 			# alla figurer borta (t.ex. i ett blixtsken)
 			for f in _figures:
@@ -585,6 +616,24 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 				a = b
 				b = tmp
 			return [Vector3(a.x, ctx.height(a.x, a.y), a.y), Vector3(b.x, gy, b.y)]
+		"locked_rush", "locked_cross":
+			# inne i det låsta rummet: rusar fram mot titthålet, eller går förbi bakom glaset
+			if not tg.has("locked"):
+				return []
+			var lk: Dictionary = tg["locked"]
+			var nv: Vector2 = lk["n"]
+			var c0 := Vector2((lk["glass"] as Vector3).x, (lk["glass"] as Vector3).z)
+			var inr: Rect2 = (lk["inner"] as Rect2).grow(-0.35)
+			var ly: float = lk["y"]
+			var clampv := func(v: Vector2) -> Vector3:
+				var q := Vector2(clampf(v.x, inr.position.x, inr.end.x), clampf(v.y, inr.position.y, inr.end.y))
+				return Vector3(q.x, ly, q.y)
+			if kind == "locked_rush":
+				var off := Vector2(-nv.y, nv.x) * _rng.randf_range(-0.25, 0.25)
+				return [clampv.call(c0 - nv * 3.2 + off), clampv.call(c0 - nv * 0.45)]
+			var al := Vector2(-nv.y, nv.x) * (1.0 if _rng.randf() < 0.5 else -1.0)
+			var base := c0 - nv * _rng.randf_range(1.1, 1.8)
+			return [clampv.call(base - al * 1.6), clampv.call(base + al * 1.6)]
 		"stairs_down":
 			if not tg.has("stair"):
 				return []

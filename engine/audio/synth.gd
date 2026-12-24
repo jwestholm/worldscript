@@ -6,7 +6,7 @@ extends RefCounted
 const Rng = preload("res://engine/core/rng.gd")
 
 const SR := 22050
-const VERSION := 6 # höj när ett recept ändras (ogiltigförklarar cachen)
+const VERSION := 7 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
 	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring"]
 
@@ -319,18 +319,24 @@ static func _creak(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 	var res: float = float(p.get("res_hz", 850.0)) * rs.rng(0.85, 1.15)
 	var ph := 0.0
 	var c1 := rs.rng(0.0, TAU)
+	# steady: jämnt gnissel utan in/uttoning (en slinga som spelas medan dörren rör sig)
+	var steady: bool = p.get("steady", false)
+	var r2: float = float(p.get("res2", 2.7))
+	var m2: float = float(p.get("mix2", 0.4))
+	var jit: float = float(p.get("jitter", 0.08))
 	for i in int(dur * SR):
 		var t := float(i) / SR
 		var u := t / dur
-		var rate := r0 * (0.6 + 1.2 * sin(PI * u) + 0.25 * sin(TAU * 2.3 * u + c1)) * (1.0 + rs.rng(-0.08, 0.08))
+		var shape := (0.75 + 0.2 * sin(TAU * 1.7 * u + c1) + 0.12 * sin(TAU * 4.3 * u)) if steady else (0.6 + 1.2 * sin(PI * u) + 0.25 * sin(TAU * 2.3 * u + c1))
+		var rate := r0 * shape * (1.0 + rs.rng(-jit, jit))
 		ph += rate / SR
 		var imp := 0.0
 		if ph >= 1.0:
 			ph -= 1.0
-			imp = 1.0
-		_svf_step(s, imp, _fc(res * (1.0 + 0.2 * u)), 0.06)
-		_svf_step(s2, imp, _fc(res * 2.7), 0.1)
-		x[i] = (s[1] + s2[1] * 0.4) * sin(PI * u)
+			imp = rs.rng(0.7, 1.0) if steady else 1.0
+		_svf_step(s, imp, _fc(res * (1.0 + (0.06 * sin(TAU * 0.9 * u) if steady else 0.2 * u))), 0.06)
+		_svf_step(s2, imp, _fc(res * r2), 0.1)
+		x[i] = (s[1] + s2[1] * m2) * (1.0 if steady else sin(PI * u))
 	return x
 
 

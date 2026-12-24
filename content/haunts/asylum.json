@@ -2834,6 +2834,241 @@
     "asylum",
     "changed"
    ]
+  },
+  {
+   "id": "haunt.locked_peek",
+   "summary": "Man lyser in genom det sprejade titthålet i den låsta dörren: något rusar fram mot glaset från mörkret där inne och slår i dörren. Lampan fladdrar. Efteråt sitter ett handavtryck på insidan av glaset.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.breath",
+     "db": -16
+    },
+    {
+     "t": 1.4,
+     "do": "figure",
+     "path": "locked_rush",
+     "s": 1.1,
+     "speed": 4.2,
+     "vanish_seen": false,
+     "glimpse": []
+    },
+    {
+     "t": 2.05,
+     "do": "sound",
+     "sound": "sound.door_shut_heavy",
+     "db": 2
+    },
+    {
+     "t": 2.05,
+     "do": "torch",
+     "mode": "flicker",
+     "s": 0.9
+    },
+    {
+     "t": 2.05,
+     "do": "print"
+    },
+    {
+     "t": 2.1,
+     "do": "react",
+     "at": "target",
+     "s": 2.2
+    },
+    {
+     "t": 2.5,
+     "do": "clear"
+    },
+    {
+     "t": 2.7,
+     "do": "sound",
+     "sound": "sound.knock",
+     "db": -2
+    },
+    {
+     "t": 4.6,
+     "do": "sound",
+     "sound": "sound.whisper",
+     "db": -12
+    }
+   ],
+   "target": {
+    "locked": true
+   },
+   "in_view": true,
+   "distance": [
+    0.3,
+    3.0
+   ],
+   "intensity": [
+    0.0,
+    1.0
+   ],
+   "cooldown_s": 120,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 3.0,
+   "tags": [
+    "asylum",
+    "locked",
+    "jumpscare"
+   ]
+  },
+  {
+   "id": "haunt.locked_cross",
+   "summary": "Bakom glaset i den låsta dörren går någon förbi, långsamt, i lampans sken. Sedan är rummet tomt.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "locked_cross",
+     "s": 2.2,
+     "speed": 1.3,
+     "vanish_seen": false,
+     "glimpse": []
+    },
+    {
+     "t": 0.4,
+     "do": "sound",
+     "sound": "sound.far_steps",
+     "db": -14
+    },
+    {
+     "t": 2.6,
+     "do": "react",
+     "at": "target",
+     "s": 1.6
+    }
+   ],
+   "target": {
+    "locked": true
+   },
+   "in_view": true,
+   "distance": [
+    0.3,
+    3.5
+   ],
+   "intensity": [
+    0.0,
+    1.0
+   ],
+   "cooldown_s": 90,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.5,
+   "tags": [
+    "asylum",
+    "locked"
+   ]
+  },
+  {
+   "id": "haunt.locked_bang",
+   "summary": "Den låsta dörren: tre hårda slag inifrån, hänglåset skramlar. Sedan tyst.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.door_shut_heavy",
+     "db": 0
+    },
+    {
+     "t": 0.55,
+     "do": "sound",
+     "sound": "sound.door_shut_heavy",
+     "db": 1
+    },
+    {
+     "t": 1.05,
+     "do": "sound",
+     "sound": "sound.door_shut_heavy",
+     "db": 2
+    },
+    {
+     "t": 1.05,
+     "do": "print",
+     "tint": [
+      0.35,
+      0.12,
+      0.09,
+      0.8
+     ]
+    },
+    {
+     "t": 1.1,
+     "do": "react",
+     "at": "target",
+     "s": 2.0
+    },
+    {
+     "t": 3.5,
+     "do": "sound",
+     "sound": "sound.chain_squeak",
+     "db": -10
+    }
+   ],
+   "target": {
+    "locked": true
+   },
+   "distance": [
+    0.5,
+    9.0
+   ],
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 120,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.2,
+   "tags": [
+    "asylum",
+    "locked"
+   ]
+  },
+  {
+   "id": "haunt.locked_whisper",
+   "summary": "Från andra sidan den låsta dörren viskar någon, tätt intill. Andas.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.whisper",
+     "db": -9
+    },
+    {
+     "t": 2.4,
+     "do": "sound",
+     "sound": "sound.breath",
+     "db": -12
+    },
+    {
+     "t": 3.0,
+     "do": "react",
+     "at": "target",
+     "s": 1.4
+    }
+   ],
+   "target": {
+    "locked": true
+   },
+   "distance": [
+    0.3,
+    4.0
+   ],
+   "intensity": [
+    0.0,
+    1.0
+   ],
+   "cooldown_s": 80,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.2,
+   "tags": [
+    "asylum",
+    "locked"
+   ]
   }
  ]
 }

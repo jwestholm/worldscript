@@ -4,7 +4,8 @@ extends Node
 ## pulserar, en skakigare lampa och bildfel nära en närvaro. Allt ställs in i demons player.dread:
 ##   {"rooms": {rumstyp: grundnivå}, "floors": {våning: grundnivå}, "event": ökning per händelse, "dark": ökning när lampan är släckt,
 ##    "figure_m": avstånd där en gestalt känns, "decay": per sekund, "heart": [ljud, nivå där det börjar],
-##    "breath": [ljud, nivå], "ring": [ljud, grundnivå där huvudvärken börjar], "glitch_m": avstånd för bildfel, "fov_drop": grader}
+##    "breath": [ljud, nivå], "breath_db": [lugn, rädd], "ring": [ljud, grundnivå där huvudvärken börjar], "glitch_m": avstånd för bildfel,
+##    "fov_drop": grader, "glitch_mode": "torch" (lampan fladdrar nära en närvaro) | "stripes" (gröna ränder i bilden) | "both" | "off"}
 
 const SHADER := preload("res://engine/presentation/shaders/dread.gdshader")
 
@@ -24,6 +25,9 @@ var _ache := 0.0 ## sekunder kvar av huvudvärken (suddigt, synfältet drar ihop
 var _glitch := 0.0
 var _spike := 0.0
 var _base_fov := 70.0
+var glitch_mode := "torch"
+const GLITCH_MODES := ["torch", "stripes", "both", "off"]
+var _hold := 0.0 ## håller andan (lyssnar) i så här många sekunder till
 
 
 func setup(main_node: Node, haunt_dir: Object, audio_dir: Object, config: Dictionary, layer: CanvasLayer) -> void:
@@ -31,6 +35,7 @@ func setup(main_node: Node, haunt_dir: Object, audio_dir: Object, config: Dictio
 	haunt = haunt_dir
 	audio = audio_dir
 	cfg = config
+	glitch_mode = String(cfg.get("glitch_mode", "torch"))
 	# under --haunt-verify körs alla händelser i rad: rädslan skulle mörka kontrollbilderna
 	if "--haunt-verify" in OS.get_cmdline_user_args():
 		enabled = false
@@ -51,6 +56,30 @@ func setup(main_node: Node, haunt_dir: Object, audio_dir: Object, config: Dictio
 			snd.append(String(v[0]))
 	if audio != null and not snd.is_empty():
 		audio.require(snd)
+
+
+## Nästa sätt att visa bildfel (tangent B). Returnerar det nya läget.
+func cycle_glitch_mode() -> String:
+	glitch_mode = GLITCH_MODES[(GLITCH_MODES.find(glitch_mode) + 1) % GLITCH_MODES.size()]
+	return glitch_mode
+
+
+## Hur mycket lampan ska fladdra av en närvaro just nu (0..1), om läget säger lampa.
+func torch_glitch() -> float:
+	if not enabled or not (glitch_mode in ["torch", "both"]):
+		return 0.0
+	return _glitch
+
+
+## Håller andan en stund (stannar och lyssnar): inga andetag, sedan ett tydligare utandning.
+func hold_breath(s: float) -> void:
+	_hold = s
+	_breath_t = s + 0.3
+
+
+## Något utan händelse (en rädd blick bakåt, ett ljud man inbillar sig): lite mer rädsla.
+func bump(x: float) -> void:
+	level = minf(1.0, level + x)
 
 
 func _on_fired(_id: String, h: Dictionary) -> void:
@@ -111,12 +140,17 @@ func _process(delta: float) -> void:
 			get_tree().create_timer(0.17).timeout.connect(func(): if audio != null: audio.play_flat(String(heart[0]), db - 5.0, 1.12))
 			_beat = 1.0
 	_beat = maxf(0.0, _beat - delta * 4.0)
+	# andning: alltid svagt (man hör sig själv i tystnaden), tätare och starkare av rädsla; håller andan när man lyssnar
 	var br: Array = cfg.get("breath", [])
-	if not br.is_empty() and level > float(br[1]) and audio != null:
+	var hold_was := _hold
+	_hold = maxf(0.0, _hold - delta)
+	if not br.is_empty() and level >= float(br[1]) and audio != null and _hold <= 0.0:
 		_breath_t -= delta
 		if _breath_t <= 0.0:
-			_breath_t = lerpf(4.2, 1.5, level) * randf_range(0.85, 1.15)
-			audio.play_flat(String(br[0]), lerpf(-24.0, -12.0, level), randf_range(1.0, 1.15))
+			_breath_t = lerpf(4.6, 1.4, level) * randf_range(0.85, 1.15)
+			var bdb: Array = cfg.get("breath_db", [-24.0, -12.0])
+			var release := 4.0 if hold_was > 0.0 or _breath_t < 0.0 else 0.0
+			audio.play_flat(String(br[0]), lerpf(float(bdb[0]), float(bdb[1]), level) + release, randf_range(0.95, 1.12))
 	# huvudvärk: på våningar/rum med hög grundnivå (källaren) ringer det i öronen då och då, och bilden blir suddig
 	var rg: Array = cfg.get("ring", [])
 	if not rg.is_empty() and base >= float(rg[1]) and audio != null:
@@ -136,6 +170,7 @@ func _process(delta: float) -> void:
 	if level > 0.75 and randf() < delta * 0.4:
 		_spike = 0.5
 	_glitch = move_toward(_glitch, g, delta * 3.0)
+	var stripes := _glitch if glitch_mode in ["stripes", "both"] else 0.0
 	var bat := Vector2(0.5, 0.5)
 	if near_pos != Vector3.INF and not cam.is_position_behind(near_pos + Vector3(0, 1.3, 0)):
 		bat = cam.unproject_position(near_pos + Vector3(0, 1.3, 0)) / Vector2(main.get_viewport().get_visible_rect().size)
@@ -143,10 +178,10 @@ func _process(delta: float) -> void:
 	mat.set_shader_parameter("ache", ache)
 	mat.set_shader_parameter("level", maxf(level, ache * 0.7))
 	mat.set_shader_parameter("beat", _beat)
-	mat.set_shader_parameter("glitch", _glitch)
+	mat.set_shader_parameter("glitch", stripes)
 	mat.set_shader_parameter("seed", float(Time.get_ticks_msec() % 1000))
 	mat.set_shader_parameter("blur_at", bat)
-	rect.visible = level > 0.01 or _glitch > 0.01 or ache > 0.01
+	rect.visible = level > 0.01 or stripes > 0.01 or ache > 0.01
 	cam.fov = _base_fov - float(cfg.get("fov_drop", 6.0)) * level
 
 

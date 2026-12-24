@@ -214,5 +214,54 @@
    "db": -9,
    "cell_m": 0.7
   }
+ },
+ "doors": {
+  "plain": {
+   "hinge": "sound.door_hinge_light",
+   "shut": "sound.door_shut_light",
+   "silent": 0.5,
+   "db": -11,
+   "shut_db": -8,
+   "pitch": [
+    0.85,
+    1.25
+   ]
+  },
+  "double": {
+   "hinge": "sound.door_hinge_heavy",
+   "shut": "sound.door_shut_light",
+   "silent": 0.35,
+   "db": -9,
+   "shut_db": -6,
+   "pitch": [
+    0.8,
+    1.1
+   ]
+  },
+  "cell": {
+   "hinge": "sound.door_hinge_metal",
+   "shut": "sound.door_shut_heavy",
+   "silent": 0.3,
+   "db": -8,
+   "shut_db": -4,
+   "pitch": [
+    0.75,
+    1.1
+   ]
+  }
+ },
+ "scuff": "sound.step_debris",
+ "echo_steps": {
+  "chance": 0.35,
+  "cool_s": 50,
+  "db": -13,
+  "steps": [
+   2,
+   4
+  ],
+  "back_m": [
+   5,
+   9
+  ]
  }
 }

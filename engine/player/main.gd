@@ -44,7 +44,8 @@ var _react_t := 0.0 # kvar av en reaktion (kameran vänder sig mot ett ljud och 
 var _react_dur := 0.0
 var _react_pos := Vector3.ZERO
 var _torch_off := 0.0
-var _bob_d := 0.0 # gången sträcka (huvudgung)
+var _pause_kind := ""
+var _bob_d := 0.0 # stegfas: ett heltal per steg (huvudgung och stegljud i takt)
 var _tour_base := Vector3.ZERO
 var _tour_snap := false
 var _fog_base: Array = [] # dimman ute (återställs vid bygge)
@@ -83,7 +84,6 @@ var _torch_energy := 3.4
 var _flicker_t := 40.0
 var _flicker_left := 0.0
 var door_nodes := {} # dörrbladets id -> Hinge-nod
-var _door_creak := {} # id -> tid kvar innan samma dörr får knarra igen
 var dust: GPUParticles3D = null # svävande damm, bara inomhus
 var torch: SpotLight3D = null # ficklampan (demo.player.flashlight), L tänder/släcker
 var tour_name := "" # "" = demots "tour", annars en nyckel i demots "tours"
@@ -462,14 +462,8 @@ func eye_height() -> float:
 func _doors_step(dt: float) -> void:
 	if ctx.get("structure") == null or ctx.structure.doors.is_empty():
 		return
-	for m in ctx.structure.step_doors(dt):
-		var did: String = m[0]
-		if float(_door_creak.get(did, 0.0)) <= 0.0:
-			var hp: Vector2 = m[1]
-			audio.door_moved(Vector3(hp.x, float(m[3]) + 1.2, hp.y), float(m[2]))
-			_door_creak[did] = 2.5
-	for k in _door_creak.keys():
-		_door_creak[k] = float(_door_creak[k]) - dt
+	ctx.structure.step_doors(dt)
+	audio.doors_tick(ctx.structure.doors, dt)
 	for d in ctx.structure.doors:
 		if d["fixed"]:
 			continue
@@ -543,6 +537,11 @@ func _torch_step(delta: float) -> void:
 	var shk: float = dread.shake() if dread != null else 1.0
 	var sway := Vector3(sin(Time.get_ticks_msec() * 0.0011) * 0.004 + sin(Time.get_ticks_msec() * 0.019) * 0.0012 * (shk - 1.0), sin(Time.get_ticks_msec() * 0.0017) * 0.003 + sin(Time.get_ticks_msec() * 0.023) * 0.001 * (shk - 1.0), 0)
 	torch.global_transform = Transform3D(Basis(q).rotated(want.basis.x, sway.y).rotated(want.basis.y, sway.x), want.origin)
+	# en närvaro nära: lampan fladdrar och dör nästan (dread.glitch_mode torch/both)
+	var tg: float = dread.torch_glitch() if dread != null else 0.0
+	if tg > 0.03 and _torch_off <= 0.0:
+		torch.light_energy = _torch_energy * (randf_range(0.0, 0.15) if randf() < tg * 0.5 else randf_range(1.0 - tg * 0.45, 1.0))
+		return
 	# glappkontakt: då och då fladdrar lampan (demo.player.flashlight_flicker = ungefär antal gånger per minut)
 	if _torch_off > 0.0:
 		_torch_off -= delta
@@ -685,6 +684,10 @@ func _apply_build(res: Dictionary) -> void:
 			var hn := nd.get_node_or_null("Hinge" + parts[1])
 			if hn:
 				door_nodes[d["id"]] = hn
+			elif not d["fixed"]:
+				push_warning("dörrblad utan nod: %s" % d["id"])
+		elif not d["fixed"]:
+			push_warning("dörr utan nod: %s" % d["id"])
 	audio.setup(ctx, style, String(res["doc"].get("soundscape", "")), float(demo.get("player", {}).get("eye_m", 1.65)), hash(String(layout["seed"])))
 	haunt.glimpse_default = demo.get("player", {}).get("figure_glimpse", [])
 	haunt.setup(ctx, world_root, audio, self, res["doc"].get("haunts", []), hash(String(layout["seed"])) + int(Time.get_ticks_usec() % 100000))
@@ -802,6 +805,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_view(event.keycode - KEY_1)
 			KEY_H:
 				hud_visible = not hud_visible
+			KEY_B:
+				if dread:
+					_toast("bildfel: " + {"torch": "lampan fladdrar", "stripes": "gröna ränder", "both": "lampa och ränder", "off": "av"}[dread.cycle_glitch_mode()])
 			KEY_F11:
 				var w := get_window()
 				w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
@@ -945,11 +951,39 @@ func _move(delta: float) -> void:
 		p.y = eye_y
 		# huvudgung: lite upp och ner i stegtakt, en aning lutning
 		var moved := Vector2(p.x - cam.position.x, p.z - cam.position.z).length()
-		_bob_d += moved
+		_gait(moved, delta)
 		var bob := float(pl.get("head_bob", 0.0)) * clampf(moved / maxf(delta, 0.001) / 3.0, 0.0, 1.0)
-		p.y += sin(_bob_d * PI / 0.72) * 0.03 * bob
-		cam.rotation.z = sin(_bob_d * PI / 1.44) * 0.006 * bob
+		p.y += -cos(_bob_d * TAU) * 0.03 * bob
+		cam.rotation.z = sin(_bob_d * PI) * 0.006 * bob
 	cam.position = p
+
+
+## Ett kort meddelande nere i bild som tonar bort (inställningar man växlar med tangenter).
+func _toast(text: String) -> void:
+	var lb := Label.new()
+	lb.text = text
+	lb.add_theme_font_size_override("font_size", 22)
+	lb.add_theme_color_override("font_color", Color(0.85, 0.85, 0.8))
+	lb.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	lb.position.y -= 80
+	lb.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hud.get_parent().add_child(lb)
+	var tw := lb.create_tween()
+	tw.tween_interval(1.6)
+	tw.tween_property(lb, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(lb.queue_free)
+
+
+## Gången: _bob_d är stegfasen (ett heltal per steg). Steglängden växer med farten (försiktigt korta steg
+## när man går sakta, långa när man springer). Huvudet är som lägst och stegljudet hörs när fasen passerar
+## ett heltal (hälen i golvet).
+func _gait(moved: float, delta: float) -> void:
+	var spd := moved / maxf(delta, 0.001)
+	var stride := clampf(0.42 + 0.2 * spd, 0.5, 1.05)
+	_bob_d += moved / stride
+	if audio:
+		audio.gait_phase = _bob_d
+		audio.gait_speed = spd
 
 
 func _update_hud() -> void:
@@ -1043,6 +1077,27 @@ func _do_shot() -> void:
 			feet_y = eye_y - eye_height()
 			cli["view"] = -1
 			print("LOOK-DECAL ", ent.name, " ", c)
+	var lk := OS.get_cmdline_user_args().find("--look-door")
+	if lk >= 0 and not door_nodes.is_empty():
+		# utvecklarvy: framför dörr nummer N ("N" eller "N:-1" för andra sidan, "N:1:0.6" = avstånd)
+		var spec: PackedStringArray = OS.get_cmdline_user_args()[lk + 1].split(":")
+		var keys: Array = door_nodes.keys()
+		keys.sort()
+		var hn0: Node3D = door_nodes[keys[int(spec[0]) % keys.size()]]
+		var droot: Node3D = hn0.get_parent()
+		var sd := float(spec[1]) if spec.size() > 1 else 1.0
+		var dist := float(spec[2]) if spec.size() > 2 else 1.6
+		var bz: Vector3 = droot.global_transform.basis.z.normalized() * sd
+		var bx: Vector3 = droot.global_transform.basis.x.normalized()
+		var c := droot.global_position + Vector3(0, 1.3, 0)
+		cam.global_position = c + bz * dist + bx * 0.35
+		cam.look_at(c, Vector3.UP)
+		yaw = cam.rotation.y
+		pitch = cam.rotation.x
+		eye_y = cam.global_position.y
+		feet_y = eye_y - eye_height()
+		cli["view"] = -1
+		print("LOOK-DOOR ", keys[int(spec[0]) % keys.size()], " ", c, " av ", keys.size())
 	if "--paint-log" in OS.get_cmdline_user_args():
 		var ds := world_root.find_children("*", "Decal", true, false)
 		var with_tex := 0
@@ -1356,11 +1411,20 @@ func _tour_step(delta: float) -> void:
 		dd["vel"] = (th_new - float(dd["theta"])) / maxf(delta, 0.001)
 		dd["theta"] = th_new
 		dd["pushed"] = true
-		if absf(float(dd["vel"])) > 0.2 and float(_door_creak.get(dd["id"], 0.0)) <= 0.0:
-			var hp: Vector2 = dd["hinge"]
-			audio.door_moved(Vector3(hp.x, float(dd["y0"]) + 1.2, hp.y), absf(float(dd["vel"])))
-			_door_creak[dd["id"]] = 2.5
 	var pose: Array = Camera.tour_pose(tour, tour_t, ctx, layout, actors, demo)
+	# stopp i promenaden: en rädd blick eller en vändning höjer pulsen, ett snabbt andetag
+	var pz: Array = Camera.tour_pause(tour, tour_t, ctx)
+	if str(pz[0]) != _pause_kind:
+		_pause_kind = str(pz[0])
+		if _pause_kind == "listen" and dread:
+			dread.hold_breath(2.2)
+		if _pause_kind in ["glance", "turn"]:
+			if dread:
+				dread.bump(0.07)
+			if audio:
+				audio.play("sound.breath", "player", -17.0)
+		if "--haunt-log" in OS.get_cmdline_user_args() and _pause_kind != "":
+			print("TOUR t=%.1f stopp: %s" % [tour_t, _pause_kind])
 	var p: Vector3 = pose[0]
 	if ctx.structure.walks.is_empty():
 		p.y = maxf(p.y, ctx.height(p.x, p.z) + 1.2)
@@ -1373,11 +1437,11 @@ func _tour_step(delta: float) -> void:
 	if "--pos-log" in OS.get_cmdline_user_args() and int(tour_t * 2.0) != int((tour_t - delta) * 2.0):
 		print("POS t=%.1f bas=(%.2f, %.2f) mål=(%.2f, %.2f)" % [tour_t, _tour_base.x, _tour_base.z, p.x, p.z])
 	var moved := Vector2(_tour_base.x - prev.x, _tour_base.z - prev.z).length()
-	_bob_d += moved
+	_gait(moved, delta)
 	var spd_now := moved / maxf(delta, 0.001)
-	# springer man gungar huvudet mer (amplitud ×2 vid 3 m/s); frekvensen följer sträckan
+	# springer man gungar huvudet mer (amplitud ×2 vid 3 m/s); takten följer stegen (samma fas som stegljuden)
 	var bobk := float(demo.get("player", {}).get("head_bob", 0.0)) * clampf(spd_now / 1.2, 0.0, 1.0) * (1.0 + clampf((spd_now - 1.3) / 1.7, 0.0, 1.0))
-	var bob := Vector3(0, sin(_bob_d * PI / 0.72) * 0.028, 0) + cam.global_transform.basis.x * sin(_bob_d * PI / 1.44) * 0.018
+	var bob := Vector3(0, -cos(_bob_d * TAU) * 0.028, 0) + cam.global_transform.basis.x * sin(_bob_d * PI) * 0.018
 	cam.position = _tour_base + bob * bobk
 	var look: Vector3 = pose[1]
 	var rate := 3.0

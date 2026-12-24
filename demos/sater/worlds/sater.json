@@ -1256,7 +1256,15 @@
       ],
       "type": "cell",
       "w": 0.8,
-      "state": "closed"
+      "state": "closed",
+      "locked": {
+       "text": "TITTA INTE IN",
+       "size": 0.15,
+       "spray": 0.62,
+       "text_y": 1.9,
+       "palette": 1,
+       "slant": -0.05
+      }
      },
      {
       "floor": "2",

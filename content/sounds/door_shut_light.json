@@ -1,0 +1,20 @@
+{
+ "catalog": 1,
+ "id": "sound.door_shut_light",
+ "type": "sound",
+ "summary": "En lätt dörr som går igen: klick och liten duns.",
+ "tags": [
+  "door",
+  "shut",
+  "latch"
+ ],
+ "recipe": "slam",
+ "synth": {
+  "seconds": 0.6,
+  "thump_hz": 110,
+  "noise_hz": 1800,
+  "rattle": 0.0
+ },
+ "variants": 3,
+ "gain_db": 0
+}

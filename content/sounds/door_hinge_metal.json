@@ -1,0 +1,27 @@
+{
+ "catalog": 1,
+ "id": "sound.door_hinge_metal",
+ "type": "sound",
+ "summary": "Rostigt gångjärn på en plåtdörr: gnäll med metallklang (slinga).",
+ "tags": [
+  "door",
+  "hinge",
+  "creak",
+  "loop",
+  "metal"
+ ],
+ "recipe": "creak",
+ "synth": {
+  "seconds": 3.5,
+  "rate_hz": 36,
+  "res_hz": 760,
+  "res2": 3.9,
+  "mix2": 0.7,
+  "jitter": 0.1,
+  "steady": true,
+  "loop": true,
+  "xfade_s": 0.4
+ },
+ "variants": 2,
+ "gain_db": 0
+}

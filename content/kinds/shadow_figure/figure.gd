@@ -3,6 +3,7 @@ extends Node3D
 ## Framåt = +Z. Går eller springer (benen och armarna svänger efter farten). Används av händelseregissören.
 
 const SHADER := preload("res://content/kinds/shadow_figure/shadow.gdshader")
+const SMOKE := preload("res://content/kinds/shadow_figure/smoke.gdshader")
 
 var _legs: Array = []
 var _arms: Array = []
@@ -11,6 +12,8 @@ var _t := 0.0
 var _run := false
 var _mat: ShaderMaterial
 var _fade := 0.0
+var _smoke: GPUParticles3D
+var _smat: ShaderMaterial
 
 
 func _ready() -> void:
@@ -38,6 +41,54 @@ func _ready() -> void:
 		body.add_child(sh)
 		_part(sh, _capsule(0.045, 0.78), Vector3(0, -0.38, 0), Vector3.ONE)
 		_arms.append(sh)
+	_make_smoke()
+
+
+## Rök som väller ur kroppen och driver uppåt och bakåt (släpar efter när den rör sig): ingen fast kontur.
+func _make_smoke() -> void:
+	_smoke = GPUParticles3D.new()
+	_smoke.amount = 160
+	_smoke.lifetime = 2.4
+	_smoke.preprocess = 1.0
+	_smoke.local_coords = false
+	_smoke.visibility_aabb = AABB(Vector3(-2, -0.5, -2), Vector3(4, 3.5, 4))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(0.24, 0.85, 0.14)
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 80.0
+	pm.initial_velocity_min = 0.03
+	pm.initial_velocity_max = 0.18
+	pm.gravity = Vector3(0, 0.12, 0)
+	pm.damping_min = 0.2
+	pm.damping_max = 0.5
+	pm.scale_min = 0.55
+	pm.scale_max = 1.0
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.5))
+	sc.add_point(Vector2(1, 1.6))
+	var sct := CurveTexture.new()
+	sct.curve = sc
+	pm.scale_curve = sct
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.25, Color(1, 1, 1, 1))
+	g.add_point(0.6, Color(1, 1, 1, 0.7))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	pm.color_ramp = gt
+	_smoke.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.7, 0.7)
+	_smat = ShaderMaterial.new()
+	_smat.shader = SMOKE
+	_smat.set_shader_parameter("alpha", 0.0)
+	qm.material = _smat
+	_smoke.draw_pass_1 = qm
+	_smoke.position = Vector3(0, 1.05, 0)
+	_smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_smoke)
 
 
 func set_running(r: bool) -> void:
@@ -48,6 +99,8 @@ func _process(delta: float) -> void:
 	_t += delta
 	_fade = minf(1.0, _fade + delta * 2.5)
 	_mat.set_shader_parameter("alpha", _fade)
+	if _smat:
+		_smat.set_shader_parameter("alpha", _fade)
 	var spd: float = get_meta("speed", 0.0)
 	var f := (2.6 if _run else 1.6) * clampf(spd / (3.5 if _run else 1.3), 0.0, 1.4)
 	var amp := 0.75 if _run else 0.35

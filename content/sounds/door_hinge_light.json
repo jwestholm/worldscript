@@ -1,0 +1,25 @@
+{
+ "catalog": 1,
+ "id": "sound.door_hinge_light",
+ "type": "sound",
+ "summary": "Gnisslande gångjärn på en lätt innerdörr (slinga medan den rör sig).",
+ "tags": [
+  "door",
+  "hinge",
+  "creak",
+  "loop"
+ ],
+ "recipe": "creak",
+ "synth": {
+  "seconds": 3.0,
+  "rate_hz": 62,
+  "res_hz": 1250,
+  "res2": 2.4,
+  "mix2": 0.35,
+  "steady": true,
+  "loop": true,
+  "xfade_s": 0.4
+ },
+ "variants": 2,
+ "gain_db": 0
+}

@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "sound.door_shut_heavy",
+ "type": "sound",
+ "summary": "En tung plåtdörr som slår mot karmen: dovt dån och skrammel.",
+ "tags": [
+  "door",
+  "shut",
+  "heavy",
+  "metal"
+ ],
+ "recipe": "slam",
+ "synth": {
+  "seconds": 1.3,
+  "thump_hz": 46,
+  "noise_hz": 620,
+  "rattle": 0.3
+ },
+ "variants": 3,
+ "gain_db": 0
+}

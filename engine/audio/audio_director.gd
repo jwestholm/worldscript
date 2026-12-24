@@ -6,6 +6,7 @@ extends Node
 
 const Synth = preload("res://engine/audio/synth.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
+const Structure = preload("res://engine/world/structure.gd")
 
 const BUS_AMB := "WS_Amb"
 const BUS_WORLD := "WS_World"
@@ -45,6 +46,14 @@ var _last_mat := ""
 var _t_synth := 0
 var _next_event_t := 0.0
 var _speed := 0.0
+var gait_phase := -1.0 # stegfas från spelaren (heltal = hälisättning); < 0: räkna själv på sträckan
+var gait_speed := 0.0
+var _gait_last := -1
+var _moving_t := 0.0 # hur länge man gått i sträck (för eko-stegen när man stannar)
+var _still_t := 0.0
+var _echo_cool := 0.0
+var _echo: Array = [] # [tid kvar, sid, position, db, pitch]
+var echo_log: Array = []
 
 
 var _rec: AudioEffectRecord = null
@@ -107,6 +116,12 @@ func setup(world_ctx: Object, world_style: Object, id: String, eye_h: float, see
 		ids[extra] = true
 	if scape.has("door_creak"):
 		ids[scape["door_creak"]] = true
+	if scape.has("scuff"):
+		ids[scape["scuff"]] = true
+	for dk in scape.get("doors", {}):
+		for f in ["hinge", "shut"]:
+			if (scape["doors"][dk] as Dictionary).has(f):
+				ids[scape["doors"][dk][f]] = true
 	_jobs.clear()
 	_pending.clear()
 	require(ids.keys())
@@ -318,12 +333,22 @@ func _footsteps(pos: Vector3, feet: Vector3) -> void:
 	if _speed > 6.0:
 		_dist = 0.0
 		return
-	_dist += d
-	# längre steg när man går fort
-	var stride: float = float(scape.get("stride_m", 0.75)) * clampf(_speed / 1.3, 1.0, 1.9)
-	if _dist < stride:
-		return
-	_dist = fmod(_dist, stride)
+	_echo_tick(dt, feet)
+	if gait_phase >= 0.0:
+		# i takt med spelarens gång: ett steg när fasen passerar ett heltal
+		var gi := floori(gait_phase)
+		if _gait_last < 0 or gi - _gait_last > 3:
+			_gait_last = gi
+		if gi == _gait_last:
+			return
+		_gait_last = gi
+	else:
+		_dist += d
+		# längre steg när man går fort
+		var stride: float = float(scape.get("stride_m", 0.75)) * clampf(_speed / 1.3, 1.0, 1.9)
+		if _dist < stride:
+			return
+		_dist = fmod(_dist, stride)
 	var steps: Dictionary = scape.get("footsteps", {})
 	var mat := floor_material(feet)
 	if _log and mat != _last_mat:
@@ -338,11 +363,26 @@ func _footsteps(pos: Vector3, feet: Vector3) -> void:
 	p.stream = list[_rng.randi() % list.size()]
 	p.pitch_scale = _rng.randf_range(0.9, 1.08)
 	var m: Dictionary = manifests.get(sid, {})
-	# vänster och höger fot låter lite olika, och inget steg är exakt som det förra
+	# vänster och höger fot låter lite olika, och inget steg är exakt som det förra. Hårdheten varierar:
+	# ett hårt steg är starkare och ljusare, ett mjukt dovare. Sakta (försiktigt) = mjukare, fort = hårdare.
 	var foot := 1.0 if _step_i % 2 == 0 else -1.0
-	p.pitch_scale *= 1.0 + 0.02 * foot
-	p.volume_db = float(scape.get("footstep_db", -8.0)) + float(m.get("gain_db", 0.0)) + _rng.randf_range(-2.5, 1.0) + 0.6 * foot
+	var spd := gait_speed if gait_phase >= 0.0 else _speed
+	var hard := clampf(_rng.randf_range(-0.6, 0.6) + (spd - 1.0) * 0.6, -1.0, 1.0)
+	p.pitch_scale *= (1.0 + 0.02 * foot) * (1.0 + 0.06 * hard)
+	p.volume_db = float(scape.get("footstep_db", -8.0)) + float(m.get("gain_db", 0.0)) + hard * 3.0 + 0.6 * foot + _rng.randf_range(-1.0, 1.0)
 	p.play()
+	# ibland släpar foten (skrap) eller trampar på något löst
+	var scuff: String = String(scape.get("scuff", ""))
+	if scuff != "" and _rng.randf() < 0.14:
+		var sl: Array = streams.get(scuff, [])
+		if not sl.is_empty():
+			var q2: AudioStreamPlayer = _step_players[_step_i % _step_players.size()]
+			_step_i += 1
+			q2.stream = sl[_rng.randi() % sl.size()]
+			q2.pitch_scale = _rng.randf_range(0.85, 1.1)
+			q2.volume_db = float(scape.get("footstep_db", -8.0)) - 7.0 + _rng.randf_range(-3.0, 0.0)
+			q2.play()
+	_last_step = [sid, p.volume_db, p.pitch_scale]
 	# lösa plankor: vissa ställen i golvet knarrar alltid (samma ställe varje gång)
 	var cf: Dictionary = (scape.get("creaky_floors", {}) as Dictionary).get(mat, {})
 	if not cf.is_empty():
@@ -357,6 +397,50 @@ func _footsteps(pos: Vector3, feet: Vector3) -> void:
 				q.pitch_scale = _rng.randf_range(0.92, 1.06)
 				q.volume_db = float(cf.get("db", -9.0)) + _rng.randf_range(-2.0, 1.0)
 				q.play()
+
+
+## Eko-steg: när man stannar efter att ha gått en stund fortsätter ibland ett par steg till, bakom en,
+## på samma golv. Som om någon gick i takt och inte hann stanna (soundscape.echo_steps: chance, cool_s,
+## db, steps [min, max], back_m [min, max]).
+var _last_step: Array = []
+
+
+func _echo_tick(dt: float, feet: Vector3) -> void:
+	var cfg: Dictionary = scape.get("echo_steps", {})
+	_echo_cool -= dt
+	var spd := gait_speed if gait_phase >= 0.0 else _speed
+	if spd > 0.35:
+		_moving_t += dt
+		_still_t = 0.0
+	else:
+		_still_t += dt
+		if _still_t > 0.25 and _moving_t > 4.0 and not cfg.is_empty() and _echo_cool <= 0.0 and not _last_step.is_empty() \
+				and not room_now.is_empty() and _rng.randf() < float(cfg.get("chance", 0.3)):
+			var cam := get_viewport().get_camera_3d()
+			if cam != null:
+				var back := -cam.global_transform.basis.z
+				back.y = 0.0
+				back = -back.normalized()
+				var bm: Array = cfg.get("back_m", [5.0, 9.0])
+				var at := feet + back * _rng.randf_range(float(bm[0]), float(bm[1])) + Vector3(0, 0.1, 0)
+				var ns: Array = cfg.get("steps", [2, 4])
+				var n := _rng.randi_range(int(ns[0]), int(ns[1]))
+				var gap := _rng.randf_range(0.5, 0.62)
+				for k in n:
+					_echo.append([0.15 + gap * k, String(_last_step[0]), at + back * 0.35 * k, float(cfg.get("db", -12.0)) - 1.5 * k, float(_last_step[2]) * _rng.randf_range(0.9, 0.97)])
+				_echo_cool = float(cfg.get("cool_s", 45.0))
+				echo_log.append(_t)
+				if _log:
+					print("AUDIO t=%.1f eko-steg x%d bakom %s" % [_t, n, at])
+		if _still_t > 0.25:
+			_moving_t = 0.0
+	for e in _echo:
+		e[0] = float(e[0]) - dt
+		if float(e[0]) <= 0.0:
+			var pl := play(String(e[1]), [(e[2] as Vector3).x, (e[2] as Vector3).y, (e[2] as Vector3).z], float(e[3]))
+			if pl != null:
+				pl.pitch_scale = float(e[4])
+	_echo = _echo.filter(func(e2): return float(e2[0]) > 0.0)
 
 
 # ---------- händelser ----------
@@ -423,6 +507,60 @@ func door_moved(at: Vector3, speed: float) -> void:
 	if sid == "":
 		return
 	play(sid, [at.x, at.y, at.z], clampf(-14.0 + speed * 6.0, -14.0, 0.0))
+
+
+## Dörrarnas ljud varje bildruta (soundscape.doors per dörrtyp: hinge = slinga, shut = slag mot karmen,
+## silent = andel tysta gångjärn, db, pitch [lo, hi]). Knarret spelar exakt så länge bladet rör sig,
+## starkare och ljusare ju fortare; tunga dörrar knarrar lågt. Varje dörr har sin egen ton (av id).
+var _door_voice := {} # id -> AudioStreamPlayer3D
+
+
+func doors_tick(doors: Array, dt: float) -> void:
+	var cfg: Dictionary = scape.get("doors", {})
+	if cfg.is_empty() or not enabled:
+		return
+	for d in doors:
+		if d["fixed"]:
+			continue
+		var id: String = d["id"]
+		var c: Dictionary = cfg.get(String(d.get("type", "plain")), cfg.get("plain", {}))
+		var th: float = d["theta"]
+		var v := absf(float(d["vel"]))
+		var pth: float = float(d.get("_aud_th", th))
+		var pv: float = float(d.get("_aud_v", 0.0))
+		d["_aud_th"] = th
+		d["_aud_v"] = v
+		var h: Vector2 = d["hinge"]
+		var mid := h + Structure.leaf_dir(d) * float(d["w"]) * 0.6
+		var at := Vector3(mid.x, float(d["y0"]) + 1.3, mid.y)
+		var mn: float = d["min"]
+		# slår igen mot karmen
+		if th <= mn + 0.02 and pth > mn + 0.02 and pv > 0.35 and c.has("shut"):
+			play(String(c["shut"]), [at.x, at.y, at.z], float(c.get("shut_db", -6.0)) + clampf(20.0 * log(pv / 2.0) / log(10.0), -14.0, 2.0))
+		var hv := (hash(id) & 0xffff) / 65535.0
+		var silent := hv < float(c.get("silent", 0.4))
+		var p: AudioStreamPlayer3D = _door_voice.get(id)
+		var moving := v > 0.1 and not silent and c.has("hinge")
+		if moving:
+			if p == null:
+				p = play(String(c["hinge"]), [at.x, at.y, at.z], -60.0)
+				if p == null:
+					continue
+				p.finished.disconnect(p.queue_free)
+				p.play(_rng.randf() * (p.stream as AudioStreamWAV).get_length())
+				_door_voice[id] = p
+			var pr: Array = c.get("pitch", [0.85, 1.15])
+			var p0 := lerpf(float(pr[0]), float(pr[1]), fposmod(hv * 7.31, 1.0))
+			p.pitch_scale = p0 * (0.82 + 0.22 * clampf(v / 1.5, 0.0, 1.5))
+			var want := float(c.get("db", -8.0)) + clampf(20.0 * log(v / 1.2) / log(10.0), -20.0, 3.0) + float((manifests.get(String(c["hinge"]), {}) as Dictionary).get("gain_db", 0.0))
+			p.volume_db = lerpf(p.volume_db, want, clampf(dt * 18.0, 0.0, 1.0)) if p.volume_db > -50.0 else want
+			p.global_position = at
+		elif p != null:
+			# tonar ut på ett ögonblick när bladet stannar
+			p.volume_db -= dt * 160.0
+			if p.volume_db < -45.0:
+				p.queue_free()
+				_door_voice.erase(id)
 
 
 ## Spelar ett ljud i världen. where: near | far_room | above | below | behind | outside | player | [x,y,z]

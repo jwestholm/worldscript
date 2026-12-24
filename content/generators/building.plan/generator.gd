@@ -59,6 +59,11 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 	for d in p["doors"]:
 		doors.append({"floor": d["floor"], "at": Vector2(float(d["at"][0]), float(d["at"][1])), "w": float(d.get("w", 0.9)),
 			"type": d.get("type", "plain"), "state": d.get("state", "ajar"), "ext": false})
+		if d.has("locked"):
+			# låst och igenspikad: stängd, ett titthål med sprejat glas, varning på korridorsidan
+			doors[-1]["locked"] = d["locked"]
+			doors[-1]["state"] = "closed"
+			doors[-1]["state_fixed"] = true
 		if d.get("keep_state", false) or d.get("state_fixed", false):
 			doors[-1]["state_fixed"] = true # inget slumpat slitage på den här dörren
 	for en in p["entrances"]:
@@ -177,8 +182,37 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		var data := {"w": d4["w"], "type": d4["type"], "swing_deg": snappedf(swing * side, 0.1), "wall_t": wall_t, "state": state,
 			"paint": paint, "wear": snappedf(rng.f(7, i), 0.01)}
 		var did := "door%d" % i
-		out.append(Layout.entity(did, p["door_kind"], 0, (d4["at"] as Vector2).x, d4["y"], (d4["at"] as Vector2).y, ang, 1.0, data))
 		var at4: Vector2 = d4["at"]
+		if d4.has("locked"):
+			var lk: Dictionary = d4["locked"]
+			# sidan man står på: korridoren (annars +z)
+			var lz := Vector2(sin(ang), cos(ang))
+			var vs := 1.0
+			var rpos: Dictionary = st.room_at(at4.x + lz.x * 0.8, at4.y + lz.y * 0.8, float(d4["y"]) + 0.5)
+			var rneg: Dictionary = st.room_at(at4.x - lz.x * 0.8, at4.y - lz.y * 0.8, float(d4["y"]) + 0.5)
+			if String(rneg.get("type", "")) == "corridor" and String(rpos.get("type", "")) != "corridor":
+				vs = -1.0
+			var inner: Dictionary = rneg if vs > 0.0 else rpos
+			data["locked"] = true
+			data["view_side"] = vs
+			data["spray"] = float(lk.get("spray", 0.6))
+			data["swing_deg"] = 0.0
+			var nv := lz * vs
+			var gp := at4 + nv * (wall_t * 0.5 + 0.03)
+			if String(lk.get("text", "")) != "":
+				out.append(Layout.entity(did + "_varning", String(lk.get("graffiti_kind", "graffiti")), 99, gp.x, float(d4["y"]) + float(lk.get("text_y", 1.05)), gp.y,
+					atan2(nv.x, nv.y), 1.0, {"text": lk["text"], "style_id": lk.get("style", "graffiti_style.message"), "palette": int(lk.get("palette", 0)),
+					"size": float(lk.get("size", 0.13)), "seed": i * 31 + 7, "slant": float(lk.get("slant", -0.06)), "opacity": 0.93}))
+			if not spec.has("locked"):
+				spec["locked"] = []
+			# glaset sitter i bladet, som ligger mot den sida dörren öppnar åt
+			var gl2 := at4 + Vector2(-sin(ang), -cos(ang)) * side * (wall_t * 0.5 - 0.03)
+			# pos: strax framför glaset på korridorsidan (siktlinjen når dit utan att gå in i väggen)
+			var fr2 := at4 + nv * (wall_t * 0.5 + 0.15)
+			(spec["locked"] as Array).append({"id": "%s/%s" % [lid, did], "pos": Vector3(fr2.x, float(d4["y"]) + 1.5, fr2.y),
+				"glass": Vector3(gl2.x, float(d4["y"]) + 1.5, gl2.y), "n": nv,
+				"room": inner.get("id", ""), "inner": (inner["rect"] as Rect2) if not inner.is_empty() else Rect2(at4 - nv * 2.0 - Vector2(1, 1), Vector2(2, 2)), "y": float(d4["y"])})
+		out.append(Layout.entity(did, p["door_kind"], 0, (d4["at"] as Vector2).x, d4["y"], (d4["at"] as Vector2).y, ang, 1.0, data))
 		# dörrens lokala x-axel i världen (kinden ritar längs den) och lokala -z (dit positiv sväng öppnar)
 		var along := Vector2(cos(ang), -sin(ang))
 		var half := along * float(d4["w"]) * 0.5
@@ -195,7 +229,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 				hinge += n * (wall_t * 0.5 - 0.03)
 				st.add_door({"id": "%s/%s:%d" % [lid, did, li], "hinge": hinge, "u": u, "n": n, "w": lw, "y0": d4["y"], "y1": float(d4["y"]) + 2.1,
 					"theta": deg_to_rad(swing), "max": deg_to_rad(100.0 if state != "hanging" else swing), "min": 0.0 if state != "hanging" else deg_to_rad(swing),
-					"vel": 0.0, "fixed": state == "hanging", "rot_sign": side * (1.0 if li == 0 else -1.0)})
+					"vel": 0.0, "fixed": state == "hanging", "rot_sign": side * (1.0 if li == 0 else -1.0), "type": d4["type"], "lw": lw})
 	return out
 
 

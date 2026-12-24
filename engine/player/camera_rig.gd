@@ -237,8 +237,91 @@ static func seg_duration(seg: Dictionary, ctx: Object) -> float:
 		var total := 0.0
 		for i in pts.size() - 1:
 			total += (pts[i] as Vector3).distance_to(pts[i + 1])
-		return maxf(1.0, total / float(seg.get("speed_mps", 1.0)))
+		var walk_s := maxf(1.0, total / float(seg.get("speed_mps", 1.0)))
+		var extra := 0.0
+		for pz in walk_pauses(seg, walk_s):
+			extra += float(pz["s"]) + PAUSE_RAMP
+		return walk_s + extra
 	return 1.0
+
+
+const PAUSE_RAMP := 0.6 # sekunder att bromsa in och att komma igång igen
+
+
+## Stopp under en promenad ("pauses": "auto" (standard för rooms), false, eller en lista {at, s, kind, side}).
+## Han stannar och lyssnar (listen: huvudet lite på sned, blicken ner), kastar en rädd blick bakåt över axeln
+## (glance) eller vänder sig om helt (turn). Bestämt av rutten (samma tur varje gång), ungefär var
+## pause_every_s:e sekund. Inte i jakter (glance i segmentet) eller när man springer.
+static func walk_pauses(seg: Dictionary, walk_s: float) -> Array:
+	var pv: Variant = seg.get("pauses", "auto")
+	if pv is bool and not pv:
+		return []
+	if seg.has("glance") or float(seg.get("speed_mps", 1.0)) > 1.6:
+		return []
+	if pv is Array:
+		return pv
+	if float(seg.get("_pauses_w", -1.0)) == walk_s:
+		return seg["_pauses"]
+	var out: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(JSON.stringify(seg.get("route", [])))
+	var every := float(seg.get("pause_every_s", 12.0))
+	var t := rng.randf_range(every * 0.45, every * 1.0)
+	while t < walk_s - 3.0:
+		var r := rng.randf()
+		var kind := "listen" if r < 0.5 else ("glance" if r < 0.8 else "turn")
+		var dur: float = {"listen": rng.randf_range(2.2, 4.2), "glance": rng.randf_range(1.6, 2.4), "turn": rng.randf_range(2.4, 3.4)}[kind]
+		out.append({"at": snappedf(t, 0.01), "s": snappedf(dur, 0.01), "kind": kind, "side": 1.0 if rng.randf() < 0.5 else -1.0})
+		t += rng.randf_range(every * 0.7, every * 1.4)
+	seg["_pauses"] = out
+	seg["_pauses_w"] = walk_s
+	return out
+
+
+## Segmenttid -> [gångtid, stoppets sort ("" = går), andel av stoppet 0..1, sida]. Inbromsning och
+## igångsättning är linjära i fart (mjukt), själva stoppet står still.
+static func walk_time(pauses: Array, lt: float) -> Array:
+	var shift := 0.0
+	var r := PAUSE_RAMP
+	for pz in pauses:
+		var a: float = float(pz["at"]) + shift
+		var d: float = pz["s"]
+		if lt < a:
+			return [lt - shift, "", 0.0, 0.0]
+		var x := lt - a
+		var W := 2.0 * r + d
+		if x < W:
+			var prog: float
+			if x < r:
+				prog = x - x * x / (2.0 * r)
+			elif x < r + d:
+				prog = r * 0.5
+			else:
+				var y := x - r - d
+				prog = r * 0.5 + y * y / (2.0 * r)
+			return [float(pz["at"]) + prog, String(pz["kind"]), x / W, float(pz["side"])]
+		shift += d + r
+	return [lt - shift, "", 0.0, 0.0]
+
+
+## Vilket stopp turen är i just nu (för rädsla och ljud): [sort, andel] eller ["", 0].
+static func tour_pause(tour: Dictionary, t: float, ctx: Object) -> Array:
+	var acc := 0.0
+	for seg in tour.get("segments", []):
+		var dur := seg_duration(seg, ctx)
+		var hold := float(seg.get("hold", 0.0))
+		if t < acc + dur + hold:
+			if seg.get("do", "") != "rooms" or t > acc + dur:
+				return ["", 0.0]
+			var pts := rooms_points(ctx, seg)
+			var total := 0.0
+			for i in pts.size() - 1:
+				total += (pts[i] as Vector3).distance_to(pts[i + 1])
+			var walk_s := maxf(1.0, total / float(seg.get("speed_mps", 1.0)))
+			var wt := walk_time(walk_pauses(seg, walk_s), t - acc)
+			return [wt[1], wt[2]]
+		acc += dur + hold
+	return ["", 0.0]
 
 
 ## Punkterna för en "rooms"-promenad: rum i ordning; dörrar och trappor emellan hittas i byggnaden.
@@ -663,6 +746,13 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 				lens.append(l)
 				total += l
 			var at_d := total * smoothstep(0.0, 1.0, u) if seg.get("ease", false) else total * u
+			var pause := [0.0, "", 0.0, 0.0]
+			if seg["do"] == "rooms":
+				var walk_s := maxf(1.0, total / float(seg.get("speed_mps", 1.0)))
+				var pzs := walk_pauses(seg, walk_s)
+				if not pzs.is_empty():
+					pause = walk_time(pzs, lt)
+					at_d = total * clampf(float(pause[0]) / walk_s, 0.0, 1.0)
 			var pos := _along(pts, lens, at_d)
 			var look := _along(pts, lens, minf(at_d + float(seg.get("ahead_m", 3.0)), total + 2.0))
 			if at_d + float(seg.get("ahead_m", 3.0)) > total:
@@ -677,6 +767,9 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 					var back := pos + (pos - look).rotated(Vector3.UP, 0.35)
 					look = look.lerp(back, gk)
 			var pp := [pos + Vector3(0, eye, 0), look + Vector3(0, eye * float(seg.get("look_drop", 0.92)), 0)]
+			var pkind: String = str(pause[1])
+			if pkind != "":
+				pp = _pause_look(pp, pkind, float(pause[2]), float(pause[3]))
 			# börjar segmentet där förra slutade blandas bara blicken: en rak blandning av positionen skär hörn
 			# genom väggar (förra slutpunkten står still medan rutten svänger genom en dörr)
 			if not prev.is_empty() and ((prev[0] as Vector3) - ((pts[0] as Vector3) + Vector3(0, eye, 0))).length() < 0.8:
@@ -713,6 +806,36 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 			var op := [center + Vector3(sin(ang) * rad, float(seg.get("height", 42.0)), cos(ang) * rad), center]
 			return _blend(prev, op, smoothstep(0.0, 0.3, u))
 	return prev
+
+
+## Blicken under ett stopp (w = andel av stoppet inklusive in- och utbromsning).
+static func _pause_look(pp: Array, kind: String, w: float, side: float) -> Array:
+	var eye_p: Vector3 = pp[0]
+	var d: Vector3 = (pp[1] as Vector3) - eye_p
+	var k := 0.0
+	var ang := 0.0
+	var down := 0.0
+	var dip := 0.0
+	match kind:
+		"listen":
+			# stannar, vrider huvudet lite åt ena hållet och sänker blicken: lyssnar
+			k = smoothstep(0.12, 0.4, w) * (1.0 - smoothstep(0.72, 0.95, w))
+			ang = side * 0.42 * k
+			down = 0.22 * k
+		"glance":
+			# en snabb, rädd blick bakåt över axeln och tillbaka
+			k = smoothstep(0.22, 0.33, w) * (1.0 - smoothstep(0.6, 0.78, w))
+			ang = side * 2.3 * k
+			dip = 0.03 * k
+		"turn":
+			# vänder sig om helt, lyser bakåt, vänder tillbaka
+			k = smoothstep(0.16, 0.3, w) * (1.0 - smoothstep(0.68, 0.86, w))
+			ang = side * PI * 0.96 * k
+			dip = 0.04 * k
+	var nd := d.rotated(Vector3.UP, ang)
+	nd.y -= down * d.length()
+	var e2 := eye_p - Vector3(0, dip, 0)
+	return [e2, e2 + nd]
 
 
 static func _along(pts: Array, lens: Array, d: float) -> Vector3:

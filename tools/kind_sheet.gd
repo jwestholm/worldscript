@@ -19,6 +19,7 @@ func _run() -> void:
 	var sets: Array = JSON.parse_string(ua[2]) if ua.size() > 2 else [{}]
 	var spacing := float(ua[3]) if ua.size() > 3 else 0.8
 	var cam_h := float(ua[4]) if ua.size() > 4 else 1.15 # kamerans höjd (högre = ser ner i föremålen)
+	var wait_frames := int(ua[5]) if ua.size() > 5 else 12 # fler för saker som tonar in (gestalter, partiklar)
 	var cat: Object = Catalog.shared()
 	var man: Dictionary = cat.get_entry(cat.resolve(kind_id, "kind"))
 	var script: Script = cat.script_of(cat.resolve(kind_id, "kind"))
@@ -100,7 +101,7 @@ func _run() -> void:
 	torch.spot_angle = 45.0
 	w3.add_child(torch)
 	torch.look_at(Vector3(width * 0.5 - spacing * 0.5, 0.9, 0), Vector3.UP)
-	for k in 12:
+	for k in wait_frames:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png(out_path)

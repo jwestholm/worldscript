@@ -58,6 +58,18 @@ Historia (för stämning, texter och skyltar):
 4. **[gjort] Puls och andning** (motor: engine/player/dread.gd, demons player.dread) — hjärtslag och andning som stiger med rädsla och
    mörker, smalare synfält, skakig lampa.
 5. **[gjort] Bildfel** (motor: shaders/dread.gdshader, styrs av rädslan och närheten till en gestalt) — gröna ränder och suddiga fläckar nära närvaron, som på fotona.
+   Valbart (player.dread.glitch_mode, tangent B): lampan fladdrar (standard i Säter), gröna ränder, båda eller av.
+7. **[gjort] Den låsta dörren** (byggnadens dörr med "locked": text, spray; door-kinden ritar titthål med
+   sprejat trådglas, hasp, hänglås och kedja; målet target locked; vägarna locked_rush/locked_cross; steget print)
+   — isoleringsrummet 2_iso2 är igenspikat, TITTA INTE IN sprejat över dörren. Turen stannar och lyser in:
+   något rusar mot glaset och slår, och ett handavtryck blir kvar på insidan.
+8. **[gjort] Gången** (camera_rig: pauses i rooms-segment, walk_time; audio: gait_phase, echo_steps, scuff;
+   soundscape.doors) — han stannar och lyssnar (håller andan), kastar en rädd blick bakåt eller vänder sig om.
+   Stegen i takt med huvudgungningen, olika hårda, ibland ett skrap. När han stannar fortsätter ibland ett par
+   steg bakom honom. Dörrarna knarrar olika (lätt trä, tung pardörr, rostig plåt), en del är tysta, knarret
+   varar exakt så länge bladet rör sig och en tung dörr dånar när den slår igen.
+9. **[gjort] Gestalten som ett moln** (shadow_figure: ytan böljar, hål fräts genom den i synriktningen, rök väller
+   ur den och släpar efter) — ingen fast form.
 6. **[delvis] Miljön efter fotona** (gjort: lejonfotsbadkar 1912, celldörrar i grå plåt med glipa, målade fönster i dagrummet: content/kinds/window_paint, decor.window_paint) — tegel under putset ute, lejonfotsbadkaret i tegelrummet, portvaktens eltavlor,
    målade fönster vid entrén, celldörrar med glipa, översta våningens fönster med något i.
 

@@ -1,0 +1,27 @@
+{
+ "catalog": 1,
+ "id": "sound.door_hinge_heavy",
+ "type": "sound",
+ "summary": "Tungt, lågt knarr från en stor dörr (slinga).",
+ "tags": [
+  "door",
+  "hinge",
+  "creak",
+  "loop",
+  "heavy"
+ ],
+ "recipe": "creak",
+ "synth": {
+  "seconds": 4.0,
+  "rate_hz": 21,
+  "res_hz": 430,
+  "res2": 2.1,
+  "mix2": 0.5,
+  "jitter": 0.14,
+  "steady": true,
+  "loop": true,
+  "xfade_s": 0.5
+ },
+ "variants": 2,
+ "gain_db": 0
+}
