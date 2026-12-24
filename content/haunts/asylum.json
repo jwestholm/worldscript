@@ -3596,6 +3596,76 @@
     "scripted",
     "cellar"
    ]
+  },
+  {
+   "id": "haunt.glass_written",
+   "summary": "Någon andas på rutan framför en (från utsidan, på andra våningen): imman växer, ett finger skriver spegelvänt i den med gnisslande drag, och sedan en enda knackning på glaset.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "glass_write",
+     "text": [
+      "HJÄLP",
+      "SE MIG",
+      "VÄND DIG",
+      "SLÄPP UT",
+      "KOM UT",
+      "JAG SER DIG"
+     ],
+     "mirror": true,
+     "fog_s": 2.6,
+     "write_s": 3.8,
+     "hold_s": 30
+    },
+    {
+     "t": 0.1,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "spot",
+     "db": -9
+    },
+    {
+     "t": 2.7,
+     "do": "sound",
+     "sound": "sound.glass_squeak",
+     "at": "spot",
+     "db": -6
+    },
+    {
+     "t": 4.6,
+     "do": "sound",
+     "sound": "sound.glass_squeak",
+     "at": "spot",
+     "db": -8
+    },
+    {
+     "t": 9.5,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "spot",
+     "db": -3
+    }
+   ],
+   "target": {
+    "window": true
+   },
+   "distance": [
+    0.6,
+    4.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.45,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.2,
+   "tags": [
+    "asylum",
+    "window"
+   ]
   }
  ]
 }

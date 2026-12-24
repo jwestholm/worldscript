@@ -53,10 +53,25 @@ void fragment() {
 	float drift = smoothstep(0.5, 0.72, fbm2(p * 0.7 + 23.0));
 	float flakes = step(0.86, gnoise(p * 21.0)) * dust * drift;
 	c = mix(c, vec3(0.5, 0.47, 0.42) * (0.8 + 0.3 * gnoise(p * 60.0)), flakes * 0.6);
-	float wet = smoothstep(0.68, 0.74, fbm4(p * 0.25 + 70.0));
-	c *= 1.0 - wet * 0.35;
-	rough = mix(rough, 0.15, wet * 0.85);
+	// fukt och vattenpölar: en mörk fuktfläck med en blank, plan vattenyta i mitten (speglar fönster
+	// och lampor via skärmspeglingen); dammet flyter inte på vattnet utan samlas i en rand runt kanten
+	float wn = fbm4(p * 0.22 + 70.0) + 0.04 * gnoise(p * 3.0);
+	float damp = smoothstep(0.56, 0.64, wn);
+	float pool = smoothstep(0.645, 0.65, wn);
+	float rim = smoothstep(0.635, 0.645, wn) - pool;
+	c *= 1.0 - damp * 0.4;
+	c = mix(c, c * vec3(0.7, 0.66, 0.6), rim * 0.8);
+	c = mix(c, c * 0.45, pool);
+	rough = mix(rough, 0.35, damp * 0.7);
+	rough = mix(rough, 0.03, pool);
+	// relief: betong och slitna golv får små gropar och sprickor som fångar släpljuset (inte i vattnet)
+	float hgt = fbm2(p * 5.0) * 0.7 + gnoise(p * 18.0) * 0.12 + flakes * 0.5;
+	// tonas ut på avstånd (skärmderivatorna blir brus när en bildpunkt täcker flera cm)
+	float near_k = 1.0 - smoothstep(4.0, 12.0, length(wpos - CAMERA_POSITION_WORLD));
+	vec2 dh = vec2(dFdx(hgt), dFdy(hgt)) * (m < 0.5 ? 1.6 : 0.8) * (1.0 - pool) * near_k;
+	NORMAL_MAP = vec3(0.5 - dh.x, 0.5 + dh.y, 1.0); // xy runt 0.5 = plant (normaliseras inte: det lutar normalen)
+	NORMAL_MAP_DEPTH = 1.0;
 	ALBEDO = c;
 	ROUGHNESS = rough;
-	SPECULAR = 0.35;
+	SPECULAR = mix(0.35, 0.5, pool);
 }

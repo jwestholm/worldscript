@@ -804,6 +804,43 @@
      ]
     }
    ]
+  },
+  {
+   "id": "graffiti_style.finger",
+   "category": "message",
+   "summary": "Ett finger i imman på en glasruta: jämn, mjuk linje utan färg (bilden är en mask), lite darr, korta rinningar där vattnet samlas.",
+   "form": "scrawl",
+   "width": 0.55,
+   "advance": 5.2,
+   "overlap": 0.15,
+   "slant": [
+    -0.05,
+    0.1
+   ],
+   "bounce": 0.3,
+   "jitter": 0.2,
+   "rot": 0.08,
+   "scale_jitter": 0.12,
+   "smooth": 2,
+   "soft": 0.15,
+   "grain": 0.0,
+   "mist": 0.0,
+   "taper": 0.15,
+   "drips": [
+    0.6,
+    0.4,
+    2.2
+   ],
+   "palettes": [
+    {
+     "fill": [
+      1,
+      1,
+      1
+     ]
+    }
+   ],
+   "wobble": 0.14
   }
  ]
 }

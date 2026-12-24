@@ -45,6 +45,13 @@ static func apply(env: Environment, sun: DirectionalLight3D, style: Object) -> v
 		env.sdfgi_min_cell_size = 0.15
 		env.sdfgi_energy = float(style.a("gi_energy", 1.0))
 		env.sdfgi_bounce_feedback = 0.6
+	# skärmspeglingar: vattenpölar, blankt linoleum och kakel speglar fönster och lampor
+	env.ssr_enabled = bool(p.get("ssr", false))
+	if env.ssr_enabled:
+		env.ssr_max_steps = int(p.get("ssr_steps", 48))
+		env.ssr_fade_in = 0.15
+		env.ssr_fade_out = 2.0
+		env.ssr_depth_tolerance = 0.3
 	env.ssil_enabled = bool(p.get("ssil", false))
 	if env.ssil_enabled:
 		env.ssil_radius = 4.0

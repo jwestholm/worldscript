@@ -21,5 +21,5 @@ void fragment() {
 	c = mix(c, vec3(0.2, 0.24, 0.1) * (0.7 + 0.5 * gnoise(uvm * 9.0)), moss);
 	ALBEDO = c;
 	ROUGHNESS = 0.78;
-	NORMAL_MAP = normalize(vec3(0.5 + cos(f.x * 6.2831) * 0.25, 0.5 + lip * 0.3, 1.0));
+	NORMAL_MAP = vec3(0.5 + cos(f.x * 6.2831) * 0.25, 0.5 + lip * 0.3, 1.0); // xy runt 0.5 = plant (normaliseras inte: det lutar normalen)
 }

@@ -65,6 +65,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	if spec.is_empty():
 		return root
 	var O := Vector3(e["x"], e["y"], e["z"])
+	for w0 in spec.get("windows", []):
+		(w0 as Dictionary).erase("intact")
 	var schemes := _colors(p["schemes"])
 	var bst: Dictionary = spec.get("style", {})
 	if bst.has("wall_variety"):
@@ -461,6 +463,10 @@ func _window(trim: SurfaceTool, glass: SurfaceTool, w: Dictionary, O: Vector3, b
 			var k := rs.rng(0.0, 1.0)
 			if k > broken:
 				Geo.quad(glass, pc, along * pw * 0.45, Vector3(0, ph * 0.45, 0), Color(0.6, 0.65, 0.62, 0.35))
+				# hela rutor (världskoordinater, glasets mitt och halva storleken) för händelser på glaset
+				if not w.has("intact"):
+					w["intact"] = []
+				(w["intact"] as Array).append([pc + O, Vector2(pw * 0.45, ph * 0.45)])
 			elif k > broken * 0.5:
 				var a := pc - along * pw * 0.45 - Vector3(0, ph * 0.45, 0)
 				var b := a + along * pw * rs.rng(0.4, 0.9)

@@ -320,7 +320,10 @@ func _drive(p: Dictionary, mi: MeshInstance3D, c: Vector3, n: Vector3, _score: f
 	var near: float = mc["near"]
 	cam.set_frustum(hh * 2.0, mc["offset"], near, near + max_dist * 2.5)
 	var x: Vector3 = (mc["xf"] as Transform3D).basis.x
-	cam.environment = _light_env(main_cam.environment)
+	var src_env: Environment = main_cam.environment
+	if src_env == null and main_cam.get_world_3d() != null:
+		src_env = main_cam.get_world_3d().environment
+	cam.environment = _light_env(src_env)
 	# upplösning efter hur stor ytan är på skärmen
 	var dist := maxf(0.2, eye.distance_to(c))
 	var frac := (hh * 2.0) / (2.0 * dist * tan(deg_to_rad(main_cam.fov) * 0.5))

@@ -168,6 +168,6 @@ void fragment() {
 	SPECULAR = 0.25;
 	// enkel relief ur förfallsnivåerna
 	vec2 dh = vec2(dFdx(bump), dFdy(bump)) * 3.0;
-	NORMAL_MAP = normalize(vec3(0.5 - dh.x, 0.5 + dh.y, 1.0));
+	NORMAL_MAP = vec3(0.5 - dh.x, 0.5 + dh.y, 1.0); // xy runt 0.5 = plant (normaliseras inte: det lutar normalen)
 	NORMAL_MAP_DEPTH = 1.0;
 }

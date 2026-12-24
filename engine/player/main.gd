@@ -1232,6 +1232,10 @@ func _do_shot() -> void:
 		wait = 200
 	for i in wait:
 		await get_tree().process_frame
+	# --wait-s N: vänta N sekunder (spelad tid) till, t.ex. för att fånga en händelse mitt i
+	var ws := ua.find("--wait-s")
+	if ws >= 0 and ws + 1 < ua.size():
+		await get_tree().create_timer(float(ua[ws + 1])).timeout
 	_save_shot(cli["shot"])
 	get_tree().quit()
 

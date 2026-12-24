@@ -17,12 +17,18 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   debris {at: ahead|target, n}: puts faller från taket
 ##   strike {near, if_storm}: blixt via vädret (om det finns åska, eller alltid med if_storm: false)
 ##   react {s}                kameran (på tur) vänder sig snabbt mot händelsen och söker av med lampan
+##   glass_write {text: [..], mirror, reach_m, fog_s, write_s, hold_s}: imma växer på en hel glasruta framför
+##     en och ett finger skriver i den (spegelvänt = från utsidan); sätter platsen "spot" för följande ljud
+##   sound {at: "spot"}: där förra steget hände (rutan, avtrycken)
 ## Inga händelser är skrivna i motorn: allt står i content/haunts/*.json.
 
 const Reflections = preload("res://engine/presentation/reflections.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 
 const HANDPRINT = preload("res://engine/presentation/shaders/handprint.gdshader")
+const GLASS_FOG = preload("res://engine/presentation/shaders/glass_fog.gdshader")
+const Lettering = preload("res://engine/presentation/lettering.gd")
+var _spot := Vector3.INF ## där senaste platssteget hände (imman på glaset ...), för ljud med at "spot"
 var enabled := true
 ## glimt för alla gestalter som inte själva säger något (bankens "figure_glimpse"): [syns, borta min, borta max] s
 var glimpse_default: Array = []
@@ -405,6 +411,10 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			var at: Variant = st.get("at", "target")
 			if at is String and at == "target":
 				at = [pos.x, pos.y, pos.z]
+			elif at is String and at == "spot":
+				if _spot == Vector3.INF:
+					return
+				at = [_spot.x, _spot.y, _spot.z]
 			if audio:
 				var pl: Variant = audio.play(st["sound"], at, float(st.get("db", -6.0)))
 				if pl != null and is_instance_valid(pl):
@@ -453,6 +463,8 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 				audio.hush(float(st.get("s", 8.0)), float(st.get("fade", 1.5)))
 		"prints_around":
 			_prints_around(st, cam)
+		"glass_write":
+			_glass_write(st, cam)
 		"debris":
 			_debris(st, tg, cam)
 		"print":
@@ -496,6 +508,87 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 
 ## Handavtryck på väggarna runt en (som om något gått runt en i mörkret och tagit i väggarna): letar väggar
 ## inom 2 m i alla riktningar och sätter count avtryck på dem, i ögonhöjd och lägre, våta och mörka.
+## Imma på en hel glasruta framför en (inifrån, samma våning, inte bakom en vägg), och en text som skrivs
+## i den med ett finger. Spegelvänd: någon skrev på utsidan, på andra våningen.
+func _glass_write(st: Dictionary, cam: Camera3D) -> void:
+	_spot = Vector3.INF
+	if world_root == null or ctx == null or ctx.get("structure") == null:
+		return
+	var eye := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	var reach := float(st.get("reach_m", 4.0))
+	var best: Array = []
+	var best_s := -1.0
+	for b in ctx.structure.buildings.values():
+		for w in b.get("windows", []):
+			var hz: bool = w["horizontal"]
+			var outv := Vector3(0, 0, float(w["out"])) if hz else Vector3(float(w["out"]), 0, 0)
+			for pane in w.get("intact", []):
+				var pc: Vector3 = pane[0]
+				var to := pc - eye
+				var dist := to.length()
+				if dist > reach or dist < 0.4 or absf(to.y) > 1.3:
+					continue
+				# inifrån, rutan framför och vänd mot en
+				if to.dot(outv) < 0.1:
+					continue
+				var look := to.normalized().dot(fwd)
+				if look < 0.35:
+					continue
+				if ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(pc.x - outv.x * 0.3, pc.z - outv.z * 0.3), eye.y - 0.8, 0.5):
+					continue
+				var sc := look / (dist + 0.5)
+				if sc > best_s:
+					best_s = sc
+					best = [pc, pane[1], outv]
+	if best.is_empty():
+		print("HAUNT glass_write: ingen hel ruta framför")
+		return
+	var pc2: Vector3 = best[0]
+	var half: Vector2 = best[1]
+	var outv2: Vector3 = best[2]
+	var texts: Array = st.get("text", ["HJÄLP"])
+	var text := String(texts[_rng.randi() % texts.size()])
+	var mi := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = half * 2.0
+	mi.mesh = qm
+	var sm := ShaderMaterial.new()
+	sm.shader = GLASS_FOG
+	sm.set_shader_parameter("size", qm.size)
+	sm.set_shader_parameter("mirror", 1.0 if bool(st.get("mirror", true)) else 0.0)
+	sm.set_shader_parameter("origin", Vector2(_rng.randf_range(0.4, 0.6), _rng.randf_range(0.35, 0.55)))
+	sm.set_shader_parameter("seed", _rng.randf_range(0.0, 50.0))
+	mi.material_override = sm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world_root.add_child(mi)
+	var at := pc2 - outv2 * 0.012
+	mi.look_at_from_position(at, at + outv2, Vector3.UP)
+	_spot = pc2
+	if hlog:
+		print("HAUNT glass_write %s på %s" % [text, pc2])
+	_last_snd = pc2
+	_last_snd_t = _t
+	# texten målas på grafikkortet (samma bokstäver som klottret, ett fingers stil)
+	var painter: Node = player.get("painter") if player else null
+	if painter != null:
+		var cat: Object = Catalog.shared()
+		var sty: Dictionary = cat.get_entry(cat.resolve("graffiti_style.finger", "graffiti_style"))
+		var spec := Lettering.build(text, sty, {"fill": [1.0, 1.0, 1.0]}, _rng.randi() % 1000)
+		painter.request("glassfog:" + text, spec, func(tex: Texture2D) -> void:
+			if is_instance_valid(mi):
+				sm.set_shader_parameter("writing", tex))
+	var fog_s := float(st.get("fog_s", 2.6))
+	var write_s := float(st.get("write_s", 3.6))
+	var hold_s := float(st.get("hold_s", 25.0))
+	var tw := mi.create_tween()
+	tw.tween_method(func(v: float) -> void: sm.set_shader_parameter("fog", v), 0.0, 1.0, fog_s).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(v: float) -> void: sm.set_shader_parameter("write", v), 0.0, 1.0, write_s)
+	tw.tween_interval(hold_s)
+	tw.tween_method(func(v: float) -> void: sm.set_shader_parameter("fade", v), 0.0, 1.0, 12.0)
+	tw.tween_callback(mi.queue_free)
+
+
 func _prints_around(st: Dictionary, cam: Camera3D) -> void:
 	if world_root == null:
 		return

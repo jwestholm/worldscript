@@ -259,5 +259,5 @@ void fragment() {
 	SPECULAR = glass > 0.5 ? 0.6 : 0.3;
 	// reliefen bara ur lågfrekventa lager (sprickor och penseldrag i normalkartan blir svarta prickar på håll)
 	float bump = d * 0.25 + fbm2(p * 6.0) * 0.08 * painted;
-	NORMAL_MAP = normalize(vec3(0.5 - dFdx(bump) * 2.0, 0.5 + dFdy(bump) * 2.0, 1.0));
+	NORMAL_MAP = vec3(0.5 - dFdx(bump) * 2.0, 0.5 + dFdy(bump) * 2.0, 1.0); // xy runt 0.5 = plant (normaliseras inte: det lutar normalen)
 }

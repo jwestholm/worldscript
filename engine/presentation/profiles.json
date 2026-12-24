@@ -38,7 +38,9 @@
       "mirrors_max": 2,
       "mirror_res": 384,
       "reflection_probes": true,
-      "ssil": true
+      "ssil": true,
+      "ssr": true,
+      "ssr_steps": 40
     },
     "High": {
       "vis_range_m": {
@@ -55,7 +57,9 @@
       "mirrors_max": 3,
       "mirror_res": 512,
       "reflection_probes": true,
-      "ssil": true
+      "ssil": true,
+      "ssr": true,
+      "ssr_steps": 64
     }
   }
 }

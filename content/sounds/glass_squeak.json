@@ -1,0 +1,11 @@
+{
+ "catalog": 1,
+ "id": "sound.glass_squeak",
+ "type": "sound",
+ "summary": "Ett finger som drar över en immig glasruta: korta, höga gnissel med uppehåll mellan dragen.",
+ "tags": ["glass", "finger", "squeak", "window"],
+ "recipe": "squeak",
+ "synth": {"count": 7, "gap_s": 0.42, "hz": 2600, "lp_hz": 5000},
+ "variants": 3,
+ "gain_db": -10
+}
