@@ -1,0 +1,11 @@
+{
+ "catalog": 1,
+ "id": "sound.scream_far",
+ "type": "sound",
+ "summary": "Ett skrik långt borta i huset, instängt bakom väggar och golv. En röst som kastas upp och bryts.",
+ "tags": ["scream", "voice", "far", "spooky", "asylum"],
+ "recipe": "scream",
+ "synth": {"hz": 430, "seconds": 2.2},
+ "variants": 3,
+ "gain_db": -4
+}

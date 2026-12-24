@@ -3435,6 +3435,66 @@
     "asylum",
     "window"
    ]
+  },
+  {
+   "id": "haunt.scream_far",
+   "summary": "Ett skrik någonstans i huset, instängt bakom väggarna. Sedan tyst, och pulsen.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.scream_far",
+     "at": "far_room",
+     "db": -8
+    },
+    {
+     "t": 1.2,
+     "do": "react",
+     "s": 2.4
+    }
+   ],
+   "intensity": [
+    0.7,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 0.5,
+   "tags": [
+    "asylum",
+    "voice"
+   ]
+  },
+  {
+   "id": "haunt.scream_below",
+   "summary": "Ett skrik underifrån, från källaren, kvävt genom bjälklaget.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.scream_far",
+     "at": "below",
+     "db": -10
+    },
+    {
+     "t": 1.0,
+     "do": "react",
+     "s": 2.0
+    }
+   ],
+   "intensity": [
+    0.75,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 0.35,
+   "tags": [
+    "asylum",
+    "voice"
+   ]
   }
  ]
 }

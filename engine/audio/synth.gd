@@ -28,6 +28,7 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		"music_box": x = _music_box(p, rs)
 		"breath": x = _breath(p, rs)
 		"moan": x = _moan(p, rs)
+		"scream": x = _scream(p, rs)
 		"trickle": x = _trickle(p, rs)
 		"bird": x = _bird(p, rs)
 		"caw": x = _caw(p, rs)
@@ -44,7 +45,7 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		_:
 			x = PackedFloat32Array()
 			x.resize(SR / 10)
-	var lp: float = p.get("lp_hz", {"wind": 1800.0, "creak": 4500.0, "moan": 3000.0}.get(recipe, 0.0))
+	var lp: float = p.get("lp_hz", {"wind": 1800.0, "creak": 4500.0, "moan": 3000.0, "scream": 1100.0}.get(recipe, 0.0))
 	if lp > 0.0:
 		_lowpass(x, lp)
 	if p.get("loop", false):
@@ -486,6 +487,40 @@ static func _moan(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 		_svf_step(s, nz, _fc(f), 0.025)
 		_svf_step(s2, nz, _fc(f * 2.02), 0.05)
 		x[i] = (s[1] + s2[1] * 0.3) * pow(sin(PI * u), 1.5)
+	return x
+
+
+## Ett skrik långt bort (genom väggar): en röst, glottispulser med darr genom tre formanter (vokalen "a" som
+## glider mot "e"), tonhöjden kastas upp, håller och spricker nedåt på slutet; brus av luft. Låg-passas av
+## receptets lp_hz så att det låter instängt.
+static func _scream(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = float(p.get("seconds", 2.2)) * rs.rng(0.8, 1.25)
+	var x := _buf(dur + 0.2)
+	var f0: float = float(p.get("hz", 420.0)) * rs.rng(0.8, 1.25)
+	var bank := [PackedFloat32Array([0.0, 0.0, 0.0]), PackedFloat32Array([0.0, 0.0, 0.0]), PackedFloat32Array([0.0, 0.0, 0.0])]
+	var ph := 0.0
+	var jit := 0.0
+	var brk := rs.rng(0.6, 0.85)
+	for i in int(dur * SR):
+		var t := float(i) / SR
+		var u := t / dur
+		# tonhöjd: snabbt upp, håller med vibrato, bryts ner mot slutet
+		var pitch := f0 * (0.55 + 0.45 * minf(1.0, u / 0.08)) * (1.0 + 0.03 * sin(TAU * 5.5 * t))
+		if u > brk:
+			pitch *= 1.0 - 0.45 * (u - brk) / (1.0 - brk)
+		if i % 200 == 0:
+			jit = rs.rng(-0.04, 0.04)
+		ph += pitch * (1.0 + jit) / SR
+		var src := (fmod(ph, 1.0) * 2.0 - 1.0) * 0.7 + rs.rng(-1.0, 1.0) * 0.25
+		var vow := clampf(u * 1.3, 0.0, 1.0)
+		var y := 0.0
+		var fs := [lerpf(850.0, 600.0, vow), lerpf(1250.0, 1900.0, vow), 2700.0]
+		var gs := [1.0, 0.7, 0.35]
+		for k in 3:
+			_svf_step(bank[k], src, _fc(fs[k]), 0.12)
+			y += bank[k][1] * gs[k]
+		var env := minf(1.0, t / 0.05) * minf(1.0, (dur - t) / 0.25)
+		x[i] = tanh(y * 2.5) * env
 	return x
 
 
