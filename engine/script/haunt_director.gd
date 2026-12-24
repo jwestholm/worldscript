@@ -244,6 +244,8 @@ func fire(id: String = "") -> bool:
 	_forcing = id != ""
 	var ok := _try_fire(cam, id)
 	_forcing = false
+	if not ok and id != "" and hlog:
+		print("HAUNT fire %s: gick inte (inget mål här, fel rum eller våning)" % id)
 	return ok
 
 
@@ -367,7 +369,8 @@ func target_list(h: Dictionary, feet: Vector3) -> Array:
 				break
 		for i in ctx.structure.doors.size():
 			var d: Dictionary = ctx.structure.doors[i]
-			if d["fixed"]:
+			# fasta dörrar (låsta, fastkilade) kan inte röra sig, men duger när händelsen bara vill ha en stängd dörr
+			if d["fixed"] and not tdef.get("closed", false):
 				continue
 			if want_vel < 0.0 and float(d["theta"]) < float(d["min"]) + 0.3:
 				continue
