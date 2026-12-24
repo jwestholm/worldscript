@@ -71,7 +71,8 @@ Historia (för stämning, texter och skyltar):
 9. **[gjort] Gestalten som ett moln** (shadow_figure: ytan böljar, hål fräts genom den i synriktningen, rök väller
    ur den och släpar efter) — ingen fast form.
 6. **[delvis] Miljön efter fotona** (gjort: lejonfotsbadkar 1912, celldörrar i grå plåt med glipa, målade fönster i dagrummet: content/kinds/window_paint, decor.window_paint) — tegel under putset ute, lejonfotsbadkaret i tegelrummet, portvaktens eltavlor,
-   målade fönster vid entrén, celldörrar med glipa, översta våningens fönster med något i.
+   målade fönster vid entrén, celldörrar med glipa, [gjort 24/12] översta våningens fönster med något i (kind window_thing via decor.window_paint:
+   lakan i remsor, tidningar, läkarrock på galge som kan vrida sig mot en, madrass). [gjort 24/12] Radiatorer i gjutjärn och taklampor i emalj med slitage.
 
 10. **[pågår] Realism i ytorna** (inga texturer: shaders och geometri): dörrarna i trä eller plåt med krackelerad färg, rost, repor och bucklor (content/kinds/door/door.gdshader). Det sprejade trådglaset i den låsta dörren (sprayed_glass.gdshader). Hänglås, hasp och kedja av rundad geometri. Handavtryck som riktiga avtryck. Marmortrappor nötta av ett sekel fötter (building_shell/marble.gdshader). Kvar: trapphusets väggar, smuts på fasaden även på håll, entrén, taket (sågtänder).
 11. **[gjort, --wall-check 0 och --clip-log rent i turen 24/12] Inget genom väggar**: sneda och hängande dörrar, möbler (en säng stod i en vägg). Kontrolleras i bygget, inte bara visuellt.
