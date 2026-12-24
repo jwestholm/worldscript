@@ -2526,6 +2526,27 @@
    }
   },
   {
+   "use": "decor.window_paint",
+   "id": "saker_i_fonster",
+   "params": {
+    "building": "fasta",
+    "kind": "window_thing",
+    "room_prefix": "2_",
+    "room_types": [
+     "cell",
+     "ward",
+     "dayroom",
+     "office"
+    ],
+    "share": 0.22,
+    "inset_m": 0.3,
+    "variants": 4,
+    "data": {
+     "inset_m": 0.3
+    }
+   }
+  },
+  {
    "use": "decor.graffiti",
    "id": "klotter",
    "params": {

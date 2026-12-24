@@ -1,0 +1,11 @@
+{"catalog": 1, "id": "window_thing", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Något innanför ett fönster som syns utifrån: ett sönderrivet lakan som hänger och rör sig i draget, tidningar uppklistrade på rutorna, en läkarrock på en galge (en ljus gestalt i fönstret, men ingen), en madrass mot rutan. Lokalt: fönstret bakom (-z), rummet framför (+z), origo i fönstrets mitt en bit in.",
+ "tags": ["window", "decor", "interior", "abandoned", "creepy"],
+ "footprint_m": [1.0, 0.3], "solid": false, "height_m": 1.8, "variants": 4,
+ "params": {
+  "w": {"type": "num", "min": 0.1, "max": 4, "default": 1.0},
+  "h": {"type": "num", "min": 0.1, "max": 4, "default": 1.6},
+  "above_floor": {"type": "num", "min": 0, "max": 4, "default": 1.7},
+  "inset_m": {"type": "num", "min": 0, "max": 1.5, "default": 0.3, "doc": "samma som generatorns inset_m: där glaset sitter (-z)"},
+  "seed": {"type": "num", "default": 1.0}
+ }}

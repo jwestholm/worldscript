@@ -91,8 +91,9 @@ static func _shade(st: SurfaceTool, at: Vector3, col: Color, b: Basis, out: Surf
 			var b1 := b * Vector3(cos(a1) * p1[0], p1[1], sin(a1) * p1[0]) + at
 			var r_out := b * Vector3(cos(am) * 3.0, 1.2, sin(am) * 3.0) + at
 			var r_in := b * Vector3(0, -0.4, 0) + at
-			Geo.face4(out, t0, t1, b1, b0, r_out, white)
-			Geo.face4(inn, t0, t1, b1, b0, r_in, white)
+			# face4 vänder ytan bort från punkten: utsidan bort från axeln, insidan bort från utsidan
+			Geo.face4(out, t0, t1, b1, b0, r_in, white)
+			Geo.face4(inn, t0, t1, b1, b0, r_out, white)
 	# den rullade kanten: ett tunt rör runt öppningen
 	var last: Array = PROFILE[PROFILE.size() - 1]
 	var ring: Array = []

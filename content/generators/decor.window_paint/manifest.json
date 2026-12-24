@@ -7,6 +7,9 @@
   "rooms": {"type": "array", "default": [], "doc": "rums-id (sista delen)"},
   "room_types": {"type": "array", "default": []},
   "share": {"type": "num", "min": 0, "max": 1, "default": 1.0},
+  "room_prefix": {"type": "string", "default": "", "doc": "bara rum vars id börjar så (\"2_\" = övervåningen)"},
+  "inset_m": {"type": "num", "min": 0, "max": 1.5, "default": 0.0, "doc": "hur långt in i rummet från glaset"},
+  "variants": {"type": "int", "min": 1, "max": 16, "default": 1, "doc": "slumpad variant 0..variants-1"},
   "data": {"type": "any", "default": {}}
  },
  "outputs": "entiteter <kind> med w, h, seed + data"}
