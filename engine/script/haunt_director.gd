@@ -19,7 +19,9 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   react {s}                kameran (på tur) vänder sig snabbt mot händelsen och söker av med lampan
 ##   glass_write {text: [..], mirror, reach_m, fog_s, write_s, hold_s}: imma växer på en hel glasruta framför
 ##     en och ett finger skriver i den (spegelvänt = från utsidan); sätter platsen "spot" för följande ljud
-##   sound {at: "spot"}: där förra steget hände (rutan, avtrycken)
+##   sound {at: "spot"}: där förra steget hände (rutan, avtrycken, texten)
+##   wall_write {text: [..], style, size, at: behind|ahead, reach_m}: en text målas på väggen bakom en (eller framför,
+##     om man inte ser dit) med klottrets bokstäver; ligger kvar. Sätter "spot".
 ## Inga händelser är skrivna i motorn: allt står i content/haunts/*.json.
 
 const Reflections = preload("res://engine/presentation/reflections.gd")
@@ -465,6 +467,8 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			_prints_around(st, cam)
 		"glass_write":
 			_glass_write(st, cam)
+		"wall_write":
+			_wall_write(st, cam)
 		"debris":
 			_debris(st, tg, cam)
 		"print":
@@ -508,6 +512,83 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 
 ## Handavtryck på väggarna runt en (som om något gått runt en i mörkret och tagit i väggarna): letar väggar
 ## inom 2 m i alla riktningar och sätter count avtryck på dem, i ögonhöjd och lägre, våta och mörka.
+## En text på väggen bakom en (som någon just skrev medan man tittade åt andra hållet). Väggen hittas som
+## avtrycken: gå ut från kameran tills väggens yta; bakom = väggens inåtnormal mot blicken. Klottrets sort
+## bygger texten (graffiti/kind.gd) och målaren målar den.
+func _wall_write(st: Dictionary, cam: Camera3D) -> void:
+	_spot = Vector3.INF
+	if world_root == null:
+		return
+	var eye := cam.global_position
+	var feet_y: float = eye.y - (player.eye_height() if player else 1.65)
+	var e2 := Vector2(eye.x, eye.z)
+	var fw3 := -cam.global_transform.basis.z
+	var fw2 := Vector2(fw3.x, fw3.z).normalized()
+	var want_behind := String(st.get("at", "behind")) == "behind"
+	var reach := float(st.get("reach_m", 3.5))
+	var best: Array = []
+	var best_s := -9.0
+	for k in 36:
+		var a := TAU * float(k) / 36.0
+		var dir := Vector2(cos(a), sin(a))
+		var facing := dir.dot(fw2)
+		if (want_behind and facing > -0.45) or (not want_behind and facing < 0.6):
+			continue
+		var d := 0.3
+		while d < reach:
+			var q := e2 + dir * d
+			var po: Vector2 = ctx.structure.push_out(q, feet_y, 0.03, 1.8)
+			if po != q:
+				var nw := (po - q).normalized()
+				# väggen ska vara rak och bred nog åt båda håll (inte en dörrkarm eller ett hörn)
+				var hit := po - nw * 0.027
+				var tg := Vector2(-nw.y, nw.x)
+				var ok := true
+				for sx: float in [-0.8, 0.8]:
+					var q2 := hit + tg * sx + nw * 0.06
+					if ctx.structure.push_out(q2, feet_y, 0.03, 1.8) != q2:
+						ok = false
+					var q3 := hit + tg * sx - nw * 0.05
+					if ctx.structure.push_out(q3, feet_y, 0.03, 1.8) == q3:
+						ok = false
+				if ok:
+					var sc := (-facing if want_behind else facing) - absf(d - 1.8) * 0.2 - absf(nw.dot(-dir) - 1.0)
+					if sc > best_s:
+						best_s = sc
+						best = [hit, nw]
+				break
+			d += 0.03
+	if best.is_empty():
+		if hlog:
+			print("HAUNT wall_write: ingen vägg")
+		return
+	var hp: Vector2 = best[0]
+	var out2: Vector2 = best[1]
+	var out3 := Vector3(out2.x, 0, out2.y)
+	var texts: Array = st.get("text", ["BAKOM DIG"])
+	var text := String(texts[_rng.randi() % texts.size()])
+	var gp := {"text": text, "style_id": String(st.get("style", "graffiti_style.blood")), "palette": int(st.get("palette", 2)), "seed": _rng.randi() % 997,
+		"size": float(st.get("size", 0.45)), "slant": _rng.randf_range(-0.06, 0.06), "opacity": 0.95}
+	var cat: Object = Catalog.shared()
+	var man: Dictionary = cat.get_entry(cat.resolve("graffiti", "kind"))
+	var sty: Object = player.get("style") if player else null
+	if man.is_empty() or sty == null:
+		return
+	var kind: Object = load("res://content/kinds/graffiti/" + String(man.get("script", "kind.gd"))).new()
+	var nd: Node3D = kind.node({"id": "haunt_write", "variant": 0}, gp, sty, ctx)
+	world_root.add_child(nd)
+	var at := Vector3(hp.x, feet_y + float(st.get("height_m", _rng.randf_range(1.25, 1.85))), hp.y)
+	nd.look_at_from_position(at, at - out3, Vector3.UP)
+	var painter: Node = player.get("painter") if player else null
+	if painter != null:
+		painter.collect(nd)
+	_spot = at
+	_last_snd = at
+	_last_snd_t = _t
+	if hlog:
+		print("HAUNT wall_write %s på %s" % [text, at])
+
+
 ## Imma på en hel glasruta framför en (inifrån, samma våning, inte bakom en vägg), och en text som skrivs
 ## i den med ett finger. Spegelvänd: någon skrev på utsidan, på andra våningen.
 func _glass_write(st: Dictionary, cam: Camera3D) -> void:

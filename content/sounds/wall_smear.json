@@ -1,0 +1,11 @@
+{
+ "catalog": 1,
+ "id": "sound.wall_smear",
+ "type": "sound",
+ "summary": "Fingrar som drar något vått över en putsad vägg: korta, kladdiga drag, tysta pauser emellan.",
+ "tags": ["smear", "wall", "finger", "wet", "spooky"],
+ "recipe": "scrape",
+ "synth": {"seconds": 0.55, "res_hz": 260, "rate_hz": 40, "lp_hz": 1400},
+ "variants": 4,
+ "gain_db": -6
+}

@@ -3667,6 +3667,75 @@
     "asylum",
     "window"
    ]
+  },
+  {
+   "id": "haunt.written_behind",
+   "summary": "Kladdiga drag med fingrar mot väggen bakom en, några sekunder. När man vänder sig om står det skrivet där, vått och rinnande. Ingen där.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "wall_write",
+     "text": [
+      "BAKOM DIG",
+      "VÄND DIG INTE OM",
+      "JAG VAR HÄR",
+      "DU SÅG INTE",
+      "VI VÄNTAR",
+      "STANNA"
+     ],
+     "style": "graffiti_style.blood",
+     "at": "behind"
+    },
+    {
+     "t": 0.3,
+     "do": "sound",
+     "sound": "sound.wall_smear",
+     "at": "spot",
+     "db": -8
+    },
+    {
+     "t": 1.1,
+     "do": "sound",
+     "sound": "sound.wall_smear",
+     "at": "spot",
+     "db": -9
+    },
+    {
+     "t": 1.9,
+     "do": "sound",
+     "sound": "sound.wall_smear",
+     "at": "spot",
+     "db": -8
+    },
+    {
+     "t": 3.4,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "spot",
+     "db": -12
+    },
+    {
+     "t": 4.2,
+     "do": "react",
+     "s": 2.6
+    }
+   ],
+   "distance": [
+    0.0,
+    99.0
+   ],
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.0,
+   "tags": [
+    "asylum",
+    "writing"
+   ]
   }
  ]
 }
