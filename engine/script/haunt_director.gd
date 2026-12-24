@@ -500,42 +500,71 @@ func _prints_around(st: Dictionary, cam: Camera3D) -> void:
 	for k in nd:
 		var a := TAU * float(k) / nd + _rng.randf_range(-0.1, 0.1)
 		var dir := Vector2(cos(a), sin(a))
-		var lo := 0.0
-		var hi := float(st.get("reach_m", 2.2))
-		if not ctx.structure.blocked_line(e2, e2 + dir * hi, feet_y + 1.2, 0.05):
+		# gå ut längs riktningen tills väggens yta (push_out säger var man knuffas ut ur en vägg, med tjockleken)
+		var reach := float(st.get("reach_m", 2.2))
+		var d := 0.15
+		var hit := Vector2.INF
+		var into := dir
+		while d < reach:
+			var q := e2 + dir * d
+			var po: Vector2 = ctx.structure.push_out(q, feet_y, 0.03, 1.8)
+			if po != q:
+				# ytan: knuffpunkten minus radien längs väggens normal; avtrycket vänds efter normalen
+				var nw := (po - q).normalized()
+				hit = po - nw * 0.027
+				into = -nw
+				break
+			d += 0.02
+		if hit == Vector2.INF:
 			continue
-		for it in 10:
-			var mid := (lo + hi) * 0.5
-			if ctx.structure.blocked_line(e2, e2 + dir * mid, feet_y + 1.2, 0.05):
-				hi = mid
-			else:
-				lo = mid
-		hits.append([e2 + dir * (lo - 0.006), dir])
+		hits.append([hit, into])
+	# helst på väggarna framför en och åt sidorna (de ska ses när ljuset kommer tillbaka), inte bakom
+	var fw3 := -cam.global_transform.basis.z
+	var fw2 := Vector2(fw3.x, fw3.z).normalized()
 	hits.shuffle()
-	var n := mini(int(st.get("count", 7)), hits.size())
-	var tint: Array = st.get("tint", [0.16, 0.1, 0.08, 0.8])
+	hits.sort_custom(func(a: Array, b: Array) -> bool: return (a[1] as Vector2).dot(fw2) > (b[1] as Vector2).dot(fw2))
+	if hits.is_empty():
+		return
+	# en klunga på väggen framför (där blicken vänds), resten utspridda runt en
+	var n := int(st.get("count", 7))
+	var cluster := int(ceil(n * float(st.get("cluster", 0.65))))
+	var anchor: Vector2 = hits[0][0]
+	var an_in: Vector2 = hits[0][1]
+	var tang := Vector2(-an_in.y, an_in.x)
+	var places: Array = []
+	for i in cluster:
+		places.append([anchor + tang * _rng.randf_range(-0.55, 0.55), an_in])
+	for i in range(1, mini(hits.size(), n - cluster + 1)):
+		places.append(hits[i])
+	n = places.size()
+	var tint: Array = st.get("tint", [0.13, 0.07, 0.05, 0.92])
 	for i in n:
-		var h2: Vector2 = hits[i][0]
-		var d2: Vector2 = hits[i][1]
+		var h2: Vector2 = places[i][0]
+		var d2: Vector2 = places[i][1]
 		var n3 := Vector3(d2.x, 0, d2.y)
 		var mi := MeshInstance3D.new()
 		var qm := QuadMesh.new()
-		qm.size = Vector2(0.14, 0.24) * _rng.randf_range(0.9, 1.1)
+		qm.size = Vector2(0.15, 0.26) * _rng.randf_range(0.95, 1.12)
 		mi.mesh = qm
 		var sm := ShaderMaterial.new()
 		sm.shader = HANDPRINT
 		sm.set_shader_parameter("size", qm.size)
 		sm.set_shader_parameter("seed", _rng.randf() * 50.0)
-		sm.set_shader_parameter("smear", _rng.randf_range(0.3, 0.9))
+		sm.set_shader_parameter("smear", _rng.randf_range(0.5, 1.0))
 		sm.set_shader_parameter("tint", Color(tint[0], tint[1], tint[2], tint[3]))
 		mi.material_override = sm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world_root.add_child(mi)
-		var c := Vector3(h2.x, feet_y + _rng.randf_range(0.7, 1.75), h2.y)
+		var c := Vector3(h2.x, feet_y + _rng.randf_range(0.9, 1.7) - (0.0 if i < cluster else _rng.randf_range(0.0, 0.3)), h2.y)
 		mi.global_position = c
 		# framsidan mot en (bort från väggen)
 		mi.look_at(c + n3, Vector3.UP)
 		mi.rotate_object_local(Vector3(0, 0, 1), _rng.randf_range(-0.8, 0.8))
+	# ett följande "react" vänder blicken mot det närmaste avtrycket
+	if n > 0:
+		var h0: Vector2 = hits[0][0]
+		_last_snd = Vector3(h0.x, feet_y + 1.3, h0.y)
+		_last_snd_t = _t
 	if hlog:
 		print("HAUNT %d handavtryck runt %s" % [n, eye])
 

@@ -844,7 +844,7 @@
     "speed_mps": 0.6,
     "ahead_m": 2.6,
     "look_drop": 0.96,
-    "hold": 15.0,
+    "hold": 15.5,
     "haunt": [
      {
       "id": "haunt.cellar_dark",
