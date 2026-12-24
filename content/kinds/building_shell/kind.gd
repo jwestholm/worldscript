@@ -308,7 +308,9 @@ func _side_attr(scheme_name: String, decay: float, burnt: bool, pc: Dictionary, 
 	lo2.a = decay
 	var up2: Color = (sc["upper"] as Color).srgb_to_linear()
 	up2.a = float(pc["fy"]) + float(sc.get("dado", 1.4))
-	return [lo2, up2, Vector2(pc["fy"], pc["cy"]), Vector2(mode, 1.0 if burnt else 0.0)]
+	# UV2.y = sot (0 eller 1) + 2 * fukt i tiondelar (schemats "damp" 0..1: källarväggar som suger upp vatten)
+	var damp := roundi(clampf(float(sc.get("damp", 0.0)), 0.0, 1.0) * 10.0)
+	return [lo2, up2, Vector2(pc["fy"], pc["cy"]), Vector2(mode, (1.0 if burnt else 0.0) + 2.0 * float(damp))]
 
 
 func _wall_piece(m: Mesher, pc: Dictionary, O: Vector3, schemes: Dictionary, facade: Dictionary, facade_decay: float,

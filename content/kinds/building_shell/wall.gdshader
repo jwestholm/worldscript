@@ -4,7 +4,7 @@ shader_type spatial;
 // CUSTOM0.rgb = övre färg, CUSTOM0.a = bröstningens höjd (världs-y)
 // UV = (golv-y, tak-y) för smuts nertill och fuktfläckar upptill
 // UV2.x = läge: 0 målad vägg med bröstning, 1 fasad (granit under CUSTOM0.a), 2 kakel nertill, 3 tak/puts, 4 frilagt tegel
-// UV2.y = sot (brand) 0..1
+// UV2.y = sot (brand) 0..1 + 2 * fukt i tiondelar (0..10)
 #include "res://engine/presentation/shaders/noise.gdshaderinc"
 uniform vec3 under_paint : source_color = vec3(0.62, 0.70, 0.66);
 uniform vec3 plaster : source_color = vec3(0.74, 0.70, 0.62);
@@ -41,7 +41,10 @@ void fragment() {
 	vec2 p = abs(wnrm.x) > 0.5 ? wpos.zy : (abs(wnrm.z) > 0.5 ? wpos.xy : wpos.xz);
 	p += vec2(seed * 13.0, 0.0);
 	float mode = info.x;
-	float soot = info.y;
+	// robust mot interpolationen (16 kan komma fram som 15.9999): heltalsdelen först, soten är resten
+	float damp_q = floor((info.y + 0.5) * 0.5);
+	float soot = clamp(info.y - 2.0 * damp_q, 0.0, 1.0);
+	float damp = damp_q * 0.1;
 	float decay = COLOR.a;
 	float floor_y = levels.x;
 	float ceil_y = levels.y;
@@ -212,6 +215,38 @@ void fragment() {
 		float runs = smoothstep(0.55, 0.7, fbm2(vec2(p.x * 1.2, 3.0)));
 		float scuff = band * runs * (0.4 + 0.6 * gnoise(vec2(p.x * 40.0, above * 6.0)));
 		c = mix(c, c * vec3(0.55, 0.52, 0.48), scuff * (0.35 + 0.4 * decay));
+	}
+	// fukt (källare): vattnet stiger i väggen nedifrån. Under fuktranden mörkt och lite grönt, i överkanten en vit
+	// saltrand (utfällningar där vattnet dunstar), och rostränder som runnit från rören och skruvarna i taket
+	if (damp > 0.01 && mode != 1.0) {
+		float hl = floor_y + (0.55 + 0.5 * fbm2(vec2(p.x * 0.35, 3.0)) + 0.12 * fbm2(vec2(p.x * 2.2, 5.0))) * (0.6 + 0.7 * damp);
+		float below = 1.0 - smoothstep(hl - 0.06, hl + 0.01, wpos.y);
+		float wetness = below * (0.6 + 0.4 * smoothstep(hl, floor_y, wpos.y));
+		c = mix(c, c * vec3(0.42, 0.44, 0.37), wetness * damp * 0.9);
+		// vattenfläckar från läckor ovanifrån: stora, brungula, med mörkare torkränder, över hela väggen
+		float wsn = fbm4(p * vec2(0.5, 0.3) + 13.0) + 0.25 * smoothstep(1.5, 0.0, below_ceil);
+		float wst = smoothstep(0.55, 0.66, wsn);
+		float wring = smoothstep(0.53, 0.56, wsn) - smoothstep(0.56, 0.6, wsn);
+		c = mix(c, c * vec3(0.72, 0.64, 0.5), wst * damp * 0.7);
+		c *= 1.0 - wring * damp * 0.3;
+		// smutsen samlas i ytan: ojämn, fläckig, aldrig nymålad
+		c *= 0.82 + 0.25 * fbm2(p * 1.1 + 8.0);
+		rough = mix(rough, 0.45, wetness * damp * smoothstep(hl, floor_y, wpos.y));
+		// saltranden: smal, ojämn, krispig
+		// skarp nedåt (där vattnet står), luddig uppåt (saltet kryper), bruten i stycken, aldrig jämn
+		float dy = wpos.y - hl;
+		float tide = smoothstep(-0.015, 0.0, dy) * (1.0 - smoothstep(0.0, 0.03 + 0.09 * fbm2(p * 4.0), dy));
+		tide *= smoothstep(0.42, 0.68, fbm2(p * 1.4 + 4.0)) * (0.5 + 0.5 * fbm2(p * 22.0));
+		c = mix(c, vec3(0.74, 0.73, 0.69) * (0.9 + 0.15 * fbm2(p * 18.0)), tide * damp * 0.5);
+		bump += tide * damp * 0.3;
+		// rost som runnit uppifrån: smala, orangebruna, ljusnar nedåt
+		float rx = fbm2(vec2(p.x * 5.0, 11.0));
+		float rlen = 0.25 + 1.3 * fbm2(vec2(p.x * 5.0, 2.0));
+		float rust = smoothstep(0.7, 0.75, rx) * smoothstep(rlen, 0.0, below_ceil) * (0.6 + 0.4 * fbm2(vec2(p.x * 14.0, p.y * 0.8)));
+		c = mix(c, vec3(0.36, 0.17, 0.07) * (0.85 + 0.3 * fbm2(p * 9.0)), rust * damp * 0.6);
+		// svart mögel i fläckar i den fuktiga zonen
+		float mz = smoothstep(0.6, 0.78, fbm4(p * 1.6 + 2.0)) * below;
+		c = mix(c, vec3(0.06, 0.07, 0.05), mz * damp * 0.55);
 	}
 	float mold = smoothstep(0.7, 0.85, fbm4(p * 2.3 + 7.0)) * (1.0 - smoothstep(0.0, 1.2, above)) * decay;
 	c = mix(c, vec3(0.08, 0.1, 0.06), mold * 0.7);
