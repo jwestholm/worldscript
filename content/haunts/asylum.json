@@ -3755,7 +3755,8 @@
      "db": [
       -14.0,
       -4.0
-     ]
+     ],
+     "sound": "sound.step_wet"
     },
     {
      "t": 2.6,
@@ -3916,7 +3917,10 @@
      "s": 7.5,
      "every": 0.45,
      "lead_m": 3.5,
-     "db": -9
+     "db": -9,
+     "sound": "sound.wall_scratch",
+     "thump": "sound.thud",
+     "knock": "sound.knock"
     },
     {
      "t": 9.0,

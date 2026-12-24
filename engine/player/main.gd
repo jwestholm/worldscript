@@ -1609,8 +1609,10 @@ func _tour_step(delta: float) -> void:
 		if _pause_kind in ["glance", "turn"]:
 			if dread:
 				dread.bump(0.07)
-			if audio:
-				audio.play("sound.breath", "player", -17.0)
+			# ett andetag när turen stannar och tittar (demots player.breath_sound, om det finns)
+			var bs := String(demo.get("player", {}).get("breath_sound", ""))
+			if audio and bs != "":
+				audio.play(bs, "player", -17.0)
 		if "--haunt-log" in OS.get_cmdline_user_args() and _pause_kind != "":
 			print("TOUR t=%.1f stopp: %s" % [tour_t, _pause_kind])
 	var p: Vector3 = pose[0]

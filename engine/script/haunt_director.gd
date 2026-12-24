@@ -101,9 +101,11 @@ func setup(world_ctx: Object, root: Node3D, audio_dir: Object, main: Object, ids
 	if audio and audio.has_method("require"):
 		var sids := {}
 		for hh in haunts:
+			# alla ljud som ett steg nämner (sound, thump, knock, step_sound ...): värden som är ljud-id
 			for st in hh.get("steps", []):
-				if st.has("sound"):
-					sids[st["sound"]] = true
+				for key in st:
+					if st[key] is String and (st[key] as String).begins_with("sound."):
+						sids[st[key]] = true
 		# föremålens effekter: skriptets konstant SOUNDS (motorn känner inte till innehållets skript)
 		for lst in targets.values():
 			for nd in lst:
@@ -494,7 +496,7 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			_footprints(st, cam)
 		"in_wall":
 			_crawls.append({"left": float(st.get("s", 8.0)), "s": float(st.get("s", 8.0)), "next": 0.0, "every": float(st.get("every", 0.5)),
-				"sound": String(st.get("sound", "sound.wall_scratch")), "thump": String(st.get("thump", "sound.thud")),
+				"sound": String(st.get("sound", "")), "thump": String(st.get("thump", "")), "knock": String(st.get("knock", "")),
 				"db": float(st.get("db", -8.0)), "lead": float(st.get("lead_m", 3.0)), "side": 0.0})
 		"face_all":
 			# alla föremål med effekten inom radius som man inte ser vänds mot en (stolarna i rummet)
@@ -903,7 +905,7 @@ func _footprints(st: Dictionary, cam: Camera3D) -> void:
 	var off := side * (0.18 if lastp[2] else -0.18)
 	pts.append([lc - Vector3(off.x, 0, off.y), toward.rotated(_rng.randf_range(-0.06, 0.06)), not lastp[2]])
 	var db: Array = st.get("db", [-12.0, -3.0])
-	_walks.append({"pts": pts, "i": 0, "next": 0.0, "every": float(st.get("every", 0.6)), "sound": String(st.get("sound", "sound.step_wet")),
+	_walks.append({"pts": pts, "i": 0, "next": 0.0, "every": float(st.get("every", 0.6)), "sound": String(st.get("sound", "")),
 		"db0": float(db[0]), "db1": float(db[1]), "dry_after": float(st.get("dry_after", 12.0)), "dry_s": float(st.get("dry_s", 40.0))})
 	if hlog:
 		print("HAUNT footprints: %d steg från %.1f m" % [pts.size(), best_d])
@@ -937,7 +939,7 @@ func _walk_prints(delta: float) -> void:
 		mi.rotation.y = atan2(-dir.x, -dir.y)
 		_wet.append([sm, 0.0, float(w["dry_after"]), float(w["dry_s"]), mi])
 		var k := float(i) / maxf(1.0, float(pts.size() - 1))
-		if audio:
+		if audio and String(w["sound"]) != "":
 			audio.play(String(w["sound"]), [at.x, at.y + 0.05, at.z], lerpf(float(w["db0"]), float(w["db1"]), k))
 		_spot = at + Vector3(0, 0.05, 0)
 		_last_snd = _spot
@@ -1005,10 +1007,12 @@ func _crawl(delta: float, cam: Camera3D) -> void:
 		var last := float(c["left"]) <= 0.0
 		if audio:
 			if last:
-				audio.play("sound.knock", [at.x, at.y, at.z], float(c["db"]) + 2.0)
+				if String(c["knock"]) != "":
+					audio.play(String(c["knock"]), [at.x, at.y, at.z], float(c["db"]) + 2.0)
 			else:
-				audio.play(String(c["sound"]), [at.x, at.y, at.z], float(c["db"]) + _rng.randf_range(-3.0, 1.0) + 3.0 * (1.0 - k))
-				if _rng.randf() < 0.3:
+				if String(c["sound"]) != "":
+					audio.play(String(c["sound"]), [at.x, at.y, at.z], float(c["db"]) + _rng.randf_range(-3.0, 1.0) + 3.0 * (1.0 - k))
+				if String(c["thump"]) != "" and _rng.randf() < 0.3:
 					audio.play(String(c["thump"]), [at.x, at.y, at.z], float(c["db"]) - 8.0)
 		_spot = at
 		_last_snd = at

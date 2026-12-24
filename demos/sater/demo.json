@@ -68,7 +68,8 @@
    0.67,
    0.63,
    0.22
-  ]
+  ],
+  "breath_sound": "sound.breath"
  },
  "views": [
   {
