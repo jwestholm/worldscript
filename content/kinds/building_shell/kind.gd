@@ -218,7 +218,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		var m := ShaderMaterial.new()
 		m.shader = FLOOR_SHADER
 		return m))
-	Geo.commit(trim, mesh, style.vc_mat("bshell_trim", 0.8))
+	Geo.commit(trim, mesh, style.aged_mat("bshell_trim", 0.7)) # karmar, socklar, lister: damm, fläckar, repor
 	Geo.commit(dark, mesh, style.vc_mat("bshell_dark", 1.0))
 	stone.generate_normals()
 	Geo.commit(stone, mesh, style.cached("bshell_marble", func() -> ShaderMaterial:

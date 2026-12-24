@@ -28,12 +28,14 @@ const Reflections = preload("res://engine/presentation/reflections.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 
 const HANDPRINT = preload("res://engine/presentation/shaders/handprint.gdshader")
+const UNDER_DOOR = preload("res://engine/presentation/shaders/under_door.gdshader")
 const FOOTPRINT = preload("res://engine/presentation/shaders/footprint.gdshader")
 const GLASS_FOG = preload("res://engine/presentation/shaders/glass_fog.gdshader")
 const Lettering = preload("res://engine/presentation/lettering.gd")
 var _graffiti_at: Array = [] ## klottrets platser, för att inte skriva ovanpå
 var _walks: Array = [] ## osynliga gångare som lämnar våta fotspår: {pts, i, next, every, sound, db0, db1}
 var _creeps: Array = [] ## föremål som kryper närmare när man inte ser: {node, until, next, step, stop, sound, db, moves}
+var _doorlights: Array = [] ## ljus under en stängd dörr med fötter som kommer: {mat, mi, t, s, side, ...}
 var _crawls: Array = [] ## något som kravlar inuti väggen bredvid en: {left, until, s, next, every, sound, thump, db}
 var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på]
 var aborted_count := {} ## id -> hur många gånger händelsen avbrutits (verifieringen rapporterar det)
@@ -176,6 +178,8 @@ func _process_body(delta: float) -> void:
 		_creep(delta, cam)
 	if not _crawls.is_empty():
 		_crawl(delta, cam)
+	if not _doorlights.is_empty():
+		_door_light(delta)
 	if not enabled:
 		return
 	_t += delta
@@ -367,6 +371,8 @@ func target_list(h: Dictionary, feet: Vector3) -> Array:
 				continue
 			if want_vel < 0.0 and float(d["theta"]) < float(d["min"]) + 0.3:
 				continue
+			if tdef.get("closed", false) and absf(float(d["theta"]) - float(d["min"])) > 0.05:
+				continue
 			if want_vel > 0.0 and float(d["theta"]) > float(d["max"]) - 0.3:
 				continue
 			var sa: Array = tdef.get("seen_ago", [])
@@ -497,6 +503,11 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			_prints_around(st, cam)
 		"footprints":
 			_footprints(st, cam)
+		"under_door":
+			if tg.has("door"):
+				_under_door(st, int(tg["door"]), cam)
+			else:
+				_abort = true
 		"in_wall":
 			_crawls.append({"left": float(st.get("s", 8.0)), "s": float(st.get("s", 8.0)), "next": 0.0, "every": float(st.get("every", 0.5)),
 				"sound": String(st.get("sound", "")), "thump": String(st.get("thump", "")), "knock": String(st.get("knock", "")),
@@ -960,6 +971,78 @@ func _walk_prints(delta: float) -> void:
 		if float(e[1]) > float(e[2]) + float(e[3]):
 			(e[4] as Node).queue_free()
 	_wet = _wet.filter(func(e2: Array) -> bool: return float(e2[1]) <= float(e2[2]) + float(e2[3]))
+
+
+## Ljus tänds bakom en stängd dörr och läcker ut på golvet under den. Steg där inne; skuggorna av två fötter
+## kommer in i ljuset och stannar mitt framför dörren, på andra sidan. Står kvar. Ljuset slocknar tvärt.
+## st: s (hela förloppet), walk_s (fötterna kommer), sound (steg där inne), db, light (styrka)
+func _under_door(st: Dictionary, di: int, cam: Camera3D) -> void:
+	var d: Dictionary = ctx.structure.doors[di]
+	var h: Vector2 = d["hinge"]
+	var l: Vector2 = (d["u"] as Vector2) * cos(float(d["theta"])) + (d["n"] as Vector2) * sin(float(d["theta"]))
+	var w := float(d["w"])
+	var nrm: Vector2 = d["n"]
+	var eye := cam.global_position
+	var mid := h + l * w * 0.5
+	var side := 1.0 if (Vector2(eye.x, eye.z) - mid).dot(nrm) > 0.0 else -1.0
+	var out := nrm * side
+	var depth := 0.55
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(w, depth)
+	mi.mesh = pm
+	var sm := ShaderMaterial.new()
+	sm.shader = UNDER_DOOR
+	sm.set_shader_parameter("width_m", w)
+	mi.material_override = sm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world_root.add_child(mi)
+	var c := mid + out * (depth * 0.5 + 0.03)
+	mi.global_position = Vector3(c.x, float(d["y0"]) + 0.006, c.y)
+	# planets x längs dörren (UV.x), z utåt (UV.y = 0 på -z, alltså vid tröskeln)
+	var bx := Vector3(l.x, 0, l.y)
+	var bz := Vector3(out.x, 0, out.y)
+	mi.global_basis = Basis(bx, Vector3.UP if bx.cross(Vector3.UP).dot(bz) > 0.0 else Vector3.DOWN, bz).orthonormalized()
+	# fötterna kommer från den ena sidan
+	var from := -0.3 if _rng.randf() < 0.5 else 1.3
+	_doorlights.append({"mat": sm, "mi": mi, "t": 0.0, "s": float(st.get("s", 12.0)), "walk": float(st.get("walk_s", 4.0)),
+		"from": from, "stop": 0.5 + _rng.randf_range(-0.08, 0.08), "light": float(st.get("light", 1.6)),
+		"sound": String(st.get("sound", "")), "db": float(st.get("db", -12.0)), "next_step": 0.6,
+		"at": Vector3(mid.x - out.x * 0.8, float(d["y0"]) + 0.1, mid.y - out.y * 0.8)})
+	_spot = Vector3(mid.x, float(d["y0"]) + 1.2, mid.y)
+	_last_snd = _spot
+	_last_snd_t = _t
+	if hlog:
+		print("HAUNT under_door %s vid %s" % [d.get("id", di), mi.global_position])
+
+
+func _door_light(delta: float) -> void:
+	for e in _doorlights:
+		e["t"] = float(e["t"]) + delta
+		var t := float(e["t"])
+		var sm: ShaderMaterial = e["mat"]
+		var walk := float(e["walk"])
+		var s := float(e["s"])
+		# ljuset tänds med ett ryck (en glödlampa), står, och slocknar tvärt på slutet
+		var lit := float(e["light"]) * (smoothstep(0.0, 0.15, t) * (0.6 if t < 0.35 else 1.0)) * (0.0 if t > s - 0.05 else 1.0)
+		sm.set_shader_parameter("light", lit)
+		# fötterna: in efter en sekund, stegvis (en fot i taget), stannar mitt för dörren
+		var k := clampf((t - 1.0) / walk, 0.0, 1.0)
+		var pos := lerpf(float(e["from"]), float(e["stop"]), k)
+		var stepk := floorf(k * 8.0)
+		var lead := 0.06 * (1.0 if int(stepk) % 2 == 0 else -1.0) * (1.0 - k)
+		var f1 := pos - 0.07 + lead
+		var f2 := pos + 0.07 - lead
+		sm.set_shader_parameter("feet", Vector2(f1, f2) if t > 1.0 else Vector2(-9.0, -9.0))
+		if String(e["sound"]) != "" and audio and t > 1.0 and k < 1.0:
+			e["next_step"] = float(e["next_step"]) - delta
+			if float(e["next_step"]) <= 0.0:
+				var at: Vector3 = e["at"]
+				audio.play(String(e["sound"]), [at.x, at.y, at.z], float(e["db"]))
+				e["next_step"] = walk / 8.0
+		if t > s:
+			(e["mi"] as Node).queue_free()
+	_doorlights = _doorlights.filter(func(e2: Dictionary) -> bool: return float(e2["t"]) <= float(e2["s"]))
 
 
 ## Den närmaste väggytan runt fötterna inom reach: [punkt på ytan, normal ut ur väggen, väggens riktning] eller [].

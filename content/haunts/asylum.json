@@ -3944,6 +3944,70 @@
     "unseen",
     "wall"
    ]
+  },
+  {
+   "id": "haunt.light_under_door",
+   "summary": "Under en stängd dörr tänds ett varmt ljus, som om någon tänt lampan där inne efter trettio år. Steg. Skuggorna av två fötter kommer in i ljuset och stannar precis bakom dörren. Står där. Ljuset slocknar tvärt.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 16.0,
+     "fade": 2.0
+    },
+    {
+     "t": 1.0,
+     "do": "under_door",
+     "s": 12.0,
+     "walk_s": 4.0,
+     "light": 1.6,
+     "sound": "sound.step_concrete",
+     "db": -16
+    },
+    {
+     "t": 1.1,
+     "do": "sound",
+     "sound": "sound.light_hum",
+     "at": "spot",
+     "db": -22
+    },
+    {
+     "t": 9.0,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "spot",
+     "db": -16
+    },
+    {
+     "t": 13.05,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "spot",
+     "db": -6
+    }
+   ],
+   "target": {
+    "door": true,
+    "closed": true
+   },
+   "distance": [
+    2.0,
+    8.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.0,
+   "tags": [
+    "asylum",
+    "unseen",
+    "door"
+   ]
   }
  ]
 }
