@@ -37,6 +37,7 @@ var _mirror_env: Environment
 var _mirror_env_src: Environment
 var _log := "--refl-log" in OS.get_cmdline_user_args()
 var _log_t := 0.0
+var _clock := 0.0 ## sekunder sedan start (för cachen av siktlinjerna)
 var _log_n := 0
 
 
@@ -171,6 +172,7 @@ func _process(delta: float) -> void:
 
 
 func _process_body(delta: float) -> void:
+	_clock += delta
 	if main_cam == null or _pool.is_empty():
 		return
 	var eye := main_cam.global_position
@@ -206,9 +208,15 @@ func _process_body(delta: float) -> void:
 		if not main_cam.is_position_in_frustum(c) and dist > maxf(hw, hh) * 1.2:
 			continue
 		# bakom en vägg (spegeln i rummet bredvid): ingen kamera
+		# (sparas per yta: räknas om när ögat har flyttat sig en bit eller efter en stund, inte varje bildruta)
 		if dist > 1.5 and _ctx != null and _ctx.get("structure") != null:
-			var tip := c + n * 0.25
-			if _ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(tip.x, tip.z), minf(eye.y, c.y) - 0.6, 0.6):
+			var be: Vector3 = r.get("blk_eye", Vector3.INF)
+			if be.distance_to(eye) > 0.35 or _clock - float(r.get("blk_t", -1e9)) > 0.5:
+				var tip := c + n * 0.25
+				r["blk"] = _ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(tip.x, tip.z), minf(eye.y, c.y) - 0.6, 0.6)
+				r["blk_eye"] = eye
+				r["blk_t"] = _clock
+			if bool(r["blk"]):
 				continue
 		var score := area * (side / dist) / (dist * dist + 0.2)
 		cand.append([score, mi, c, n])
