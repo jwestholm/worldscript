@@ -49,6 +49,14 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		_lowpass(x, lp)
 	if p.get("loop", false):
 		x = _make_loop(x, int(float(p.get("xfade_s", 1.5)) * SR))
+	elif p.has("swell"):
+		# engångsljud ur en ljudmatta (vindstöt): sväller upp till "swell" (andel av längden) och dör ut
+		var pk := clampf(float(p["swell"]), 0.05, 0.95)
+		var n := x.size()
+		for i in n:
+			var t := float(i) / maxf(1.0, float(n - 1))
+			var env := sin(t / pk * PI * 0.5) if t < pk else cos((t - pk) / (1.0 - pk) * PI * 0.5)
+			x[i] *= env * env
 	_normalize(x, float(p.get("peak", 0.9)))
 	return x
 

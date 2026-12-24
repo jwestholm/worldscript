@@ -1,0 +1,11 @@
+{
+ "catalog": 1,
+ "id": "sound.draft_gust",
+ "type": "sound",
+ "summary": "En enda vindstöt genom ett trasigt fönster: sus som sväller och dör ut, lite ylande.",
+ "tags": ["wind", "draft", "indoor", "oneshot"],
+ "recipe": "wind",
+ "synth": {"loop": false, "swell": 0.35, "seconds": 2.6, "howl": 0.5, "low_hz": 220, "high_hz": 1400},
+ "variants": 1,
+ "gain_db": 0
+}

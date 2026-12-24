@@ -3361,6 +3361,80 @@
     "asylum",
     "light"
    ]
+  },
+  {
+   "id": "haunt.coat_turns",
+   "summary": "Läkarrocken i fönstret vrider sig långsamt mot en medan man tittar, och blir hängande så.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "coat_turn"
+    },
+    {
+     "t": 4.0,
+     "do": "react",
+     "s": 1.6
+    }
+   ],
+   "target": {
+    "effect": "coat_turn",
+    "lift": 1.0
+   },
+   "distance": [
+    2.0,
+    30.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.5,
+    0.9
+   ],
+   "cooldown_s": 600,
+   "max_per_run": 1,
+   "where": "any",
+   "weight": 0.9,
+   "tags": [
+    "asylum",
+    "window"
+   ]
+  },
+  {
+   "id": "haunt.sheet_billows",
+   "summary": "Lakanet i fönstret blåser in i rummet i en enda stöt, fast det är vindstilla.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "sheet_billow"
+    },
+    {
+     "t": 0.8,
+     "do": "react",
+     "s": 1.0
+    }
+   ],
+   "target": {
+    "effect": "sheet_billow",
+    "lift": 0.6
+   },
+   "distance": [
+    2.0,
+    25.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.3,
+    0.6
+   ],
+   "cooldown_s": 400,
+   "max_per_run": 2,
+   "where": "any",
+   "weight": 0.7,
+   "tags": [
+    "asylum",
+    "window"
+   ]
   }
  ]
 }
