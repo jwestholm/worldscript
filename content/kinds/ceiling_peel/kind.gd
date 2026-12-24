@@ -30,7 +30,7 @@ static func _build(v: int, col: Color) -> ArrayMesh:
 	var n := 7 + v % 3 * 4 + int(rs.f() * 4.0)
 	var main_a := rs.rng(0.0, TAU)
 	for i in n:
-		var base := Vector3(rs.rng(-0.45, 0.45), 0.0, rs.rng(-0.45, 0.45))
+		var base := Vector3(rs.rng(-0.32, 0.32), 0.0, rs.rng(-0.32, 0.32))
 		var a := main_a + rs.rng(-0.7, 0.7)
 		var dirv := Vector3(cos(a), 0.0, sin(a))
 		var hang := rs.f() < 0.2 # långa, smala remsor som hänger nästan rakt ner
@@ -42,7 +42,7 @@ static func _build(v: int, col: Color) -> ArrayMesh:
 		var cup := w * rs.rng(0.05, 0.25)
 		_strip(st, base, dirv, w, ln, curl, flat, twist, cup, col.darkened(rs.rng(0.0, 0.18)))
 	# den kala fläcken i taket som flaken kom ifrån (framsidan nedåt, mot rummet)
-	var r := rs.rng(0.55, 0.75)
+	var r := rs.rng(0.45, 0.58)
 	var pa := Vector3(-r, -0.002, r)
 	var pb := Vector3(-r, -0.002, -r)
 	var pc := Vector3(r, -0.002, -r)

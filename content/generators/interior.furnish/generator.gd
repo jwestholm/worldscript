@@ -273,7 +273,10 @@ func _pose(place: String, r: Rect2, hw: float, hd: float, wall_t: float, wins: A
 			return [Vector2(ctr.x + rng.range_f(20 * 1009 + c, -0.2, 0.2, a, b), lerpf(r.position.y, r.end.y, t2)), 0.0]
 		"ceiling_scatter":
 			# var som helst i taket (flagor, sladdar, fukt): inte i rad som lamporna
-			var ins := 0.35
+			# så långt från väggarna att det som hänger ner (flagornas remsor) inte går in i dem
+			var ins := maxf(0.35, maxf(hw, hd) + 0.08) + 0.3 # + halva tjocka ytterväggen (rummet räknas till väggens mitt)
+			if r.size.x < 2.0 * ins or r.size.y < 2.0 * ins:
+				return [r.get_center(), rng.f(23 * 1009 + c, a, b) * TAU]
 			return [Vector2(lerpf(r.position.x + ins, r.end.x - ins, rng.f(21 * 1009 + c, a, b)), lerpf(r.position.y + ins, r.end.y - ins, rng.f(22 * 1009 + c, a, b))), rng.f(23 * 1009 + c, a, b) * TAU]
 		"center":
 			return [r.get_center() + Vector2(rng.range_f(13 * 1009 + c, -0.4, 0.4, a, b), rng.range_f(14 * 1009 + c, -0.4, 0.4, a, b)), rng.f(15 * 1009 + c, a, b) * TAU]
