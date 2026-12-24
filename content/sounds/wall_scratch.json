@@ -1,0 +1,11 @@
+{
+ "catalog": 1,
+ "id": "sound.wall_scratch",
+ "type": "sound",
+ "summary": "Klor eller naglar som river inuti en vägg, dovt genom putsen: snabba små rispningar i stötar.",
+ "tags": ["scratch", "wall", "inside", "claws", "spooky"],
+ "recipe": "scrape",
+ "synth": {"seconds": 0.7, "res_hz": 520, "rate_hz": 75},
+ "variants": 5,
+ "gain_db": -4
+}

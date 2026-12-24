@@ -34,6 +34,7 @@ const Lettering = preload("res://engine/presentation/lettering.gd")
 var _graffiti_at: Array = [] ## klottrets platser, för att inte skriva ovanpå
 var _walks: Array = [] ## osynliga gångare som lämnar våta fotspår: {pts, i, next, every, sound, db0, db1}
 var _creeps: Array = [] ## föremål som kryper närmare när man inte ser: {node, until, next, step, stop, sound, db, moves}
+var _crawls: Array = [] ## något som kravlar inuti väggen bredvid en: {left, until, s, next, every, sound, thump, db}
 var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på]
 var _spot := Vector3.INF ## där senaste platssteget hände (imman på glaset ...), för ljud med at "spot"
 var enabled := true
@@ -169,6 +170,8 @@ func _process_body(delta: float) -> void:
 		_walk_prints(delta)
 	if not _creeps.is_empty():
 		_creep(delta, cam)
+	if not _crawls.is_empty():
+		_crawl(delta, cam)
 	if not enabled:
 		return
 	_t += delta
@@ -476,6 +479,10 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			_prints_around(st, cam)
 		"footprints":
 			_footprints(st, cam)
+		"in_wall":
+			_crawls.append({"left": float(st.get("s", 8.0)), "s": float(st.get("s", 8.0)), "next": 0.0, "every": float(st.get("every", 0.5)),
+				"sound": String(st.get("sound", "sound.wall_scratch")), "thump": String(st.get("thump", "sound.thud")),
+				"db": float(st.get("db", -8.0)), "lead": float(st.get("lead_m", 3.0)), "side": 0.0})
 		"face_all":
 			# alla föremål med effekten inom radius som man inte ser vänds mot en (stolarna i rummet)
 			_face_all(st, cam)
@@ -931,6 +938,71 @@ func _walk_prints(delta: float) -> void:
 		if float(e[1]) > float(e[2]) + float(e[3]):
 			(e[4] as Node).queue_free()
 	_wet = _wet.filter(func(e2: Array) -> bool: return float(e2[1]) <= float(e2[2]) + float(e2[3]))
+
+
+## Den närmaste väggytan runt fötterna inom reach: [punkt på ytan, normal ut ur väggen, väggens riktning] eller [].
+func _nearest_wall(feet: Vector3, reach: float) -> Array:
+	var e2 := Vector2(feet.x, feet.z)
+	var best: Array = []
+	var bd := 1e9
+	for k in 24:
+		var a := TAU * float(k) / 24.0
+		var dir := Vector2(cos(a), sin(a))
+		var d := 0.15
+		while d < reach and d < bd:
+			var q := e2 + dir * d
+			var po: Vector2 = ctx.structure.push_out(q, feet.y, 0.03, 1.8)
+			if po != q:
+				var nw := (po - q).normalized()
+				bd = d
+				best = [po - nw * 0.03, nw, Vector2(-nw.y, nw.x)]
+				break
+			d += 0.05
+	return best
+
+
+## Något som kravlar inuti väggen bredvid en: rispningar och dunsar som kommer längs väggen mot en (eller
+## följer med när man går), sist alldeles vid huvudet. Ett knack, sedan tyst.
+func _crawl(delta: float, cam: Camera3D) -> void:
+	var eye := cam.global_position
+	var feet := eye - Vector3(0, player.eye_height() if player else 1.65, 0)
+	for c in _crawls:
+		c["left"] = float(c["left"]) - delta
+		c["next"] = float(c["next"]) - delta
+		if float(c["next"]) > 0.0:
+			continue
+		var w := _nearest_wall(feet, 2.6)
+		if w.is_empty():
+			c["next"] = 0.3
+			continue
+		var hit: Vector2 = w[0]
+		var tg: Vector2 = w[2]
+		# från den sida man tittar bort ifrån (bakifrån längs väggen), närmare för varje stöt
+		if float(c["side"]) == 0.0:
+			var f3 := -cam.global_transform.basis.z
+			c["side"] = -1.0 if Vector2(f3.x, f3.z).dot(tg) > 0.0 else 1.0
+		var k := clampf(float(c["left"]) / float(c["s"]), 0.0, 1.0)
+		var along := float(c["side"]) * float(c["lead"]) * k
+		var h := 0.6 + 1.0 * (1.0 - k) + _rng.randf_range(-0.2, 0.2)
+		var at := Vector3(hit.x + tg.x * along, feet.y + h, hit.y + tg.y * along)
+		var last := float(c["left"]) <= 0.0
+		if audio:
+			if last:
+				audio.play("sound.knock", [at.x, at.y, at.z], float(c["db"]) + 2.0)
+			else:
+				audio.play(String(c["sound"]), [at.x, at.y, at.z], float(c["db"]) + _rng.randf_range(-3.0, 1.0) + 3.0 * (1.0 - k))
+				if _rng.randf() < 0.3:
+					audio.play(String(c["thump"]), [at.x, at.y, at.z], float(c["db"]) - 8.0)
+		_spot = at
+		_last_snd = at
+		_last_snd_t = _t
+		# ojämn takt: stötar, och ibland en paus där det lyssnar
+		c["next"] = float(c["every"]) * _rng.randf_range(0.6, 1.5) + (1.2 if _rng.randf() < 0.15 else 0.0)
+		if hlog:
+			print("HAUNT in_wall %s %s" % ["knack" if last else "risp", at])
+		if last:
+			c["left"] = -99.0
+	_crawls = _crawls.filter(func(c2: Dictionary) -> bool: return float(c2["left"]) > -50.0)
 
 
 func _face_all(st: Dictionary, cam: Camera3D) -> void:
