@@ -146,7 +146,9 @@ void fragment() {
 		c = mix(c, l2c, l2);
 		float mortar;
 		vec3 bc = brick_col(p, mortar);
-		c = mix(c, bc, l3 * step(0.45, decay) * (mode > 2.5 ? 0.0 : 1.0));
+		// teglet syns bara i klungor (där putsen släppt i större stycken), inte som strödda prickar
+		float brick_zone = smoothstep(0.46, 0.62, fbm2(p * 0.32 + 9.0));
+		c = mix(c, bc, l3 * brick_zone * step(0.45, decay) * (mode > 2.5 ? 0.0 : 1.0));
 		// reliefen ur mjukare lager (färgskiktet är tunt: en skarp kant ger annars en svart tuschlinje)
 		float sl1 = smoothstep(t1 - 0.03, t1 + 0.01, n + edge_n);
 		float sl2 = smoothstep(t2 - 0.03, t2 + 0.01, n2 + edge_n) * sl1;
@@ -195,6 +197,17 @@ void fragment() {
 		c = mix(c, vec3(0.2, 0.23, 0.16), splash * 0.55);
 		float algae = smoothstep(0.62, 0.8, fbm4(p * 0.6 + 21.0)) * (0.4 + 0.6 * smoothstep(2.5, 0.0, below_ceil));
 		c = mix(c, c * vec3(0.55, 0.65, 0.45), algae * 0.6);
+	}
+	// inomhus: mörkare upptill vid taket (damm och sot från årtionden av lampor och rök, spindelväv i
+	// hörnet), och skrapmärken i möbelhöjd där sängar, stolar och vagnar har nött mot väggen
+	if (mode < 0.5 || mode > 3.5) {
+		float top = 1.0 - smoothstep(0.0, 0.45 + 0.3 * fbm2(p * 1.4 + 3.0), below_ceil);
+		c *= 1.0 - top * (0.18 + 0.2 * decay);
+		float sh = 0.42 + 0.35 * fbm2(vec2(p.x * 0.25, 7.0));
+		float band = 1.0 - smoothstep(0.0, 0.035 + 0.03 * gnoise(p * 9.0), abs(above - sh));
+		float runs = smoothstep(0.55, 0.7, fbm2(vec2(p.x * 1.2, 3.0)));
+		float scuff = band * runs * (0.4 + 0.6 * gnoise(vec2(p.x * 40.0, above * 6.0)));
+		c = mix(c, c * vec3(0.55, 0.52, 0.48), scuff * (0.35 + 0.4 * decay));
 	}
 	float mold = smoothstep(0.7, 0.85, fbm4(p * 2.3 + 7.0)) * (1.0 - smoothstep(0.0, 1.2, above)) * decay;
 	c = mix(c, vec3(0.08, 0.1, 0.06), mold * 0.7);
