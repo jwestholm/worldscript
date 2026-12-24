@@ -326,7 +326,8 @@ func _wall_piece(m: Mesher, pc: Dictionary, O: Vector3, schemes: Dictionary, fac
 	var along := (a.x + b.x) * 0.5 if hz else (a.y + b.y) * 0.5
 	var sa := _side_attr(pc["scheme_a"], pc["decay_a"], pc["burnt"], pc, schemes, facade, facade_decay, zones, origin, g, eave_y, along)
 	var sb := _side_attr(pc["scheme_b"], pc["decay_b"], pc["burnt"], pc, schemes, facade, facade_decay, zones, origin, g, eave_y, along)
-	# kanter (smyg, ovansida): putsfärgen från en invändig sida
+	# kanter: ovan- och undersidan i puts, de lodräta ändarna (smygen i dörr- och fönsteröppningar) målade
+	# som den invändiga sidan (bröstning, flagor, smuts), inte släta och ljusa
 	var inner := sb if pc["scheme_a"] == "exterior" else sa
 	var cap := [Color(0.78, 0.75, 0.68).srgb_to_linear(), Color(0.78, 0.75, 0.68, -100.0), inner[2], Vector2(MODES["plain"], inner[3].y)]
 	cap[0].a = (inner[0] as Color).a
@@ -342,8 +343,8 @@ func _wall_piece(m: Mesher, pc: Dictionary, O: Vector3, schemes: Dictionary, fac
 		m.quad(Vector3(x0, y0, zb) - O, L, H, sb[0], sb[1], sb[2], sb[3])          # +z
 		m.quad(Vector3(x0, y1, za) - O, Vector3(0, 0, t), L, cap[0], cap[1], cap[2], cap[3])  # topp
 		m.quad(Vector3(x0, y0, za) - O, L, Vector3(0, 0, t), cap[0], cap[1], cap[2], cap[3])  # botten
-		m.quad(Vector3(x0, y0, za) - O, Vector3(0, 0, t), H, cap[0], cap[1], cap[2], cap[3])  # -x
-		m.quad(Vector3(x1, y0, za) - O, H, Vector3(0, 0, t), cap[0], cap[1], cap[2], cap[3])  # +x
+		m.quad(Vector3(x0, y0, za) - O, Vector3(0, 0, t), H, inner[0], inner[1], inner[2], inner[3])  # -x
+		m.quad(Vector3(x1, y0, za) - O, H, Vector3(0, 0, t), inner[0], inner[1], inner[2], inner[3])  # +x
 	else:
 		var z0 := minf(a.y, b.y)
 		var z1 := maxf(a.y, b.y)
@@ -355,8 +356,8 @@ func _wall_piece(m: Mesher, pc: Dictionary, O: Vector3, schemes: Dictionary, fac
 		m.quad(Vector3(xb, y0, z0) - O, H, L2, sb[0], sb[1], sb[2], sb[3])         # +x
 		m.quad(Vector3(xa, y1, z0) - O, L2, Vector3(t, 0, 0), cap[0], cap[1], cap[2], cap[3])
 		m.quad(Vector3(xa, y0, z0) - O, Vector3(t, 0, 0), L2, cap[0], cap[1], cap[2], cap[3])
-		m.quad(Vector3(xa, y0, z0) - O, H, Vector3(t, 0, 0), cap[0], cap[1], cap[2], cap[3])  # -z
-		m.quad(Vector3(xa, y0, z1) - O, Vector3(t, 0, 0), H, cap[0], cap[1], cap[2], cap[3])  # +z
+		m.quad(Vector3(xa, y0, z0) - O, H, Vector3(t, 0, 0), inner[0], inner[1], inner[2], inner[3])  # -z
+		m.quad(Vector3(xa, y0, z1) - O, Vector3(t, 0, 0), H, inner[0], inner[1], inner[2], inner[3])  # +z
 
 
 ## Horisontell yta: up = golv (normal +y), annars tak (normal -y).
