@@ -607,8 +607,9 @@ static func tour_pose(tour: Dictionary, t: float, ctx: Object, layout: Dictionar
 		var dur := seg_duration(seg, ctx)
 		var hold := float(seg.get("hold", 0.0))
 		var local := t - acc
-		var pose := _seg_pose(seg, clampf(local, 0.0, dur), dur, prev, ctx, layout, actors, demo)
 		if local < dur + hold:
+			# bara det segment man är i räknas (de tidigare: deras slutpose ur cachen)
+			var pose := _seg_pose(seg, clampf(local, 0.0, dur), dur, prev, ctx, layout, actors, demo)
 			if local > dur and pose.size() == 2:
 				pose = _hold_pose(seg, pose, (local - dur) / maxf(hold, 0.01), hold, ctx, layout)
 			# se sig omkring medan man står still: vänster, höger, tillbaka
