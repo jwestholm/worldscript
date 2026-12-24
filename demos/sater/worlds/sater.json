@@ -2395,6 +2395,15 @@
       ],
       "place": "ceiling_scatter",
       "variants": 6
+     },
+     {
+      "kind": "cobweb",
+      "count": [
+       0,
+       3
+      ],
+      "place": "ceiling_corner",
+      "variants": 6
      }
     ],
     "keep_clear_m": 0.45,

@@ -278,6 +278,14 @@ func _pose(place: String, r: Rect2, hw: float, hd: float, wall_t: float, wins: A
 			if r.size.x < 2.0 * ins or r.size.y < 2.0 * ins:
 				return [r.get_center(), rng.f(23 * 1009 + c, a, b) * TAU]
 			return [Vector2(lerpf(r.position.x + ins, r.end.x - ins, rng.f(21 * 1009 + c, a, b)), lerpf(r.position.y + ins, r.end.y - ins, rng.f(22 * 1009 + c, a, b))), rng.f(23 * 1009 + c, a, b) * TAU]
+		"ceiling_corner":
+			# ett av rummets fyra takhörn, vänt så att föremålets +x och +z pekar in i rummet (spindelväv)
+			var ci := c % 4
+			var ins2 := wall_t * 0.5 + 0.01
+			var cx := r.position.x + ins2 if ci == 0 or ci == 3 else r.end.x - ins2
+			var cz := r.position.y + ins2 if ci < 2 else r.end.y - ins2
+			var rots := [0.0, -PI * 0.5, PI, PI * 0.5]
+			return [Vector2(cx, cz), float(rots[ci])]
 		"center":
 			return [r.get_center() + Vector2(rng.range_f(13 * 1009 + c, -0.4, 0.4, a, b), rng.range_f(14 * 1009 + c, -0.4, 0.4, a, b)), rng.f(15 * 1009 + c, a, b) * TAU]
 	var m := maxf(hw, hd) + 0.2

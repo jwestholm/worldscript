@@ -1,0 +1,14 @@
+{
+ "catalog": 1,
+ "id": "cobweb",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "variants": 6,
+ "summary": "Gammal spindelväv i ett takhörn: ett dammigt, grått nät spänt snett över hörnet, trasigt, med lösa trådar som hänger ner och fångar ljuset.",
+ "tags": ["cobweb", "web", "dust", "decay", "interior", "building", "ceiling", "corner"],
+ "footprint_m": [0.9, 0.9],
+ "solid": false,
+ "height_m": 0.6,
+ "params": {}
+}
