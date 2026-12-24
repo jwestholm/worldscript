@@ -4205,6 +4205,51 @@
     "bed"
    ],
    "pick": "nearest"
+  },
+  {
+   "id": "haunt.under_the_bed",
+   "summary": "En blek hand med långa fingrar ligger på golvet vid sängkanten, underarmen in under sängen, och kryper sakta ut. Lyser man på den rycks den in under sängen. Sedan andas något därunder.",
+   "steps": [
+    {
+     "t": 0.0,
+     "do": "reach",
+     "half_w": 0.45,
+     "s": 45.0,
+     "react_s": 0.3,
+     "sound": "sound.bed_scrape",
+     "db": -8
+    },
+    {
+     "t": 0.4,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "spot",
+     "db": -26
+    }
+   ],
+   "target": {
+    "effect": "under",
+    "lift": 0.1
+   },
+   "distance": [
+    2.0,
+    7.0
+   ],
+   "in_view": false,
+   "pick": "nearest",
+   "intensity": [
+    0.35,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.0,
+   "tags": [
+    "asylum",
+    "unseen",
+    "bed"
+   ]
   }
  ]
 }

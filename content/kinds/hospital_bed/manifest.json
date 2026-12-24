@@ -22,11 +22,16 @@
  "params": {},
  "haunt": [
   "shift",
-  "sheet"
+  "sheet",
+  "under"
  ],
  "haunt_variants": {
   "sheet": [
    0
+  ],
+  "under": [
+   0,
+   1
   ]
  },
  "haunt_at": {

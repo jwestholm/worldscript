@@ -1,12 +1,14 @@
 extends RefCounted
 ## Spår som händelserna lämnar och som pågår en stund (motor): våta fotspår som kommer gående och torkar bort,
 ## föremål som kryper närmare när man inte ser dem, något som kravlar i väggen, ljus under en dörr med fötter,
-## föremål som vänds mot en. Regissören (dr) äger slumpen, världen, ljudet och platsen ("spot") som stegen delar;
+## föremål som vänds mot en, en hand under sängen som dras in när ljuset träffar den. Regissören (dr) äger slumpen, världen, ljudet och platsen ("spot") som stegen delar;
 ## här finns bara spåren och deras förlopp. Steg: footprints, creep, face_all, in_wall, under_door.
 
 const UNDER_DOOR = preload("res://engine/presentation/shaders/under_door.gdshader")
 const SHEET = preload("res://engine/presentation/shaders/sheet.gdshader")
 const FOOTPRINT = preload("res://engine/presentation/shaders/footprint.gdshader")
+const Geo = preload("res://engine/presentation/geo.gd")
+const Rng = preload("res://engine/core/rng.gd")
 
 var dr: Node ## regissören
 var _walks: Array = [] ## osynliga gångare som lämnar våta fotspår: {pts, i, next, every, sound, db0, db1}
@@ -14,6 +16,7 @@ var _creeps: Array = [] ## föremål som kryper närmare när man inte ser: {nod
 var _doorlights: Array = [] ## ljus under en stängd dörr med fötter som kommer: {mat, mi, t, s, ...}
 var _crawls: Array = [] ## något som kravlar inuti väggen bredvid en: {left, s, next, every, sound, thump, knock, db}
 var _drapes: Array = [] # kroppar under lakan (draped): {mi, phase, seen_s, unseen_s, left, ...}
+var _reaches: Array = [] # händer under sängar (reach): {mi, out, in, phase, seen_s, left, k, ...}
 var _chain: Array = [] # lampor som slår till i tur och ordning (chain)
 var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på, nod]
 
@@ -32,6 +35,8 @@ func tick(delta: float, cam: Camera3D) -> void:
 		_chain_step(delta)
 	if not _drapes.is_empty():
 		_drape_step(delta, cam)
+	if not _reaches.is_empty():
+		_reach_step(delta, cam)
 
 
 ## Något kommer närmare genom lamporna (steget chain): föremål med effekten name som man ser framför sig
@@ -643,3 +648,134 @@ static func _sit_drape(mesh: ArrayMesh, c: Vector3, seed: int, turn := 0.0) -> v
 			st.add_index(i0 + na + 2)
 	st.generate_normals()
 	st.commit(mesh)
+
+
+## En hand under sängen (steget reach): en blek, smal hand med underarmen in under sängen ligger på golvet vid
+## långsidan som vetter mot en, och kryper sakta ut. När man har sett den react_s s dras den snabbt in under
+## sängen (ljudet sound vid sängen) och är borta. Ser man den aldrig dras den in efter s sekunder, tyst.
+## half_w: halva sängens bredd (m), där sängkanten går.
+func reach(st: Dictionary, nd: Node, cam: Camera3D) -> void:
+	if nd == null or not is_instance_valid(nd) or not (nd is Node3D):
+		dr._abort = true
+		return
+	var n3 := nd as Node3D
+	var lc: Vector3 = n3.global_transform.affine_inverse() * cam.global_position
+	var side := 1.0 if lc.x >= 0.0 else -1.0
+	var half := float(st.get("half_w", 0.45))
+	var rng: RandomNumberGenerator = dr._rng
+	var z := clampf(lc.z * 0.25, -0.45, 0.45) + rng.randf_range(-0.15, 0.15)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _hand_mesh(rng.randi() % 1000)
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.72
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mi.rotation.y = 0.0 if side > 0.0 else PI
+	var out_x := side * (half + 0.03)
+	var in_x := side * (half - 0.5)
+	mi.position = Vector3(out_x - side * 0.05, 0.0, z)
+	n3.add_child(mi)
+	_reaches.append({"mi": mi, "out": out_x, "in": in_x, "side": side, "phase": 0, "seen_s": 0.0, "k": 0.0,
+		"left": float(st.get("s", 40.0)), "react": float(st.get("react_s", 0.3)),
+		"sound": String(st.get("sound", "")), "db": float(st.get("db", -10.0))})
+	dr._spot = mi.global_position
+	if dr.hlog:
+		print("HAUNT hand under %s vid %s" % [nd.name, mi.global_position])
+
+
+func _reach_step(delta: float, cam: Camera3D) -> void:
+	var eye := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	var keep: Array = []
+	for r in _reaches:
+		var mi: MeshInstance3D = r["mi"]
+		if not is_instance_valid(mi):
+			continue
+		var side := float(r["side"])
+		var p := mi.global_position + mi.global_transform.basis.x * 0.08 + Vector3(0, 0.03, 0)
+		r["left"] = float(r["left"]) - delta
+		if int(r["phase"]) == 0:
+			# kryper sakta ut (fem centimeter), fingrarna först
+			mi.position.x = move_toward(mi.position.x, float(r["out"]), delta * 0.012)
+			var seen: bool = fwd.dot((p - eye).normalized()) > 0.72 and eye.distance_to(p) < 10.0 and not dr.ctx.structure.sight_blocked(eye, p + Vector3(0, 0.25, 0))
+			r["seen_s"] = float(r["seen_s"]) + delta if seen else maxf(0.0, float(r["seen_s"]) - delta)
+			if float(r["seen_s"]) > float(r["react"]) or (float(r["left"]) < 0.0 and not seen):
+				r["phase"] = 1
+				r["x0"] = mi.position.x
+				if seen and String(r["sound"]) != "":
+					dr.audio.play(String(r["sound"]), [p.x, p.y, p.z], float(r["db"]))
+					dr._last_snd = p
+					dr._last_snd_t = dr._t
+				if dr.hlog:
+					print("HAUNT hand: dras in%s" % (" (sedd)" if seen else ""))
+		else:
+			# ryck in under sängen: snabbt, accelererande
+			r["k"] = float(r["k"]) + delta / 0.26
+			var k := minf(float(r["k"]), 1.0)
+			mi.position.x = lerpf(float(r["x0"]), float(r["in"]), k * k)
+			if k >= 1.0:
+				mi.queue_free()
+				continue
+		keep.append(r)
+	_reaches = keep
+
+
+## Handen: underarm från -x (in under sängen) till handleden vid x = 0, handflatan nedåt, fyra långa smala
+## fingrar framåt (+x) som är krökta mot golvet (fingertopparna nuddar), tummen ut åt sidan. Blek, smutsig.
+static func _hand_mesh(seed: int) -> ArrayMesh:
+	var rs := RandomNumberGenerator.new()
+	rs.seed = seed
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var skin := Color(0.66, 0.63, 0.57)
+	var dirt := Color(0.3, 0.26, 0.21)
+	var sides := 8
+	var cols := func(c: Color) -> Array:
+		var a: Array = []
+		for j in sides:
+			a.append(c.darkened(0.12 * float(j % 3)))
+		return a
+	# underarmen (smal, knotig vid handleden)
+	var arm: Array = [Vector3(-0.5, 0.034, 0.0), Vector3(-0.25, 0.032, 0.004), Vector3(-0.06, 0.028, 0.0), Vector3(0.0, 0.026, 0.0)]
+	Geo.tube(st, arm, [0.034, 0.031, 0.025, 0.024], sides, [cols.call(skin.darkened(0.35)), cols.call(skin.darkened(0.2)), cols.call(skin), cols.call(skin)], 1.0)
+	# handflatan: en hel, tillplattad form (knogarna lite högre), övergår i handleden
+	var prs := Rng.Stream.new(seed)
+	Geo.blob(st, Vector3(0.045, 0.021, 0.002), 0.05, 0.36, prs, func(_d: Vector3) -> Color: return skin.darkened(prs.rng(0.0, 0.08)), 1.0, 5, 12, 0.25)
+	Geo.blob(st, Vector3(0.075, 0.026, 0.0), 0.04, 0.32, prs, func(_d: Vector3) -> Color: return skin.darkened(prs.rng(0.02, 0.1)), 1.0, 4, 10, 0.2)
+	# fingrarna: tre leder, krökta nedåt så att topparna nuddar golvet, lite utspärrade
+	var lens := [0.95, 1.06, 1.0, 0.8]
+	for f in 4:
+		var zf := -0.03 + 0.02 * f
+		var splay := (float(f) - 1.5) * 0.09 + rs.randf_range(-0.05, 0.05)
+		var dir := Vector3(cos(splay), 0.0, sin(splay))
+		var pts: Array = [Vector3(0.078, 0.026, zf)]
+		var radii: Array = [0.0125]
+		var cl: Array = [cols.call(skin)]
+		var seg := [0.058, 0.036, 0.028]
+		var pitch := [-0.12, -0.55, -0.95]
+		var curl := rs.randf_range(-0.1, 0.15)
+		for k in 3:
+			var pa: float = float(pitch[k]) - curl * k
+			var d := (dir * cos(pa) + Vector3(0, sin(pa), 0)) * float(seg[k]) * float(lens[f]) * 1.2
+			var mid: Vector3 = (pts[-1] as Vector3) + d * 0.5
+			pts.append(mid)
+			radii.append(0.011 - 0.0013 * k)
+			cl.append(cols.call(skin.lerp(dirt, 0.15 * k)))
+			pts.append((pts[-2] as Vector3) + d)
+			radii.append(0.0102 - 0.0015 * k)
+			cl.append(cols.call(skin.lerp(dirt, 0.2 + 0.2 * k)))
+		var tip: Vector3 = pts[-1]
+		if tip.y < 0.004:
+			for q in pts.size():
+				pts[q] = (pts[q] as Vector3) + Vector3(0, 0.004 - tip.y, 0)
+		pts.append((pts[-1] as Vector3) + (pts[-1] - pts[-2] as Vector3).normalized() * 0.006)
+		radii.append(0.002)
+		cl.append(cols.call(dirt))
+		Geo.tube(st, pts, radii, sides, cl, 1.0)
+	# tummen: ut åt sidan och framåt, två leder
+	var tz := 0.044
+	var tp: Array = [Vector3(0.02, 0.02, tz), Vector3(0.05, 0.016, tz + 0.025), Vector3(0.075, 0.011, tz + 0.036), Vector3(0.095, 0.006, tz + 0.04), Vector3(0.1, 0.005, tz + 0.041)]
+	Geo.tube(st, tp, [0.013, 0.011, 0.009, 0.007, 0.002], sides, [cols.call(skin), cols.call(skin), cols.call(skin), cols.call(skin.lerp(dirt, 0.4)), cols.call(dirt)], 1.0)
+	return st.commit()
