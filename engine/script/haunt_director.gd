@@ -5,7 +5,9 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ## Händelseregissören: en bank av spökhändelser (katalogtypen "haunt") som slumpas under spelets gång.
 ## En intensitet vandrar mellan lugn, oro, aktivitet och storm, så ibland händer inget och ibland mycket.
 ## En händelse har krav (inne/ute, mål i närheten: en kran, en spegel, en dörr, ett fönster, en trappa ...,
-## i synfältet eller bakom) och en tidslinje av steg. Stegen är motorns vokabulär:
+## i synfältet eller bakom) och en tidslinje av steg. Krav: "distance" [min, max] m till målet, "in_view" true/false
+## (målet syns / syns inte), "same_floor", "pick": "nearest" (det närmaste godkända målet i stället för ett slumpat).
+## Stegen är motorns vokabulär:
 ##   sound {sound, at: target|behind|near|far_room|above|below|outside|player, db}
 ##   effect {name}            målnodens haunt(name, env) (kranen rinner, lampan gungar, boken faller ...)
 ##   door {vel}               knuffar måldörren (positivt öppnar, negativt stänger)
@@ -358,6 +360,16 @@ func _pick_target(h: Dictionary, cam: Camera3D, feet: Vector3) -> Dictionary:
 				ok = [c3]
 	if ok.is_empty():
 		return {}
+	# "pick": "nearest": det närmaste av de godkända målen (annars slumpat)
+	if h.get("pick", "") == "nearest":
+		var bn := 1e9
+		var bc: Dictionary = ok[0]
+		for c4 in ok:
+			var dn := Vector2((c4["pos"] as Vector3).x - feet.x, (c4["pos"] as Vector3).z - feet.z).length()
+			if dn < bn:
+				bn = dn
+				bc = c4
+		return bc
 	return ok[_rng.randi() % ok.size()]
 
 

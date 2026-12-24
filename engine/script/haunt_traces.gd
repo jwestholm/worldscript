@@ -481,13 +481,12 @@ func _drape_step(delta: float, cam: Camera3D) -> void:
 			ph += 1 if float(d["left"]) >= 0.0 else 2 - ph
 			d["phase"] = ph
 			d["seen_s"] = 0.0
-			mi.mesh = _drape_mesh(float(d["w"]), float(d["l"]), ph, int(d["seed"]))
+			# den som sitter upp vrider överkroppen mot en (ansiktet åt fotändan, +z)
+			var twist := 0.0
 			if ph == 1:
-				# den som sitter upp vänder sig lite mot en (ansiktet åt fotändan, +z)
-				var to: Vector3 = (mi.get_parent() as Node3D).global_transform.affine_inverse() * eye
-				mi.rotation.y = clampf(atan2(to.x, to.z), -0.45, 0.45)
-			else:
-				mi.rotation.y = 0.0
+				var to: Vector3 = mi.global_transform.affine_inverse() * eye
+				twist = clampf(atan2(to.x, to.z), -1.2, 1.2)
+			mi.mesh = _drape_mesh(float(d["w"]), float(d["l"]), ph, int(d["seed"]), twist)
 			var snd := String(d["sit"]) if ph == 1 else String(d["gone"])
 			if snd != "":
 				dr.audio.play(snd, [p.x, p.y, p.z], float(d["db"]))
@@ -502,7 +501,7 @@ func _drape_step(delta: float, cam: Camera3D) -> void:
 ## Lakanet över en kropp: ett rutnät över sängen som vilar på kroppens form (huvud, bröst, höfter, ben, fötter
 ## med tårna uppåt), spänt mellan dem som tyg och hänger ner över kanterna. pose 0 ligger, 1 sitter (överkroppen
 ## vriden upp kring höften), 2 ingen kropp (platt med veck).
-static func _drape_mesh(w: float, l: float, pose: int, seed: int) -> ArrayMesh:
+static func _drape_mesh(w: float, l: float, pose: int, seed: int, turn := 0.0) -> ArrayMesh:
 	var rs := RandomNumberGenerator.new()
 	rs.seed = seed
 	var nx := 26
@@ -587,14 +586,14 @@ static func _drape_mesh(w: float, l: float, pose: int, seed: int) -> ArrayMesh:
 	st.generate_normals()
 	var mesh := st.commit()
 	if pose == 1:
-		_sit_drape(mesh, Vector3(0, 0, hip_z - 0.14), seed)
+		_sit_drape(mesh, Vector3(0, 0, hip_z - 0.14), seed, turn)
 	return mesh
 
 
 ## Överkroppen som sitter upp under lakanet: tyget faller från huvudet över axlarna och ner runt kroppen och
 ## lägger sig i en vid kjol på madrassen. Elliptiska ringar uppifrån och ner (bredare över axlarna än djupt),
 ## hängande veck under axlarna. Ansiktet åt +z, huvudet lite framåtlutat.
-static func _sit_drape(mesh: ArrayMesh, c: Vector3, seed: int) -> void:
+static func _sit_drape(mesh: ArrayMesh, c: Vector3, seed: int, turn := 0.0) -> void:
 	var na := 40
 	var nh := 30
 	var top := 0.86
@@ -605,26 +604,32 @@ static func _sit_drape(mesh: ArrayMesh, c: Vector3, seed: int) -> void:
 		var h := top * (1.0 - u)
 		var rx: float
 		var rz: float
-		if h > 0.68:
-			var q := clampf((top - h) / 0.18, 0.0, 1.0)
-			rx = 0.105 * sqrt(q * (2.0 - q))
-			rz = 0.115 * sqrt(q * (2.0 - q))
-		elif h > 0.52:
-			# från huvudet spänns tyget ut över axlarna (ingen hals syns), sluttande axlar
-			var w := (0.68 - h) / 0.16
-			rx = lerpf(0.105, 0.28, smoothstep(0.0, 1.0, w))
-			rz = lerpf(0.115, 0.15, w)
+		if h > 0.66:
+			var q := clampf((top - h) / 0.2, 0.0, 1.0)
+			rx = 0.098 * sqrt(q * (2.0 - q))
+			rz = 0.112 * sqrt(q * (2.0 - q))
+		elif h > 0.57:
+			# från hakan spänns tyget kort och brant ut till axlarna (ingen hals syns): en tydlig axellinje
+			var w := (0.66 - h) / 0.09
+			rx = lerpf(0.098, 0.25, sqrt(clampf(w, 0.0, 1.0)))
+			rz = lerpf(0.112, 0.165, w)
 		else:
-			# ner längs kroppen (smalare vid midjan), och sist ut i en kjol på madrassen
-			var waist := 1.0 - 0.12 * sin(PI * clampf((0.52 - h) / 0.4, 0.0, 1.0))
+			# rakt ner från axlarna över armarna, och sist ut i en kjol på madrassen
 			var f := smoothstep(0.14, 0.0, h)
-			rx = 0.27 * waist + 0.16 * f
-			rz = 0.15 * waist + 0.2 * f
-		var lean := 0.05 * smoothstep(0.5, 0.9, h) # huvudet framåt
+			rx = 0.25 + 0.012 * sin(PI * clampf((0.57 - h) / 0.45, 0.0, 1.0)) + 0.16 * f
+			rz = 0.165 - 0.02 * sin(PI * clampf((0.57 - h) / 0.4, 0.0, 1.0)) + 0.2 * f
+		# lite framåtböjd: ryggen kröker sig framåt från midjan och huvudet hänger fram
+		var lean := 0.06 * smoothstep(0.25, 0.6, h) + 0.06 * smoothstep(0.6, 0.82, h)
 		for a in na + 1:
 			var th := TAU * float(a) / na
-			var fold := 1.0 + (0.07 * sin(th * 7.0 + float(seed)) + 0.04 * sin(th * 13.0 + h * 9.0)) * smoothstep(0.62, 0.15, h)
-			var v := c + Vector3(cos(th) * rx * fold, h, sin(th) * rz * fold + lean)
+			var fold := 1.0 + (0.07 * sin(th * 7.0 + float(seed)) + 0.04 * sin(th * 13.0 + h * 9.0)) * smoothstep(0.6, 0.15, h)
+			# ansiktet trycker genom tyget: näsa och haka framåt (+z), och armarna som raka veck längs sidorna
+			var front := maxf(0.0, sin(th))
+			var face := 0.03 * pow(front, 10.0) * exp(-pow((h - 0.755) / 0.03, 2.0)) + 0.018 * pow(front, 4.0) * exp(-pow((h - 0.69) / 0.025, 2.0))
+			var arm := 0.025 * exp(-pow((absf(cos(th)) - 0.97) / 0.05, 2.0)) * smoothstep(0.57, 0.5, h) * smoothstep(0.1, 0.25, h)
+			# överkroppen vrids mot betraktaren (mer uppåt, höfterna står kvar)
+			var tw := turn * smoothstep(0.1, 0.6, h)
+			var v := c + Basis(Vector3.UP, tw) * Vector3(cos(th) * (rx * fold + arm), h, sin(th) * (rz * fold + face) + lean)
 			st.set_uv(Vector2(float(a) / na, u))
 			st.add_vertex(v)
 	for k in nh:
