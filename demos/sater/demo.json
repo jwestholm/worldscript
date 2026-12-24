@@ -836,8 +836,22 @@
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 2,
-    "look_around_deg": 40
+    "hold": 9,
+    "look_around_deg": 0,
+    "look_at": {
+     "room": "fasta/k_kulv",
+     "at": [
+      0.98,
+      0.5
+     ],
+     "h": 1.4
+    },
+    "haunt": [
+     {
+      "id": "haunt.lights_coming",
+      "t": 0.5
+     }
+    ]
    },
    {
     "do": "rooms",
