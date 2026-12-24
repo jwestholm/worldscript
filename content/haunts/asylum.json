@@ -4008,6 +4008,72 @@
     "unseen",
     "door"
    ]
+  },
+  {
+   "id": "haunt.lights_coming",
+   "summary": "Längst bort i korridoren tänds en taklampa och slocknar. Sedan nästa, närmare. Och nästa. Något går under lamporna mot en. Den sista tänds rakt ovanför, ficklampan dör, och det andas alldeles intill.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 14.0,
+     "fade": 1.5
+    },
+    {
+     "t": 0.5,
+     "do": "chain",
+     "name": "mains",
+     "radius": 24.0,
+     "every": 1.1,
+     "hold_s": 0.45,
+     "max": 5,
+     "min": 2,
+     "sound": "sound.light_hum",
+     "db": -12,
+     "step_sound": "sound.step_concrete",
+     "step_db": -9
+    },
+    {
+     "t": 5.25,
+     "do": "torch",
+     "mode": "off",
+     "s": 2.6
+    },
+    {
+     "t": 5.5,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "behind",
+     "db": -5
+    },
+    {
+     "t": 7.6,
+     "do": "react",
+     "s": 2.5
+    }
+   ],
+   "target": {
+    "effect": "mains",
+    "lift": -0.6
+   },
+   "distance": [
+    3.0,
+    22.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 0.8,
+   "tags": [
+    "asylum",
+    "light",
+    "approach"
+   ]
   }
  ]
 }

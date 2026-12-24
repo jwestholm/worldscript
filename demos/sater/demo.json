@@ -383,13 +383,25 @@
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 7.5,
+    "hold": 15,
     "haunt": [
      {
       "id": "haunt.written_behind",
       "t": 0.4
+     },
+     {
+      "id": "haunt.lights_coming",
+      "t": 7.8
      }
-    ]
+    ],
+    "look_at": {
+     "room": "fasta/1_korr",
+     "at": [
+      0.3,
+      0.5
+     ],
+     "h": 2.2
+    }
    },
    {
     "do": "rooms",

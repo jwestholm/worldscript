@@ -12,6 +12,7 @@ var _walks: Array = [] ## osynliga gångare som lämnar våta fotspår: {pts, i,
 var _creeps: Array = [] ## föremål som kryper närmare när man inte ser: {node, until, next, step, stop, sound, db, moves}
 var _doorlights: Array = [] ## ljus under en stängd dörr med fötter som kommer: {mat, mi, t, s, ...}
 var _crawls: Array = [] ## något som kravlar inuti väggen bredvid en: {left, s, next, every, sound, thump, knock, db}
+var _chain: Array = [] # lampor som slår till i tur och ordning (chain)
 var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på, nod]
 
 
@@ -25,6 +26,71 @@ func tick(delta: float, cam: Camera3D) -> void:
 		_crawl(delta, cam)
 	if not _doorlights.is_empty():
 		_door_light(delta)
+	if not _chain.is_empty():
+		_chain_step(delta)
+
+
+## Något kommer närmare genom lamporna (steget chain): föremål med effekten name som man ser framför sig
+## (inom radius, ej skymda, på samma våning) slår till i tur och ordning, längst bort först, med every s
+## mellan. Den närmaste slår alltid till vid samma tid (t + (max-1)*every), så händelsens övriga steg kan
+## räknas från den. Ljud sound vid varje föremål, och step_sound (step_db) på golvet under det. Färre än min föremål: händelsen avbryts.
+func chain(st: Dictionary, cam: Camera3D) -> void:
+	var eye := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	var rad := float(st.get("radius", 22.0))
+	var found: Array = []
+	for nd in dr.targets.get(String(st["name"]), []):
+		if not is_instance_valid(nd):
+			continue
+		var p: Vector3 = (nd as Node3D).global_position
+		var dist := p.distance_to(eye)
+		if dist > rad or absf(p.y - eye.y) > 2.2 or fwd.dot((p - eye).normalized()) < float(st.get("min_dot", 0.6)):
+			continue
+		if dr.ctx.structure.sight_blocked(eye, p - (p - eye).normalized() * 0.3):
+			continue
+		found.append([dist, nd])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+	var mx := int(st.get("max", 5))
+	if found.size() > mx:
+		found = found.slice(found.size() - mx)
+	if found.size() < int(st.get("min", 2)):
+		if dr.hlog:
+			print("HAUNT chain: bara %d föremål i sikte, avbryter" % found.size())
+		dr._abort = true
+		return
+	var every := float(st.get("every", 1.0))
+	var t0 := every * float(mx - found.size())
+	for i in found.size():
+		_chain.append({"in": t0 + every * i, "node": found[i][1], "name": String(st["name"]), "hold": float(st.get("hold_s", 0.5)),
+			"sound": String(st.get("sound", "")), "db": float(st.get("db", -8.0)), "step": String(st.get("step_sound", "")), "step_db": float(st.get("step_db", -10.0))})
+	if dr.hlog:
+		print("HAUNT chain %s: %d föremål, närmast %.1f m" % [st["name"], found.size(), float(found[-1][0])])
+
+
+func _chain_step(delta: float) -> void:
+	var cam := dr.get_viewport().get_camera_3d()
+	var keep: Array = []
+	for c in _chain:
+		c["in"] = float(c["in"]) - delta
+		if float(c["in"]) > 0.0:
+			keep.append(c)
+			continue
+		var nd: Node = c["node"]
+		if not is_instance_valid(nd):
+			continue
+		var env := {"audio": dr.audio, "rng": dr._rng, "ctx": dr.ctx, "cam": cam, "manifest": nd.get_meta("haunt_manifest", {}), "hold_s": float(c["hold"])}
+		nd.set("busy", false)
+		nd.haunt(String(c["name"]), env)
+		if dr.hlog:
+			print("HAUNT chain %s vid %s" % [nd.name, (nd as Node3D).global_position])
+		if String(c["sound"]) != "":
+			var at: Vector3 = (nd as Node3D).global_position
+			dr.audio.play(String(c["sound"]), [at.x, at.y, at.z], float(c["db"]))
+		if String(c["step"]) != "":
+			# ett steg under lampan (något går under dem), lite tidigare än ljuset
+			var sp: Vector3 = (nd as Node3D).global_position
+			dr.audio.play(String(c["step"]), [sp.x, sp.y - 0.9, sp.z], float(c["step_db"]))
+	_chain = keep
 
 
 ## Något kravlar i väggen (steget in_wall).

@@ -176,13 +176,14 @@ func _process_body(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	# pågående händelser och figurer spelas klart även när slumpen är avstängd (bilder, --haunt-fire)
+	# pågående händelser och figurer spelas klart även när slumpen är avstängd (bilder, --haunt-fire);
+	# klockan går alltid (spåren räknar med den)
+	_t += delta
 	_run_active(delta, cam)
 	_move_figures(delta, cam)
 	traces.tick(delta, cam)
 	if not enabled:
 		return
-	_t += delta
 	_remember_seen(delta, cam)
 	if not auto:
 		return
@@ -506,6 +507,8 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			_prints_around(st, cam)
 		"footprints":
 			traces.footprints(st, cam)
+		"chain":
+			traces.chain(st, cam)
 		"under_door":
 			if tg.has("door"):
 				traces.under_door(st, int(tg["door"]), cam)
