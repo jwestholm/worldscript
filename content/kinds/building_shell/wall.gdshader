@@ -181,6 +181,23 @@ void fragment() {
 		bump = mix(bump, 1.0 - mortar2 * 0.8, hole) + lip * 0.4;
 		rough = mix(rough, 0.92, hole);
 	}
+	// den hela färgen är inte jämn: fläckig ton (blekt, smutsig, lagad med annan burk), hårfina sprickor i
+	// putsen under färgen (slingrande, i klungor) och penseldrag som syns i strykljus
+	if (mode < 0.5 || mode > 3.5 || (mode > 0.5 && mode < 1.5)) {
+		float fac = (mode > 0.5 && mode < 1.5) ? 0.5 : 1.0;
+		float intact = 1.0 - l1;
+		c *= 1.0 + fac * ((fbm2(p * 0.9 + 40.0) - 0.5) * 0.26 + (fbm2(p * 4.5 + 41.0) - 0.5) * 0.1);
+		// smutsigt grått dis i stora moln (händer, rök, damm som fastnat i den gamla färgen)
+		c = mix(c, c * vec3(0.8, 0.77, 0.72), smoothstep(0.45, 0.75, fbm2(p * 0.55 + 44.0)) * 0.45 * fac * decay);
+		float hz = smoothstep(0.42, 0.62, fbm2(p * 0.35 + 61.0)) * smoothstep(0.05, 0.3, decay);
+		float hl = 1.0 - smoothstep(0.0, 0.004 + 0.004 * fbm2(p * 7.0), abs(fbm2(p * 1.6 + 60.0) - 0.5));
+		float hl2 = 1.0 - smoothstep(0.0, 0.003, abs(fbm2(p * 4.2 + 66.0) - 0.5));
+		float hair = max(hl, hl2 * 0.6) * hz * intact;
+		c *= 1.0 - 0.3 * hair * fac;
+		bump -= hair * 0.25;
+		bump += intact * fac * (gnoise(vec2(p.x * 5.0 + p.y * 1.5, p.y * 32.0)) - 0.5) * 0.04;
+		rough = clamp(rough + (fbm2(p * 2.2 + 70.0) - 0.5) * 0.16 * fac, 0.05, 1.0);
+	}
 	// smuts nertill, fuktränder uppifrån, mögel i hörn
 	float grime = (1.0 - smoothstep(0.0, 0.5 + 0.4 * fbm2(p * 2.0), above)) * 0.35;
 	float streak = smoothstep(0.55, 0.8, fbm2(vec2(p.x * 2.6, p.y * 0.18))) * smoothstep(1.8, 0.0, below_ceil) * decay;
