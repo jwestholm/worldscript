@@ -281,9 +281,9 @@ func _pose(place: String, r: Rect2, hw: float, hd: float, wall_t: float, wins: A
 		"ceiling_corner":
 			# ett av rummets fyra takhörn, vänt så att föremålets +x och +z pekar in i rummet (spindelväv)
 			var ci := c % 4
-			var ins2 := wall_t * 0.5 + 0.01
-			var cx := r.position.x + ins2 if ci == 0 or ci == 3 else r.end.x - ins2
-			var cz := r.position.y + ins2 if ci < 2 else r.end.y - ins2
+			# väggarnas egen tjocklek per sida (ytterväggarna är tjocka): [min y, max y, min x, max x]
+			var cx := r.position.x + float(_side_t[2]) * 0.5 + 0.01 if ci == 0 or ci == 3 else r.end.x - float(_side_t[3]) * 0.5 - 0.01
+			var cz := r.position.y + float(_side_t[0]) * 0.5 + 0.01 if ci < 2 else r.end.y - float(_side_t[1]) * 0.5 - 0.01
 			var rots := [0.0, -PI * 0.5, PI, PI * 0.5]
 			return [Vector2(cx, cz), float(rots[ci])]
 		"center":
