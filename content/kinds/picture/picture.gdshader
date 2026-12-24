@@ -1,0 +1,255 @@
+shader_type spatial;
+// Tavlans bild, helt framräknad: landskap, porträtt (ansiktet utsuddat), gammalt foto (gruppbild framför
+// huset, ansiktena blekta), huset som det såg ut 1912. Åldrad: gulnad fernissa, krakelyr, fuktränder och
+// mögel, och ett damm som bara går bort där någon torkat (wipe: 0..1, en hand som drar över bilden).
+#include "res://engine/presentation/shaders/noise.gdshaderinc"
+
+instance uniform float subject = 0.0;
+instance uniform float seed = 0.0;
+instance uniform float aspect = 0.75; // bredd / höjd
+instance uniform float dust = 0.7;
+instance uniform float wipe = 0.0;
+instance uniform float wipe_y = 0.5;
+instance uniform float wipe_dir = 1.0;
+instance uniform float glass = 0.0;
+
+varying vec3 lpos;
+
+void vertex() {
+	lpos = VERTEX;
+}
+
+float sat(float x) { return clamp(x, 0.0, 1.0); }
+
+// penseldrag: brus utdraget längs en riktning som vrider sig långsamt
+float strokes(vec2 p, float sc) {
+	float a = fbm2(p * 1.3 + seed) * 6.28;
+	vec2 d = vec2(cos(a), sin(a));
+	vec2 q = vec2(dot(p, d), dot(p, vec2(-d.y, d.x)));
+	return gnoise(q * vec2(sc * 0.25, sc * 2.5));
+}
+
+float spruce(vec2 p, float x0, float h, float w) {
+	// gran: smal tagg med grenvarv
+	float dx = abs(p.x - x0);
+	float t = sat((p.y) / h);
+	float half_w = w * (1.0 - t) * (0.75 + 0.25 * sin(t * 40.0 + x0 * 13.0));
+	return step(dx, half_w) * step(0.0, p.y) * step(p.y, h);
+}
+
+vec3 landscape(vec2 uv, vec2 p) {
+	// himmel: blek, molnig, kvällsljus nertill
+	vec3 sky = mix(vec3(0.82, 0.74, 0.55), vec3(0.45, 0.55, 0.62), sat((uv.y - 0.45) / 0.55));
+	sky = mix(sky, vec3(0.9, 0.86, 0.74), smoothstep(0.55, 0.8, fbm4(vec2(uv.x * 3.0, uv.y * 7.0) + seed)) * 0.6);
+	vec3 c = sky;
+	// avlägsna blå åsar
+	float ridge = 0.5 + 0.06 * fbm4(vec2(uv.x * 2.5 + seed, 1.0)) + 0.03 * sin(uv.x * 3.0 + seed);
+	c = mix(c, vec3(0.35, 0.42, 0.5), step(uv.y, ridge) * 0.85);
+	float ridge2 = 0.44 + 0.05 * fbm4(vec2(uv.x * 4.0 + seed * 2.0, 3.0));
+	c = mix(c, vec3(0.22, 0.3, 0.3), step(uv.y, ridge2));
+	// sjön med spegling
+	float shore = 0.36;
+	if (uv.y < ridge2 && uv.y > shore - 0.12) {
+		float r = sat((ridge2 - uv.y) / 0.1);
+		vec3 refl = mix(vec3(0.5, 0.56, 0.6), sky * 0.8, 0.5);
+		c = mix(c, refl * (0.85 + 0.15 * gnoise(vec2(uv.x * 40.0, uv.y * 300.0))), step(uv.y, ridge2 - 0.015) * r);
+	}
+	// granar på stranden, mörka
+	float trees = 0.0;
+	for (int i = 0; i < 9; i++) {
+		float fi = float(i);
+		float x0 = hash12(vec2(fi, seed)) ;
+		float h = 0.12 + 0.18 * hash12(vec2(fi + 7.0, seed));
+		trees = max(trees, spruce(vec2(uv.x, uv.y - shore + 0.02), x0, h, 0.035 + 0.02 * hash12(vec2(fi, 3.0))));
+	}
+	c = mix(c, vec3(0.08, 0.12, 0.08), trees);
+	// förgrund: äng, ockra och grönt
+	float fg = smoothstep(shore - 0.1, shore - 0.16, uv.y + 0.03 * fbm2(vec2(uv.x * 6.0, 2.0)));
+	vec3 meadow = mix(vec3(0.42, 0.4, 0.18), vec3(0.6, 0.5, 0.25), fbm4(p * 3.0));
+	c = mix(c, meadow, fg);
+	return c;
+}
+
+vec3 portrait(vec2 uv, vec2 p) {
+	vec3 bg = mix(vec3(0.12, 0.1, 0.07), vec3(0.3, 0.24, 0.15), smoothstep(0.9, 0.2, length(uv - vec2(0.45, 0.62))));
+	vec3 c = bg;
+	vec2 q = vec2((uv.x - 0.5) * aspect, uv.y);
+	// axlar och rock
+	float body = step(length(vec2(q.x / 0.36, (q.y - 0.05) / 0.32)), 1.0) * step(q.y, 0.34);
+	c = mix(c, vec3(0.06, 0.06, 0.07), body);
+	// vit krage
+	float collar = step(abs(q.x), 0.06 - (q.y - 0.3) * 0.4) * step(0.27, q.y) * step(q.y, 0.36);
+	c = mix(c, vec3(0.78, 0.74, 0.62), collar);
+	// hals och huvud
+	float neck = step(abs(q.x), 0.04) * step(0.3, q.y) * step(q.y, 0.45);
+	float head = step(length(vec2(q.x / 0.105, (q.y - 0.55) / 0.14)), 1.0);
+	vec3 skin = vec3(0.5, 0.37, 0.27) * (0.8 + 0.3 * fbm2(q * 14.0));
+	c = mix(c, skin * 0.8, neck);
+	c = mix(c, skin, head);
+	// håret, mörkt och bakåtkammat
+	float hair = step(length(vec2(q.x / 0.11, (q.y - 0.6) / 0.11)), 1.0) * step(0.62, q.y + q.x * 0.2);
+	c = mix(c, vec3(0.1, 0.08, 0.06), hair);
+	// ansiktet: någon har repat bort det (vita repor i kors ned till duken)
+	float face = step(length(vec2(q.x / 0.09, (q.y - 0.54) / 0.1)), 1.0);
+	float scr = 0.0;
+	for (int i = 0; i < 7; i++) {
+		float fi = float(i);
+		float a = hash12(vec2(fi, seed + 4.0)) * 3.14;
+		vec2 d = vec2(cos(a), sin(a));
+		float off = (hash12(vec2(fi, seed + 9.0)) - 0.5) * 0.12;
+		float l = abs(dot(q - vec2(0.0, 0.54), vec2(-d.y, d.x)) - off);
+		scr = max(scr, smoothstep(0.006, 0.0015, l + 0.004 * gnoise(q * 90.0)));
+	}
+	c = mix(c, vec3(0.72, 0.66, 0.52), scr * face);
+	c = mix(c, c * 0.6 + vec3(0.12, 0.1, 0.07), face * 0.5 * smoothstep(0.4, 0.7, fbm2(q * 30.0)));
+	return c;
+}
+
+// huset: lång tvåvåningslänga med valmat tak och ett mittparti med rundad gavel
+float house(vec2 uv, out float win, out float roof) {
+	float y0 = 0.36;
+	float y1 = 0.6;
+	float body = step(0.08, uv.x) * step(uv.x, 0.92) * step(y0, uv.y) * step(uv.y, y1);
+	float mid = step(0.42, uv.x) * step(uv.x, 0.58) * step(y0, uv.y) * step(uv.y, y1 + 0.05 + 0.04 * sqrt(sat(1.0 - pow((uv.x - 0.5) / 0.08, 2.0))));
+	float r_h = 0.12;
+	float rf = step(y1, uv.y) * step(uv.y, y1 + r_h - abs(uv.x - 0.5) * 0.02) * step(abs(uv.x - 0.5), 0.42 - (uv.y - y1) * 0.8);
+	roof = rf * (1.0 - mid);
+	vec2 wg = vec2((uv.x - 0.08) / 0.84 * 26.0, (uv.y - y0) / (y1 - y0) * 2.0);
+	vec2 wf = fract(wg);
+	win = step(0.3, wf.x) * step(wf.x, 0.7) * step(0.25, wf.y) * step(wf.y, 0.8) * max(body, mid);
+	return max(max(body, mid), roof);
+}
+
+vec3 photo(vec2 uv, vec2 p) {
+	// silvergelatin, sepiatonat: himmel ljus, huset grått, grus, en rad personal i vitt framför
+	float lum = mix(0.82, 0.68, uv.y);
+	float win;
+	float roof;
+	float h = house(vec2(uv.x, uv.y * 1.1 - 0.02), win, roof);
+	lum = mix(lum, 0.6, h);
+	lum = mix(lum, 0.28, roof);
+	lum = mix(lum, 0.18, win);
+	lum = mix(lum, 0.55 + 0.1 * fbm4(p * 8.0), step(uv.y, 0.38));
+	// personal på rad: vita förkläden, mörka ärmar, ansiktena överexponerade (blanka fläckar)
+	for (int i = 0; i < 9; i++) {
+		float fi = float(i);
+		float x0 = 0.15 + fi * 0.088 + (hash12(vec2(fi, seed)) - 0.5) * 0.02;
+		float hh = 0.2 + 0.02 * hash12(vec2(fi, 2.0));
+		vec2 q = vec2((uv.x - x0) * aspect, uv.y - 0.1);
+		float fig = step(abs(q.x), 0.026 - q.y * 0.02) * step(0.0, q.y) * step(q.y, hh);
+		float hd = step(length(vec2(q.x, q.y - hh - 0.022) / vec2(0.016, 0.022)), 1.0);
+		lum = mix(lum, 0.9, fig * step(q.y, hh * 0.85));
+		lum = mix(lum, 0.25, fig * step(hh * 0.85, q.y));
+		lum = mix(lum, 0.95, hd);
+		// en av dem är suddig, som om den rörde sig (lång exponering)
+		if (i == int(mod(seed, 9.0))) {
+			lum = mix(lum, 0.5, step(abs(q.x), 0.05) * step(0.0, q.y) * step(q.y, hh + 0.05) * 0.55);
+		}
+	}
+	// vinjett, korn
+	lum *= 1.0 - 0.45 * pow(length((uv - 0.5) * vec2(1.0, 1.2)) * 1.3, 2.5);
+	lum += (gnoise(p * 220.0) - 0.5) * 0.07;
+	vec3 sep = mix(vec3(0.1, 0.065, 0.035), vec3(0.8, 0.7, 0.53), sat(lum));
+	// silvring i kanterna: metallisk blå-grå glans
+	float silver = smoothstep(0.35, 0.5, max(abs(uv.x - 0.5), abs(uv.y - 0.5)) + 0.08 * fbm2(p * 12.0));
+	sep = mix(sep, vec3(0.42, 0.44, 0.46), silver * 0.6);
+	return sep;
+}
+
+vec3 house1912(vec2 uv, vec2 p) {
+	// sommardag: ljus himmel, gul fasad, rött tak, grönt gräs, björkar
+	vec3 c = mix(vec3(0.75, 0.82, 0.86), vec3(0.5, 0.65, 0.8), sat((uv.y - 0.5) * 2.0));
+	float win;
+	float roof;
+	float h = house(uv, win, roof);
+	vec3 facade = vec3(0.86, 0.72, 0.45) * (0.9 + 0.1 * strokes(p * 6.0, 40.0));
+	c = mix(c, facade, h);
+	c = mix(c, vec3(0.55, 0.2, 0.14) * (0.85 + 0.2 * strokes(p * 6.0, 30.0)), roof);
+	c = mix(c, vec3(0.2, 0.24, 0.28), win);
+	c = mix(c, mix(vec3(0.35, 0.48, 0.2), vec3(0.5, 0.58, 0.25), fbm4(p * 5.0)), step(uv.y, 0.36));
+	// grusgången
+	c = mix(c, vec3(0.78, 0.72, 0.6), step(abs(uv.x - 0.5 + (0.36 - uv.y) * 0.6), (0.36 - uv.y) * 0.5 + 0.02) * step(uv.y, 0.36));
+	// björkar på sidorna
+	for (int i = 0; i < 2; i++) {
+		float x0 = i == 0 ? 0.08 : 0.9;
+		float trunk = step(abs(uv.x - x0), 0.008) * step(uv.y, 0.7);
+		float crown = step(length((uv - vec2(x0, 0.72)) / vec2(0.08, 0.16)) + 0.25 * fbm2(uv * 30.0), 1.0);
+		c = mix(c, vec3(0.32, 0.45, 0.18) * (0.7 + 0.5 * fbm2(uv * 40.0)), crown);
+		c = mix(c, vec3(0.9, 0.88, 0.82), trunk * (1.0 - crown));
+	}
+	return c;
+}
+
+void fragment() {
+	vec2 uv = UV;
+	uv.y = 1.0 - uv.y;
+	vec2 p = vec2(uv.x * aspect, uv.y) + seed * 0.37;
+	vec3 c;
+	int sj = int(subject + 0.5);
+	// målat: kanterna är penseldrag, inte linjer (förskjut bildkoordinaterna med brus)
+	if (sj != 2) {
+		uv += vec2(gnoise(p * 38.0) - 0.5, gnoise(p * 38.0 + 7.0) - 0.5) * 0.006;
+	}
+	if (sj == 0) c = landscape(uv, p);
+	else if (sj == 1) c = portrait(uv, p);
+	else if (sj == 2) c = photo(uv, p);
+	else c = house1912(uv, p);
+	float painted = sj == 2 ? 0.0 : 1.0;
+	// penselstruktur och fernissan som gulnat och mörknat, mest där den lagts tjockt
+	float br = strokes(p * 4.0, 60.0);
+	c *= 1.0 + (br - 0.5) * 0.12 * painted;
+	vec3 varnish = vec3(0.92, 0.78, 0.5);
+	c = mix(c, c * varnish * 0.85, painted * (0.5 + 0.3 * fbm2(p * 3.0)));
+	// krakelyr: oljefärgen spricker i oregelbundna celler (avstånd till närmaste cellkant), fint och svagt
+	vec2 cg = p * 55.0;
+	vec2 ci = floor(cg);
+	vec2 cfr = fract(cg);
+	float d1 = 9.0;
+	float d2 = 9.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 o = vec2(float(i), float(j));
+			vec2 pt = o + vec2(hash12(ci + o), hash12(ci + o + 17.0)) * 0.9 - cfr;
+			float dd = dot(pt, pt);
+			if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) { d2 = dd; }
+		}
+	}
+	float edge = sqrt(d2) - sqrt(d1);
+	float crack = smoothstep(0.06, 0.0, edge) * painted * smoothstep(0.35, 0.65, fbm2(p * 2.0 + 3.0));
+	crack *= smoothstep(0.6, 0.15, fwidth(cg.x)); // på håll smälter sprickorna ihop till en ton, inte prickar
+	c *= 1.0 - crack * 0.22;
+	// fukt: rand efter vatten som runnit in uppifrån, mögelprickar
+	float wet = fbm4(vec2(p.x * 2.0, p.y * 0.8) + seed * 3.0) + (uv.y - 0.6) * 0.6;
+	float tide = smoothstep(0.6, 0.62, wet) - smoothstep(0.62, 0.66, wet);
+	c = mix(c, c * vec3(0.7, 0.55, 0.35), sat(smoothstep(0.62, 0.8, wet)) * 0.5);
+	c *= 1.0 - tide * 0.35;
+	// mögel: mjuka fläckar i klungor där fukten varit, tätare prickar bara nära
+	float mold = smoothstep(0.62, 0.82, fbm4(p * 3.0 + 11.0)) * smoothstep(0.45, 0.75, wet);
+	float mdots = smoothstep(0.7, 0.8, gnoise(p * 60.0)) * smoothstep(0.4, 0.1, fwidth(p.x * 60.0));
+	c = mix(c, vec3(0.3, 0.3, 0.22), mold * (0.35 + 0.35 * mdots));
+	// dammet: grått och luddigt, tjockast upptill och i kanterna; där handen dragit (wipe) är det borta
+	float d = dust * 1.2 * (0.75 + 0.25 * smoothstep(0.3, 1.0, uv.y)) * (0.85 + 0.3 * fbm4(p * 10.0));
+	d = min(1.0, d + 0.25 * smoothstep(0.38, 0.5, max(abs(uv.x - 0.5), abs(uv.y - 0.5))));
+	float along = wipe_dir > 0.0 ? uv.x : 1.0 - uv.x;
+	// handens svep: ett band runt wipe_y som vågar sig, med fingerstrimmor, och som når längre ju högre wipe
+	float band = abs(uv.y - wipe_y - 0.06 * sin(along * 5.0 + seed));
+	float fingers = 0.5 + 0.5 * sin(uv.y * 140.0 + gnoise(vec2(along * 6.0, uv.y * 20.0)) * 3.0);
+	float wr = wipe * 1.25;
+	float reach = (1.0 - smoothstep(wr - 0.15, wr, along)) * step(0.001, wipe);
+	float swath = smoothstep(0.2, 0.13, band) * reach * step(0.001, wipe);
+	float cleared = swath * (0.75 + 0.25 * fingers);
+	// dammet som skjutits ihop i svepets slut och kanter
+	float pile = ((1.0 - smoothstep(0.2, 0.24, band)) * smoothstep(0.13, 0.2, band) * reach + (smoothstep(wr - 0.15, wr, along) - smoothstep(wr, wr + 0.05, along)) * (1.0 - smoothstep(0.1, 0.2, band))) * step(0.001, wipe);
+	d = sat(d * (1.0 - cleared) + pile * 0.3);
+	// ljuset har blekt och smutsen dämpat allt: ingen bild här är ljusare än väggen bredvid
+	c *= 0.62;
+	vec3 dust_c = vec3(0.3, 0.28, 0.24) * (0.9 + 0.2 * gnoise(p * 30.0));
+	c = mix(c, dust_c, sat(d) * 0.9);
+	ALBEDO = c;
+	// glas (fotot): blankt där det är rent, matt under dammet
+	ROUGHNESS = glass > 0.5 ? mix(0.08, 0.9, d) : mix(0.55, 0.95, d);
+	SPECULAR = glass > 0.5 ? 0.6 : 0.3;
+	// reliefen bara ur lågfrekventa lager (sprickor och penseldrag i normalkartan blir svarta prickar på håll)
+	float bump = d * 0.25 + fbm2(p * 6.0) * 0.08 * painted;
+	NORMAL_MAP = normalize(vec3(0.5 - dFdx(bump) * 2.0, 0.5 + dFdy(bump) * 2.0, 1.0));
+}

@@ -1,0 +1,81 @@
+{
+ "catalog": 1,
+ "id": "picture",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Tavla på väggen: ram (trä, förgylld, svart fotoram) och en bild som räknas fram i en shader (landskap, porträtt utan ansikte, gammalt foto, huset som det såg ut). Åldrad: gulnad fernissa, krakelyr, fuktränder, damm. Spöken: hänger snett, svänger, faller, dammet torkas bort (wipe) så att bilden syns.",
+ "tags": [
+  "picture",
+  "painting",
+  "photo",
+  "wall",
+  "interior",
+  "haunt"
+ ],
+ "footprint_m": [
+  0.7,
+  0.06
+ ],
+ "solid": false,
+ "height_m": 1.9,
+ "variants": 4,
+ "params": {
+  "subject": {
+   "type": "int",
+   "min": -1,
+   "max": 3,
+   "default": -1,
+   "doc": "-1 = efter variant; 0 landskap, 1 porträtt, 2 gammalt foto (gruppbild framför huset), 3 huset 1912"
+  },
+  "hang_y": {
+   "type": "num",
+   "min": 0.8,
+   "max": 2.4,
+   "default": 1.55,
+   "doc": "bildens mitt över golvet"
+  },
+  "tilt_deg": {
+   "type": "num",
+   "min": -40,
+   "max": 40,
+   "default": 0,
+   "doc": "hänger snett från början (0 = slumpas lite)"
+  },
+  "dust": {
+   "type": "num",
+   "min": 0,
+   "max": 1,
+   "default": 0.7
+  }
+ },
+ "haunt": [
+  "pic_tilt",
+  "pic_swing",
+  "pic_fall",
+  "pic_wipe"
+ ],
+ "haunt_at": {
+  "pic_tilt": [
+   0,
+   1.55,
+   0
+  ],
+  "pic_swing": [
+   0,
+   1.55,
+   0
+  ],
+  "pic_fall": [
+   0,
+   1.55,
+   0
+  ],
+  "pic_wipe": [
+   0,
+   1.55,
+   0
+  ]
+ },
+ "wall_fit": false
+}

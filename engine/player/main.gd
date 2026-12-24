@@ -692,6 +692,9 @@ func _apply_build(res: Dictionary) -> void:
 	_fit_doors.call_deferred()
 	if "--wall-check" in OS.get_cmdline_user_args():
 		_wall_check.call_deferred()
+	var lk_i := OS.get_cmdline_user_args().find("--list-kind")
+	if lk_i >= 0 and lk_i + 1 < OS.get_cmdline_user_args().size():
+		_list_kind.call_deferred(OS.get_cmdline_user_args()[lk_i + 1])
 	audio.setup(ctx, style, String(res["doc"].get("soundscape", "")), float(demo.get("player", {}).get("eye_m", 1.65)), hash(String(layout["seed"])))
 	haunt.glimpse_default = demo.get("player", {}).get("figure_glimpse", [])
 	# --haunt-seed N: samma spökhändelser varje gång (inspelningar, jämförelser); annars nya varje körning
@@ -769,6 +772,29 @@ func _set_view(i: int, step: int = 1) -> void:
 		return
 
 
+## E: torka av det man står framför (tavlor och annat i gruppen "wipeable" med wipe(y, dir)).
+func _wipe_ahead() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var eye := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	var best: Node3D = null
+	var best_d := 1.7
+	for n in get_tree().get_nodes_in_group("wipeable"):
+		var nd := n as Node3D
+		var hang := nd.get_node_or_null("Hang/Canvas") as Node3D
+		var at: Vector3 = hang.global_position if hang else nd.global_position
+		var to := at - eye
+		var d := to.length()
+		if d < best_d and to.normalized().dot(fwd) > 0.75:
+			best_d = d
+			best = nd
+	if best and best.has_method("wipe"):
+		var side := (best.global_transform.basis.x).dot(fwd.cross(Vector3.UP))
+		best.wipe(clampf(0.5 + fwd.y * 0.8, 0.25, 0.75), -1.0 if side > 0.0 else 1.0)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if menu.visible:
@@ -814,6 +840,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_view(event.keycode - KEY_1)
 			KEY_H:
 				hud_visible = not hud_visible
+			KEY_E:
+				_wipe_ahead()
 			KEY_B:
 				if dread:
 					_toast("bildfel: " + {"torch": "lampan fladdrar", "stripes": "gröna ränder", "both": "lampa och ränder", "off": "av"}[dread.cycle_glitch_mode()])
@@ -1334,6 +1362,29 @@ func _fit_doors() -> void:
 	var n := WallCheck.fit_doors(ctx.structure, door_nodes)
 	if "--wall-check" in OS.get_cmdline_user_args():
 		print("WALLDOORS %d dörrar begränsade" % n)
+
+
+## Utvecklarhjälp (--list-kind <kind>): var föremålen av en kind står. KIND-rader: id, x y z, vridning (grader)
+## och en --cam-sträng som tittar på föremålet från 1.6 m framför (lokalt +z).
+func _list_kind(kind: String) -> void:
+	var objs := world_root.get_node_or_null("Objects")
+	if objs == null:
+		return
+	var stack: Array = [objs]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			if c.has_meta("entity"):
+				var e: Dictionary = c.get_meta("entity")
+				if String(e.get("kind", "")).ends_with(kind):
+					var nd := c as Node3D
+					var p := nd.global_position
+					var f := nd.global_transform.basis.z
+					var cp := p + f * 1.6
+					var yaw_d := rad_to_deg(atan2(f.x, f.z))
+					print("KIND %s %.2f %.2f %.2f rot %.0f  --cam %.2f,%.2f,%.2f,%.0f,0" % [e.get("id", "?"), p.x, p.y, p.z, rad_to_deg(nd.global_rotation.y), cp.x, p.y + 1.6, cp.z, yaw_d])
+			elif c.get_child_count() > 0:
+				stack.append(c)
 
 
 ## Utvecklarkontroll: föremål vars geometri går in i en vägg (--wall-check). Skriver WALLCLIP-rader.

@@ -1906,6 +1906,17 @@
         2
        ],
        "place": "wall"
+      },
+      {
+       "kind": "picture",
+       "count": [
+        0,
+        1
+       ],
+       "chance": 0.4,
+       "place": "wall",
+       "avoid_windows": true,
+       "variants": 4
       }
      ],
      "dayroom": [
@@ -1958,6 +1969,17 @@
        "kind": "wheelchair",
        "chance": 0.5,
        "place": "floor"
+      },
+      {
+       "kind": "picture",
+       "count": [
+        1,
+        2
+       ],
+       "chance": 0.85,
+       "place": "wall",
+       "avoid_windows": true,
+       "variants": 4
       }
      ],
      "bath": [
@@ -2112,6 +2134,17 @@
        "kind": "radiator",
        "chance": 0.7,
        "place": "window"
+      },
+      {
+       "kind": "picture",
+       "count": [
+        1,
+        2
+       ],
+       "chance": 0.8,
+       "place": "wall",
+       "avoid_windows": true,
+       "variants": 4
       }
      ],
      "hall": [
@@ -2151,6 +2184,17 @@
        "kind": "papers",
        "chance": 0.8,
        "place": "floor"
+      },
+      {
+       "kind": "picture",
+       "count": [
+        1,
+        3
+       ],
+       "chance": 0.9,
+       "place": "wall",
+       "avoid_windows": true,
+       "variants": 4
       }
      ],
      "corridor": [
@@ -2198,6 +2242,17 @@
        "variants": 2,
        "along_wall": true,
        "in_lane": true
+      },
+      {
+       "kind": "picture",
+       "count": [
+        0,
+        2
+       ],
+       "chance": 0.5,
+       "place": "wall",
+       "avoid_windows": true,
+       "variants": 4
       }
      ],
      "stair": [],

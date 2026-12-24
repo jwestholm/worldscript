@@ -3069,6 +3069,182 @@
     "asylum",
     "locked"
    ]
+  },
+  {
+   "id": "haunt.picture_tilt",
+   "summary": "En tavla sätter sig snett med ett litet ryck, som om någon nuddat den.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "pic_tilt"
+    }
+   ],
+   "target": {
+    "effect": "pic_tilt",
+    "lift": 1.6
+   },
+   "distance": [
+    1.0,
+    6.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.1,
+    0.8
+   ],
+   "cooldown_s": 90,
+   "where": "indoor",
+   "weight": 1.4,
+   "tags": [
+    "asylum",
+    "picture"
+   ]
+  },
+  {
+   "id": "haunt.picture_tilt_unseen",
+   "summary": "När man vänder tillbaka hänger tavlan snett. Den hängde rakt nyss.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "pic_tilt"
+    }
+   ],
+   "target": {
+    "effect": "pic_tilt",
+    "lift": 1.6
+   },
+   "distance": [
+    1.0,
+    8.0
+   ],
+   "in_view": false,
+   "intensity": [
+    0.1,
+    0.6
+   ],
+   "cooldown_s": 120,
+   "where": "indoor",
+   "weight": 1.0,
+   "tags": [
+    "asylum",
+    "picture"
+   ]
+  },
+  {
+   "id": "haunt.picture_swing",
+   "summary": "Tavlan börjar svänga på sin spik, långsamt, och stannar snett.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "pic_swing"
+    },
+    {
+     "t": 1.5,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "above",
+     "db": -10
+    }
+   ],
+   "target": {
+    "effect": "pic_swing",
+    "lift": 1.6
+   },
+   "distance": [
+    1.2,
+    7.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 1.2,
+   "tags": [
+    "asylum",
+    "picture"
+   ]
+  },
+  {
+   "id": "haunt.picture_fall",
+   "summary": "Tavlan lossnar och slår i golvet. Glaset spricker.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "pic_fall"
+    },
+    {
+     "t": 0.8,
+     "do": "react",
+     "s": 1.6
+    }
+   ],
+   "target": {
+    "effect": "pic_fall",
+    "lift": 1.6
+   },
+   "distance": [
+    1.5,
+    7.0
+   ],
+   "intensity": [
+    0.6,
+    1.0
+   ],
+   "cooldown_s": 500,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 0.8,
+   "tags": [
+    "asylum",
+    "picture"
+   ]
+  },
+  {
+   "id": "haunt.picture_wiped",
+   "summary": "Man står framför en dammig tavla. Dammet dras bort i ett svep, som av en hand man inte ser. Under: bilden.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "near",
+     "db": -20
+    },
+    {
+     "t": 0.4,
+     "do": "effect",
+     "name": "pic_wipe"
+    }
+   ],
+   "target": {
+    "effect": "pic_wipe",
+    "lift": 1.6
+   },
+   "distance": [
+    0.6,
+    2.4
+   ],
+   "in_view": true,
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 2.0,
+   "tags": [
+    "asylum",
+    "picture"
+   ]
   }
  ]
 }
