@@ -120,8 +120,10 @@ void fragment() {
 	n += wet_zone * step(0.02, decay);
 	// fasad: putsen släpper i stora klungor (där vatten runnit, vid sockeln, kring stuprör), inte jämnt överallt
 	if (mode > 0.5 && mode < 1.5) {
-		float cluster = fbm2(p * 0.18 + 5.0);
-		n += (cluster - 0.5) * 0.34 + 0.07 * smoothstep(1.4, 0.0, above) - 0.05;
+		// fasadputsen är tjock: den släpper i större flak än innerväggarnas färg, och bara där vattnet tagit
+		n = fbm4(p * 0.8) * 0.6 + fbm2(p * 3.2) * 0.3 + fbm2(p * 0.25 + 9.0) * 0.1 + wet_zone * step(0.02, decay);
+		float cluster = fbm2(p * 0.16 + 5.0);
+		n += (cluster - 0.5) * 0.5 + 0.08 * smoothstep(1.4, 0.0, above) - 0.035;
 	}
 	float edge_n = fbm2(p * 26.0) * 0.04 + gnoise(p * 70.0) * 0.014;
 	float n2 = fbm4(p * 1.7 + 17.0) * 0.6 + n * 0.4;
@@ -158,7 +160,7 @@ void fragment() {
 		float rim1 = smoothstep(t1 - 0.006, t1, n + edge_n) - smoothstep(t1 - 0.002, t1 + 0.002, n + edge_n);
 		float rim2 = (smoothstep(t2 - 0.006, t2, n2 + edge_n) - smoothstep(t2 - 0.002, t2 + 0.002, n2 + edge_n)) * l1;
 		float rim = max(rim1, 0.0) * step(0.02, decay) + max(rim2, 0.0);
-		c *= 1.0 - 0.28 * clamp(rim, 0.0, 1.0);
+		c *= 1.0 - ((mode > 0.5 && mode < 1.5) ? 0.12 : 0.28) * clamp(rim, 0.0, 1.0);
 		// färgen som släpper lyfter i kanten: en ljus läpp precis utanför skuggan
 		float lift = smoothstep(t1 - 0.012, t1 - 0.006, n + edge_n) - smoothstep(t1 - 0.006, t1 - 0.003, n + edge_n);
 		c += vec3(0.12) * max(lift, 0.0) * step(0.02, decay) * step(mode, 2.5);
@@ -190,7 +192,9 @@ void fragment() {
 	if (mode > 0.5 && mode < 1.5) {
 		float big = fbm4(p * 0.11 + 2.0);
 		c *= 0.74 + 0.3 * big;
-		float rain = smoothstep(0.48, 0.86, fbm2(vec2(p.x * 3.2, p.y * 0.05 + seed)) * 0.75 + fbm2(vec2(p.x * 9.0, p.y * 0.2)) * 0.25);
+		// en grå smutshinna över allt (avgaser, sot från bränderna, alger): färgen är aldrig ren
+		c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(0.95, 0.92, 0.86), 0.28 + 0.2 * big);
+		float rain = smoothstep(0.4, 0.8, fbm2(vec2(p.x * 3.2, p.y * 0.05 + seed)) * 0.75 + fbm2(vec2(p.x * 9.0, p.y * 0.2)) * 0.25);
 		rain *= 0.45 + 0.55 * smoothstep(3.5, 0.0, below_ceil) + 0.3 * smoothstep(0.6, 0.9, fract(wpos.y / 3.4 + 0.1));
 		c = mix(c, c * vec3(0.5, 0.48, 0.42), clamp(rain, 0.0, 1.0) * 0.75);
 		float splash = smoothstep(1.4, 0.0, wpos.y - (floor_y + 1.5)) * (0.5 + 0.5 * fbm2(p * 1.3));
