@@ -103,6 +103,10 @@ func _ready() -> void:
 	quality_names = profs["order"]
 	quality = maxi(quality_names.find(profs["default"]), 0)
 	_parse_args()
+	# --quit-after N: avsluta efter N sekunder (verktyg och listor som annars går tills någon stänger fönstret)
+	var qa := OS.get_cmdline_user_args().find("--quit-after")
+	if qa >= 0 and qa + 1 < OS.get_cmdline_user_args().size():
+		get_tree().create_timer(float(OS.get_cmdline_user_args()[qa + 1]), true, false, true).timeout.connect(get_tree().quit)
 	if cli["catalog"] != "":
 		_dump_catalog()
 		return
@@ -680,7 +684,7 @@ func _apply_build(res: Dictionary) -> void:
 	world_root = res["root"]
 	add_child(world_root)
 	ctx = res["ctx"]
-	if first and touring:
+	if first and (touring or "--tour-list" in OS.get_cmdline_user_args()):
 		_print_tour_list()
 	layout = res["layout"]
 	style = res["style"]
@@ -1454,6 +1458,8 @@ func _list_kind(kind: String) -> void:
 					print("KIND %s %.2f %.2f %.2f rot %.0f  --cam %.2f,%.2f,%.2f,%.0f,0" % [e.get("id", "?"), p.x, p.y, p.z, rad_to_deg(nd.global_rotation.y), cp.x, p.y + 1.6, cp.z, yaw_d])
 			elif c.get_child_count() > 0:
 				stack.append(c)
+	if not cli["tour"] and cli["shot"] == "":
+		get_tree().quit() # en lista, inget mer att göra
 
 
 ## Utvecklarkontroll: föremål vars geometri går in i en vägg (--wall-check). Skriver WALLCLIP-rader.
@@ -1494,6 +1500,8 @@ func _print_tour_list() -> void:
 			if String(sg.get("do", "")) == "rooms" and "--tour-points" in OS.get_cmdline_user_args():
 				print("TOURPTS %d %s" % [i, str(Camera.rooms_points(ctx, sg))])
 			acc += du + float(sg.get("hold", 0.0))
+		if not cli["tour"] and cli["shot"] == "":
+			get_tree().quit() # bara listan
 
 
 ## Slutskylten: stor text mitt i bilden som tonar fram över en mörknande bild.
