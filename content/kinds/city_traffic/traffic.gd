@@ -6,7 +6,7 @@ extends Node3D
 
 const SPEED := {"motorway": 29.0, "motorway_link": 17.0, "trunk": 24.0, "trunk_link": 15.0, "primary": 15.0, "primary_link": 12.0,
 	"secondary": 13.5, "secondary_link": 11.0, "tertiary": 12.0, "tertiary_link": 10.0, "residential": 8.0,
-	"unclassified": 9.0, "living_street": 4.5}
+	"unclassified": 9.0, "living_street": 4.5, "cycle": 5.2}
 const WEIGHT := {"motorway": 5.0, "motorway_link": 1.5, "trunk": 4.0, "trunk_link": 1.5, "primary": 3.5, "primary_link": 1.2,
 	"secondary": 3.0, "secondary_link": 1.0, "tertiary": 2.2, "tertiary_link": 1.0, "residential": 0.6,
 	"unclassified": 0.8, "living_street": 0.2}
@@ -27,9 +27,15 @@ var _hot: Array = []
 var _mm_bus: MultiMesh
 var _nb := 0
 var _mm_dogs: MultiMesh
+# cyklister: eget nät av cykelvägar
+var _bn := {"pos": PackedVector3Array(), "out": [], "ef": PackedInt32Array(), "et": PackedInt32Array(), "el": PackedFloat32Array(),
+	"ev": PackedFloat32Array(), "eo": PackedFloat32Array(), "ew": PackedFloat32Array(), "en": PackedFloat32Array()}
+var _bike := {"e": PackedInt32Array(), "s": PackedFloat32Array(), "k": PackedFloat32Array(), "lane": PackedFloat32Array(), "p": PackedVector3Array(), "yaw": PackedFloat32Array()}
+var _mm_bike: MultiMesh
+var _idx_b := {}
 
 
-func setup(p: Dictionary, car_mesh: Mesh, person: Mesh, dog: Mesh, walker_shader: Shader, seed_v: int, bus_mesh: Mesh = null) -> void:
+func setup(p: Dictionary, car_mesh: Mesh, person: Mesh, dog: Mesh, walker_shader: Shader, seed_v: int, bus_mesh: Mesh = null, bike_mesh: Mesh = null) -> void:
 	_rng.seed = seed_v
 	for r in p.get("roads", []):
 		_add_way(_cn, r[0], float(r[1]), int(r[2]) == 1, String(r[3]), int(r[4]), true)
@@ -41,6 +47,22 @@ func setup(p: Dictionary, car_mesh: Mesh, person: Mesh, dog: Mesh, walker_shader
 	for i in _nb:
 		_cars["k"][i] = _rng.randf_range(0.65, 0.8) # bussar kör lugnare
 	_spawn(_wn, _walk, int(p["walkers"]), false)
+	if bike_mesh != null and int(p.get("cyclists", 0)) > 0:
+		for cv in p.get("cycles", []):
+			_add_way(_bn, cv[0], float(cv[1]), false, "cycle", 0, false, _idx_b)
+		_spawn(_bn, _bike, int(p["cyclists"]), false)
+		for i in _bike["lane"].size():
+			_bike["lane"][i] = _rng.randf_range(0.35, 0.6) # höger sida av cykelbanan
+		_mm_bike = _make_mm(bike_mesh, _bike["e"].size(), false, true)
+		for i in _bike["e"].size():
+			# jackans färg i custom data (bike.gdshader)
+			var jc := Color.from_hsv(_rng.randf(), _rng.randf_range(0.2, 0.85), _rng.randf_range(0.25, 0.9))
+			_mm_bike.set_instance_custom_data(i, Color(jc.r, jc.g, jc.b, _rng.randf()))
+		var bmi := MultiMeshInstance3D.new()
+		bmi.multimesh = _mm_bike
+		bmi.name = "Cyclists"
+		add_child(bmi)
+		_step(_bike, _bn, 0.0, false)
 	var share := float(p.get("dog_share", 0.3))
 	for i in _walk["e"].size():
 		if _rng.randf() < share:
@@ -108,13 +130,13 @@ var _idx_c := {}
 var _idx_w := {}
 
 
-func _add_way(net: Dictionary, flat: Array, w: float, oneway: bool, cls: String, bridge_layer: int, car: bool) -> void:
+func _add_way(net: Dictionary, flat: Array, w: float, oneway: bool, cls: String, bridge_layer: int, car: bool, idx_o: Variant = null) -> void:
 	var pts := PackedVector2Array()
 	for i in range(0, flat.size() - 1, 2):
 		pts.append(Vector2(float(flat[i]), float(flat[i + 1])))
 	if pts.size() < 2:
 		return
-	var idx: Dictionary = _idx_c if car else _idx_w
+	var idx: Dictionary = (_idx_c if car else _idx_w) if idx_o == null else idx_o
 	# broar: samma höjd som osm_roads (ramper i ändarna)
 	var cum := PackedFloat32Array([0.0])
 	for i in range(1, pts.size()):
@@ -212,6 +234,8 @@ func _process(delta: float) -> void:
 	var dt := minf(delta, 0.1)
 	_step(_cars, _cn, dt, true)
 	_step(_walk, _wn, dt, false)
+	if _mm_bike != null:
+		_step(_bike, _bn, dt, false)
 
 
 func _step(ag: Dictionary, net: Dictionary, dt: float, car: bool) -> void:
@@ -232,7 +256,7 @@ func _step(ag: Dictionary, net: Dictionary, dt: float, car: bool) -> void:
 	var en: PackedFloat32Array = net["en"]
 	var pos: PackedVector3Array = net["pos"]
 	var outs: Array = net["out"]
-	var mm: MultiMesh = _mm_cars if car else _mm_walk
+	var mm: MultiMesh = _mm_cars if car else (_mm_bike if is_same(ag, _bike) else _mm_walk)
 	var snap := dt == 0.0
 	var follow := 1.0 - exp(-10.0 * dt)
 	for i in n:
@@ -293,7 +317,7 @@ func _step(ag: Dictionary, net: Dictionary, dt: float, car: bool) -> void:
 			_mm_bus.set_instance_transform(i, Transform3D(Basis(Vector3.UP, Y[i]), P[i]))
 		else:
 			mm.set_instance_transform(i - _nb, Transform3D(Basis(Vector3.UP, Y[i]), P[i]))
-	if not car:
+	if not car and is_same(ag, _walk):
 		for j in _dog_of.size():
 			var wi := _dog_of[j]
 			var bs := Basis(Vector3.UP, Y[wi])

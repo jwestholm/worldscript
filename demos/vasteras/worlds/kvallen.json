@@ -8167,7 +8167,8 @@
       "roof": "gabled"
      }
     ],
-    "furniture_kind": "street_furniture"
+    "furniture_kind": "street_furniture",
+    "cyclists": 500
    }
   }
  ],

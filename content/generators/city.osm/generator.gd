@@ -213,6 +213,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 	if String(p["traffic_kind"]) != "":
 		var cars: Array = []
 		var walks: Array = []
+		var cycles: Array = []
 		for r in d.get("roads", []):
 			var c := String(r["c"])
 			if r.has("tu"):
@@ -221,6 +222,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 				cars.append([_flat(r["pts"]), float(r["w"]), 1 if r.has("ow") else 0, c, int(r.get("ly", 0)) if r.has("br") else 0])
 			if c in WALK:
 				walks.append([_flat(r["pts"]), float(r["w"])])
+			if c == "cycleway":
+				cycles.append([_flat(r["pts"]), float(r["w"])])
 			elif c in SIDEWALK and urad > 0.0 and _centroid(r["pts"]).distance_to(uc) < urad * 1.3:
 				# trottoarer i innerstaden: på båda sidor om gatan
 				for sd in [-1.0, 1.0]:
@@ -240,7 +243,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 				for k in mini(3, nn / 2):
 					walks.append([_flat([ap[k * nn / 6], ap[(k * nn / 6 + nn / 2) % nn]]), 3.0])
 		out.append(Layout.entity("trafik", String(p["traffic_kind"]), 0, 0.0, 0.0, 0.0, 0.0, 1.0,
-			{"roads": cars, "walks": walks, "lots": lots, "cars": int(p["cars"]), "walkers": int(p["walkers"]), "parked": int(p["parked"]), "hot": p.get("hot", []), "buses": int(p.get("buses", 0))}))
+			{"roads": cars, "walks": walks, "lots": lots, "cars": int(p["cars"]), "walkers": int(p["walkers"]), "parked": int(p["parked"]), "hot": p.get("hot", []), "buses": int(p.get("buses", 0)), "cycles": cycles, "cyclists": int(p.get("cyclists", 0))}))
 	# saker längs körvägen (en parkerad bil vid starten ...): vänd längs vägen, åt sidan side_m (höger = +)
 	if line != null:
 		var L: float = line.length

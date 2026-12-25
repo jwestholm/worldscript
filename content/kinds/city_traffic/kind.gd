@@ -8,6 +8,7 @@ const HALO = preload("res://engine/presentation/shaders/light_halo.gdshader")
 const Geo = preload("res://engine/presentation/geo.gd")
 const Traffic = preload("res://content/kinds/city_traffic/traffic.gd")
 const WALKER = preload("res://content/kinds/city_traffic/walker.gdshader")
+const BIKE = preload("res://content/kinds/city_traffic/bike.gdshader")
 
 const CAR_COLORS := [[Color(0.92, 0.92, 0.9), 25], [Color(0.06, 0.06, 0.07), 20], [Color(0.62, 0.64, 0.66), 18],
 	[Color(0.36, 0.37, 0.39), 14], [Color(0.12, 0.2, 0.4), 8], [Color(0.55, 0.06, 0.05), 7], [Color(0.1, 0.25, 0.2), 3],
@@ -37,7 +38,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var t := Traffic.new()
 	t.name = "Traffic"
 	var bus: Mesh = style.cached("city_bus", func() -> Mesh: return bus_mesh())
-	t.setup(p, car_mesh, person_mesh(), dog_mesh(), WALKER, rng.randi(), bus)
+	var bike: Mesh = style.cached("city_bike", func() -> Mesh: return bike_mesh())
+	t.setup(p, car_mesh, person_mesh(), dog_mesh(), WALKER, rng.randi(), bus, bike)
 	root.add_child(t)
 	return root
 
@@ -223,6 +225,56 @@ static func bus_mesh() -> Mesh:
 	Geo.commit(ls, mesh, lm, "lights")
 	_halos(mesh, hz + 0.1, 0.8, 0.95)
 	return mesh
+
+
+## Cyklist (front = +Z): hjul (åttkantiga ringar), ram, styre, sadel, förare med jacka (COLOR.a = 0 → instansens
+## färg i bike.gdshader), mörka byxor (ben: UV2 = (1, fas) så att shadern trampar), hjälm.
+static func bike_mesh() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dark := Color(0.08, 0.08, 0.09)
+	var frame_c := Color(0.15, 0.15, 0.16)
+	# hjulen: ringar av tunna lådor
+	for wz in [0.52, -0.52]:
+		for i in 8:
+			var a0 := TAU * float(i) / 8.0
+			var c := Vector3(0, 0.34 + cos(a0) * 0.32, wz + sin(a0) * 0.32)
+			_bbox(st, c, Vector3(0.025, 0.03, 0.13), dark, Basis(Vector3.RIGHT, a0), Vector2.ZERO)
+	# ram: sadelrör, överrör, framgaffel, styre, sadel
+	_bbox(st, Vector3(0, 0.62, -0.12), Vector3(0.02, 0.3, 0.02), frame_c, Basis(Vector3.RIGHT, -0.3), Vector2.ZERO)
+	_bbox(st, Vector3(0, 0.8, 0.12), Vector3(0.02, 0.02, 0.34), frame_c, Basis(), Vector2.ZERO)
+	_bbox(st, Vector3(0, 0.62, 0.48), Vector3(0.02, 0.3, 0.02), frame_c, Basis(Vector3.RIGHT, 0.25), Vector2.ZERO)
+	_bbox(st, Vector3(0, 0.98, 0.42), Vector3(0.25, 0.02, 0.02), dark, Basis(), Vector2.ZERO)
+	_bbox(st, Vector3(0, 0.93, -0.22), Vector3(0.07, 0.03, 0.12), dark, Basis(), Vector2.ZERO)
+	# föraren: ben (trampar), bål framåtlutad (jacka), armar mot styret, huvud och hjälm
+	var pants := Color(0.12, 0.13, 0.18)
+	for sx in [-1.0, 1.0]:
+		_bbox(st, Vector3(0.1 * sx, 0.62, -0.08), Vector3(0.06, 0.3, 0.07), pants, Basis(Vector3.RIGHT, 0.35), Vector2(1.0, 0.5 + 0.5 * sx))
+	var jk := Color(0.5, 0.5, 0.5, 0.0)
+	_bbox(st, Vector3(0, 1.22, -0.05), Vector3(0.17, 0.3, 0.1), jk, Basis(Vector3.RIGHT, 0.45), Vector2.ZERO)
+	for sx in [-1.0, 1.0]:
+		_bbox(st, Vector3(0.17 * sx, 1.2, 0.22), Vector3(0.04, 0.04, 0.24), jk, Basis(Vector3.RIGHT, -0.5), Vector2.ZERO)
+	_bbox(st, Vector3(0, 1.58, 0.12), Vector3(0.09, 0.11, 0.1), Color(0.85, 0.66, 0.55), Basis(), Vector2.ZERO)
+	_bbox(st, Vector3(0, 1.69, 0.1), Vector3(0.11, 0.06, 0.14), Color(0.9, 0.9, 0.92), Basis(), Vector2.ZERO)
+	st.generate_normals()
+	var mesh := st.commit()
+	var m := ShaderMaterial.new()
+	m.shader = BIKE
+	mesh.surface_set_material(0, m)
+	return mesh
+
+
+static func _bbox(st: SurfaceTool, c: Vector3, h: Vector3, col: Color, b: Basis, uv2: Vector2) -> void:
+	var lc := Color(col.r, col.g, col.b, col.a).srgb_to_linear()
+	lc.a = col.a
+	var corners: Array = []
+	for i in 8:
+		corners.append(c + b * Vector3(h.x * (1 if i & 1 else -1), h.y * (1 if i & 2 else -1), h.z * (1 if i & 4 else -1)))
+	for f in [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]]:
+		for k in [0, 1, 2, 0, 2, 3]:
+			st.set_color(lc)
+			st.set_uv2(uv2)
+			st.add_vertex(corners[f[k]])
 
 
 ## Gående (1,75 m, front = +Z): ben, kropp, armar och huvud; leder i UV2 för walker.gdshader.

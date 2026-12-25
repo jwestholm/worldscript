@@ -137,6 +137,13 @@
    "default": 0,
    "doc": "stadsbussar i trafiken (traffic_kind)"
   },
+  "cyclists": {
+   "type": "int",
+   "min": 0,
+   "max": 2000,
+   "default": 0,
+   "doc": "cyklister på cykelvägarna (traffic_kind)"
+  },
   "districts": {
    "type": "any",
    "default": [],
