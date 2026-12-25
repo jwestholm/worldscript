@@ -9,6 +9,7 @@ const SHEET = preload("res://engine/presentation/shaders/sheet.gdshader")
 const FOOTPRINT = preload("res://engine/presentation/shaders/footprint.gdshader")
 const HANDPRINT = preload("res://engine/presentation/shaders/handprint.gdshader")
 const EYE_GLINT = preload("res://engine/presentation/shaders/eye_glint.gdshader")
+const BALL = preload("res://engine/presentation/shaders/ball.gdshader")
 const Geo = preload("res://engine/presentation/geo.gd")
 const Rng = preload("res://engine/core/rng.gd")
 
@@ -21,6 +22,7 @@ var _drapes: Array = [] # kroppar under lakan (draped): {mi, phase, seen_s, unse
 var _shadows: Array = [] # skuggor som går genom lampans ljus (shadow_pass): {node, a, b, t, s}
 var _grips: Array = [] # fingrar runt en dörrkant (door_fingers): {mi, a, b, t, out_s, hold, back_s}
 var _eyes: Array = [] # ögon i mörkret (eyes): {node, mats, t, s, blinks, seen, seen_s, gone, sound, db}
+var _balls: Array = [] # bollar som rullar fram (ball): {mi, a, b, t, roll_s, bounces, r, axis, life}
 var _reaches: Array = [] # händer under sängar (reach): {mi, out, in, phase, seen_s, left, k, ...}
 var _chain: Array = [] # lampor som slår till i tur och ordning (chain)
 var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på, nod]
@@ -47,6 +49,8 @@ func tick(delta: float, cam: Camera3D) -> void:
 		_grip_step(delta)
 	if not _eyes.is_empty():
 		_eyes_step(delta, cam)
+	if not _balls.is_empty():
+		_ball_step(delta, cam)
 	if not _shadows.is_empty():
 		_shadow_step(delta)
 
@@ -952,6 +956,143 @@ func eyes(st: Dictionary, cam: Camera3D) -> void:
 	dr._spot = at
 	if dr.hlog:
 		print("HAUNT ögon %.1f m bort vid %s" % [d, at])
+
+
+## En boll rullar fram ur mörkret (steget ball): längst bort där man ser (from_m, eller där sikten tar slut) kommer en
+## gammal gummiboll studsande (som om någon kastat den), studsarna allt lägre och tätare, och rullar sedan fram och
+## stannar en bit framför en (stop_m). Studsarnas ljud (bounce_sound, samma tidsschema: gap_s, gap_k) och rullandets
+## (roll_sound). Bollen ligger kvar en stund (life s) och tas bort när man inte ser den. Sätter platsen "spot" (där den
+## kommer ifrån).
+func ball(st: Dictionary, cam: Camera3D) -> void:
+	if dr.world_root == null:
+		dr._abort = true
+		return
+	var eye := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.1:
+		dr._abort = true
+		return
+	fwd = fwd.normalized()
+	var want := float(st.get("from_m", 8.0))
+	# den längsta fria sikten nära blickriktningen (blicken, eller längs korridoren om man råkar titta på en vägg)
+	var best_d := 0.0
+	var best_f := fwd
+	var cands: Array = [fwd]
+	for ax in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		if (ax as Vector3).dot(fwd) > 0.45:
+			cands.append(ax)
+	for cf in cands:
+		var dd := 0.6
+		while dd < want:
+			if dr.ctx.structure.sight_blocked(eye, eye + (cf as Vector3) * (dd + 0.4)):
+				break
+			dd += 0.2
+		if dd > best_d + 0.5:
+			best_d = dd
+			best_f = cf
+	var d := best_d
+	fwd = best_f
+	var stop_m := float(st.get("stop_m", 1.3))
+	if d < stop_m + 2.5:
+		if dr.hlog:
+			print("HAUNT boll: bara %.1f m fritt framåt, avbryter" % d)
+		dr._abort = true
+		return
+	var floor_y: float = eye.y - (dr.player.eye_height() if dr.player and dr.player.has_method("eye_height") else 1.65)
+	var r := float(st.get("radius", 0.09))
+	var rng: RandomNumberGenerator = dr._rng
+	var side := Vector3(-fwd.z, 0, fwd.x)
+	var a := eye + fwd * (d - 0.3) + side * rng.randf_range(-0.3, 0.3)
+	a.y = floor_y + r
+	var b := eye + fwd * stop_m + side * rng.randf_range(-0.25, 0.25)
+	b.y = floor_y + r
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 2.0
+	sm.radial_segments = 24
+	sm.rings = 12
+	mi.mesh = sm
+	var m := ShaderMaterial.new()
+	m.shader = BALL
+	m.set_shader_parameter("seed", rng.randf() * 10.0)
+	mi.material_override = m
+	dr.world_root.add_child(mi)
+	mi.global_position = a + Vector3(0, float(st.get("drop_m", 0.55)), 0)
+	# studsarna: samma schema som ljudet (sound.ball_bounce: gap_s, gap_k)
+	var gap := float(st.get("gap_s", 0.46))
+	var bounces: Array = []
+	var tb := 0.0
+	for k in int(st.get("count", 6)):
+		bounces.append([tb, gap])
+		tb += gap
+		gap *= float(st.get("gap_k", 0.7))
+	var roll_s := float(st.get("roll_s", 2.6))
+	_balls.append({"mi": mi, "a": a, "b": b, "t": -0.0001, "bounce_t": tb, "bounces": bounces, "roll_s": roll_s, "r": r,
+		"axis": side, "dist": a.distance_to(b), "life": float(st.get("life", 40.0)), "drop": float(st.get("drop_m", 0.55)),
+		"roll_sound": String(st.get("roll_sound", "")), "rolled": false, "db": float(st.get("db", -6.0))})
+	var snd := String(st.get("bounce_sound", ""))
+	if snd != "":
+		dr.audio.require([snd])
+		dr.audio.play(snd, [a.x, a.y, a.z], float(st.get("db", -6.0)))
+	if String(st.get("roll_sound", "")) != "":
+		dr.audio.require([String(st["roll_sound"])])
+	dr._spot = a + Vector3(0, 0.25, 0) # där den kommer ifrån (man tittar dit den hörs studsa)
+	if dr.hlog:
+		print("HAUNT boll från %.1f m till %.1f m" % [d, stop_m])
+
+
+func _ball_step(delta: float, cam: Camera3D) -> void:
+	var keep: Array = []
+	for e in _balls:
+		var mi: MeshInstance3D = e["mi"]
+		if not is_instance_valid(mi):
+			continue
+		e["t"] = float(e["t"]) + delta
+		var t := float(e["t"])
+		var a: Vector3 = e["a"]
+		var b: Vector3 = e["b"]
+		var tb := float(e["bounce_t"])
+		var total := tb + float(e["roll_s"])
+		# hur långt den kommit: studsarna tar en tredjedel av vägen, sedan rullar den och saktar in (kvadratiskt)
+		var k := 0.0
+		if t < tb:
+			k = 0.33 * t / tb
+		else:
+			var u := clampf((t - tb) / float(e["roll_s"]), 0.0, 1.0)
+			k = 0.33 + 0.67 * (1.0 - (1.0 - u) * (1.0 - u))
+			if not e["rolled"]:
+				e["rolled"] = true
+				if String(e["roll_sound"]) != "":
+					var mid := a.lerp(b, 0.6)
+					dr.audio.play(String(e["roll_sound"]), [mid.x, mid.y, mid.z], float(e["db"]) - 4.0)
+		var pos := a.lerp(b, k)
+		# höjden: parabler mellan studsarna, var och en lägre (höjden går med tiden i kvadrat)
+		var h := 0.0
+		if t < tb:
+			for bo in e["bounces"]:
+				var t0 := float(bo[0])
+				var g := float(bo[1])
+				if t >= t0 and t < t0 + g:
+					var x := (t - t0) / g
+					h = 4.0 * x * (1.0 - x) * (g / 0.46) * (g / 0.46) * float(e["drop"])
+			if t < 0.0001:
+				h = float(e["drop"])
+		var prev := mi.global_position
+		mi.global_position = pos + Vector3(0, h, 0)
+		# rullar: vrid runt sidoaxeln efter hur långt den gått
+		var moved := Vector2(pos.x - prev.x, pos.z - prev.z).length()
+		if moved > 0.0001:
+			mi.global_rotate(e["axis"] as Vector3, -moved / float(e["r"]))
+		e["life"] = float(e["life"]) - delta
+		if float(e["life"]) <= 0.0 and t > total:
+			var cf := -cam.global_transform.basis.z
+			if cf.dot((mi.global_position - cam.global_position).normalized()) < 0.3:
+				mi.queue_free()
+				continue
+		keep.append(e)
+	_balls = keep
 
 
 ## Första föremålet (synlig geometri under världens Objects) som linjen a->b går igenom: andel 0..1 av vägen, eller -1.

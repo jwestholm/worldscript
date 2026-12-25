@@ -1,0 +1,20 @@
+{
+ "catalog": 1,
+ "id": "sound.ball_roll",
+ "type": "sound",
+ "summary": "En boll som rullar över ett grusigt stengolv: ett lågt, gnistrande mullrande som saktar in.",
+ "tags": [
+  "ball",
+  "roll",
+  "floor",
+  "child"
+ ],
+ "recipe": "scrape",
+ "synth": {
+  "seconds": 2.4,
+  "res_hz": 240,
+  "rate_hz": 55
+ },
+ "variants": 3,
+ "gain_db": -10
+}

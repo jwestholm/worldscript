@@ -1,0 +1,25 @@
+{
+ "catalog": 1,
+ "id": "sound.ball_bounce",
+ "type": "sound",
+ "summary": "En gammal gummiboll som studsar på stengolv: dova, ihåliga dunsar som kommer tätare och svagare tills den rullar.",
+ "tags": [
+  "ball",
+  "bounce",
+  "rubber",
+  "child"
+ ],
+ "recipe": "knock",
+ "synth": {
+  "count": 6,
+  "gap_s": 0.46,
+  "gap_k": 0.7,
+  "amp_k": 0.72,
+  "thump_hz": 115,
+  "thump_d": 0.07,
+  "noise_hz": 700,
+  "click": 0.15
+ },
+ "variants": 3,
+ "gain_db": -2
+}

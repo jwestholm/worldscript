@@ -311,12 +311,18 @@ static func _slam(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 
 ## Knackningar: 2–5 slag på trä, ibland ojämnt.
 static func _knock(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
-	var n := int(p.get("count", 3)) + (1 if rs.f() < 0.4 else 0)
-	var x := _buf(0.4 * n + 0.8)
+	# gap_k, amp_k < 1: varje slag kommer tätare och svagare (en boll som studsar ut); noise_hz, click: ljudets karaktär
+	var n := int(p.get("count", 3)) + (1 if rs.f() < 0.4 and not p.has("gap_k") else 0)
+	var x := _buf(float(p.get("gap_s", 0.3)) * 1.3 * n + 0.8)
 	var t := 0.02
+	var gap := float(p.get("gap_s", 0.3))
+	var amp := 1.0
 	for k in n:
-		_hit(x, t, {"thump_hz": p.get("thump_hz", 170.0), "thump_d": 0.045, "noise_hz": 1400.0, "noise_d": 0.018, "click": 0.5}, rs, rs.rng(0.7, 1.0))
-		t += float(p.get("gap_s", 0.3)) * rs.rng(0.8, 1.25)
+		_hit(x, t, {"thump_hz": p.get("thump_hz", 170.0), "thump_d": float(p.get("thump_d", 0.045)), "noise_hz": float(p.get("noise_hz", 1400.0)),
+			"noise_d": 0.018, "click": float(p.get("click", 0.5))}, rs, rs.rng(0.7, 1.0) * amp)
+		t += gap * rs.rng(0.8, 1.25) if not p.has("gap_k") else gap
+		gap *= float(p.get("gap_k", 1.0))
+		amp *= float(p.get("amp_k", 1.0))
 	return x
 
 

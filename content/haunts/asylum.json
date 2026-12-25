@@ -2026,6 +2026,62 @@
    "where": "indoor"
   },
   {
+   "id": "haunt.ball_rolls",
+   "summary": "Allt blir tyst. Längst bort i mörkret studsar något, dovt, allt tätare: en gammal röd gummiboll kommer studsande ut ur mörkret, som om någon kastat den, och rullar sakta fram och stannar vid ens fötter. Långt borta fnissar ett barn.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 12,
+     "fade": 1.5
+    },
+    {
+     "t": 1.2,
+     "do": "ball",
+     "from_m": 9.0,
+     "stop_m": 1.2,
+     "count": 6,
+     "gap_s": 0.46,
+     "gap_k": 0.7,
+     "roll_s": 2.8,
+     "bounce_sound": "sound.ball_bounce",
+     "roll_sound": "sound.ball_roll",
+     "db": -5
+    },
+    {
+     "t": 1.5,
+     "do": "react",
+     "at": "spot",
+     "s": 4.0
+    },
+    {
+     "t": 6.2,
+     "do": "sound",
+     "sound": "sound.giggle",
+     "at": "far",
+     "db": -16
+    },
+    {
+     "t": 6.6,
+     "do": "cold",
+     "amount": 0.6,
+     "s": 12
+    }
+   ],
+   "where": "indoor",
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 600,
+   "max_per_run": 1,
+   "weight": 0.6,
+   "tags": [
+    "asylum",
+    "child"
+   ]
+  },
+  {
    "id": "haunt.music_box_far",
    "summary": "En speldosa spelar några toner i ett rum långt bort.",
    "steps": [

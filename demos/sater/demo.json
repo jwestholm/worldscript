@@ -287,6 +287,10 @@
      {
       "id": "haunt.mannen",
       "t": 6.0
+     },
+     {
+      "id": "haunt.ball_rolls",
+      "t": -3.3
      }
     ]
    },

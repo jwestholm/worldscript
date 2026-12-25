@@ -198,6 +198,10 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     som leder (axel-armbåge-hand, höft-knä-fot; _seg), armbågarna bakåt och knäna ut som en grodas, diagonal gång,
     huvudet upplyft. Tvärs över en bit framför (cross_m), från kanten av det fria i stället för inne i väggen (gäller
     alla "cross"); yaw_deg vrider en figur. I turen i övervåningens korridor (~450 s), syns mellan dörrbladen.
+43. [gjort 25/12] Bollen (haunt.ball_rolls, steget ball, ball.gdshader, sound.ball_bounce/ball_roll): en gammal
+    blekt röd gummiboll med gulnat band, skavd och dammig, studsar fram ur mörkret i samma tidsschema som ljudet
+    (knock-receptet fick gap_k/amp_k: tätare och svagare slag) och rullar fram och stannar vid ens fötter; ligger
+    kvar. Väljer den längsta fria sikten nära blicken. I turen i bottenvåningens korridor direkt efter hallen (~40 s).
 
 ## Motor-todo (inte bara Säter)
 
