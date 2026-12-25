@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "sound.nail_scratch",
+ "type": "sound",
+ "summary": "Naglar som drar över målat trä: ett kort, torrt, högt skrap, som när någon griper om en dörrkant.",
+ "tags": [
+  "nails",
+  "scratch",
+  "wood",
+  "door"
+ ],
+ "recipe": "scrape",
+ "synth": {
+  "seconds": 0.55,
+  "res_hz": 2300,
+  "rate_hz": 150,
+  "lp_hz": 6500
+ },
+ "variants": 3,
+ "gain_db": -9
+}

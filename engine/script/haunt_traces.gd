@@ -774,7 +774,7 @@ static func _sit_drape(mesh: ArrayMesh, c: Vector3, seed: int, turn := 0.0) -> v
 
 ## Fingrar runt dörrkanten (steget door_fingers): på andra sidan ett dörrblad som står på glänt griper en hand om
 ## bladets fria kant, i huvudhöjd. Fingrarna kryper sakta fram runt kanten (out_s), ligger kvar (hold) och dras
-## undan snabbt. Ingen kropp syns: bara fyra fingrar runt kanten och en tumme. s: hela förloppet högst.
+## undan snabbt (sound). Ingen kropp syns: bara fyra fingrar runt kanten och en tumme. grip_sound: när de griper tag.
 func door_fingers(st: Dictionary, di: int, cam: Camera3D) -> void:
 	var doors: Array = dr.ctx.structure.doors
 	if di < 0 or di >= doors.size():
@@ -809,7 +809,10 @@ func door_fingers(st: Dictionary, di: int, cam: Camera3D) -> void:
 	mi.global_transform = Transform3D(Basis(x3, y3 * 1.9, z3), hidden)
 	d["vel"] = 0.0
 	_grips.append({"mi": mi, "a": hidden, "b": shown, "t": 0.0, "out_s": float(st.get("out_s", 1.8)),
-		"hold": float(st.get("hold", 2.2)), "back_s": 0.18, "sound": String(st.get("sound", "")), "db": float(st.get("db", -10.0)), "done": false})
+		"hold": float(st.get("hold", 2.2)), "back_s": 0.18, "sound": String(st.get("sound", "")), "db": float(st.get("db", -10.0)), "done": false,
+		"grip_sound": String(st.get("grip_sound", "")), "gripped": false})
+	if String(st.get("grip_sound", "")) != "":
+		dr.audio.require([String(st["grip_sound"])])
 	dr._spot = shown
 	if dr.hlog:
 		print("HAUNT fingrar runt dörr %s vid %s" % [d["id"], shown])
@@ -833,6 +836,10 @@ func _grip_step(delta: float) -> void:
 			k = k - sin(k * TAU * 3.0) / (TAU * 3.0) * 0.8
 			mi.global_position = a.lerp(b, clampf(k, 0.0, 1.0))
 		elif t < out_s + hold:
+			if not g["gripped"]:
+				g["gripped"] = true
+				if String(g["grip_sound"]) != "":
+					dr.audio.play(String(g["grip_sound"]), [b.x, b.y, b.z], float(g["db"]) - 2.0)
 			mi.global_position = b + Vector3(0, sin(t * 7.0) * 0.002, 0)
 		else:
 			if not g["done"]:

@@ -177,6 +177,9 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 37. [gjort 25/12] Fingrar runt dörrkanten (haunt.door_fingers, motorsteget door_fingers, målet door + ajar): på
     andra sidan en dörr som står på glänt kryper fyra fingrar och en tumme fram runt bladets kant i huvudhöjd,
     håller tag och dras undan; dörren knarrar. Ingen kropp syns.
+38. [gjort 25/12] Hörnet i cellen (peek_corner): gestalten står med ansiktet mot väggen framför fönstret, tät
+    siluett, och vänder sig om tvärt (figurens face_away + turn_s) innan dörren slår igen. Fingrarna runt
+    dörrkanten skrapar med naglarna när de griper tag (sound.nail_scratch). Spegelbildens arm följer lampan.
 
 ## Motor-todo (inte bara Säter)
 

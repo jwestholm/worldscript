@@ -131,17 +131,17 @@ func follow(feet: Vector3, yaw: float, pitch: float, aim: Vector3) -> void:
 			bounce.light_energy = 0.3 + 0.45 * smoothstep(0.5, 2.5, el)
 		if _stare_left <= 0.0:
 			_back = 0.12
-		return
-	if _back > 0.0:
+	elif _back > 0.0:
 		# ryck tillbaka: på några bildrutor, inte mjukt
 		_back -= dt
 		if bounce:
 			bounce.light_energy = 0.3
 		rotation = Vector3(0, lerp_angle(rotation.y, yaw, 0.5), 0)
 		head.rotation = head.rotation.lerp(Vector3(pitch * 0.8, 0, 0), 0.5)
-		return
-	rotation = Vector3(0, yaw, 0)
-	head.rotation = Vector3(pitch * 0.8, 0, 0)
+	else:
+		rotation = Vector3(0, yaw, 0)
+		head.rotation = Vector3(pitch * 0.8, 0, 0)
+	# armen med lampan följer alltid den riktiga lampan (ljuset kommer därifrån), även när kroppen står kvar
 	if aim != Vector3.ZERO:
 		var la := global_transform.basis.inverse() * aim
 		arm.rotation = Vector3(atan2(la.y, Vector2(la.x, la.z).length()) , atan2(-la.x, -la.z), 0)

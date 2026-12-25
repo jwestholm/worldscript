@@ -17,6 +17,7 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   figure {mirror_only: true}: syns bara i speglar och glas; {vanish_turn: true}: borta när man vänder sig om
 ##     {no_glitch: true}: räknas inte som närvaro (lampan fladdrar inte av den: händelsen styr lampan själv)
 ##     {side_m: 0.8}: "behind" så långt åt sidan (över axeln); {cloud: 0..1}: hur mycket den ryker (1 = rök, 0 = tät form)
+##     {face_away: true, turn_s: s}: står med ryggen mot en och vänder sig om efter turn_s sekunder
 ##     {ceiling: true}: hänger upp och ner i taket ovanför banans punkt (platsen "spot" blir dess huvud)
 ##     {backlight: [r,g,b,energi, avstånd bakom, räckvidd]}: ett svagt ljus bakom figuren så att den syns som siluett
 ##     (mirror_only har det som standard, [0,0,0,0] = av)
@@ -1051,6 +1052,9 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	face_dir.y = 0.0
 	if face_dir.length() > 0.001:
 		f.look_at(f.global_position + face_dir.normalized(), Vector3.UP, true)
+	if bool(st.get("face_away", false)):
+		# står med ryggen mot en (mot hörnet, mot väggen); turn_s: vänder sig om efter så många sekunder
+		f.rotate_y(PI)
 	if bool(st.get("ceiling", false)):
 		# hänger i taket, upp och ner: fötterna mot taket, huvudet nedåt, vänd mot en (rullad ett halvt varv)
 		var pc: Vector3 = path[0]
@@ -1097,6 +1101,7 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 		"step_sound": String(st.get("step_sound", "")), "step_db": float(st.get("step_db", -4.0)),
 		"creep": float(st.get("creep", 0.0)), "lean": float(st.get("lean", 0.0)),
 		"face_d": (path[0] as Vector3).distance_to(cam.global_position - Vector3(0, player.eye_height() if player else 1.65, 0)) if String(st.get("path", "")) == "face" else 0.0,
+		"turn_at": float(st.get("turn_s", -1.0)), "turn_k": -1.0,
 		"glimpse": st.get("glimpse", glimpse_default), "gl_t": float((st.get("glimpse", glimpse_default) as Array)[0]) if not (st.get("glimpse", glimpse_default) as Array).is_empty() else 0.0})
 	if String(st.get("step_sound", "")) != "" and audio != null:
 		audio.require([String(st["step_sound"])])
@@ -1308,6 +1313,20 @@ func _move_figures(delta: float, cam: Camera3D) -> void:
 			var ft := cam.global_position - Vector3(0, player.eye_height() if player else 1.65, 0) + fw * float(f["face_d"])
 			nd.global_position = ft
 			nd.look_at(ft - fw, Vector3.UP, true)
+		# vänder sig om (face_away + turn_s): ett snabbt ryck runt, mot kameran
+		if float(f.get("turn_at", -1.0)) > 0.0 and is_instance_valid(nd):
+			f["turn_at"] = float(f["turn_at"]) - delta
+			if float(f["turn_at"]) <= 0.0:
+				f["turn_k"] = 0.0
+				f["turn_from"] = nd.global_basis.get_rotation_quaternion()
+		if float(f.get("turn_k", -1.0)) >= 0.0 and float(f["turn_k"]) < 1.0 and is_instance_valid(nd):
+			f["turn_k"] = minf(1.0, float(f["turn_k"]) + delta / 0.32)
+			var tc := cam.global_position - nd.global_position
+			tc.y = 0.0
+			if tc.length() > 0.01:
+				var want_q := Basis.looking_at(-tc.normalized(), Vector3.UP).get_rotation_quaternion()
+				var kk := float(f["turn_k"])
+				nd.global_basis = Basis((f["turn_from"] as Quaternion).slerp(want_q, kk * kk * (3.0 - 2.0 * kk)))
 		var path: Array = f["path"]
 		var i: int = f["i"]
 		if f.get("chase", false):

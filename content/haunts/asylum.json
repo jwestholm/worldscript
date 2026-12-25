@@ -1148,7 +1148,8 @@
      "out_s": 2.0,
      "hold": 2.4,
      "sound": "sound.door_creak",
-     "db": -8
+     "db": -8,
+     "grip_sound": "sound.nail_scratch"
     },
     {
      "t": 1.6,
@@ -2607,15 +2608,19 @@
   },
   {
    "id": "haunt.peek_corner",
-   "summary": "Man öppnar en celldörr och tittar in: någon står i hörnet. Dörren slår igen av sig själv, lampan fladdrar och något andas bakom en.",
+   "summary": "Man öppnar en celldörr och tittar in: någon står i hörnet med ansiktet mot väggen. Den vänder sig om, tvärt. Dörren slår igen av sig själv, lampan fladdrar och något andas bakom en.",
    "steps": [
     {
      "t": 0,
      "do": "figure",
      "path": "corner",
-     "s": 2.2,
+     "s": 2.3,
      "speed": 0.0,
-     "vanish_seen": false
+     "vanish_seen": false,
+     "face_away": true,
+     "turn_s": 1.5,
+     "glimpse": [],
+     "cloud": 0.45
     },
     {
      "t": 0.15,
