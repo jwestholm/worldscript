@@ -52,7 +52,7 @@ void fragment() {
 			c *= 0.9 + 0.15 * fbm2(vec2(u, v) * 7.0 + th * 9.0);
 			float fog = 1.0 - smoothstep(0.0, 0.025, min(min(tf.x, 1.0 - tf.x), min(tf.y, 1.0 - tf.y)));
 			c = mix(c, c * 0.45, fog * 0.6);
-			extra_h -= fog * 0.25;
+			extra_h -= fog * 0.1;
 			float miss = step(0.94, th);
 			c = mix(c, vec3(0.07, 0.065, 0.06) * (0.8 + 0.4 * fbm2(vec2(u, v) * 12.0)), miss * 0.92);
 			rough = mix(0.5, 0.95, miss);

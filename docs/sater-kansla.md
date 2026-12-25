@@ -203,6 +203,11 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     (knock-receptet fick gap_k/amp_k: tätare och svagare slag) och rullar fram och stannar vid ens fötter; ligger
     kvar. Väljer den längsta fria sikten nära blicken. I turen i bottenvåningens korridor direkt efter hallen (~40 s).
 
+45. [gjort 25/12] Den tappade lampan (haunt.torch_dropped, torch mode drop, sound.torch_drop): ficklampan fladdrar
+    och glider ur handen, faller snurrande, studsar och skramlar och blir liggande en knapp meter fram, lysande
+    längs golvet (lampkroppen syns: plåt, krom, glaset lyser). Kameran tittar ner längs ljuset (react along_m);
+    genom käglan går ett par ben förbi (figure cross from_spot: från platsen i lampans riktning). Lampan slocknar,
+    andning bakom; sedan har man den i handen igen. I turen i övervåningens korridor (~560 s).
 44. [gjort 25/12] Motor, geometri: föremålens multimesh delas i rutor (sidan efter siktavståndet, 16–64 m) så att
     synfältet och visibility_range skär bort det som inte syns, och tunga meshar i många exemplar (gran, björk)
     får detaljnivåer (ImporterMesh.generate_lods). Trianglar per bild utomhus 4,6 → 3,0 miljoner, samma bild.

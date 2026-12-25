@@ -1007,6 +1007,10 @@
      {
       "id": "haunt.mannen",
       "t": 32.0
+     },
+     {
+      "id": "haunt.torch_dropped",
+      "t": -42.0
      }
     ]
    },

@@ -524,6 +524,88 @@
    "where": "indoor"
   },
   {
+   "id": "haunt.torch_dropped",
+   "summary": "Handen darrar, lampan fladdrar och glider ur greppet: den slår i golvet, studsar och blir liggande en bit framför en, lysande längs golvet. Man tittar ner på den. Genom ljuskäglan, ett par meter bort, går två bara fötter förbi, sakta. Lampan slocknar. Någon andas bakom en. När den tänds igen har man den i handen.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 11,
+     "fade": 1.0
+    },
+    {
+     "t": 0.2,
+     "do": "torch",
+     "mode": "flicker",
+     "s": 0.5
+    },
+    {
+     "t": 0.75,
+     "do": "torch",
+     "mode": "drop",
+     "s": 8.6,
+     "sound": "sound.torch_drop"
+    },
+    {
+     "t": 0.85,
+     "do": "react",
+     "at": "spot",
+     "s": 7.4,
+     "along_m": 1.3
+    },
+    {
+     "t": 2.4,
+     "do": "figure",
+     "path": "cross",
+     "s": 3.2,
+     "speed": 0.9,
+     "cross_m": [
+      2.3,
+      2.8
+     ],
+     "glimpse": [],
+     "no_glitch": true,
+     "cloud": 0.25,
+     "step_sound": "sound.step_wet",
+     "step_db": -12,
+     "vanish_seen": false,
+     "from_spot": true
+    },
+    {
+     "t": 5.6,
+     "do": "torch",
+     "mode": "off",
+     "s": 1.3
+    },
+    {
+     "t": 6.3,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "behind",
+     "db": -8
+    },
+    {
+     "t": 9.6,
+     "do": "cold",
+     "amount": 0.7,
+     "s": 12
+    }
+   ],
+   "where": "indoor",
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "weight": 0.5,
+   "tags": [
+    "asylum",
+    "torch",
+    "presence"
+   ]
+  },
+  {
    "id": "haunt.hum_walls",
    "summary": "Ett elektriskt brum i väggarna, som om ledningarna lever.",
    "steps": [

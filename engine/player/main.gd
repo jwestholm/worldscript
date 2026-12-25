@@ -55,6 +55,8 @@ var _tour_snap := false
 var _fog_base: Array = [] # dimman ute (återställs vid bygge)
 var _fog_in := 0.0 # nästa turbild utan utjämning (bilder mitt i turen)
 var cam: Camera3D
+var _drop := {} ## den tappade ficklampan (torch_drop): {t, s, from, land, hit}
+var _torch_body: Node3D
 var stereo: MeshInstance3D ## 3D-läget (av som standard): demo.stereo {mode, disp_px, zero_m}, --stereo <läge>, tangent 3D = V
 var reflections: Node3D # speglar och glas (engine/presentation/reflections.gd)
 var avatar: Node3D # spelarens kropp, bara synlig i speglar
@@ -490,10 +492,144 @@ func react_to(pos: Vector3, s: float) -> void:
 func torch_event(mode: String, s: float) -> void:
 	if torch == null or not torch.visible:
 		return
+	if mode == "drop":
+		torch_drop(s)
+		return
 	if mode == "off":
 		_torch_off = s
 	else:
 		_flicker_left = s
+
+
+## Ficklampan tappas (haunt-steget torch mode drop): den faller ur handen, studsar och rullar och blir liggande en
+## bit framför en, lysande längs golvet; efter s sekunder tas den upp igen. Ger platsen där den ligger (INF: ingen
+## lampa). snd: ljudet när den slår i golvet. Medan den ligger syns lampkroppen (en plåtlampa), annars sitter den utanför bild.
+func torch_drop(s: float, snd: String = "") -> Vector3:
+	if torch == null or not torch.visible or not _drop.is_empty():
+		return Vector3.INF
+	var f := -cam.global_transform.basis.z
+	f.y = 0.0
+	if f.length() < 0.1:
+		return Vector3.INF
+	f = f.normalized()
+	var side := Vector3(-f.z, 0, f.x)
+	var land := cam.global_position + f * 0.9 + side * randf_range(-0.1, 0.3)
+	land.y = cam.global_position.y - eye_height() + 0.035
+	var yaw := atan2(-f.x, -f.z) + randf_range(-0.3, 0.3)
+	var lb := Basis.from_euler(Vector3(deg_to_rad(1.5), yaw, 0.0))
+	_drop = {"t": 0.0, "s": maxf(s, 1.0), "from": torch.global_transform, "land": Transform3D(lb, land), "hit": false, "snd": snd}
+	if snd != "":
+		audio.require([snd])
+	if _torch_body == null:
+		_torch_body = _make_torch_body()
+		torch.add_child(_torch_body)
+	_torch_body.visible = true
+	return land
+
+
+## Den tappade lampans riktning längs golvet (eller noll).
+func torch_beam_dir() -> Vector3:
+	if _drop.is_empty():
+		return Vector3.ZERO
+	var d := -((_drop["land"] as Transform3D).basis.z)
+	d.y = 0.0
+	return d.normalized()
+
+
+func _make_torch_body() -> Node3D:
+	# en gammal plåtficklampa: matt svart kropp, krom kring glaset (bakåt från ljuset: ljuset lyser längs -z)
+	var root := Node3D.new()
+	var body := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.019
+	cm.bottom_radius = 0.019
+	cm.height = 0.2
+	body.mesh = cm
+	body.rotation.x = PI * 0.5
+	body.position = Vector3(0, 0, 0.12)
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(0.05, 0.05, 0.05)
+	bm.roughness = 0.55
+	bm.metallic = 0.4
+	body.material_override = bm
+	root.add_child(body)
+	var head := MeshInstance3D.new()
+	var hm := CylinderMesh.new()
+	hm.top_radius = 0.028
+	hm.bottom_radius = 0.021
+	hm.height = 0.05
+	head.mesh = hm
+	head.rotation.x = -PI * 0.5
+	head.position = Vector3(0, 0, 0.005)
+	var cmat := StandardMaterial3D.new()
+	cmat.albedo_color = Color(0.6, 0.6, 0.58)
+	cmat.metallic = 0.9
+	cmat.roughness = 0.3
+	head.material_override = cmat
+	root.add_child(head)
+	var lens := MeshInstance3D.new()
+	var lm := CylinderMesh.new()
+	lm.top_radius = 0.025
+	lm.bottom_radius = 0.025
+	lm.height = 0.002
+	lens.mesh = lm
+	lens.rotation.x = PI * 0.5
+	lens.position = Vector3(0, 0, -0.021)
+	var em := StandardMaterial3D.new()
+	em.albedo_color = Color(1, 0.95, 0.85)
+	em.emission_enabled = true
+	em.emission = Color(1.0, 0.93, 0.82)
+	em.emission_energy_multiplier = 6.0
+	lens.material_override = em
+	root.add_child(lens)
+	for c in root.get_children():
+		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return root
+
+
+## Den tappade lampan: fall (snurrar), studs och skrammel, ligger still, tas upp.
+func _drop_step(delta: float) -> void:
+	_drop["t"] = float(_drop["t"]) + delta
+	var t := float(_drop["t"])
+	var fr: Transform3D = _drop["from"]
+	var ld: Transform3D = _drop["land"]
+	var fall := 0.4
+	var s := float(_drop["s"])
+	if t < fall:
+		var k := t / fall
+		var pos := fr.origin.lerp(ld.origin, k)
+		pos.y = lerpf(fr.origin.y, ld.origin.y, k * k)
+		var spin := Basis(ld.basis.x, 2.6 * (1.0 - k)) * Basis(Vector3.UP, 1.4 * (1.0 - k))
+		torch.global_transform = Transform3D(fr.basis.slerp(spin * ld.basis, k).orthonormalized(), pos)
+		torch.light_energy = _torch_energy
+	elif t < fall + 0.7:
+		if not _drop["hit"]:
+			_drop["hit"] = true
+			if String(_drop["snd"]) != "":
+				audio.play(String(_drop["snd"]), [ld.origin.x, ld.origin.y, ld.origin.z], -3.0)
+		var k2 := (t - fall) / 0.7
+		var hop := 0.07 * absf(sin(k2 * PI * 2.0)) * (1.0 - k2)
+		var wob := Basis(Vector3.UP, 0.5 * (1.0 - k2) * sin(k2 * 14.0)) * Basis(ld.basis.x, 0.35 * (1.0 - k2) * sin(k2 * 9.0 + 1.0))
+		torch.global_transform = Transform3D((wob * ld.basis).orthonormalized(), ld.origin + Vector3(0, hop, 0))
+		# glappkontakten av smällen
+		torch.light_energy = _torch_energy * (randf_range(0.0, 0.3) if k2 < 0.35 and randf() < 0.6 else 1.0)
+	elif t < s:
+		torch.global_transform = ld
+		if _torch_off > 0.0:
+			_torch_off -= delta
+			torch.light_energy = 0.0 if _torch_off > 0.12 else _torch_energy * randf_range(0.3, 1.0)
+		else:
+			torch.light_energy = _torch_energy
+	elif t < s + 0.6:
+		var k3 := smoothstep(0.0, 1.0, (t - s) / 0.6)
+		var want := cam.global_transform
+		want.origin += want.basis.x * 0.22 - want.basis.y * 0.28
+		torch.global_transform = Transform3D(ld.basis.slerp(want.basis, k3).orthonormalized(), ld.origin.lerp(want.origin, k3))
+		torch.light_energy = _torch_energy
+	else:
+		_drop = {}
+		if _torch_body:
+			_torch_body.visible = false
 
 
 func eye_height() -> float:
@@ -564,6 +700,9 @@ func _make_dust(amount: float) -> GPUParticles3D:
 
 func _torch_step(delta: float) -> void:
 	if torch == null:
+		return
+	if not _drop.is_empty():
+		_drop_step(delta)
 		return
 	var want := cam.global_transform
 	var eye := want.origin

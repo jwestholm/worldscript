@@ -1,0 +1,24 @@
+{
+ "catalog": 1,
+ "id": "sound.torch_drop",
+ "type": "sound",
+ "summary": "En ficklampa av plåt som tappas på stengolv: ett hårt klonk, två små studsar och ett kort skrammel när den rullar.",
+ "tags": [
+  "torch",
+  "drop",
+  "metal"
+ ],
+ "recipe": "knock",
+ "synth": {
+  "count": 4,
+  "gap_s": 0.16,
+  "gap_k": 0.55,
+  "amp_k": 0.5,
+  "thump_hz": 380,
+  "thump_d": 0.025,
+  "noise_hz": 3200,
+  "click": 0.7
+ },
+ "variants": 2,
+ "gain_db": -1
+}

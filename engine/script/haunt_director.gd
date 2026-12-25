@@ -11,7 +11,8 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   sound {sound, at: target|behind|near|far_room|above|below|outside|player, db}
 ##   effect {name}            målnodens haunt(name, env) (kranen rinner, lampan gungar, boken faller ...)
 ##   door {vel}               knuffar måldörren (positivt öppnar, negativt stänger)
-##   torch {mode: flicker|off, s}
+##   torch {mode: flicker|off|drop, s, sound}: drop = ficklampan tappas (sound när den slår i) och blir liggande framför en, lysande längs golvet,
+##                            i s sekunder (sätter "spot" där den ligger); off/flicker gäller även den liggande lampan
 ##   figure {path: window|cross|stairs_down|stand|outside_run|corner|charge, s, speed, chase?, keep_m?}
 ##   clear: alla figurer försvinner
 ##   figure {mirror_only: true}: syns bara i speglar och glas; {vanish_turn: true}: borta när man vänder sig om
@@ -24,11 +25,13 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##     (mirror_only har det som standard, [0,0,0,0] = av)
 ##   figurvägen "behind": står bakom en, vänd mot en
 ##   figurvägen "ahead": står rakt fram, ahead_m meter bort (eller där sikten tar slut), vänd mot en
-##   figurvägen "cross": tvärs över en bit framför (cross_m: [min, max] meter, standard 6-10)
+##   figurvägen "cross": tvärs över en bit framför (cross_m: [min, max] meter, standard 6-10);
+##     from_spot: true = från platsen spot i dess riktning (genom den tappade lampans ljus)
 ##   debris {at: ahead|target, n}: puts faller från taket
 ##   strike {near, if_storm}: blixt via vädret (om det finns åska, eller alltid med if_storm: false)
 ##   react {s, turn_deg, at}  kameran (på tur) vänder sig snabbt mot händelsen och söker av med lampan; turn_deg: i stället
 ##                            så många grader bort från där man tittar (ett ljud vid sidan); at "spot": mot platsen
+##                            (along_m: så långt fram i platsens riktning, t.ex. längs den tappade lampans ljus)
 ##   door_fingers {s, hold}   fingrar griper runt kanten på dörrbladet (målet: en dörr på glänt) från andra sidan
 ##   ball {from_m, stop_m, radius, drop_m, count, gap_s, gap_k, roll_s, bounce_sound, roll_sound, db, life}: en gammal
 ##                            gummiboll studsar fram ur mörkret och rullar fram till en; ligger kvar. Sätter "spot".
@@ -107,6 +110,8 @@ var _since := 0.0
 var _figure_script: Script = null
 var _ahead_m := 5.0 ## figurvägen "ahead": hur långt fram
 var _cross_m: Array = [6.0, 10.0] ## figurvägen "cross": hur långt fram den går tvärs över (min, max)
+var _cross_from_spot := false ## figurvägen "cross" från platsen spot i riktningen _spot_dir (from_spot)
+var _spot_dir := Vector3.ZERO ## riktningen som hör till platsen (den tappade lampans ljus)
 var _side_m := 0.55 ## figurvägen "behind": hur långt åt sidan (steget figure, side_m)
 var _forcing := false
 var force_target: Dictionary = {}
@@ -550,7 +555,17 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			elif tg.has("door"):
 				ctx.structure.nudge_door(int(tg["door"]), float(st.get("vel", -1.2)))
 		"torch":
-			if player and player.has_method("torch_event"):
+			if String(st.get("mode", "")) == "drop":
+				if player == null or not player.has_method("torch_drop"):
+					_abort = true
+					return
+				var at: Vector3 = player.torch_drop(float(st.get("s", 6.0)), String(st.get("sound", "")))
+				if at == Vector3.INF:
+					_abort = true
+					return
+				_spot = at
+				_spot_dir = player.torch_beam_dir()
+			elif player and player.has_method("torch_event"):
 				player.torch_event(st.get("mode", "flicker"), float(st.get("s", 1.0)))
 		"react":
 			if player and player.has_method("react_to"):
@@ -559,7 +574,7 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 				if st.get("at", "sound") == "sound" and _last_snd != Vector3.INF and _t - _last_snd_t < 3.0:
 					rp = _last_snd
 				elif st.get("at", "") == "spot" and _spot != Vector3.INF:
-					rp = _spot
+					rp = _spot + _spot_dir * float(st.get("along_m", 0.0)) # along_m: längre fram i platsens riktning
 				if st.has("turn_deg"):
 					# vänd bort blicken så många grader (positivt = åt vänster) från där man tittar nu
 					var fw := -cam.global_transform.basis.z
@@ -1048,6 +1063,7 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	_side_m = float(st.get("side_m", 0.55))
 	_ahead_m = float(st.get("ahead_m", 5.0))
 	_cross_m = st.get("cross_m", [6.0, 10.0])
+	_cross_from_spot = bool(st.get("from_spot", false))
 	var path := _figure_path(String(st.get("path", "cross")), tg, cam)
 	_stand_d = 0.0
 	if pres != "" and path.size() >= 2:
@@ -1129,6 +1145,11 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 	var fwd := -cam.global_transform.basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized()
+	if _cross_from_spot and _spot_dir != Vector3.ZERO:
+		# från platsen (den tappade lampan) i dess riktning: figuren går genom ljuskäglan
+		feet = Vector3(_spot.x, feet.y, _spot.z)
+		eye = feet + Vector3(0, eye.y - feet.y, 0)
+		fwd = _spot_dir
 	var side := fwd.cross(Vector3.UP)
 	match kind:
 		"window":
