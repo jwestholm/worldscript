@@ -2409,6 +2409,12 @@
       "variants": 6
      },
      {
+      "kind": "ceiling_wires",
+      "chance": 0.35,
+      "place": "ceiling_scatter",
+      "variants": 6
+     },
+     {
       "kind": "cobweb",
       "count": [
        0,

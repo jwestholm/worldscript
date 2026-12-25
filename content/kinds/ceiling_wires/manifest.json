@@ -1,0 +1,14 @@
+{
+ "catalog": 1,
+ "id": "ceiling_wires",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "variants": 6,
+ "summary": "Gamla elkablar som hänger ur taket: ur en trasig kopplingsdosa eller ett hål i putsen, i slingor mellan fästen eller rakt ner med fransiga koppartrådar i änden, ibland en lamphållare utan glödlampa.",
+ "tags": ["wires", "cable", "electric", "decay", "interior", "building", "ceiling", "abandoned"],
+ "footprint_m": [0.8, 0.8],
+ "solid": false,
+ "height_m": 1.2,
+ "params": {}
+}
