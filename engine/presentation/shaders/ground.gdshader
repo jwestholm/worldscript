@@ -88,6 +88,18 @@ void fragment() {
 		c = mix(c, vec3(0.035, 0.035, 0.04), max(crack * 0.85, tar * 0.8));
 		c = mix(c, moss_color * 0.6, crack * (1.0 - tar) * smoothstep(0.3, 0.9, 1.0 - masks.y + wild) * 0.6);
 	}
+	// övergiven beläggning: mossa i fuktiga stråk, och förna (löv, barr) som blåst ihop i drivor, i kanterna
+	// och mot hinder; nära syns enskilda löv. Löv och mossa ligger matt ovanpå vätan.
+	float cover = 0.0;
+	if (way > 0.05) {
+		float mz = smoothstep(0.56, 0.74, fbm(wp * 0.18 + 60.0)) * 0.55;
+		c = mix(c, moss_color * (0.45 + 0.35 * d), mz * way * moss_amount);
+		float drift_l = smoothstep(0.5, 0.72, fbm(wp * 0.35 + 50.0) + 0.25 * (1.0 - masks.y));
+		float leaf = drift_l * (0.55 + 0.45 * step(0.45, vnoise(wp * 9.0)));
+		vec3 lc = litter_color * (0.55 + 0.6 * hash(floor(wp * 11.0))) * mix(vec3(1.0), vec3(1.15, 0.8, 0.55), step(0.7, hash(floor(wp * 11.0) + 3.0)));
+		c = mix(c, lc, leaf * way * 0.85);
+		cover = max(mz * moss_amount, leaf * 0.85) * way;
+	}
 	// väta: mörkare mark, pölar i svackor på stigar och vägar, en mörk fuktig rand runt pölen
 	float pf = fbm(wp * 0.45 + 5.0) + (fbm(wp * 3.0) - 0.5) * 0.06;
 	float puddle = smoothstep(0.62, 0.66, pf) * wet * masks.y * (1.0 - snow);
@@ -99,6 +111,7 @@ void fragment() {
 	float rough = mix(0.95, 0.62, wet * (1.0 - snow));
 	rough = mix(rough, 0.45, max(rim * 0.8, tar * 0.7));
 	rough = mix(rough, mix(0.45, 0.62, dry) , way * wet * (1.0 - puddle) * 0.6); // våt asfalt: en matt glans, torrare fläckar mattare
+	rough = mix(rough, 0.9, cover * (1.0 - puddle));
 	rough = mix(rough, 0.14, puddle);
 	rough = mix(rough, 0.75, snow);
 	ROUGHNESS = rough;
