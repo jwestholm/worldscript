@@ -358,8 +358,9 @@ func _tour_collide(prev: Vector3, want: Vector3, dt: float, snap: bool) -> void:
 		var dir2 := Vector2(want.x - prev.x, want.z - prev.z)
 		if dir2.length() > 0.02:
 			dir2 = dir2.normalized()
-			for k in 3:
-				ctx.structure.push_doors(q + dir2 * (0.35 + 0.4 * k), fy, 0.45, dt, false)
+			# ända till ~2,2 m före: en dörr som öppnas mot en måste hinna svänga upp innan man är framme
+			for k in 6:
+				ctx.structure.push_doors(q + dir2 * (0.35 + 0.37 * k), fy, 0.45, dt, false)
 	q = ctx.structure.push_out(q, fy, TOUR_R)
 	if not snap:
 		q = ctx.structure.push_doors(q, fy, TOUR_R, dt)
@@ -407,6 +408,11 @@ func _clip_check(prev: Vector3) -> void:
 			var cp := Geometry2D.get_closest_point_to_segment(b, h, h + l * float(d["w"]))
 			if cp.distance_to(b) < 0.08:
 				what = "i dörrblad %s" % d["id"]
+				break
+			# kameran (med gungningen) nära bladet: då skär närplanet igenom dörren och det ser ut som att man går igenom
+			var cb := Vector2(cam.position.x, cam.position.z)
+			if Geometry2D.get_closest_point_to_segment(cb, h, h + l * float(d["w"])).distance_to(cb) < 0.16:
+				what = "kameran vid dörrblad %s (vinkel %.2f)" % [d["id"], float(d["theta"])]
 				break
 	if what == "":
 		return

@@ -257,7 +257,8 @@ func push_doors(p: Vector2, y: float, r: float, dt: float, block := true) -> Vec
 		# stängt blad och kroppen på öppningssidan: man drar upp dörren mot sig (annars kunde man bli instängd)
 		if not d["fixed"] and th0 <= float(d["min"]) + 0.08 and rel.dot(nrm) > 0.05 and along > 0.15 and float(d.get("pull", 0.0)) <= 0.0:
 			d["pull"] = 1.0
-			d["vel"] = maxf(float(d["vel"]), 1.6)
+			# fart som räcker hela vägen upp (~80°) med dämpningen 2,2 i step_doors; 1,6 gav bara 42° och man gick in i bladet
+			d["vel"] = maxf(float(d["vel"]), 2.2 * minf(1.4, float(d["max"]) - float(d["min"])))
 		if not d["fixed"] and rho > r * 1.05 and along > 0.15 and float(d.get("pull", 0.0)) <= 0.0:
 			var phi := atan2(rel.dot(nrm), rel.dot(u))
 			var off := asin(clampf(r / rho, 0.0, 1.0))
