@@ -1133,6 +1133,74 @@
    ]
   },
   {
+   "id": "haunt.door_fingers",
+   "summary": "Det blir tyst. Dörren längre fram står på glänt. I huvudhöjd kryper fingrar fram runt dörrkanten från andra sidan, en i taget, och håller tag. Ingen syns. De ligger kvar, och dras undan med ett ryck; dörren knarrar.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 10,
+     "fade": 1.2
+    },
+    {
+     "t": 0.5,
+     "do": "door_fingers",
+     "out_s": 2.0,
+     "hold": 2.4,
+     "sound": "sound.door_creak",
+     "db": -8
+    },
+    {
+     "t": 1.6,
+     "do": "react",
+     "at": "spot",
+     "s": 3.0
+    },
+    {
+     "t": 3.2,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "target",
+     "db": -16
+    },
+    {
+     "t": 5.0,
+     "do": "door",
+     "vel": 0.6
+    },
+    {
+     "t": 5.4,
+     "do": "cold",
+     "amount": 0.6,
+     "s": 12
+    }
+   ],
+   "target": {
+    "door": true,
+    "ajar": [
+     0.25,
+     1.2
+    ]
+   },
+   "distance": [
+    2.2,
+    7.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 400,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 1.0,
+   "tags": [
+    "asylum",
+    "door"
+   ]
+  },
+  {
    "id": "haunt.locker_opens",
    "summary": "Det andas inne i plåtskåpet. Dörren rycker till, och sedan glider den sakta upp med ett långt gnissel. Skåpet är tomt; bara rocken hänger där.",
    "steps": [

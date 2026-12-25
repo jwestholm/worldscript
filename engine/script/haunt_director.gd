@@ -26,6 +26,7 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   strike {near, if_storm}: blixt via vädret (om det finns åska, eller alltid med if_storm: false)
 ##   react {s, turn_deg, at}  kameran (på tur) vänder sig snabbt mot händelsen och söker av med lampan; turn_deg: i stället
 ##                            så många grader bort från där man tittar (ett ljud vid sidan); at "spot": mot platsen
+##   door_fingers {s, hold}   fingrar griper runt kanten på dörrbladet (målet: en dörr på glänt) från andra sidan
 ##   stare {s, tilt}          ens spegelbild vänder sig inte bort: kroppen står kvar och tittar mot målet, lutar huvudet
 ##   glass_write {text: [..], mirror, reach_m, fog_s, write_s, hold_s}: imma växer på en hel glasruta framför
 ##     en och ett finger skriver i den (spegelvänt = från utsidan); sätter platsen "spot" för följande ljud
@@ -419,6 +420,10 @@ func target_list(h: Dictionary, feet: Vector3) -> Array:
 				continue
 			if want_vel > 0.0 and float(d["theta"]) > float(d["max"]) - 0.3:
 				continue
+			# på glänt (ajar: [min, max] rad öppen från stängt): en halvöppen dörr man ser kanten på
+			var aj: Array = tdef.get("ajar", [])
+			if aj.size() >= 2 and (absf(float(d["theta"]) - float(d["min"])) < float(aj[0]) or absf(float(d["theta"]) - float(d["min"])) > float(aj[1])):
+				continue
 			var sa: Array = tdef.get("seen_ago", [])
 			if not sa.is_empty():
 				var sd: Array = seen_doors.get(i, [])
@@ -580,6 +585,8 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			traces.draped(st, tg.get("node"), cam)
 		"reach":
 			traces.reach(st, tg.get("node"), cam)
+		"door_fingers":
+			traces.door_fingers(st, int(tg.get("door", -1)), cam)
 		"shadow_pass":
 			traces.shadow_pass(st, cam)
 		"ceiling_prints":

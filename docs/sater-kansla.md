@@ -174,6 +174,9 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 36. [gjort 25/12] I taket (haunt.ceiling_hang, figurens flagga ceiling): ett knarr, kameran tittar upp mot en
     gestalt som hänger upp och ner i korridorstaket med huvudet nedåt; lampan dör, taket är tomt, något tungt
     landar bakom en. I turen i övre korridoren på väg mot trappan.
+37. [gjort 25/12] Fingrar runt dörrkanten (haunt.door_fingers, motorsteget door_fingers, målet door + ajar): på
+    andra sidan en dörr som står på glänt kryper fyra fingrar och en tumme fram runt bladets kant i huvudhöjd,
+    håller tag och dras undan; dörren knarrar. Ingen kropp syns.
 
 ## Motor-todo (inte bara Säter)
 

@@ -18,6 +18,7 @@ var _doorlights: Array = [] ## ljus under en stängd dörr med fötter som komme
 var _crawls: Array = [] ## något som kravlar inuti väggen bredvid en: {left, s, next, every, sound, thump, knock, db}
 var _drapes: Array = [] # kroppar under lakan (draped): {mi, phase, seen_s, unseen_s, left, ...}
 var _shadows: Array = [] # skuggor som går genom lampans ljus (shadow_pass): {node, a, b, t, s}
+var _grips: Array = [] # fingrar runt en dörrkant (door_fingers): {mi, a, b, t, out_s, hold, back_s}
 var _reaches: Array = [] # händer under sängar (reach): {mi, out, in, phase, seen_s, left, k, ...}
 var _chain: Array = [] # lampor som slår till i tur och ordning (chain)
 var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på, nod]
@@ -40,6 +41,8 @@ func tick(delta: float, cam: Camera3D) -> void:
 		_drape_step(delta, cam)
 	if not _reaches.is_empty():
 		_reach_step(delta, cam)
+	if not _grips.is_empty():
+		_grip_step(delta)
 	if not _shadows.is_empty():
 		_shadow_step(delta)
 
@@ -767,6 +770,82 @@ static func _sit_drape(mesh: ArrayMesh, c: Vector3, seed: int, turn := 0.0) -> v
 			st.add_index(i0 + na + 2)
 	st.generate_normals()
 	st.commit(mesh)
+
+
+## Fingrar runt dörrkanten (steget door_fingers): på andra sidan ett dörrblad som står på glänt griper en hand om
+## bladets fria kant, i huvudhöjd. Fingrarna kryper sakta fram runt kanten (out_s), ligger kvar (hold) och dras
+## undan snabbt. Ingen kropp syns: bara fyra fingrar runt kanten och en tumme. s: hela förloppet högst.
+func door_fingers(st: Dictionary, di: int, cam: Camera3D) -> void:
+	var doors: Array = dr.ctx.structure.doors
+	if di < 0 or di >= doors.size():
+		dr._abort = true
+		return
+	var d: Dictionary = doors[di]
+	var ld: Vector2 = (d["u"] as Vector2) * cos(float(d["theta"])) + (d["n"] as Vector2) * sin(float(d["theta"]))
+	var edge: Vector2 = (d["hinge"] as Vector2) + ld * float(d["w"])
+	var nl := Vector2(-ld.y, ld.x)
+	var cam2 := Vector2(cam.global_position.x, cam.global_position.z)
+	var side := 1.0 if (cam2 - edge).dot(nl) >= 0.0 else -1.0
+	var x3 := Vector3(ld.x, 0, ld.y)
+	var toward := Vector3(nl.x, 0, nl.y) * side # mot kameran
+	var y3 := -toward # fingrarna kröks mot -y: runt kanten mot en
+	var z3 := x3.cross(y3)
+	var rng: RandomNumberGenerator = dr._rng
+	var hy := float(d["y0"]) + rng.randf_range(1.45, 1.7)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _hand_mesh(rng.randi() % 1000)
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(0.78, 0.76, 0.72)
+	m.roughness = 0.72
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	dr.world_root.add_child(mi)
+	# handflatan bakom bladet (bortre sidan), fingertopparna sticker fram runt kanten
+	# (krökningen djupare än för handen på golvet: fingertopparna ska nå runt bladet till ens sida)
+	var shown := Vector3(edge.x, hy, edge.y) - x3 * 0.125 - toward * 0.03
+	var hidden := shown - x3 * 0.2
+	mi.global_transform = Transform3D(Basis(x3, y3 * 1.9, z3), hidden)
+	d["vel"] = 0.0
+	_grips.append({"mi": mi, "a": hidden, "b": shown, "t": 0.0, "out_s": float(st.get("out_s", 1.8)),
+		"hold": float(st.get("hold", 2.2)), "back_s": 0.18, "sound": String(st.get("sound", "")), "db": float(st.get("db", -10.0)), "done": false})
+	dr._spot = shown
+	if dr.hlog:
+		print("HAUNT fingrar runt dörr %s vid %s" % [d["id"], shown])
+
+
+func _grip_step(delta: float) -> void:
+	var keep: Array = []
+	for g in _grips:
+		var mi: MeshInstance3D = g["mi"]
+		if not is_instance_valid(mi):
+			continue
+		g["t"] = float(g["t"]) + delta
+		var t := float(g["t"])
+		var out_s := float(g["out_s"])
+		var hold := float(g["hold"])
+		var a: Vector3 = g["a"]
+		var b: Vector3 = g["b"]
+		if t < out_s:
+			# fram i små ryck, fingrarna först
+			var k := t / out_s
+			k = k - sin(k * TAU * 3.0) / (TAU * 3.0) * 0.8
+			mi.global_position = a.lerp(b, clampf(k, 0.0, 1.0))
+		elif t < out_s + hold:
+			mi.global_position = b + Vector3(0, sin(t * 7.0) * 0.002, 0)
+		else:
+			if not g["done"]:
+				g["done"] = true
+				if String(g["sound"]) != "":
+					dr.audio.play(String(g["sound"]), [b.x, b.y, b.z], float(g["db"]))
+			var k2 := (t - out_s - hold) / float(g["back_s"])
+			mi.global_position = b.lerp(a - (b - a) * 0.5, clampf(k2 * k2, 0.0, 1.0))
+			if k2 >= 1.0:
+				mi.queue_free()
+				continue
+		keep.append(g)
+	_grips = keep
 
 
 ## En hand under sängen (steget reach): en blek, smal hand med underarmen in under sängen ligger på golvet vid
