@@ -211,6 +211,14 @@ void fragment() {
 		c *= 1.0 - 0.3 * hair * fac;
 		bump -= hair * 0.25;
 		bump += intact * fac * (gnoise(vec2(p.x * 5.0 + p.y * 1.5, p.y * 32.0)) - 0.5) * 0.04;
+		// på nära håll: färgens yta (rollerns apelsinskal, sandkorn i putsen, damm som lagt sig i porerna)
+		if (cam_d < 4.0) {
+			float near_k = 1.0 - smoothstep(2.0, 4.0, cam_d);
+			float st = gnoise(p * 95.0);
+			float gr = gnoise(p * 260.0 + 7.0);
+			bump += (st * 0.018 + gr * 0.008) * near_k * fac;
+			c *= 1.0 + ((st - 0.5) * 0.05 + (gnoise(p * 23.0 + 5.0) - 0.5) * 0.08 - smoothstep(0.7, 0.9, gr) * 0.06) * near_k;
+		}
 		rough = clamp(rough + (fbm2(p * 2.2 + 70.0) - 0.5) * 0.16 * fac, 0.05, 1.0);
 	}
 	// smuts nertill, fuktränder uppifrån, mögel i hörn
@@ -254,6 +262,28 @@ void fragment() {
 		float runs = smoothstep(0.55, 0.7, fbm2(vec2(p.x * 1.2, 3.0)));
 		float scuff = band * runs * (0.4 + 0.6 * gnoise(vec2(p.x * 40.0, above * 6.0)));
 		c = mix(c, c * vec3(0.55, 0.52, 0.48), scuff * (0.35 + 0.4 * decay));
+		// även en hel vägg är aldrig jämn: färgen har mattats ojämnt (fönsterljus, värme från elementen), och
+		// den har bättringsmålats i fläckar med en kulör som inte riktigt matchar (rektangulära, penselkanter);
+		// gråa avtryck där händer tagit stöd i axelhöjd (gång och trappa), tätare nära hörnen
+		if (mode < 0.5) {
+			float lo_f = fbm2(p * 0.32 + 81.0);
+			c *= 0.9 + 0.13 * lo_f;
+			vec2 tcell = floor(p / vec2(1.3, 0.9) + vec2(0.0, 0.37));
+			float th = hash12(tcell + 91.0);
+			if (th < 0.22) {
+				vec2 tf = fract(p / vec2(1.3, 0.9) + vec2(0.0, 0.37));
+				vec2 lo = vec2(0.1, 0.12) + 0.2 * vec2(hash12(tcell + 3.0), hash12(tcell + 5.0));
+				vec2 hi = vec2(0.9, 0.88) - 0.2 * vec2(hash12(tcell + 7.0), hash12(tcell + 9.0));
+				float brush = (fbm2(vec2(p.x * 3.0, p.y * 18.0) + tcell) - 0.5) * 0.06;
+				float inside = step(lo.x + brush, tf.x) * step(tf.x, hi.x - brush) * step(lo.y + brush, tf.y) * step(tf.y, hi.y + brush);
+				vec3 tint = vec3(1.0) + (vec3(hash12(tcell + 11.0), hash12(tcell + 13.0), hash12(tcell + 17.0)) - 0.5) * 0.12 + 0.06;
+				c = mix(c, c * tint, inside * 0.85 * (1.0 - far_k * 0.5));
+			}
+			float hand_h = 1.0 + 0.35 * fbm2(vec2(p.x * 0.5, 2.0));
+			float hb = 1.0 - smoothstep(0.0, 0.25, abs(above - hand_h));
+			float smear = smoothstep(0.55, 0.8, fbm2(p * vec2(3.0, 5.0) + 33.0)) * hb;
+			c = mix(c, c * vec3(0.72, 0.7, 0.66), smear * 0.5);
+		}
 	}
 	// fukt (källare): vattnet stiger i väggen nedifrån. Under fuktranden mörkt och lite grönt, i överkanten en vit
 	// saltrand (utfällningar där vattnet dunstar), och rostränder som runnit från rören och skruvarna i taket
