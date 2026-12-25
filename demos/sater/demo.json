@@ -695,6 +695,43 @@
        0.2
       ]
      },
+     {
+      "room": "fasta/1_dag",
+      "at": [
+       0.79,
+       0.5
+      ]
+     }
+    ],
+    "speed_mps": 0.7,
+    "ahead_m": 2.2,
+    "look_drop": 0.96,
+    "hold": 10,
+    "look_at": {
+     "room": "fasta/1_dag",
+     "at": [
+      0.99,
+      0.495
+     ],
+     "h": 1.6
+    },
+    "haunt": [
+     {
+      "id": "haunt.mirror_stare",
+      "t": 0.6
+     }
+    ]
+   },
+   {
+    "do": "rooms",
+    "route": [
+     {
+      "room": "fasta/1_dag",
+      "at": [
+       0.79,
+       0.5
+      ]
+     },
      "fasta/1_korr",
      "fasta/1_trapp",
      "fasta/2_trapp"

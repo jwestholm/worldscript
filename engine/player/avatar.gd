@@ -8,6 +8,12 @@ var head: Node3D
 var arm: Node3D
 var _cloth: StandardMaterial3D
 var _skin: StandardMaterial3D
+var _stare_pt := Vector3.INF # spegelbilden som inte vänder sig bort: tittar hit (steget stare)
+var _stare_left := 0.0
+var _stare_dur := 0.0
+var _stare_tilt := 0.0
+var _stare_yaw := 0.0
+var _back := 0.0 # efter stirrandet: hur långt kvar tills kroppen följer kameran igen (rycket tillbaka)
 var bounce: OmniLight3D # ljuset från lampan som studsar tillbaka på en själv (lyser bara på kroppen)
 
 
@@ -92,11 +98,48 @@ func _part(parent: Node3D, kind: Variant, pos: Vector3, dims: Vector3, mat: Mate
 	return mi
 
 
+## Kroppen (den man bara ser i speglar) slutar följa en i s sekunder: står kvar vänd mot pt och tittar dit,
+## och lägger efter en stund huvudet på sned (tilt, rad). Sedan rycker den tillbaka till ens egen hållning.
+func stare(pt: Vector3, s: float, tilt := 0.0) -> void:
+	_stare_pt = pt
+	_stare_left = s
+	_stare_dur = s
+	_stare_tilt = tilt
+	_stare_yaw = rotation.y
+
+
 ## feet: fötternas punkt. yaw: kroppens riktning. aim: ficklampans riktning (värld), eller ZERO.
 func follow(feet: Vector3, yaw: float, pitch: float, aim: Vector3) -> void:
 	global_position = feet
 	if bounce:
 		bounce.visible = aim != Vector3.ZERO
+	var dt := get_process_delta_time()
+	if _stare_left > 0.0:
+		_stare_left -= dt
+		var el := _stare_dur - _stare_left
+		var d := _stare_pt - (feet + Vector3(0, head.position.y, 0))
+		var want := atan2(-d.x, -d.z)
+		# kroppen vänder sig sakta mot punkten (inte med kameran), huvudet hela vägen; lutar huvudet efter 1.5 s
+		_stare_yaw = lerp_angle(_stare_yaw, want, minf(1.0, dt * 1.5))
+		rotation = Vector3(-0.09 * smoothstep(2.0, 5.0, el), _stare_yaw, 0) # lutar sig sakta fram mot glaset
+		var hy := wrapf(want - _stare_yaw, -PI, PI)
+		var hp := atan2(d.y, Vector2(d.x, d.z).length())
+		head.rotation = Vector3(hp * 0.9, hy, _stare_tilt * smoothstep(1.5, 3.5, el))
+		if bounce:
+			# ljuset på den i spegeln släpper inte heller: den syns lite tydligare än man själv borde
+			bounce.visible = true
+			bounce.light_energy = 0.3 + 0.45 * smoothstep(0.5, 2.5, el)
+		if _stare_left <= 0.0:
+			_back = 0.12
+		return
+	if _back > 0.0:
+		# ryck tillbaka: på några bildrutor, inte mjukt
+		_back -= dt
+		if bounce:
+			bounce.light_energy = 0.3
+		rotation = Vector3(0, lerp_angle(rotation.y, yaw, 0.5), 0)
+		head.rotation = head.rotation.lerp(Vector3(pitch * 0.8, 0, 0), 0.5)
+		return
 	rotation = Vector3(0, yaw, 0)
 	head.rotation = Vector3(pitch * 0.8, 0, 0)
 	if aim != Vector3.ZERO:

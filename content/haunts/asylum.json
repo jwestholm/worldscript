@@ -2813,6 +2813,70 @@
    ]
   },
   {
+   "id": "haunt.mirror_stare",
+   "summary": "Man ser sig själv i spegeln. Ett knarr åt sidan, man vrider på huvudet, men spegelbilden gör det inte: den står kvar och tittar på en, och lägger sakta huvudet på sned. När man vänder tillbaka rycker den till och är en själv igen.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 11,
+     "fade": 1.2
+    },
+    {
+     "t": 0.4,
+     "do": "stare",
+     "s": 6.4,
+     "tilt": 0.5
+    },
+    {
+     "t": 1.0,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "near",
+     "db": -12
+    },
+    {
+     "t": 1.05,
+     "do": "react",
+     "s": 4.8,
+     "turn_deg": 32
+    },
+    {
+     "t": 3.6,
+     "do": "cold",
+     "amount": 0.6,
+     "s": 12
+    },
+    {
+     "t": 6.85,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "near",
+     "db": -9
+    }
+   ],
+   "target": {
+    "effect": "mirror"
+   },
+   "distance": [
+    0.8,
+    3.5
+   ],
+   "in_view": true,
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 600,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 0.9,
+   "tags": [
+    "asylum",
+    "mirror"
+   ]
+  },
+  {
    "id": "haunt.window_behind",
    "summary": "I det mörka fönstret syns en gestalt bakom en, i rummet.",
    "steps": [

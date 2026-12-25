@@ -168,6 +168,9 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     Asfalten nära har grus, sprickor och tjärlagningar.
 34. [gjort 25/12] Finalen ute: blixt, någon står i dörren. Mörkt. Nästa blixt: den står ute på gården, halvvägs
     fram. Sista blixten: tomt, och något andas alldeles bakom en. Slutskylten kommer först efter det.
+35. [gjort 25/12] Spegelbilden som inte vänder sig bort (haunt.mirror_stare, motorsteget stare): man står
+    framför väggspegeln i dagrummet, ett knarr åt sidan, kameran vrider sig (react turn_deg) men ens kropp i spegeln
+    står kvar vänd mot glaset, lutar sakta huvudet och lutar sig fram; när den släpper rycker den tillbaka.
 
 ## Motor-todo (inte bara Säter)
 

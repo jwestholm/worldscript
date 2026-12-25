@@ -1250,6 +1250,11 @@ func _do_shot() -> void:
 		while touring and tour_t < float(ua[stt + 1]) and guard < 100000:
 			await get_tree().process_frame
 			guard += 1
+		# --then-s W: sedan W sekunder till (spelad tid): turen står still medan kameran reagerar på något, så
+		# en reaktion fångas inte med turtid
+		var ths := ua.find("--then-s")
+		if ths >= 0 and ths + 1 < ua.size():
+			await get_tree().create_timer(float(ua[ths + 1])).timeout
 	_save_shot(cli["shot"])
 	get_tree().quit()
 

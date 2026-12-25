@@ -23,7 +23,9 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   figurvägen "ahead": står rakt fram, ahead_m meter bort (eller där sikten tar slut), vänd mot en
 ##   debris {at: ahead|target, n}: puts faller från taket
 ##   strike {near, if_storm}: blixt via vädret (om det finns åska, eller alltid med if_storm: false)
-##   react {s}                kameran (på tur) vänder sig snabbt mot händelsen och söker av med lampan
+##   react {s, turn_deg}      kameran (på tur) vänder sig snabbt mot händelsen och söker av med lampan; turn_deg: i stället
+##                            så många grader bort från där man tittar (ett ljud vid sidan)
+##   stare {s, tilt}          ens spegelbild vänder sig inte bort: kroppen står kvar och tittar mot målet, lutar huvudet
 ##   glass_write {text: [..], mirror, reach_m, fog_s, write_s, hold_s}: imma växer på en hel glasruta framför
 ##     en och ett finger skriver i den (spegelvänt = från utsidan); sätter platsen "spot" för följande ljud
 ##   sound {at: "spot"}: där förra steget hände (rutan, avtrycken, texten)
@@ -542,7 +544,18 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 				var rp := pos
 				if st.get("at", "sound") == "sound" and _last_snd != Vector3.INF and _t - _last_snd_t < 3.0:
 					rp = _last_snd
+				if st.has("turn_deg"):
+					# vänd bort blicken så många grader (positivt = åt vänster) från där man tittar nu
+					var fw := -cam.global_transform.basis.z
+					fw.y = 0.0
+					fw = fw.normalized().rotated(Vector3.UP, deg_to_rad(float(st["turn_deg"])))
+					rp = cam.global_position + fw * 3.0 - Vector3(0, 0.15, 0)
 				player.react_to(rp, float(st.get("s", 3.0)))
+		"stare":
+			# spegelbilden vänder sig inte bort: ens kropp (bara synlig i speglar) står kvar och tittar mot målet
+			var av: Variant = player.get("avatar") if player else null
+			if av != null and (av as Object).has_method("stare"):
+				(av as Object).stare(pos, float(st.get("s", 6.0)), float(st.get("tilt", 0.0)))
 		"figure":
 			_spawn_figure(st, tg, cam)
 		"hush":
