@@ -1,0 +1,28 @@
+{
+ "schema_version": 3,
+ "world_id": "vasteras_kvallen",
+ "title": "Västerås en fredagskväll: Lerkärlsgatan 3 till Stadshotellet",
+ "seed": "0x0721",
+ "size_m": 4527,
+ "margin_m": 60,
+ "cell_size_m": 128,
+ "ground_step_m": 6,
+ "decor": false,
+ "environment": "park",
+ "season": "late_autumn",
+ "time_of_day": "dusk",
+ "soundscape": "",
+ "wind": {"strength": 0.3},
+ "atmosphere": {"fog_density": 0.0012, "grade": {"contrast": 1.08, "saturation": 0.95, "brightness": 1.05}},
+ "layers": [
+  {"use": "terrain.heightfield", "id": "mark", "params": {"height_m": 0.4, "frequency": 0.002, "detail_m": 0.0, "edge_rise_m": 0}},
+  {"use": "city.osm", "id": "stad", "params": {
+   "file": "res://demos/vasteras/data/vasteras.json",
+   "chunk_m": 160,
+   "route": "drive",
+   "place": [
+    {"id": "volvon", "kind": "car_estate", "at_m": 4.0, "side_m": 0.0, "data": {"color": "white", "plate": "CHR 033"}}
+   ]
+  }}
+ ]
+}

@@ -1,0 +1,85 @@
+{
+ "demo": 1,
+ "title": "Kvällen: Lerkärlsgatan 3 till Stadshotellet",
+ "summary": "En kort klippt film i motorn: Jimmy, Christer och Oscar dricker öl hemma på Lerkärlsgatan 3 i Västerås, sedan kör Christer (kvällens chaufför, alkoholfritt) den vita Volvon i rask fart ner till Stadshotellet vid Stora torget. Staden byggd ur OpenStreetMap.",
+ "worlds_dir": "worlds",
+ "start_world": "kvallen.json",
+ "player": {
+  "eye_m": 1.7,
+  "hud": false
+ },
+ "views": [
+  {
+   "name": "Hemma",
+   "pos": [
+    4187,
+    60,
+    640
+   ],
+   "look_at": [
+    4187,
+    0,
+    524
+   ]
+  },
+  {
+   "name": "Stadshotellet",
+   "pos": [
+    420,
+    50,
+    1400
+   ],
+   "look_at": [
+    409,
+    0,
+    1262
+   ]
+  }
+ ],
+ "tour": {
+  "segments": [
+   {
+    "do": "card",
+    "s": 3,
+    "text": "Västerås",
+    "sub": "en fredagskväll i december",
+    "fade_s": 0.6
+   },
+   {
+    "do": "drive",
+    "route": "drive",
+    "entity": "volvon",
+    "cam": "top",
+    "height": [
+     30,
+     70
+    ],
+    "from_m": 4,
+    "to_m": -12,
+    "ease": [
+     0.08,
+     0.08
+    ],
+    "side_m": 1.4,
+    "lift_m": 0.06,
+    "s": 70,
+    "cut": true,
+    "captions": [
+     {
+      "at": 1,
+      "s": 4,
+      "text": "Christer kör. Christer dricker alkoholfritt."
+     }
+    ]
+   }
+  ],
+  "end": {
+   "text": "Stadshotellet",
+   "sub": "karta © OpenStreetMap-bidragsgivare",
+   "at_s": 0,
+   "hold_s": 5,
+   "fade_s": 2,
+   "dim": 0.6
+  }
+ }
+}

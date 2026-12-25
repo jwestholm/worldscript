@@ -16,7 +16,7 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 	var cat: Object = Catalog.shared()
 	var root := Node3D.new()
 	root.name = "World"
-	root.add_child(TerrainBuilder.build(ctx, style))
+	root.add_child(TerrainBuilder.build(ctx, style, float(ctx.doc.get("ground_step_m", 1.0))))
 	var objects := Node3D.new()
 	objects.name = "Objects"
 	root.add_child(objects)
@@ -153,6 +153,9 @@ static func with_lods(mesh: Mesh, count: int) -> Mesh:
 static func run_decorators(ctx: Object, style: Object) -> Array:
 	var cat: Object = Catalog.shared()
 	var out: Array = []
+	# en värld kan stänga av miljöns dekor (en stad på flera km: grästuvor överallt blir miljontals)
+	if not bool(ctx.doc.get("decor", true)):
+		return out
 	for d in style.env.get("decorators", []):
 		var id: String = cat.resolve(d["use"], "decorator")
 		if id == "":

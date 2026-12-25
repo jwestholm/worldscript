@@ -1,0 +1,5 @@
+{"catalog": 1, "id": "osm_roads", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Stadens gator i en ruta (ur city.osm): asfaltsband efter vägklass och bredd, motorvägar och större gator med vägmarkeringar, gång- och cykelvägar ljusare. En mesh per ruta.",
+ "tags": ["road", "street", "city", "asphalt", "osm", "motorway", "cycleway", "human"],
+ "footprint_m": [1.0, 1.0],
+ "params": {"r": {"type": "any", "default": [], "doc": "[[x,z,...], bredd, klass, bro, lager] i lokala meter"}}}

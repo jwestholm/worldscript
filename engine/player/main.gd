@@ -65,6 +65,9 @@ var reflections: Node3D # speglar och glas (engine/presentation/reflections.gd)
 var avatar: Node3D # spelarens kropp, bara synlig i speglar
 var dread: Node # rädsla: hjärta, andning, synfält, bildfel (demo.player.dread)
 var _end_card: Control
+var _film_seg := -1 # filmens segment (klipp, textkort, entiteter som turen flyttar)
+var _film_nodes := {}
+var _film_ui: Control
 var _end_hold := 0.0
 var painter: Node # målar graffiti, skyltar m.m. på grafikkortet efter bygget
 var sun: DirectionalLight3D
@@ -1466,6 +1469,9 @@ func _do_shot() -> void:
 		eye_y = cam.global_position.y
 		feet_y = eye_y - eye_height()
 		cli["view"] = -1
+		# --fly: kameran stannar i luften (annars faller man ner på marken som en gående)
+		if "--fly" in OS.get_cmdline_user_args():
+			fly = true
 		print("CAM ", cam.global_position, " yaw ", rad_to_deg(yaw), " pitch ", rad_to_deg(pitch))
 	var lk := OS.get_cmdline_user_args().find("--look-door")
 	if lk >= 0 and not door_nodes.is_empty():
@@ -1840,6 +1846,82 @@ func _print_tour_list() -> void:
 			get_tree().quit() # bara listan
 
 
+## Filmens delar som turen styr: entiteter som kör (drive-segmentens bil), textkort och textremsor.
+func _film_step(info: Dictionary) -> void:
+	var mv: Dictionary = info["movers"]
+	for id in mv:
+		if not _film_nodes.has(id):
+			_film_nodes[id] = world_root.find_child("*" + String(id).replace("/", "_"), true, false)
+		var nd: Node3D = _film_nodes[id]
+		if nd == null:
+			continue
+		var m: Array = mv[id]
+		nd.position = m[0]
+		nd.rotation.y = float(m[1])
+		if nd.has_method("set_speed"):
+			nd.call("set_speed", float(m[2]))
+	var card: Dictionary = info["card"]
+	var cap := String(info["caption"])
+	if _film_ui == null:
+		if card.is_empty() and cap == "":
+			return
+		_film_ui = _make_film_ui()
+	var bg: ColorRect = _film_ui.get_node("bg")
+	var t1: Label = _film_ui.get_node("box/t1")
+	var t2: Label = _film_ui.get_node("box/t2")
+	var cl: Label = _film_ui.get_node("cap")
+	var a := float(card.get("a", 0.0))
+	bg.color.a = a
+	t1.text = String(card.get("text", ""))
+	t2.text = String(card.get("sub", ""))
+	t1.add_theme_font_size_override("font_size", int(card.get("size", 52)))
+	t1.modulate.a = a
+	t2.modulate.a = a
+	cl.text = cap
+	cl.visible = cap != ""
+
+
+func _make_film_ui() -> Control:
+	var layer: CanvasLayer = hud.get_parent()
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := ColorRect.new()
+	bg.name = "bg"
+	bg.color = Color(0, 0, 0, 0)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bg)
+	var box := VBoxContainer.new()
+	box.name = "box"
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	root.add_child(box)
+	for nm in ["t1", "t2"]:
+		var l := Label.new()
+		l.name = nm
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("font_size", 52 if nm == "t1" else 22)
+		l.add_theme_color_override("font_color", Color(0.93, 0.91, 0.87))
+		box.add_child(l)
+	var cap := Label.new()
+	cap.name = "cap"
+	cap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	cap.offset_top = -92
+	cap.offset_bottom = -30
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cap.add_theme_font_size_override("font_size", 26)
+	cap.add_theme_color_override("font_color", Color(1, 0.97, 0.9))
+	cap.add_theme_color_override("font_outline_color", Color.BLACK)
+	cap.add_theme_constant_override("outline_size", 10)
+	root.add_child(cap)
+	layer.add_child(root)
+	return root
+
+
 ## Slutskylten: stor text mitt i bilden som tonar fram över en mörknande bild.
 func _show_end_card(endc: Dictionary) -> void:
 	var layer: CanvasLayer = hud.get_parent()
@@ -1996,12 +2078,18 @@ func _tour_step(delta: float) -> void:
 				audio.play(bs, "player", -17.0)
 		if "--haunt-log" in OS.get_cmdline_user_args() and _pause_kind != "":
 			print("TOUR t=%.1f stopp: %s" % [tour_t, _pause_kind])
+	var finfo: Dictionary = Camera.tour_info(tour, tour_t, ctx)
+	_film_step(finfo)
+	if int(finfo["seg"]) != _film_seg:
+		if bool(finfo["cut"]):
+			_tour_snap = true
+		_film_seg = int(finfo["seg"])
 	var p: Vector3 = pose[0]
 	if ctx.structure.walks.is_empty():
 		p.y = maxf(p.y, ctx.height(p.x, p.z) + 1.2)
 	var prev := _tour_base
 	var snap := tour_t <= 0.1 or _tour_snap
-	_tour_base = p if snap else _tour_base.lerp(p, 1.0 - exp(-6.0 * delta))
+	_tour_base = p if snap or bool(finfo["rigid"]) else _tour_base.lerp(p, 1.0 - exp(-6.0 * delta))
 	Prof.begin("t.collide")
 	_tour_collide(prev, p, delta, snap)
 	Prof.end("t.collide")
@@ -2014,6 +2102,8 @@ func _tour_step(delta: float) -> void:
 	if "--pos-log" in OS.get_cmdline_user_args() and int(tour_t * 2.0) != int((tour_t - delta) * 2.0):
 		print("POS t=%.1f bas=(%.2f, %.2f) mål=(%.2f, %.2f)" % [tour_t, _tour_base.x, _tour_base.z, p.x, p.z])
 	var moved := Vector2(_tour_base.x - prev.x, _tour_base.z - prev.z).length()
+	if bool(finfo["rigid"]):
+		moved = 0.0 # en kameraåkning går inte: inga steg, ingen huvudgung
 	_gait(moved, delta)
 	var spd_now := moved / maxf(delta, 0.001)
 	# springer man gungar huvudet lite mer (×1,35 vid 3 m/s; mer ser snabbspolat ut); takten följer stegen (samma fas som stegljuden)
@@ -2032,7 +2122,9 @@ func _tour_step(delta: float) -> void:
 	# turen tittar inte brant uppåt (trappor mot ett brandhål i taket) eller rakt ner
 	var ld := look - cam.position
 	var flat := Vector2(ld.x, ld.z).length()
-	if flat > 0.01 and _react_t <= 0.0:
+	if bool(finfo["rigid"]):
+		rate = 10.0
+	if flat > 0.01 and _react_t <= 0.0 and not bool(finfo["steep"]):
 		ld.y = clampf(ld.y, -flat * 0.9, flat * 0.36)
 		look = cam.position + ld
 	_tour_look_d = look.distance_to(cam.position)

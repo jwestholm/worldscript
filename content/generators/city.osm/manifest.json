@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "city.osm",
+ "type": "generator",
+ "script": "generator.gd",
+ "summary": "En riktig stad ur förberedd kartdata (tools/osm_city.py ur OpenStreetMap): hus med grundplan och höjd, gator efter klass och bredd, gräsytor, och en körväg som blir världens rutt. Delas upp i rutor så att varje ruta blir en mesh.",
+ "tags": ["city", "town", "street", "building", "map", "osm", "urban"],
+ "params": {
+  "file": {"type": "string", "doc": "kartdatan (JSON från tools/osm_city.py), res://-sökväg"},
+  "chunk_m": {"type": "num", "min": 40, "max": 1000, "default": 160, "doc": "rutornas storlek"},
+  "route": {"type": "string", "default": "drive", "doc": "namnet på rutten som körvägen blir"},
+  "building_kind": {"type": "string", "default": "osm_buildings", "ref": "kind"},
+  "road_kind": {"type": "string", "default": "osm_roads", "ref": "kind"},
+  "area_kind": {"type": "string", "default": "osm_areas", "ref": "kind"},
+  "special": {"type": "any", "default": {}, "doc": "OSM-id -> kind: huset byts mot en egen kind på samma grundplan (data: pts lokalt, h, name)"},
+  "place": {"type": "any", "default": [], "doc": "saker längs körvägen: [{id, kind, at_m (meter längs vägen; negativt = från slutet), side_m, back: bool, data}]"}
+ },
+ "outputs": "entiteter <building_kind>/<road_kind>/<area_kind> per ruta (data: listor i lokala meter), specialhus och utplacerade saker; rutten <route>, ankarna <route>_start och <route>_end"
+}

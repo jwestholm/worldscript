@@ -609,7 +609,7 @@ static func tour_pose(tour: Dictionary, t: float, ctx: Object, layout: Dictionar
 		var local := t - acc
 		if local < dur + hold:
 			# bara det segment man är i räknas (de tidigare: deras slutpose ur cachen)
-			var pose := _seg_pose(seg, clampf(local, 0.0, dur), dur, prev, ctx, layout, actors, demo)
+			var pose := _seg_pose(seg, clampf(local, 0.0, dur), dur, [] if seg.get("cut", false) else prev, ctx, layout, actors, demo)
 			if local > dur and pose.size() == 2:
 				pose = _hold_pose(seg, pose, (local - dur) / maxf(hold, 0.01), hold, ctx, layout)
 			# se sig omkring medan man står still: vänster, höger, tillbaka
@@ -621,7 +621,7 @@ static func tour_pose(tour: Dictionary, t: float, ctx: Object, layout: Dictionar
 				pose = [eye_p, eye_p + d.rotated(Vector3.UP, ang) + Vector3(0, float(seg.get("look_up", 0.0)) * sin(PI * w), 0)]
 			return pose
 		if not _end_cache.has(si):
-			_end_cache[si] = _seg_pose(seg, dur, dur, prev, ctx, layout, actors, demo)
+			_end_cache[si] = _seg_pose(seg, dur, dur, [] if seg.get("cut", false) else prev, ctx, layout, actors, demo)
 		prev = _end_cache[si]
 		acc += dur + hold
 	return prev if not prev.is_empty() else [Vector3.ZERO, Vector3.FORWARD]
@@ -799,6 +799,27 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 				var bl := _blend(prev, pp, smoothstep(0.0, 0.15, u))
 				return [pp[0], bl[1]]
 			return _blend(prev, pp, smoothstep(0.0, 0.15, u))
+		"drive":
+			# en entitet (en bil) kör längs en rutt; kameran följer den (cam: top, chase, side, orbit)
+			var dp := drive_pose(seg, u, ctx)
+			if dp.is_empty():
+				return prev
+			return _blend(prev, drive_cam(seg, u, dp, ctx), smoothstep(0.0, float(seg.get("blend", 0.0)) + 0.0001, u) if not seg.get("cut", false) else 1.0)
+		"shot":
+			# fast kameraåkning: från [[pos], [titta på]] till [[pos], [titta på]], mjukt i båda ändar
+			var fa: Array = seg.get("from", [])
+			var ta: Array = seg.get("to", fa)
+			if fa.size() < 2:
+				return prev
+			var e := smoothstep(0.0, 1.0, u) if seg.get("ease", true) else u
+			var p0 := _v3(fa[0])
+			var l0 := _v3(fa[1])
+			return [p0.lerp(_v3(ta[0]), e), l0.lerp(_v3(ta[1]), e)]
+		"card":
+			# textkort (main ritar det): kameran står kvar, eller där kortet säger (bakom kortet hinner bilden laddas)
+			if seg.has("pos") and seg.has("look_at"):
+				return [_v3(seg["pos"]), _v3(seg["look_at"])]
+			return prev
 		"fly":
 			# flyg längs en rutt på höjd över marken, blicken framåt och lite nedåt
 			var fr: Object = ctx.route(seg["route"])
@@ -877,6 +898,118 @@ static func _smooth_ground(ctx: Object, p: Vector2, r: float) -> float:
 		var a := TAU * k / 6.0
 		h = maxf(h, ctx.height(p.x + cos(a) * r, p.y + sin(a) * r))
 	return h
+
+
+static func _v3(a: Variant) -> Vector3:
+	var l: Array = a
+	return Vector3(float(l[0]), float(l[1]), float(l[2]))
+
+
+## Andel av sträckan efter andel av tiden: farten ökar jämnt under ease[0], håller, och minskar jämnt under ease[1].
+static func ease_trapezoid(u: float, a: float, b: float) -> float:
+	a = clampf(a, 0.0, 0.49)
+	b = clampf(b, 0.0, 0.49)
+	var v := 1.0 / (1.0 - (a + b) * 0.5)
+	if u < a:
+		return v * u * u / (2.0 * a)
+	if u > 1.0 - b:
+		return 1.0 - v * (1.0 - u) * (1.0 - u) / (2.0 * b)
+	return v * (a * 0.5 + (u - a))
+
+
+## Var drive-segmentets entitet är vid andelen u: [position, vridning (front = +z), fart m/s, avstånd längs rutten].
+## from_m/to_m i meter längs rutten (negativt = från slutet), ease = [gas, broms] som andelar av tiden, side_m åt höger.
+static func drive_pose(seg: Dictionary, u: float, ctx: Object) -> Array:
+	var r: Object = ctx.route(String(seg.get("route", "")))
+	if r == null:
+		return []
+	var L: float = r.length
+	var d0 := float(seg.get("from_m", 0.0))
+	var d1 := float(seg.get("to_m", L))
+	if d0 < 0.0:
+		d0 += L
+	if d1 < 0.0:
+		d1 += L
+	var ez: Array = seg.get("ease", [0.1, 0.1])
+	var f := ease_trapezoid(clampf(u, 0.0, 1.0), float(ez[0]), float(ez[1]))
+	var d := lerpf(d0, d1, f)
+	# hörnen avrundas: medel av tre punkter; riktningen ur en längre bit av vägen
+	var c: Vector2 = (r.point_at(d - 2.0) + r.point_at(d) * 2.0 + r.point_at(d + 2.0)) * 0.25
+	var t: Vector2 = r.point_at(minf(d + 4.0, L)) - r.point_at(maxf(d - 4.0, 0.0))
+	if t.length() < 0.01:
+		t = r.tangent_at(d)
+	t = t.normalized()
+	c += Vector2(-t.y, t.x) * float(seg.get("side_m", 0.0))
+	var dur := maxf(0.1, float(seg.get("s", 1.0)))
+	var spd := absf(d1 - d0) / dur * (ease_trapezoid(minf(u + 0.01, 1.0), float(ez[0]), float(ez[1])) - ease_trapezoid(maxf(u - 0.01, 0.0), float(ez[0]), float(ez[1]))) / 0.02
+	return [Vector3(c.x, ctx.height(c.x, c.y) + float(seg.get("lift_m", 0.0)), c.y), atan2(t.x, t.y), spd, d]
+
+
+## Kameran kring bilen. top: rakt ovanifrån (lite bakom, så att man ser åt vilket håll den kör), height kan vara [från, till];
+## chase: bakom och över; side: från sidan; orbit: en båge runt bilen (sweep_deg). Riktningen jämnas ut över en längre bit.
+static func drive_cam(seg: Dictionary, u: float, dp: Array, ctx: Object) -> Array:
+	var car: Vector3 = dp[0]
+	var r: Object = ctx.route(String(seg.get("route", "")))
+	var d: float = dp[3]
+	var sm := float(seg.get("cam_smooth_m", 25.0))
+	var t2: Vector2 = r.point_at(minf(d + sm, r.length)) - r.point_at(maxf(d - sm, 0.0))
+	var fw := Vector3(t2.x, 0, t2.y).normalized() if t2.length() > 0.01 else Vector3(sin(float(dp[1])), 0, cos(float(dp[1])))
+	var hv: Variant = seg.get("height", 40.0)
+	var h := lerpf(float(hv[0]), float(hv[1]), smoothstep(0.0, 1.0, u)) if hv is Array else float(hv)
+	var lead := float(seg.get("lead_m", 6.0))
+	var right := fw.cross(Vector3.UP)
+	match String(seg.get("cam", "top")):
+		"chase":
+			var back := float(seg.get("behind_m", 10.0))
+			return [car - fw * back + Vector3(0, h, 0), car + fw * lead + Vector3(0, 0.8, 0)]
+		"side":
+			var off := float(seg.get("off_m", 8.0))
+			return [car + right * off + Vector3(0, h, 0) - fw * 1.5, car + fw * lead * 0.3 + Vector3(0, 0.7, 0)]
+		"orbit":
+			var ang := deg_to_rad(float(seg.get("start_deg", 0.0)) + float(seg.get("sweep_deg", 120.0)) * u)
+			var rad := float(seg.get("radius_m", 12.0))
+			var o := (fw * cos(ang) + right * sin(ang)) * rad
+			return [car + o + Vector3(0, h, 0), car + Vector3(0, 0.8, 0)]
+	# top: lite bakom bilen (tilt) så att vägen framåt syns
+	var tilt := float(seg.get("tilt", 0.18))
+	return [car - fw * h * tilt + Vector3(0, h, 0), car + fw * lead]
+
+
+## Filmens läge vid tiden t: segmentets nummer, om det är ett klipp, textkort och textremsa, om kameran ska sitta
+## fast (drive) och var turens entiteter är (movers: [[entitet, position, vridning, fart]], kvar där de slutade).
+static func tour_info(tour: Dictionary, t: float, ctx: Object) -> Dictionary:
+	var info := {"seg": -1, "cut": false, "card": {}, "caption": "", "rigid": false, "steep": false, "movers": {}, "local": 0.0}
+	var acc := 0.0
+	var si := -1
+	for seg in tour.get("segments", []):
+		si += 1
+		var dur := seg_duration(seg, ctx)
+		var hold := float(seg.get("hold", 0.0))
+		var local := t - acc
+		var inside := local < dur + hold
+		if seg.get("do", "") == "drive" and seg.has("entity"):
+			var dp := drive_pose(seg, clampf(local / maxf(dur, 0.01), 0.0, 1.0) if inside else 1.0, ctx)
+			if not dp.is_empty():
+				info["movers"][String(seg["entity"])] = [dp[0], dp[1], dp[2] if inside and local < dur else 0.0]
+		if inside:
+			info["seg"] = si
+			info["local"] = local
+			info["cut"] = bool(seg.get("cut", false))
+			info["rigid"] = seg.get("do", "") in ["drive", "shot", "card"]
+			info["steep"] = seg.get("do", "") in ["drive", "shot", "card"]
+			if seg.get("do", "") == "card":
+				var fd := float(seg.get("fade_s", 0.5))
+				var a := minf(clampf(local / maxf(fd, 0.01), 0.0, 1.0), clampf((dur + hold - local) / maxf(fd, 0.01), 0.0, 1.0))
+				if seg.get("fade_in", true) == false:
+					a = clampf((dur + hold - local) / maxf(fd, 0.01), 0.0, 1.0)
+				info["card"] = {"text": String(seg.get("text", "")), "sub": String(seg.get("sub", "")), "a": a, "size": int(seg.get("size", 52))}
+			for cp in seg.get("captions", []):
+				var at := float(cp.get("at", 0.0))
+				if local >= at and local < at + float(cp.get("s", 3.0)):
+					info["caption"] = String(cp.get("text", ""))
+			break
+		acc += dur + hold
+	return info
 
 
 static func _blend(a: Array, b: Array, u: float) -> Array:
