@@ -176,6 +176,19 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		var swing: float = {"open": 92.0 + 8.0 * rng.f(1, i), "ajar": 25.0 + 50.0 * rng.f(1, i), "closed": 0.0, "shut": 0.0, "hanging": 55.0 + 30.0 * rng.f(1, i),
 			"fallen": 0.0, "gone": 0.0}.get(state, 30.0)
 		var side := 1.0 if rng.f(2, i) < 0.5 else -1.0
+		# mellan korridor och rum öppnar dörren in i rummet: i en smal korridor tar bladet i väggen efter ett
+		# halvt varv och står snett i vägen (turen och spelaren gick in i det). Inte låsta dörrar och ytterdörrar.
+		if not d4["ext"] and not d4.has("locked"):
+			var nz := Vector2(-sin(ang), -cos(ang))
+			var at_s: Vector2 = d4["at"]
+			var r_pos: Dictionary = st.room_at(at_s.x + nz.x * 0.8, at_s.y + nz.y * 0.8, float(d4["y"]) + 0.5)
+			var r_neg: Dictionary = st.room_at(at_s.x - nz.x * 0.8, at_s.y - nz.y * 0.8, float(d4["y"]) + 0.5)
+			var c_pos := String(r_pos.get("type", "")) == "corridor"
+			var c_neg := String(r_neg.get("type", "")) == "corridor"
+			if c_pos and not c_neg and not r_neg.is_empty():
+				side = -1.0
+			elif c_neg and not c_pos and not r_pos.is_empty():
+				side = 1.0
 		var pal: Array = palettes.get(d4["type"], palettes.get("plain", [[0.8, 0.8, 0.76]]))
 		var paint: Array = pal[rng.pick(6, pal.size(), i)]
 		var wall_t: float = float(p["ext_t"]) if d4["ext"] else float(p["wall_t"])

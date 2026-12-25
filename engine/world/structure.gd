@@ -265,7 +265,10 @@ func push_doors(p: Vector2, y: float, r: float, dt: float, block := true) -> Vec
 			var want: float = phi - off if perp > 0.0 else phi + off
 			var th := clampf(want, float(d["min"]), float(d["max"]))
 			# bara framåt i den riktning kroppen trycker
-			if (perp > 0.0 and th < th0) or (perp < 0.0 and th > th0):
+			# en knuff i förväg (block = false) öppnar bara, stänger aldrig: annars knuffade turen igen dörrar som
+			# öppnas mot den och fastnade framför bladet
+			var fwd: bool = (perp > 0.0 and th < th0) or (perp < 0.0 and th > th0)
+			if fwd and (block or th > th0):
 				d["theta"] = th
 				d["vel"] = lerpf(float(d["vel"]), (th - th0) / maxf(dt, 0.001), 0.6)
 				d["pushed"] = true # kroppen styr bladet den här bilden: ingen tröghet förrän den släpper

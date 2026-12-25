@@ -361,6 +361,7 @@ func _tour_collide(prev: Vector3, want: Vector3, dt: float, snap: bool) -> void:
 			# ända till ~2,2 m före: en dörr som öppnas mot en måste hinna svänga upp innan man är framme
 			for k in 6:
 				ctx.structure.push_doors(q + dir2 * (0.35 + 0.37 * k), fy, 0.45, dt, false)
+			_tour_open_ahead(q, dir2, fy, dt)
 	q = ctx.structure.push_out(q, fy, TOUR_R)
 	if not snap:
 		q = ctx.structure.push_doors(q, fy, TOUR_R, dt)
@@ -376,6 +377,27 @@ func _tour_collide(prev: Vector3, want: Vector3, dt: float, snap: bool) -> void:
 
 
 const TOUR_R := 0.24
+
+
+## Turen öppnar dörrarna den ska gå igenom helt i förväg (som med handen), så att kameran aldrig passerar tätt
+## intill ett blad som står på glänt (dubbeldörrar till celler såg ut som att man gick igenom dem).
+func _tour_open_ahead(q: Vector2, dir2: Vector2, fy: float, dt: float) -> void:
+	for d in ctx.structure.doors:
+		if d["fixed"] or fy + 1.6 < float(d["y0"]) or fy > float(d["y1"]):
+			continue
+		var h: Vector2 = d["hinge"]
+		var mid: Vector2 = h + ctx.structure.leaf_dir(d) * float(d["w"]) * 0.5
+		var rel := mid - q
+		var dist := rel.length()
+		if dist > 2.6 or dist < 0.05 or rel.dot(dir2) < dist * 0.5:
+			continue
+		var th: float = d["theta"]
+		var mx: float = d["max"]
+		# inte medan kameran står inom bladets svep (då skulle bladet slå i en); annars mjukt upp mot ändläget
+		if th < mx - 0.12 and q.distance_to(h) > float(d["w"]) + 0.3:
+			d["theta"] = move_toward(th, mx - 0.05, dt * 1.6 * (0.3 + 0.7 * sin(clampf((mx - th) / mx, 0.0, 1.0) * PI * 0.5)))
+			d["vel"] = 0.0
+			d["pushed"] = true
 
 
 ## Går sträckan a-b genom en vägg (vid höjden y + 1 m)? Provar tätt, även korta steg.
@@ -1784,7 +1806,7 @@ func _print_tour_list() -> void:
 			print("TOUR %2d %6.1f s  hold från %6.1f s  %s" % [i, acc, acc + du, String(sg.get("do", ""))])
 			if i == 0 and "--tour-points" in OS.get_cmdline_user_args():
 				for dd in ctx.structure.doors:
-					print("DOOR %s hinge=%s w=%.2f theta=%.2f state=%s y0=%.1f stuck=%s" % [dd.get("id", ""), dd["hinge"], float(dd["w"]), float(dd["theta"]), str(dd.get("state", "")), float(dd["y0"]), str(dd.get("stuck", dd.get("fixed", "")))])
+					print("DOOR %s hinge=%s w=%.2f max=%.2f theta=%.2f state=%s y0=%.1f stuck=%s" % [dd.get("id", ""), dd["hinge"], float(dd["w"]), float(dd["max"]), float(dd["theta"]), str(dd.get("state", "")), float(dd["y0"]), str(dd.get("stuck", dd.get("fixed", "")))])
 			if String(sg.get("do", "")) == "rooms" and "--tour-points" in OS.get_cmdline_user_args():
 				print("TOURPTS %d %s" % [i, str(Camera.rooms_points(ctx, sg))])
 			acc += du + float(sg.get("hold", 0.0))
@@ -1952,6 +1974,10 @@ func _tour_step(delta: float) -> void:
 	Prof.end("t.collide")
 	if "--clip-log" in OS.get_cmdline_user_args() and not snap:
 		_clip_check(prev)
+	if "--door-log" in OS.get_cmdline_user_args() and int(tour_t * 4.0) != int((tour_t - delta) * 4.0):
+		for d in ctx.structure.doors:
+			if (d["hinge"] as Vector2).distance_to(Vector2(cam.position.x, cam.position.z)) < 2.0 and absf(float(d["y0"]) - (_tour_base.y - 1.7)) < 1.0:
+				print("DOORLOG t=%.2f %s theta=%.2f cam=(%.2f, %.2f) yaw=%.0f" % [tour_t, d["id"], float(d["theta"]), cam.position.x, cam.position.z, rad_to_deg(cam.rotation.y)])
 	if "--pos-log" in OS.get_cmdline_user_args() and int(tour_t * 2.0) != int((tour_t - delta) * 2.0):
 		print("POS t=%.1f bas=(%.2f, %.2f) mål=(%.2f, %.2f)" % [tour_t, _tour_base.x, _tour_base.z, p.x, p.z])
 	var moved := Vector2(_tour_base.x - prev.x, _tour_base.z - prev.z).length()
