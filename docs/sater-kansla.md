@@ -214,6 +214,25 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     får detaljnivåer (ImporterMesh.generate_lods). Trianglar per bild utomhus 4,6 → 3,0 miljoner, samma bild.
     `--geo-stats` visar var trianglarna finns. (De låga FPS-värdena utomhus i helturen var start och slut.)
 
+## Visningen 25/12 kväll (efter feedback på rundvandringen)
+- **Alla gestalter är den "brinnande" skuggan:** inga cloud-värden under 1 i bankens figursteg (krypet 0.85).
+  Lågt cloud gav täta kapslar som såg ut som legogubbar.
+- **Händerna** (vid dörrkanten och under sängen) ritas med `shadow_limb.gdshader`: svarta, uppfrätta, med en svag
+  kall kant. Man ska skymta dem, inte se en blek skeletthand.
+- **Fotspår:** vänster fot hamnar nu till vänster i gångriktningen (sidan var omvänd). Fot- och handavtryck är
+  hälften så tydliga: det man ser är mest glansen i ljuskäglan.
+- **Färre händelser, och de trappas upp:** turen har 18 manusstyrda händelser i stället för 32. Först bara ljud
+  (steg ovanför, viskningar, speldosa), sedan spår, sedan gestalter. Mannen kommer tillbaka och kommer närmare.
+  De slumpvisa händelserna kommer mer sällan (`player.haunt_rate` 0.35) och glesare tidigt (`haunt.ramp` = turens
+  förlopp: takt ×0.08 i början, lugnare lägen).
+- **Bollen:** låga barnskratt från ett sidorum medan den studsar och när den stannat.
+- **Fingrarna vid dörren** drar igen dörren från andra sidan (förut öppnades den mot en). Lakanet som reser sig
+  ("för runt och tydligt") är sällsynt och inte med på turen.
+- **Laddningsskärm** (demots `loading`): svart med "Säters mentalsjukhus – en rundvandring", tonas bort när världen
+  är klar. Turen väntar på den. Den syns inte i skärmdumpar (`--no-loading` stänger av den).
+- **Finalens spurt:** 2,2 m/s i stället för 3,1, och huvudet gungar mindre när man springer. Förut såg det ut som
+  snabbspolning.
+
 ## Motor-todo (inte bara Säter)
 
 - **[gjort 25/12, första versionen] 3D-läge som inställning** (motorn, av som standard, per spel): (a) anaglyf för pappersglasögon röd/grön

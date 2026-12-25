@@ -351,7 +351,13 @@
       0.88
      ],
      "h": 1.3
-    }
+    },
+    "haunt": [
+     {
+      "id": "haunt.steps_above",
+      "t": 2.0
+     }
+    ]
    },
    {
     "do": "rooms",
@@ -534,6 +540,12 @@
       ],
       "h": 0.05
      }
+    ],
+    "haunt": [
+     {
+      "id": "haunt.whisper_far",
+      "t": 0.5
+     }
     ]
    },
    {
@@ -642,7 +654,13 @@
      ],
      "h": 1.55
     },
-    "lean_m": 0.35
+    "lean_m": 0.35,
+    "haunt": [
+     {
+      "id": "haunt.music_box_far",
+      "t": 3.0
+     }
+    ]
    },
    {
     "do": "rooms",
