@@ -12,6 +12,8 @@ var holes: Array = []      # Rect2: terrängen ritas inte och är inte gångbar 
 var rooms: Array = []      # {"id", "rect": Rect2, "y", "h", "type", "floor_mat", "owner", ...}
 var doors: Array = []      # rörliga dörrblad: {"id", "hinge", "u" (stängd riktning), "n" (öppningssida), "w", "y0", "y1", "theta", "min", "max", "vel", "fixed"}
 var buildings := {}        # lager-id -> upplöst byggnad (väggbitar, öppningar, golv, tak) för presentationen
+var ceilings := {}         # nyckel -> {"rect": Rect2, "y0": golv, "y1": högsta tak, "at": Callable(x, z) -> takytans höjd}
+                           # (presentationen ritar taken och lägger in sin form här; ceiling_at frågar)
 var _wall_grid := {}
 
 
@@ -175,6 +177,17 @@ func room_at(x: float, z: float, y: float) -> Dictionary:
 			if best.is_empty() or (r["rect"] as Rect2).get_area() < (best["rect"] as Rect2).get_area():
 				best = r
 	return best
+
+
+## Takytans höjd ovanför (x, z) för den som står på höjden y: formen som presentationen lagt in (valv,
+## undertak), annars rummets tak. INF om det inte finns något tak där.
+func ceiling_at(x: float, z: float, y: float) -> float:
+	var p := Vector2(x, z)
+	for c in ceilings.values():
+		if (c["rect"] as Rect2).has_point(p) and y >= float(c["y0"]) - 0.7 and y < float(c["y1"]) - 0.2:
+			return float((c["at"] as Callable).call(x, z))
+	var r := room_at(x, z, y)
+	return float(r["y"]) + float(r["h"]) if not r.is_empty() else INF
 
 
 ## Som room_at, men en punkt i en dörröppning (i väggen mellan två rum) räknas till det närmaste rummet

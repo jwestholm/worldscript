@@ -807,8 +807,14 @@
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 2,
-    "look_around_deg": 50
+    "hold": 13,
+    "look_around_deg": 0,
+    "haunt": [
+     {
+      "id": "haunt.in_the_ceiling",
+      "t": 0.4
+     }
+    ]
    },
    {
     "do": "rooms",

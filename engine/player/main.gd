@@ -1134,7 +1134,9 @@ func _save_shot(path: String) -> String:
 		path = _shots_dir().path_join("%s_%s_%s_%d.png" % [layout["seed"], style.season_id, quality_names[quality], Time.get_unix_time_from_system()])
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(path)
-	print("SHOT ", path)
+	var c := get_viewport().get_camera_3d()
+	# kamerans läge i --cam-form, så att bilden kan tas om från samma ställe
+	print("SHOT %s  --cam %.2f,%.2f,%.2f,%.0f,%.0f" % [path, c.global_position.x, c.global_position.y, c.global_position.z, rad_to_deg(c.global_rotation.y), rad_to_deg(c.global_rotation.x)])
 	return path
 
 

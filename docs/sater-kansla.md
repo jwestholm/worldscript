@@ -132,6 +132,10 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     tätt framför en går något genom ficklampans ljus. Man ser ingen, bara en mans skugga i profil som sveper över
     väggen man lyser på; sedan andas något bakom en. Elkablar ur trasiga kopplingsdosor i taket (ceiling_wires) och
     utanpåliggande elrör med vridströmbrytare (wall_conduit). Ockluderare för väggar och bjälklag.
+24. [gjort 25/12 natt] Något i taket (haunt.in_the_ceiling, steget ceiling_prints): tyst och kallt, ett blött
+    klafs ovanför, och i taket dyker smutsiga handavtryck upp, vänster, höger, närmare, som om något kröp över taket
+    mot en. De stannar rakt ovanför; det droppar, något andas där uppe. Avtrycken följer takets form (valv,
+    undertak) genom structure.ceiling_at, som byggnadsskalet fyller med sina takformer.
 
 ## Motor-todo (inte bara Säter)
 

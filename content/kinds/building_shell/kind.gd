@@ -157,6 +157,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		var soot := 1.0 if r.get("burnt", false) else 0.0
 		var ceil_kind: String = r["ceiling"]
 		var ceil_parts := _subtract(rect, choles)
+		# takets form till strukturen (för det som ska sitta på taket, som avtryck)
+		ctx.structure.ceilings["%s:%s" % [e["data"]["building"], r["id"]]] = {"rect": rect, "y0": y, "y1": y + h, "at": _ceiling_fn(ceil_kind, rect, y + h)}
 		if ceil_kind == "vault":
 			for part in ceil_parts:
 				_vault(walls, part, y + h, ccol, cu, Vector2(y, y + h), Vector2(MODES["plain"], soot), O)
@@ -400,6 +402,26 @@ static func _hquad(m: Mesher, r: Rect2, y: float, up: bool, col: Color, cu: Colo
 
 
 ## Tunnvalv över korridoren (tvärs den korta sidan).
+## Takytans höjd i rummet som funktion av (x, z): samma form som _vault och _dropped ritar.
+static func _ceiling_fn(kind: String, r: Rect2, top_y: float) -> Callable:
+	if kind == "vault":
+		var along_x := r.size.x >= r.size.y
+		var span := r.size.y if along_x else r.size.x
+		var rise := minf(0.45, span * 0.18)
+		return func(x: float, z: float) -> float:
+			var t := clampf(((z - r.position.y) if along_x else (x - r.position.x)) / span, 0.0, 1.0)
+			# valvet ritas i 8 raka bitar: följ dem, inte den släta kurvan (annars hamnar man bakom ytan)
+			var ti := floorf(t * 8.0)
+			var t0 := ti / 8.0
+			var t1 := minf(ti + 1.0, 8.0) / 8.0
+			var h0 := top_y - rise + rise * sin(PI * t0)
+			var h1 := top_y - rise + rise * sin(PI * t1)
+			return lerpf(h0, h1, (t - t0) * 8.0)
+	if kind == "dropped":
+		return func(_x: float, _z: float) -> float: return top_y - 0.5
+	return func(_x: float, _z: float) -> float: return top_y
+
+
 static func _vault(m: Mesher, r: Rect2, top_y: float, col: Color, cu: Color, uv: Vector2, uv2: Vector2, O: Vector3) -> void:
 	var along_x := r.size.x >= r.size.y
 	var span := r.size.y if along_x else r.size.x

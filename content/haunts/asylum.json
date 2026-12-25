@@ -4340,6 +4340,97 @@
     "unseen",
     "torch"
    ]
+  },
+  {
+   "id": "haunt.in_the_ceiling",
+   "summary": "Det blir tyst och kallt. Ett blött klafs ovanför. I taket framför en syns ett smutsigt handavtryck, sedan ett till, närmare: händer, vänster och höger, som om något kröp över taket mot en. De stannar rakt ovanför, två händer bredvid varandra. Det droppar ner. Något andas där uppe.",
+   "steps": [
+    {
+     "t": 0.0,
+     "do": "cold",
+     "amount": 0.9,
+     "s": 25.0
+    },
+    {
+     "t": 0.0,
+     "do": "hush",
+     "s": 15.0,
+     "fade": 1.5
+    },
+    {
+     "t": 1.0,
+     "do": "ceiling_prints",
+     "from_m": [
+      2.5,
+      6.0
+     ],
+     "stop_m": 0.35,
+     "every": 0.6,
+     "sound": "sound.step_wet",
+     "db": [
+      -22.0,
+      -11.0
+     ]
+    },
+    {
+     "t": 1.9,
+     "do": "react",
+     "s": 3.0
+    },
+    {
+     "t": 5.0,
+     "do": "react",
+     "s": 3.5
+    },
+    {
+     "t": 8.0,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "spot",
+     "db": -10
+    },
+    {
+     "t": 9.2,
+     "do": "sound",
+     "sound": "sound.drip",
+     "at": "spot",
+     "db": -7
+    },
+    {
+     "t": 9.9,
+     "do": "sound",
+     "sound": "sound.drip",
+     "at": "spot",
+     "db": -8
+    },
+    {
+     "t": 10.6,
+     "do": "torch",
+     "mode": "flicker",
+     "s": 0.7
+    },
+    {
+     "t": 11.6,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "spot",
+     "db": -12
+    }
+   ],
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.0,
+   "tags": [
+    "asylum",
+    "wet",
+    "unseen",
+    "ceiling"
+   ]
   }
  ]
 }

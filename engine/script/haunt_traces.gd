@@ -2,11 +2,12 @@ extends RefCounted
 ## Spår som händelserna lämnar och som pågår en stund (motor): våta fotspår som kommer gående och torkar bort,
 ## föremål som kryper närmare när man inte ser dem, något som kravlar i väggen, ljus under en dörr med fötter,
 ## föremål som vänds mot en, en hand under sängen som dras in när ljuset träffar den. Regissören (dr) äger slumpen, världen, ljudet och platsen ("spot") som stegen delar;
-## här finns bara spåren och deras förlopp. Steg: footprints, creep, face_all, in_wall, under_door.
+## här finns bara spåren och deras förlopp. Steg: footprints, ceiling_prints, creep, face_all, in_wall, under_door.
 
 const UNDER_DOOR = preload("res://engine/presentation/shaders/under_door.gdshader")
 const SHEET = preload("res://engine/presentation/shaders/sheet.gdshader")
 const FOOTPRINT = preload("res://engine/presentation/shaders/footprint.gdshader")
+const HANDPRINT = preload("res://engine/presentation/shaders/handprint.gdshader")
 const Geo = preload("res://engine/presentation/geo.gd")
 const Rng = preload("res://engine/core/rng.gd")
 
@@ -20,11 +21,12 @@ var _shadows: Array = [] # skuggor som går genom lampans ljus (shadow_pass): {n
 var _reaches: Array = [] # händer under sängar (reach): {mi, out, in, phase, seen_s, left, k, ...}
 var _chain: Array = [] # lampor som slår till i tur och ordning (chain)
 var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på, nod]
+var _hands: Array = [] ## handavtryck i taket som bleknar: [material, ålder, börjar blekna, bleknar på, nod, täckning]
 
 
 ## Varje bildruta (regissören anropar, även när slumpen är avstängd).
 func tick(delta: float, cam: Camera3D) -> void:
-	if not _walks.is_empty() or not _wet.is_empty():
+	if not _walks.is_empty() or not _wet.is_empty() or not _hands.is_empty():
 		_walk_prints(delta)
 	if not _creeps.is_empty():
 		_creep(delta, cam)
@@ -196,6 +198,12 @@ func _walk_prints(delta: float) -> void:
 		var pt: Array = pts[i]
 		var at: Vector3 = pt[0]
 		var dir: Vector2 = pt[1]
+		if String(w.get("kind", "")) == "hand":
+			_put_hand(w, pt, i, (pts.size() - 1) as int)
+			i += 1
+			w["i"] = i
+			w["next"] = (0.22 if i == pts.size() - 1 else float(w["every"]) * dr._rng.randf_range(0.8, 1.2))
+			continue
 		var mi := MeshInstance3D.new()
 		var pm := PlaneMesh.new()
 		pm.size = Vector2(0.12, 0.28) * dr._rng.randf_range(0.97, 1.05)
@@ -232,6 +240,114 @@ func _walk_prints(delta: float) -> void:
 		if float(e[1]) > float(e[2]) + float(e[3]):
 			(e[4] as Node).queue_free()
 	_wet = _wet.filter(func(e2: Array) -> bool: return float(e2[1]) <= float(e2[2]) + float(e2[3]))
+	for e in _hands:
+		e[1] = float(e[1]) + delta
+		var fade := clampf(float(e[1]) / 0.1, 0.0, 1.0) * (1.0 - clampf((float(e[1]) - float(e[2])) / float(e[3]), 0.0, 1.0))
+		var col: Color = e[5]
+		(e[0] as ShaderMaterial).set_shader_parameter("tint", Color(col.r, col.g, col.b, col.a * fade))
+		if float(e[1]) > float(e[2]) + float(e[3]):
+			(e[4] as Node).queue_free()
+	_hands = _hands.filter(func(e2: Array) -> bool: return float(e2[1]) <= float(e2[2]) + float(e2[3]))
+
+
+## Något kryper i taket (steget ceiling_prints): smutsiga, fuktiga handavtryck dyker upp i taket ett i taget,
+## vänster och höger, och kommer mot en från from_m bort tills de står stilla strax framför och ovanför
+## (stop_m), två händer bredvid varandra. Ljud sound (ett blött klafs) vid varje hand. Sätter platsen "spot"
+## (den sista handen), så att dropp och blickar därefter går upp mot den. Ingen plats i rummet: avbryts.
+func ceiling_prints(st: Dictionary, cam: Camera3D) -> void:
+	if dr.world_root == null:
+		return
+	var eye := cam.global_position
+	var feet_y: float = eye.y - (dr.player.eye_height() if dr.player else 1.65)
+	var room: Dictionary = dr.ctx.structure.room_near(eye.x, eye.z, feet_y + 0.3)
+	if room.is_empty():
+		dr._abort = true
+		return
+	var rc: Rect2 = (room["rect"] as Rect2).grow(-0.18)
+	var e2 := Vector2(eye.x, eye.z)
+	var f3 := -cam.global_transform.basis.z
+	var fw := Vector2(f3.x, f3.z).normalized()
+	var rng_m: Array = st.get("from_m", [2.5, 6.0])
+	var stop := float(st.get("stop_m", 0.3))
+	var best_d := 0.0
+	var best_dir := fw
+	for k in 7:
+		var ang := deg_to_rad(20.0 * float((k + 1) / 2) * (1.0 if k % 2 == 1 else -1.0))
+		var dir := fw.rotated(ang)
+		var d := stop
+		while d < float(rng_m[1]) and rc.has_point(e2 + dir * d):
+			d += 0.1
+		d -= 0.15
+		if d > best_d + (1.0 if k > 0 else 0.0):
+			best_d = d
+			best_dir = dir
+	if best_d < float(rng_m[0]):
+		if dr.hlog:
+			print("HAUNT taket: för lite tak framför (%.1f m)" % best_d)
+		dr._abort = true
+		return
+	var toward := -best_dir
+	var side := Vector2(-toward.y, toward.x)
+	var pts: Array = []
+	var d2 := best_d
+	var left: bool = dr._rng.randf() < 0.5
+	var stride := float(st.get("stride_m", 0.42))
+	while d2 > stop + 0.05:
+		var c: Vector2 = e2 + best_dir * d2 + side * (0.16 if left else -0.16) + Vector2(dr._rng.randf_range(-0.03, 0.03), dr._rng.randf_range(-0.03, 0.03))
+		# händerna pekar framåt och lite utåt, som när man drar sig fram; precis under takytan (valv, undertak)
+		pts.append([Vector3(c.x, dr.ctx.structure.ceiling_at(c.x, c.y, feet_y + 0.3) - 0.008, c.y), toward.rotated(dr._rng.randf_range(-0.15, 0.15) + (0.3 if left else -0.3)), left])
+		left = not left
+		d2 -= stride
+	var lastp: Array = pts[-1]
+	var off := side * (0.32 if lastp[2] else -0.32)
+	var lp: Vector3 = (lastp[0] as Vector3) - Vector3(off.x, 0, off.y)
+	lp.y = dr.ctx.structure.ceiling_at(lp.x, lp.z, feet_y + 0.3) - 0.008
+	pts.append([lp, toward.rotated(dr._rng.randf_range(-0.1, 0.1) + (0.3 if not lastp[2] else -0.3)), not lastp[2]])
+	var db: Array = st.get("db", [-18.0, -8.0])
+	var tint: Array = st.get("tint", [0.06, 0.045, 0.035, 1.0])
+	if not is_finite((pts[0][0] as Vector3).y):
+		dr._abort = true
+		return
+	_walks.append({"kind": "hand", "feet_y": feet_y, "pts": pts, "i": 0, "next": 0.0, "every": float(st.get("every", 0.5)), "sound": String(st.get("sound", "")),
+		"db0": float(db[0]), "db1": float(db[1]), "dry_after": float(st.get("dry_after", 20.0)), "dry_s": float(st.get("dry_s", 30.0)),
+		"tint": Color(tint[0], tint[1], tint[2], tint[3])})
+	if dr.hlog:
+		print("HAUNT taket: %d händer från %.1f m, taket %.2f" % [pts.size(), best_d, (pts[0][0] as Vector3).y])
+
+
+func _put_hand(w: Dictionary, pt: Array, i: int, last: int) -> void:
+	var at: Vector3 = pt[0]
+	var dir: Vector2 = pt[1]
+	var mi := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.18, 0.3) * dr._rng.randf_range(0.95, 1.08) # stora händer, långa fingrar
+	mi.mesh = qm
+	var sm := ShaderMaterial.new()
+	sm.shader = HANDPRINT
+	sm.set_shader_parameter("size", qm.size)
+	sm.set_shader_parameter("seed", float(i) * 3.7 + (0.0 if pt[2] else 1.3) + dr._rng.randf() * 20.0)
+	sm.set_shader_parameter("smear", dr._rng.randf_range(0.15, 0.5))
+	sm.set_shader_parameter("tint", Color(0, 0, 0, 0))
+	mi.material_override = sm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dr.world_root.add_child(mi)
+	# fyrkantens +y (fingrarna) längs krypriktningen, framsidan mot rummet: takytans normal (valvet lutar)
+	var st: Object = dr.ctx.structure
+	var fy0 := float(w["feet_y"]) + 0.3
+	var gx: float = (st.ceiling_at(at.x + 0.05, at.z, fy0) - st.ceiling_at(at.x - 0.05, at.z, fy0)) / 0.1
+	var gz: float = (st.ceiling_at(at.x, at.z + 0.05, fy0) - st.ceiling_at(at.x, at.z - 0.05, fy0)) / 0.1
+	var fz := Vector3(gx, -1.0, gz).normalized()
+	# (handavtryckets fingrar ligger mot fyrkantens -y sett från framsidan)
+	var fy := -Vector3(dir.x, 0, dir.y)
+	fy = (fy - fz * fy.dot(fz)).normalized()
+	mi.global_transform = Transform3D(Basis(fy.cross(fz), fy, fz), at)
+	_hands.append([sm, 0.0, float(w["dry_after"]), float(w["dry_s"]), mi, w["tint"]])
+	var k := float(i) / maxf(1.0, float(last))
+	if dr.audio and String(w["sound"]) != "":
+		dr.audio.play(String(w["sound"]), [at.x, at.y - 0.05, at.z], lerpf(float(w["db0"]), float(w["db1"]), k))
+	dr._spot = at - Vector3(0, 0.05, 0)
+	dr._last_snd = dr._spot
+	dr._last_snd_t = dr._t
 
 
 ## Ljus tänds bakom en stängd dörr och läcker ut på golvet under den. Steg där inne; skuggorna av två fötter
