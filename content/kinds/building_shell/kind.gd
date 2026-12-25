@@ -887,8 +887,16 @@ func _entrance(trim: SurfaceTool, stone: SurfaceTool, roofm: SurfaceTool, roof_n
 	var base := Vector3(door.x, y1 + 2.75, door.y) - O + outv * 0.3
 	var bs := Basis(side, Vector3.UP, outv)
 	var wood := Color(0.45, 0.40, 0.32)
+	# konsoler av smide: en arm under taket, en sned stötta ner till väggen och en liten rundad sträva emellan
+	var iron := Color(0.1, 0.095, 0.09)
 	for sx in [-1.0, 1.0]:
-		Geo.box(trim, base + side * sx * (w - 0.1) + outv * 0.35 - Vector3(0, 0.35, 0), Vector3(0.06, 0.4, 0.45), wood, bs)
+		var c0: Vector3 = base + side * float(sx) * (w - 0.1)
+		Geo.box(trim, c0 + outv * 0.7 - Vector3(0, 0.1, 0), Vector3(0.02, 0.03, 0.72), iron, bs)
+		var ang := atan2(0.75, 1.1)
+		var bd := Basis(side, ang) * bs
+		Geo.box(trim, c0 + outv * 0.55 - Vector3(0, 0.1 + 0.375, 0), Vector3(0.018, 0.02, sqrt(1.1 * 1.1 + 0.75 * 0.75) * 0.5), iron, bd)
+		Geo.box(trim, c0 + outv * 0.03 - Vector3(0, 0.45, 0), Vector3(0.03, 0.42, 0.03), iron, bs)
+		Geo.box(trim, c0 + outv * 0.32 - Vector3(0, 0.2, 0), Vector3(0.012, 0.1, 0.012), iron, bs)
 	Geo.box(trim, base + outv * 0.75, Vector3(w, 0.06, 0.8), (facade["upper"] as Color).darkened(0.3), bs)
 	# litet plåttak
 	var p0 := base + outv * 1.6 - side * (w + 0.1) + Vector3(0, 0.05, 0)
