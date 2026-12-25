@@ -222,6 +222,9 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
   Godot gör det åt AudioStreamPlayer3D (AudioServer: speaker_mode följer utgången). Kvar i audio_director: tre
   platta AudioStreamPlayer (bakgrundsslingor, andning/hjärta, enstaka ljud) ska bli 3D-ljud eller fördelade
   bäddar (t.ex. regn och vind som flera källor runt lyssnaren). Mixen ska provas i 7.1 (ljudlogg per kanal).
+  Delvis gjort 25/12: bäddarna och de platslösa ljuden (åska, hjärta, andning) spelas med MIX_TARGET_SURROUND,
+  alltså i alla högtalare i 5.1/7.1 (i stereo som förut); högtalarläget skrivs i loggen vid start. Kvar: fotstegen
+  (4 platta spelare) och provlyssning i riktig 7.1.
 
 ## Lusthuset (content/kinds/gazebo, världens lager "lusthus")
 Byggt efter referensbilden: öppen åttkant av trä, kryssat räcke, bänkar längs räcket, valmat tak och snaran i

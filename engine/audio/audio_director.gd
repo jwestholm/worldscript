@@ -63,6 +63,9 @@ var _rec_path := ""
 
 func _ready() -> void:
 	_ensure_buses()
+	if DisplayServer.get_name() != "headless":
+		var sm: int = AudioServer.get_speaker_mode()
+		print("AUDIO högtalare: %s (%d Hz)" % [["stereo", "3.1", "5.1", "7.1"][clampi(sm, 0, 3)], int(AudioServer.get_mix_rate())])
 	var args := OS.get_cmdline_user_args()
 	var ri := args.find("--audio-record")
 	if ri >= 0 and ri + 1 < args.size():
@@ -302,6 +305,7 @@ func _start_beds() -> void:
 			continue
 		var p := AudioStreamPlayer.new()
 		p.stream = list[0]
+		p.mix_target = AudioStreamPlayer.MIX_TARGET_SURROUND # bädden (regn, vind, sus) runt om i alla högtalare, inte bara fram
 		p.bus = BUS_AMB if b.get("bus", "amb") == "amb" else BUS_WORLD
 		p.volume_db = -60.0
 		add_child(p)
@@ -603,6 +607,7 @@ func play_flat(sid: String, db: float = -6.0, pitch: float = 1.0) -> AudioStream
 	var p := AudioStreamPlayer.new()
 	p.stream = list[_rng.randi() % list.size()]
 	p.bus = BUS_AMB
+	p.mix_target = AudioStreamPlayer.MIX_TARGET_SURROUND # hela himlen: i alla högtalare (5.1/7.1), i stereo som förut
 	_logged(sid)
 	p.volume_db = db + float((manifests.get(sid, {}) as Dictionary).get("gain_db", 0.0))
 	p.pitch_scale = pitch
