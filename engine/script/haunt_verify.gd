@@ -167,6 +167,8 @@ func _stage_for(h: Dictionary, stages: Dictionary) -> Array:
 			return _stage_doorway()
 		if st.get("do", "") == "shadow_pass":
 			return _stage_wall()
+		if st.get("do", "") == "chain":
+			return base # en rad lampor längs en korridor: stå i den längsta och titta längs den
 		if st.get("path", "") == "door_ext":
 			return stages.get("outdoor", [])
 	if not h.has("target"):
