@@ -1004,8 +1004,21 @@
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 8,
-    "search": "auto"
+    "hold": 15,
+    "look_at": {
+     "room": "fasta/k_pann",
+     "at": [
+      0.21,
+      0.8
+     ],
+     "h": 0.85
+    },
+    "haunt": [
+     {
+      "id": "haunt.boiler_wakes",
+      "t": 0.5
+     }
+    ]
    },
    {
     "do": "rooms",

@@ -136,6 +136,10 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     klafs ovanför, och i taket dyker smutsiga handavtryck upp, vänster, höger, närmare, som om något kröp över taket
     mot en. De stannar rakt ovanför; det droppar, något andas där uppe. Avtrycken följer takets form (valv,
     undertak) genom structure.ceiling_at, som byggnadsskalet fyller med sina takformer.
+25. [gjort 25/12 natt] Pannrummet har fått sin panna (kind boiler): sektionspanna av gjutjärn på tegelsockel,
+    eldstadslucka på gångjärn, asklucka, manometer, säkerhetsventil, rökrör in i muren, framledning med trasig
+    isolering, kolstybb på golvet. Pannan vaknar (haunt.boiler_wakes): tre slag inifrån, luckan glider upp
+    (effekten hatch), och därinne glöder det fast den varit kall i femtio år. Blå celler i ljusare kritblått.
 
 ## Motor-todo (inte bara Säter)
 

@@ -4431,6 +4431,91 @@
     "unseen",
     "ceiling"
    ]
+  },
+  {
+   "id": "haunt.boiler_wakes",
+   "summary": "Pannrummet. Det knackar inifrån den kalla pannan, tre slag, som om någon ligger därinne. Sedan släpper regeln och eldstadsluckan glider upp, knarrande. Därinne glöder det, fast pannan varit släckt i femtio år: glöden andas några gånger och dör. Luckan blir stående öppen.",
+   "steps": [
+    {
+     "t": 0.0,
+     "do": "hush",
+     "s": 14.0,
+     "fade": 1.5
+    },
+    {
+     "t": 0.4,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "target",
+     "db": -5
+    },
+    {
+     "t": 1.3,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "target",
+     "db": -6
+    },
+    {
+     "t": 2.0,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "target",
+     "db": -4
+    },
+    {
+     "t": 2.2,
+     "do": "react",
+     "s": 3.0
+    },
+    {
+     "t": 4.4,
+     "do": "effect",
+     "name": "hatch"
+    },
+    {
+     "t": 7.5,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "target",
+     "db": -12
+    },
+    {
+     "t": 8.0,
+     "do": "cold",
+     "amount": 0.7,
+     "s": 20.0
+    },
+    {
+     "t": 11.5,
+     "do": "sound",
+     "sound": "sound.metal_clang",
+     "at": "target",
+     "db": -14
+    }
+   ],
+   "target": {
+    "effect": "hatch",
+    "lift": 0.8
+   },
+   "distance": [
+    1.5,
+    8.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.0,
+   "tags": [
+    "asylum",
+    "basement",
+    "boiler"
+   ]
   }
  ]
 }

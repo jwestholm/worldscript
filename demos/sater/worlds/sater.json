@@ -2314,6 +2314,15 @@
      "stair": [],
      "boiler": [
       {
+       "kind": "boiler",
+       "count": [
+        1,
+        1
+       ],
+       "place": "wall",
+       "variants": 2
+      },
+      {
        "kind": "ceiling_lamp",
        "count": [
         1,

@@ -7,7 +7,7 @@ const Geo = preload("res://engine/presentation/geo.gd")
 const Shapes = preload("res://engine/presentation/shapes.gd")
 
 ## Ljuden effekterna använder (händelseregissören ser till att de syntetiseras)
-const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.floor_creak", "sound.glass_crack", "sound.light_hum", "sound.metal_clang", "sound.phone_ring", "sound.pipe_bang", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
+const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.door_creak", "sound.floor_creak", "sound.glass_crack", "sound.light_hum", "sound.metal_clang", "sound.phone_ring", "sound.pipe_bang", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
 
 var busy := false
 
@@ -39,6 +39,32 @@ func haunt(name: String, env: Dictionary) -> void:
 		"occupied": _occupied(at, env)
 		"flash_sit": _flash_sit(at, env)
 		"flutter": _flutter(env, rng)
+		"hatch": _hatch(at, env, rng)
+
+
+## En lucka på gångjärn (barnnoden "Hatch", vriden kring y) glider upp, knarrande, till metan hatch_open (rad).
+## Finns ljuset "Glow" glöder det därinne: tänds sakta, andas några gånger och slocknar. Luckan blir stående öppen.
+func _hatch(at: Vector3, env: Dictionary, rng: RandomNumberGenerator) -> void:
+	var h := get_node_or_null("Hatch") as Node3D
+	if h == null:
+		return
+	_done_after(16.0)
+	_sound(env, "sound.door_creak", at, -7.0)
+	var tw := create_tween()
+	# först ett ryck (regeln släpper), sedan sakta upp
+	tw.tween_property(h, "rotation:y", float(get_meta("hatch_open", -1.3)) * 0.08, 0.12)
+	tw.tween_interval(0.5)
+	tw.tween_property(h, "rotation:y", float(get_meta("hatch_open", -1.3)), 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var g := get_node_or_null("Glow") as OmniLight3D
+	if g:
+		g.visible = true
+		var tg := create_tween()
+		tg.tween_interval(1.2)
+		for k in 4:
+			tg.tween_property(g, "light_energy", rng.randf_range(0.5, 0.9), rng.randf_range(0.9, 1.4)).set_trans(Tween.TRANS_SINE)
+			tg.tween_property(g, "light_energy", rng.randf_range(0.12, 0.3), rng.randf_range(0.7, 1.2)).set_trans(Tween.TRANS_SINE)
+		tg.tween_property(g, "light_energy", 0.0, 2.5)
+		tg.tween_callback(func() -> void: g.visible = false)
 
 
 func _sound(env: Dictionary, sid: String, local: Vector3, db: float) -> void:
