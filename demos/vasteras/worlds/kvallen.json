@@ -136,6 +136,12 @@
       "style": 6,
       "col": "9a8f84",
       "roof": "flat"
+     },
+     "95332402": {
+      "col": "8a3a2a",
+      "style": 1,
+      "h": 16,
+      "lv": 4
      }
     },
     "urban": {
@@ -8108,6 +8114,33 @@
          ],
          "arrow": "right"
         }
+       ]
+      }
+     },
+     {
+      "id": "ottartornet",
+      "kind": "landmark_tower",
+      "at": [
+       1219.0,
+       1813.0
+      ],
+      "face": [
+       1229,
+       1843
+      ],
+      "data": {
+       "style": "vasa",
+       "top_m": 65,
+       "side_m": 9,
+       "wall": [
+        0.44,
+        0.2,
+        0.15
+       ],
+       "copper": [
+        0.34,
+        0.54,
+        0.45
        ]
       }
      }

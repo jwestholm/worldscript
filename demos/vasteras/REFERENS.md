@@ -16,7 +16,7 @@ Sammanställt 2026-12-25 ur Wikipedia, Västerås stad och Västmanlands läns m
 - **Skrapan:** 1988–90, 81 m och 25 våningar [V].
   - Tornet är i blått glas. Basen är rött tegel, sandsten och ljusgul puts i 2–6 våningar.
   - Toppen är snedskuren. Skybar ligger på våning 24.
-- **ASEA-tornet:** ca 64 m, rött tegel med stort klocktorn, Hahr. Kvarteret Ottar, i slutet av Karlsgatan.
+- **ASEA-tornet (Ottartornet):** ca 65 m, rött tegel med klocktorn, på Ottarkontoret (ASEA:s första huvudkontor 1916–19, Kopparbergsvägen 2, strax söder om ASEA-torget) [V]. Arkitekten troligen Hahr [L]. Tornets plats på huset (det rundade sydvästhörnet) är gissad [U].
 - **Ångkraftverket (Kokpunkten, Steam Hotel):** tegel med fyra höga pannhus, vid Mälaren.
 - **Slottet:** vid Svartåns mynning. Flyglar kring en gård, med ett fyravånings kärntorn i nordost [V]. Färgen är osäker; OSM säger darksalmon.
 - **Turbinhuset:** litet tegelhus på dammen med rundbågefönster och lanternin [V].

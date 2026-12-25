@@ -273,9 +273,14 @@
     "cam_smooth_m": 30,
     "captions": [
      {
-      "at": 2,
+      "at": 1,
       "s": 4,
       "text": "Kopparbergsvägen. Ingen fartkamera i sikte."
+     },
+     {
+      "at": 6,
+      "s": 4.5,
+      "text": "Västerås kallar sig cykelstaden. Med rätta."
      },
      {
       "at": 12,

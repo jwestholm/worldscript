@@ -1,0 +1,11 @@
+[
+ {"m":620,"side":1,"text":"GURKSTADEN","sub":"Västerås – gurkor sedan 1600-talet","bg":[0.12,0.42,0.18],"fg":[0.98,0.96,0.88],"accent":[0.55,0.82,0.3],"motif":"cucumber"},
+ {"m":1150,"side":-1,"text":"MÄLARMJÖLK","sub":"mjölk med sjöutsikt","bg":[0.95,0.95,0.98],"fg":[0.1,0.25,0.6],"accent":[0.25,0.55,0.9],"motif":"waves"},
+ {"m":1700,"side":1,"text":"KÖ PÅ E18?","sub":"Det är för att alla vill hit.","bg":[0.98,0.8,0.1],"fg":[0.1,0.1,0.1],"accent":[0.85,0.2,0.12],"motif":"arrow"},
+ {"m":2250,"side":-1,"text":"PIZZERIA SPIRAN","sub":"Spiran: 91,8 m. Pizzan: 40 cm.","bg":[0.75,0.12,0.1],"fg":[1,0.95,0.85],"accent":[0.98,0.85,0.4],"motif":"tower"},
+ {"m":2800,"side":1,"text":"SOLSKENSGLASS","sub":"kallare än Mälaren i maj","bg":[0.3,0.75,0.9],"fg":[0.05,0.15,0.35],"accent":[1.0,0.85,0.15],"motif":"sun"},
+ {"m":3350,"side":-1,"text":"ÅNGKAFFE","sub":"rostat i Kopparlunden sedan 1891","bg":[0.22,0.14,0.1],"fg":[0.98,0.85,0.6],"accent":[0.85,0.45,0.2],"motif":"dots"},
+ {"m":3900,"side":1,"text":"DRÖNARE ÖVER STAN?","sub":"Vinka! Du är med i filmen.","bg":[0.1,0.1,0.14],"fg":[1,1,1],"accent":[0.95,0.3,0.5],"motif":"stripes"},
+ {"m":4500,"side":-1,"text":"SVARTÅ BAD & BASTU","sub":"svartare vatten, varmare bastu","bg":[0.08,0.08,0.1],"fg":[0.95,0.75,0.3],"accent":[0.4,0.5,0.6],"motif":"waves"},
+ {"m":5000,"side":1,"text":"STORA TORGET","sub":"300 meter. Ölen är kall.","bg":[0.95,0.6,0.1],"fg":[0.15,0.08,0.02],"accent":[1,1,1],"motif":"arrow"}
+]
