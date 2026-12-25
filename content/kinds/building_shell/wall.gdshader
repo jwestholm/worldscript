@@ -46,6 +46,7 @@ vec3 brick_col(vec2 p, out float mortar) {
 	vec3 c = brick * (0.62 + 0.42 * h);
 	c = mix(c, c * vec3(0.55, 0.45, 0.45), step(0.82, h2)); // hårdbränd, mörk
 	c = mix(c, vec3(0.62, 0.45, 0.30), step(h2, 0.1) * 0.6); // gulare
+	c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(1.15, 0.95, 0.82), 0.3); // gammalt tegel: brunare, mindre mättat
 	c *= 0.82 + 0.3 * fbm2(p * vec2(9.0, 22.0) + h * 7.0); // ytan i stenen
 	c = mix(c, vec3(0.6, 0.58, 0.54), smoothstep(0.55, 0.85, fbm2(p * 2.5 + 4.0)) * 0.35); // kalkslöja
 	c *= 1.0 - 0.3 * smoothstep(0.5, 0.8, fbm2(p * 1.2 + 11.0)); // sot och smuts
