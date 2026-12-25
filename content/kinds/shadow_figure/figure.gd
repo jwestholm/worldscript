@@ -22,6 +22,8 @@ var seated := false
 var instant := false
 ## kryper på alla fyra (fort, fel: armarna och benen för långa, huvudet upplyft mot en). Sätts före add_child.
 var crawl := false
+## kastar skugga (sätts före _ready): en låg lampa på golvet ger långa skuggor av benen
+var shadows := false
 var _crawl_body: Node3D
 
 
@@ -198,7 +200,7 @@ func _seg(parent: Node3D, a: Vector3, b: Vector3, r: float) -> void:
 	mi.mesh = _capsule(r, d.length() + r * 2.0)
 	mi.material_override = _mat
 	mi.transform = Transform3D(Basis(x, y, z), (a + b) * 0.5)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 
 
@@ -257,7 +259,7 @@ func _part(parent: Node3D, mesh: Mesh, at: Vector3, sc: Vector3) -> void:
 	mi.material_override = _mat
 	mi.position = at
 	mi.scale = sc
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 
 

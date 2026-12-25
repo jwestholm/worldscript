@@ -569,7 +569,8 @@
      "step_sound": "sound.step_wet",
      "step_db": -12,
      "vanish_seen": false,
-     "from_spot": true
+     "from_spot": true,
+     "shadows": true
     },
     {
      "t": 5.6,

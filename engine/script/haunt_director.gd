@@ -27,6 +27,7 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   figurvägen "ahead": står rakt fram, ahead_m meter bort (eller där sikten tar slut), vänd mot en
 ##   figurvägen "cross": tvärs över en bit framför (cross_m: [min, max] meter, standard 6-10);
 ##     from_spot: true = från platsen spot i dess riktning (genom den tappade lampans ljus)
+##   figure shadows: true = figuren kastar skugga (en lampa på golvet: långa skuggor av benen)
 ##   debris {at: ahead|target, n}: puts faller från taket
 ##   strike {near, if_storm}: blixt via vädret (om det finns åska, eller alltid med if_storm: false)
 ##   react {s, turn_deg, at}  kameran (på tur) vänder sig snabbt mot händelsen och söker av med lampan; turn_deg: i stället
@@ -1075,6 +1076,8 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 		f.set("instant", true)
 	if bool(st.get("crawl", false)):
 		f.set("crawl", true)
+	if bool(st.get("shadows", false)):
+		f.set("shadows", true)
 	world_root.add_child(f)
 	f.global_position = path[0]
 	# vänd mot banans riktning redan från början (en figur som står still vänds annars aldrig: den stod i profil)
