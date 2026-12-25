@@ -47,7 +47,8 @@ func setup(world_style: Object, environment: Environment, audio_director: Node, 
 
 
 ## Tvinga fram en blixt nu (test, bilder, händelser). near: 0..1, eller -1 = slumpa.
-func strike(near: float = -1.0) -> void:
+## from_behind: blixten rakt bakom kameran (det man tittar på lyses upp, in genom dörrar och fönster).
+func strike(near: float = -1.0, from_behind := false) -> void:
 	if _bolt == null:
 		_make_bolt()
 	var n := near if near >= 0.0 else (1.0 if _rng.randf() < float(lightning.get("near_share", 0.3)) else _rng.randf_range(0.0, 0.5))
@@ -55,10 +56,11 @@ func strike(near: float = -1.0) -> void:
 	var az := _rng.randf() * TAU
 	# oftare framför kameran: blixten ska synas, inte bara höras
 	var cam := get_viewport().get_camera_3d()
-	if cam != null and _rng.randf() < 0.6:
+	if cam != null and (from_behind or _rng.randf() < 0.6):
 		var f := cam.global_basis.z # blixten bakom/över kameran: det man tittar på lyses upp (himlen lyser ändå överallt)
-		az = atan2(f.z, f.x) + _rng.randf_range(-0.9, 0.9)
-	var el := deg_to_rad(_rng.randf_range(35.0, 70.0))
+		# snett bakifrån, aldrig rakt i ryggen: släpljus ger hårda skuggor och relief (rakt bakifrån blir allt platt)
+		az = atan2(f.z, f.x) + (_rng.randf_range(-0.25, 0.25) if from_behind else (1.0 if _rng.randf() < 0.5 else -1.0) * _rng.randf_range(0.55, 1.25))
+	var el := deg_to_rad(_rng.randf_range(28.0, 58.0))
 	_bolt.global_basis = Basis.looking_at(-Vector3(cos(el) * cos(az), sin(el), cos(el) * sin(az)))
 	_seq.clear()
 	var t := _t
@@ -124,7 +126,7 @@ func _step_flash() -> void:
 			sm.sky_top_color = (_base["top"] as Color).lerp(fc * 0.35, strength * 0.8)
 			sm.sky_horizon_color = (_base["hor"] as Color).lerp(fc * 0.55, strength * 0.8)
 			sm.sky_energy_multiplier = float(_base["sky"]) * (1.0 + 2.0 * strength)
-			env.ambient_light_energy = float(_base["amb"]) * (1.0 + 6.0 * strength)
+			env.ambient_light_energy = float(_base["amb"]) * (1.0 + 3.0 * strength) # mest från själva blixten: kontrast
 
 
 func _play_thunder(near: float) -> void:

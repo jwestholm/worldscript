@@ -620,10 +620,10 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 					(f["node"] as Node).queue_free()
 				f["dead"] = true
 		"strike":
-			# en blixt (om vädret har åska eller inte: händelsen bestämmer)
+			# en blixt (om vädret har åska eller inte: händelsen bestämmer); from_behind: lyser rakt in i det man ser
 			var wth: Variant = player.get("weather") if player else null
 			if wth != null and (wth as Object).has_method("strike") and (not st.get("if_storm", true) or float((wth as Object).get("per_min")) > 0.0):
-				(wth as Object).strike(float(st.get("near", 1.0)))
+				(wth as Object).strike(float(st.get("near", 1.0)), bool(st.get("from_behind", false)))
 
 
 ## Handavtryck på väggarna runt en (som om något gått runt en i mörkret och tagit i väggarna): letar väggar

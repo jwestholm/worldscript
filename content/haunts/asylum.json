@@ -2673,7 +2673,8 @@
      "t": 2.25,
      "do": "strike",
      "near": 1.0,
-     "if_storm": false
+     "if_storm": false,
+     "from_behind": true
     },
     {
      "t": 2.6,
@@ -2710,7 +2711,8 @@
      "t": 5.05,
      "do": "strike",
      "near": 0.8,
-     "if_storm": false
+     "if_storm": false,
+     "from_behind": true
     },
     {
      "t": 6.5,
