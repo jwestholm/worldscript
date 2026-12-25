@@ -48,11 +48,13 @@ void fragment() {
 		rough = 0.95;
 	} else {
 		// solpaneler: mörkblå celler i rutnät, ljusa ramar, blanka
+		// ramar och celler tonar bort tidigt (annars moaré på stora tak)
+		float sf = smoothstep(0.008, 0.04, px);
 		vec2 q = fract(UV / vec2(1.0, 1.7));
-		float frame = max(step(0.95, q.x), step(0.96, q.y));
+		float frame = max(step(0.95, q.x), step(0.96, q.y)) * (1.0 - sf);
 		vec2 cq = fract(UV / vec2(0.166, 0.17));
-		float cell = max(step(0.94, cq.x), step(0.94, cq.y)) * (1.0 - ff);
-		c = mix(vec3(0.03, 0.05, 0.12), vec3(0.6, 0.62, 0.66), frame * (1.0 - ff * 0.6));
+		float cell = max(step(0.94, cq.x), step(0.94, cq.y)) * (1.0 - smoothstep(0.003, 0.012, px));
+		c = mix(vec3(0.05, 0.07, 0.14), vec3(0.6, 0.62, 0.66), frame);
 		c = mix(c, vec3(0.08, 0.1, 0.18), cell * 0.5);
 		rough = 0.15;
 		metal = 0.3;

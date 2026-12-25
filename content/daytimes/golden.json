@@ -15,7 +15,7 @@
  "dark": 0.22,
  "mix": 0.55,
  "atmosphere": {
-  "sun_elevation_deg": 10,
+  "sun_elevation_deg": 15,
   "sun_azimuth_deg": 292,
   "sun_color": [
    1.0,
@@ -56,8 +56,8 @@
   ]
  },
  "scale": {
-  "sun_energy": 1.6,
-  "ambient": 0.5,
+  "sun_energy": 2.1,
+  "ambient": 0.4,
   "fog_density": 0.35
  }
 }

@@ -25,7 +25,7 @@ void fragment() {
 	// pixelns storlek i meter på väggen: fina mönster tonar mot sitt medelvärde när de blir mindre än en pixel
 	float px = max(length(fwidth(UV)), 0.0001);
 	float fine_fade = smoothstep(0.012, 0.045, px);
-	float win_fade = smoothstep(0.22, 0.75, px);
+	float win_fade = smoothstep(0.35, 1.0, px);
 	float st = floor(sty + 0.5);
 	float shop = step(15.5, st);
 	st = st - 16.0 * shop;

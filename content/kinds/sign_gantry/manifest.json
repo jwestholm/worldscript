@@ -1,0 +1,8 @@
+{"catalog": 1, "id": "sign_gantry", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Skyltportal över en motorväg: fackverksbalk på två ben, vägvisare som blå tavlor med vit kant och vit text (ort, vägnummer i en egen skylt, pil). Tavlorna vetter mot lokala +z (mot trafiken som kommer).",
+ "tags": ["sign", "road", "motorway", "gantry", "direction", "traffic"],
+ "footprint_m": [16.0, 1.0],
+ "params": {
+  "width_m": {"type": "num", "min": 4, "max": 40, "default": 16},
+  "clear_m": {"type": "num", "min": 3, "max": 9, "default": 5.6, "doc": "fri höjd under tavlorna"},
+  "panels": {"type": "any", "default": [], "doc": "[{lines: [text, ...], road: \"E18\", arrow: \"up\" | \"right\" | \"left\" | \"\", color: [r, g, b]}] från vänster"}}}

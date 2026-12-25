@@ -23,7 +23,9 @@
    "contrast": 1.18,
    "saturation": 1.32,
    "brightness": 1.02
-  }
+  },
+  "ssao_radius": 3.0,
+  "ssao_intensity": 2.2
  },
  "layers": [
   {
@@ -8037,6 +8039,70 @@
         0.5,
         0.22,
         0.16
+       ]
+      }
+     },
+     {
+      "id": "portal_1",
+      "kind": "sign_gantry",
+      "at": [
+       2983.4,
+       1496.4
+      ],
+      "face": [
+       3078.4,
+       1527.8
+      ],
+      "data": {
+       "width_m": 15,
+       "panels": [
+        {
+         "lines": [
+          "Örebro",
+          "Köping"
+         ],
+         "road": "E18",
+         "arrow": "up"
+        },
+        {
+         "lines": [
+          "Västerås Ö",
+          "Hälla"
+         ],
+         "arrow": "right"
+        }
+       ]
+      }
+     },
+     {
+      "id": "portal_2",
+      "kind": "sign_gantry",
+      "at": [
+       1915.1,
+       731.5
+      ],
+      "face": [
+       2010.2,
+       762.1
+      ],
+      "data": {
+       "width_m": 15,
+       "panels": [
+        {
+         "lines": [
+          "Örebro",
+          "Arboga"
+         ],
+         "road": "E18",
+         "arrow": "up"
+        },
+        {
+         "lines": [
+          "Västerås C",
+          "Centrum"
+         ],
+         "arrow": "right"
+        }
        ]
       }
      }

@@ -21,7 +21,8 @@
       "volumetric_fog": false,
       "mirrors_max": 1,
       "mirror_res": 256,
-      "reflection_probes": false
+      "reflection_probes": false,
+      "fxaa": true
     },
     "Medium": {
       "vis_range_m": {
@@ -40,7 +41,8 @@
       "reflection_probes": true,
       "ssil": true,
       "ssr": true,
-      "ssr_steps": 40
+      "ssr_steps": 40,
+      "msaa": 2
     },
     "High": {
       "vis_range_m": {
@@ -59,7 +61,8 @@
       "reflection_probes": true,
       "ssil": true,
       "ssr": true,
-      "ssr_steps": 64
+      "ssr_steps": 64,
+      "msaa": 4
     }
   }
 }
