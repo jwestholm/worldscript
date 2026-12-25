@@ -128,6 +128,10 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 22. [gjort 25/12 natt] Andedräkt i kylan: ångmoln framför ögonen vid varje utandning, bara i ljus; kallt i
     källaren, svalt ute, köldknäppar (steget cold) när något är nära. Rasmassor som puts, tegel och läkt i
     stället för klossar; fasadens regnränder glesa från takfoten. Speglarna 3-4 ms -> under 1 ms CPU.
+23. [gjort 25/12 natt] Skuggan i lampans ljus (haunt.shadow_in_beam, steget shadow_pass): det blir tyst, och
+    tätt framför en går något genom ficklampans ljus. Man ser ingen, bara en mans skugga i profil som sveper över
+    väggen man lyser på; sedan andas något bakom en. Elkablar ur trasiga kopplingsdosor i taket (ceiling_wires) och
+    utanpåliggande elrör med vridströmbrytare (wall_conduit). Ockluderare för väggar och bjälklag.
 
 ## Motor-todo (inte bara Säter)
 
