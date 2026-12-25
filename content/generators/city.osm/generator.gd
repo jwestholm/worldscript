@@ -122,6 +122,19 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 	var gen: Dictionary = d.get("gen", {})
 	for l in gen.get("lamps", []):
 		_put(chunks, Vector2(float(l[0]), float(l[1])), cm, "l", l)
+	if String(p.get("furniture_kind", "")) != "":
+		for pt0 in d.get("points", []):
+			var pt: Dictionary = pt0
+			var pk := String(pt["k"])
+			if pk in ["crossing", "traffic_signals", "bus_stop"]:
+				if not pt.has("a"):
+					continue
+				var q: Array = pt["q"]
+				_put(chunks, Vector2(float(q[0]), float(q[1])), cm, "f", [pk, float(q[0]), float(q[1]), float(pt["a"]), float(pt["w"]), float(pt["sd"])])
+			elif pk in ["bench", "fountain"]:
+				var pp: Array = pt["p"]
+				var ang := rng.f(700, int(float(pp[0]) * 10.0), int(float(pp[1]) * 10.0)) * TAU
+				_put(chunks, Vector2(float(pp[0]), float(pp[1])), cm, "f", [pk, float(pp[0]), float(pp[1]), ang, 0.0, 1.0])
 	var keys := chunks.keys()
 	keys.sort()
 	for key in keys:
@@ -177,6 +190,11 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			for l in ch["l"]:
 				ll.append([snappedf(float(l[0]) - o.x, 0.01), snappedf(float(l[1]) - o.y, 0.01), float(l[2]), int(l[3])])
 			out.append(Layout.entity("l" + tag, String(p["lamp_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"l": ll}))
+		if ch.has("f"):
+			var ff: Array = []
+			for f in ch["f"]:
+				ff.append([f[0], snappedf(float(f[1]) - o.x, 0.01), snappedf(float(f[2]) - o.y, 0.01), f[3], f[4], f[5]])
+			out.append(Layout.entity("f" + tag, String(p["furniture_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"f": ff}))
 	# träd: vanliga instansade trädentiteter (art efter typ: 0 barr/blandat, 1 björk, 2 lövträd)
 	var tk: Array = p["tree_kinds"]
 	var ti := 0

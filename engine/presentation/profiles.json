@@ -41,8 +41,7 @@
       "reflection_probes": true,
       "ssil": true,
       "ssr": true,
-      "ssr_steps": 40,
-      "msaa": 2
+      "ssr_steps": 40
     },
     "High": {
       "vis_range_m": {
@@ -61,8 +60,7 @@
       "reflection_probes": true,
       "ssil": true,
       "ssr": true,
-      "ssr_steps": 64,
-      "msaa": 4
+      "ssr_steps": 64
     }
   }
 }

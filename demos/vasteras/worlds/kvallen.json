@@ -8161,7 +8161,8 @@
       "max_lv": 2,
       "roof": "gabled"
      }
-    ]
+    ],
+    "furniture_kind": "street_furniture"
    }
   }
  ],

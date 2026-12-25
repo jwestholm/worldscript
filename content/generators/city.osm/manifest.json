@@ -65,6 +65,12 @@
    "default": "osm_lamps",
    "ref": "kind"
   },
+  "furniture_kind": {
+   "type": "string",
+   "default": "",
+   "ref": "kind",
+   "doc": "kind för gatumöbler från kartans punkter (övergångsställen, trafikljus, hållplatser, bänkar, fontäner); tom = inga"
+  },
   "traffic_kind": {
    "type": "string",
    "default": "",

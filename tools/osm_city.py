@@ -539,6 +539,38 @@ def main():
                             bd, best = dd, bi
         if best is not None:
             out_b[best].setdefault("signs", []).append([p["n"][:28], px, pz])
+    # gatumöbler: övergångsställen, trafikljus, hållplatser får närmaste bilvägs riktning, bredd och sida
+    grid = {}
+    for ri, r in enumerate(out_r):
+        if r["c"] not in CAR_ROADS:
+            continue
+        for k in range(1, len(r["pts"])):
+            a1, b1 = r["pts"][k - 1], r["pts"][k]
+            for gx in range(int(min(a1[0], b1[0]) // 50), int(max(a1[0], b1[0]) // 50) + 1):
+                for gz in range(int(min(a1[1], b1[1]) // 50), int(max(a1[1], b1[1]) // 50) + 1):
+                    grid.setdefault((gx, gz), []).append((ri, k))
+    for p in out_p:
+        if p["k"] not in ("crossing", "traffic_signals", "bus_stop"):
+            continue
+        px, pz = p["p"]
+        bd, bs = 18.0, None
+        for gx in (int(px // 50) - 1, int(px // 50), int(px // 50) + 1):
+            for gz in (int(pz // 50) - 1, int(pz // 50), int(pz // 50) + 1):
+                for ri, k in grid.get((gx, gz), []):
+                    a1, b1 = out_r[ri]["pts"][k - 1], out_r[ri]["pts"][k]
+                    dx, dz = b1[0] - a1[0], b1[1] - a1[1]
+                    L2 = dx * dx + dz * dz
+                    t = 0.0 if L2 == 0 else max(0.0, min(1.0, ((px - a1[0]) * dx + (pz - a1[1]) * dz) / L2))
+                    qx, qz = a1[0] + dx * t, a1[1] + dz * t
+                    dd = math.hypot(px - qx, pz - qz)
+                    if dd < bd:
+                        side = (dx * (pz - a1[1]) - dz * (px - a1[0]))
+                        bd, bs = dd, (math.atan2(dx, dz), out_r[ri]["w"], qx, qz, 1 if side > 0 else -1, out_r[ri].get("br"))
+        if bs is not None and not bs[5]:
+            p["a"] = round(bs[0], 3)
+            p["w"] = bs[1]
+            p["sd"] = bs[4]
+            p["q"] = [round(bs[2], 1), round(bs[3], 1)]
     gen = place_extras(out_b, out_r, out_a, out_w, out_p, S, seed)
     res = {"source": "© OpenStreetMap-bidragsgivare (ODbL), körväg OSRM", "origin_latlon": [lat0, lon0],
            "offset_m": [ox, oz], "size_m": S, "center": [round(C[0] - ox, 1), round(C[1] - oz, 1)],

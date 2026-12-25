@@ -918,7 +918,7 @@ func _apply_build(res: Dictionary) -> void:
 	counts = Layout.count_by_kind(layout)
 	Atmosphere.apply(env, sun, style)
 	# kantutjämning efter profilen (MSAA på geometrikanter, FXAA som komplement)
-	var aa := int(style.profile.get("msaa", 0))
+	var aa := int(demo.get("player", {}).get("msaa", style.profile.get("msaa", 0))) if quality > 0 else 0
 	get_viewport().msaa_3d = Viewport.MSAA_4X if aa >= 4 else (Viewport.MSAA_2X if aa >= 2 else Viewport.MSAA_DISABLED)
 	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if bool(style.profile.get("fxaa", false)) else Viewport.SCREEN_SPACE_AA_DISABLED
 	_fog_base = []

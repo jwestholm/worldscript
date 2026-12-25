@@ -8,7 +8,8 @@
   "eye_m": 1.7,
   "hud": false,
   "view_m": 12000,
-  "shadow_m": 700
+  "shadow_m": 700,
+  "msaa": 4
  },
  "views": [
   {
