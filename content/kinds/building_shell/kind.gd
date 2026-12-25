@@ -12,6 +12,7 @@ const FLOOR_SHADER = preload("res://content/kinds/building_shell/floor.gdshader"
 const ROOF_SHADER = preload("res://content/kinds/building_shell/roof.gdshader")
 const MARBLE_SHADER = preload("res://content/kinds/building_shell/marble.gdshader")
 const FLOOR_MATS := {"concrete": 0, "linoleum": 1, "wood": 2, "tile": 3, "granite": 4}
+const SILL_STREAK = preload("res://content/kinds/building_shell/sill_streak.gdshader")
 const MODES := {"paint": 0, "facade": 1, "tile": 2, "plain": 3, "brick": 4}
 
 var _occ_v := PackedVector3Array() # ockluderare: väggarnas mittplan och golvbjälklagen (skymmer det bakom)
@@ -181,9 +182,11 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		# rummens id har byggnadens prefix ("fasta/1_cellb0"), fönstrens inte
 		room_type[str(r2["id"]).get_slice("/", str(r2["id"]).get_slice_count("/") - 1)] = str(r2["type"])
 	var shutter_share := float(bst.get("cell_shutters", 0.3))
+	var streaks := Geo.begin()
 	for i in spec["windows"].size():
 		var wg := Geo.begin()
 		_window(trim, wg, spec["windows"][i], O, bars_on, broken, rs, i)
+		_sill_streak(streaks, spec["windows"][i], O, bars_on, rs)
 		# fönsterluckor på insidan: borttagna i de flesta rum, kvar i en del celler (Läkartidningen 1999)
 		var wd: Dictionary = spec["windows"][i]
 		if String(room_type.get(str(wd.get("room", "")), "")) in ["cell", "isolation"] and rs.rng(0.0, 1.0) < shutter_share:
@@ -262,6 +265,18 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		oi.name = "Occluder"
 		oi.occluder = occ
 		root.add_child(oi)
+	# smutsränderna under fönsterblecken
+	var sm := ArrayMesh.new()
+	streaks.commit(sm)
+	if sm.get_surface_count() > 0:
+		var smi := MeshInstance3D.new()
+		smi.name = "SillStreaks"
+		smi.mesh = sm
+		var smat := ShaderMaterial.new()
+		smat.shader = SILL_STREAK
+		smi.material_override = smat
+		smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(smi)
 	var wear := float(bst.get("glass_wear", 0.6))
 	for pw in panes:
 		var wm := ArrayMesh.new()
@@ -546,6 +561,34 @@ func _window(trim: SurfaceTool, glass: SurfaceTool, w: Dictionary, O: Vector3, b
 	Geo.box(trim, c + outv * (t * 0.5 + 0.05) - Vector3(0, hh + 0.03, 0), Vector3(hw + 0.05, 0.02, 0.09), Color(0.35, 0.36, 0.36), bs)
 	Geo.box(trim, c - outv * (t * 0.5 - 0.05) - Vector3(0, hh + 0.02, 0), Vector3(hw + 0.08, 0.025, 0.12), Color(0.74, 0.72, 0.66), bs)
 
+
+
+## Smutsränder på fasaden under fönsterblecket: en fyrkant tätt utanför putsen, från blecket och nedåt, som
+## sill_streak.gdshader ritar ränderna på (slump, gallerstänger och längd i vertexfärgen).
+static func _sill_streak(st: SurfaceTool, w: Dictionary, O: Vector3, bars_on: bool, rs: Rng.Stream) -> void:
+	var c2: Vector2 = w["c"]
+	var hz: bool = w["horizontal"]
+	var ww := float(w["w"]) + 0.1
+	var t := float(w["t"])
+	var outv := Vector3(0, 0, w["out"]) if hz else Vector3(w["out"], 0, 0)
+	var along := Vector3(1, 0, 0) if hz else Vector3(0, 0, 1)
+	var top := float(w["y0"]) - 0.06
+	var ln := minf(rs.rng(0.8, 1.5), maxf(0.3, top - 0.25))
+	var nb := maxi(3, int(float(w["w"]) / 0.14)) if bars_on else 0
+	var col := Color(rs.rng(0.0, 1.0), float(nb) / 64.0, ln / 2.0, 1.0)
+	var c := Vector3(c2.x, top, c2.y) - O + outv * (t * 0.5 + 0.006)
+	var a := c - along * ww * 0.5
+	var b := c + along * ww * 0.5
+	var down := Vector3(0, -ln, 0)
+	# framsidan mot outv: välj ordning så att ytan vänder utåt
+	var flip := along.cross(Vector3.UP).dot(outv) > 0.0
+	var quad := [[a, Vector2(0, 0)], [b, Vector2(1, 0)], [b + down, Vector2(1, 1)], [a + down, Vector2(0, 1)]]
+	var order := [0, 2, 1, 0, 3, 2] if not flip else [0, 1, 2, 0, 2, 3]
+	for k in order:
+		st.set_color(col)
+		st.set_normal(outv)
+		st.set_uv(quad[k][1])
+		st.add_vertex(quad[k][0])
 
 
 ## Inre fönsterluckor av trä (två blad, gångjärn i smygens kanter): stängda (bara springor ljus), en öppen,
