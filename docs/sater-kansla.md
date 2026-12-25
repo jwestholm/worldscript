@@ -237,6 +237,17 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
   förhandsknuffen bara. (3) En dörr som dras upp mot en öppnades bara 42°; nu ~80°. Dessutom öppnar turen dörrarna på
   sin väg helt i förväg (2,6 m före), utom när kameran står i bladets svep. `--clip-log` varnar nu också när kameran
   kommer nära ett blad, och `--door-log` skriver dörrvinklarna runt kameran.
+- **Andra visningen (efter nästa genomtitt):**
+  - Vid trappan upp fastnade kroppen bakom trapphusdörren (bladet tar i trappan vid 64°) medan rutten fortsatte
+    uppåt, och kameran steg genom taket. Nu: släpar kroppen efter rutten (>0,6 m i 0,6 s) släpps dörrbladen tills den
+    hunnit ikapp. Den fastnar aldrig i väggen med svart bild.
+  - Isoleringscellerna (iso1, iso3) är smala, och bladet tar i väggen efter 46°. Turen går inte in där längre: den
+    öppnar dörren, tittar in och stänger (som vid cell f1). Dörrar som manuset styr knuffas inte av kroppen (`held_ms`).
+  - Damm: halva storleken, färre korn, genomskinligt. Element: 14-kantiga pelare. Krossade rutor: taggigt hål med
+    skärvor i stället för en rätvinklig triangel. Ögonen i mörkret: små röda prickar.
+  - Krypet: full rök, längre bort och fortare; lampan vänder sig först när det är borta (förut lyste den på det).
+  - Fler händelser: `haunt_rate` 0.7, rampen från 0.15, 21 på turen.
+  - Starten: turen väntar på jämn bildtakt efter laddningen, och ett hack bromsar turen i stället för att hoppa.
 - **Finalens spurt:** 2,2 m/s i stället för 3,1, och huvudet gungar mindre när man springer. Förut såg det ut som
   snabbspolning.
 

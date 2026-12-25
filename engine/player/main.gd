@@ -392,7 +392,7 @@ var _tour_stuck := 0.0 ## hur länge turens kropp har släpat efter rutten (fast
 ## intill ett blad som står på glänt (dubbeldörrar till celler såg ut som att man gick igenom dem).
 func _tour_open_ahead(q: Vector2, dir2: Vector2, fy: float, dt: float) -> void:
 	for d in ctx.structure.doors:
-		if d["fixed"] or fy + 1.6 < float(d["y0"]) or fy > float(d["y1"]):
+		if d["fixed"] or fy + 1.6 < float(d["y0"]) or fy > float(d["y1"]) or Time.get_ticks_msec() - int(d.get("held_ms", -100000)) < 400:
 			continue
 		var h: Vector2 = d["hinge"]
 		var mid: Vector2 = h + ctx.structure.leaf_dir(d) * float(d["w"]) * 0.5
@@ -1958,6 +1958,7 @@ func _tour_step(delta: float) -> void:
 		dd["vel"] = (th_new - float(dd["theta"])) / maxf(delta, 0.001)
 		dd["theta"] = th_new
 		dd["pushed"] = true
+		dd["held_ms"] = Time.get_ticks_msec() # manuset styr bladet: kroppens knuffar rör det inte (structure.push_doors)
 	Prof.begin("t.pose")
 	var pose: Array = Camera.tour_pose(tour, tour_t, ctx, layout, actors, demo)
 	Prof.end("t.pose")

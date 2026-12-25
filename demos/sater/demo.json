@@ -856,30 +856,36 @@
       ]
      },
      {
-      "room": "fasta/2_iso1",
-      "at": [
-       0.6,
-       0.5
-      ]
+      "peek": "fasta/2_iso1"
      }
     ],
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 4,
-    "look_around_deg": 55
+    "hold": 6,
+    "peek": {
+     "room": "fasta/2_iso1",
+     "open": [
+      0.06,
+      0.3
+     ],
+     "close": [
+      0.7,
+      0.75
+     ],
+     "open_deg": 75
+    }
    },
    {
     "do": "rooms",
     "route": [
      {
-      "room": "fasta/2_iso1",
+      "room": "fasta/2_isokorr",
       "at": [
-       0.6,
-       0.5
+       0.683,
+       0.1665
       ]
      },
-     "fasta/2_isokorr",
      {
       "room": "fasta/2_isokorr",
       "at": [
@@ -918,29 +924,35 @@
        0.5
       ]
      },
-     "fasta/2_isokorr",
      {
-      "room": "fasta/2_iso3",
-      "at": [
-       0.6,
-       0.5
-      ]
+      "peek": "fasta/2_iso3"
      }
     ],
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 4,
-    "look_around_deg": 55
+    "hold": 6,
+    "peek": {
+     "room": "fasta/2_iso3",
+     "open": [
+      0.06,
+      0.3
+     ],
+     "close": [
+      0.7,
+      0.75
+     ],
+     "open_deg": 75
+    }
    },
    {
     "do": "rooms",
     "route": [
      {
-      "room": "fasta/2_iso3",
+      "room": "fasta/2_isokorr",
       "at": [
-       0.6,
-       0.5
+       0.683,
+       0.833
       ]
      },
      "fasta/2_isokorr",
