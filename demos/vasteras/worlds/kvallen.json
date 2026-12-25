@@ -11,7 +11,7 @@
  "environment": "park",
  "season": "summer",
  "time_of_day": "golden",
- "soundscape": "",
+ "soundscape": "city_evening",
  "wind": {
   "strength": 0.25
  },
@@ -124,6 +124,11 @@
       "style": 1,
       "col": "7a3226",
       "roof": "flat"
+     },
+     "97233872": {
+      "style": 6,
+      "col": "b8b2a8",
+      "lv": 9
      }
     },
     "urban": {
@@ -1900,82 +1905,6 @@
         0.36,
         0.56,
         0.47
-       ]
-      }
-     },
-     {
-      "id": "pannhus_0",
-      "kind": "landmark_tower",
-      "at": [
-       2089.9,
-       1883.0
-      ],
-      "yaw_deg": 76.10282368498464,
-      "data": {
-       "style": "boiler",
-       "top_m": 44,
-       "side_m": 15,
-       "wall": [
-        0.5,
-        0.22,
-        0.16
-       ]
-      }
-     },
-     {
-      "id": "pannhus_1",
-      "kind": "landmark_tower",
-      "at": [
-       2084.6,
-       1904.3
-      ],
-      "yaw_deg": 76.10282368498464,
-      "data": {
-       "style": "boiler",
-       "top_m": 44,
-       "side_m": 15,
-       "wall": [
-        0.5,
-        0.22,
-        0.16
-       ]
-      }
-     },
-     {
-      "id": "pannhus_2",
-      "kind": "landmark_tower",
-      "at": [
-       2079.4,
-       1925.7
-      ],
-      "yaw_deg": 76.10282368498464,
-      "data": {
-       "style": "boiler",
-       "top_m": 44,
-       "side_m": 15,
-       "wall": [
-        0.5,
-        0.22,
-        0.16
-       ]
-      }
-     },
-     {
-      "id": "pannhus_3",
-      "kind": "landmark_tower",
-      "at": [
-       2074.1,
-       1947.0
-      ],
-      "yaw_deg": 76.10282368498464,
-      "data": {
-       "style": "boiler",
-       "top_m": 44,
-       "side_m": 15,
-       "wall": [
-        0.5,
-        0.22,
-        0.16
        ]
       }
      },
@@ -8032,6 +7961,82 @@
         0.95,
         0.95,
         0.93
+       ]
+      }
+     },
+     {
+      "id": "pannhus_0",
+      "kind": "landmark_tower",
+      "at": [
+       2055.6,
+       1943.2
+      ],
+      "yaw_deg": 76.10282368498464,
+      "data": {
+       "style": "boiler",
+       "top_m": 48,
+       "side_m": 12,
+       "wall": [
+        0.5,
+        0.22,
+        0.16
+       ]
+      }
+     },
+     {
+      "id": "pannhus_1",
+      "kind": "landmark_tower",
+      "at": [
+       2068.5,
+       1946.4
+      ],
+      "yaw_deg": 76.10282368498464,
+      "data": {
+       "style": "boiler",
+       "top_m": 48,
+       "side_m": 12,
+       "wall": [
+        0.5,
+        0.22,
+        0.16
+       ]
+      }
+     },
+     {
+      "id": "pannhus_2",
+      "kind": "landmark_tower",
+      "at": [
+       2081.5,
+       1949.6
+      ],
+      "yaw_deg": 76.10282368498464,
+      "data": {
+       "style": "boiler",
+       "top_m": 48,
+       "side_m": 12,
+       "wall": [
+        0.5,
+        0.22,
+        0.16
+       ]
+      }
+     },
+     {
+      "id": "pannhus_3",
+      "kind": "landmark_tower",
+      "at": [
+       2094.4,
+       1952.8
+      ],
+      "yaw_deg": 76.10282368498464,
+      "data": {
+       "style": "boiler",
+       "top_m": 48,
+       "side_m": 12,
+       "wall": [
+        0.5,
+        0.22,
+        0.16
        ]
       }
      }

@@ -1,0 +1,87 @@
+{
+ "catalog": 1,
+ "id": "soundscape.city_evening",
+ "type": "soundscape",
+ "summary": "Stad en sommarkväll sedd från ovan: trafikens muller, vind på höjd, måsar, kajor och småfåglar.",
+ "tags": [
+  "city",
+  "urban",
+  "evening",
+  "summer",
+  "outdoor",
+  "birds"
+ ],
+ "beds": [
+  {
+   "sound": "sound.city_rumble",
+   "db_out": -13,
+   "db_in": -22
+  },
+  {
+   "sound": "sound.wind_soft",
+   "db_out": -19,
+   "db_in": -26
+  }
+ ],
+ "footsteps": {
+  "trail": "sound.step_gravel",
+  "road": "sound.step_gravel",
+  "gravel": "sound.step_gravel",
+  "yard": "sound.step_gravel",
+  "asphalt": "sound.step_concrete",
+  "snow": "sound.step_snow",
+  "default": "sound.step_grass"
+ },
+ "footstep_db": -12,
+ "stride_m": 0.78,
+ "events": [
+  {
+   "sound": "sound.gull",
+   "every_s": [
+    5,
+    14
+   ],
+   "where": "outside",
+   "db": -9,
+   "day": true,
+   "free": true
+  },
+  {
+   "sound": "sound.gull",
+   "every_s": [
+    9,
+    22
+   ],
+   "where": "near",
+   "db": -14,
+   "day": true,
+   "free": true
+  },
+  {
+   "sound": "sound.jackdaw",
+   "every_s": [
+    10,
+    26
+   ],
+   "where": "outside",
+   "db": -11,
+   "day": true,
+   "free": true
+  },
+  {
+   "sound": "sound.bird_small",
+   "every_s": [
+    4,
+    11
+   ],
+   "where": "outside",
+   "db": -15,
+   "day": true,
+   "free": true
+  }
+ ],
+ "event_gap_s": [
+  3,
+  9
+ ]
+}

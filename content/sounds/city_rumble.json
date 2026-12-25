@@ -1,0 +1,23 @@
+{
+ "catalog": 1,
+ "id": "sound.city_rumble",
+ "type": "sound",
+ "summary": "Stadens muller på avstånd: trafik, ventilation, ett lågt sus.",
+ "tags": [
+  "city",
+  "traffic",
+  "ambience",
+  "loop",
+  "urban"
+ ],
+ "recipe": "wind",
+ "synth": {
+  "loop": true,
+  "seconds": 24,
+  "howl": 0.02,
+  "low_hz": 45,
+  "high_hz": 260
+ },
+ "variants": 1,
+ "gain_db": 0
+}

@@ -9,8 +9,8 @@ render_mode cull_back;
 uniform float lit_share = 0.3;
 uniform float lit_strength = 1.6;
 
-varying vec2 sd;
-varying float sty;
+varying flat vec2 sd;
+varying flat float sty;
 varying vec3 wn;
 
 void vertex() {
@@ -106,6 +106,12 @@ void fragment() {
 		frame = wf * (1.0 - win) * (1.0 - smoothstep(0.03, 0.09, px));
 	}
 	wall = mix(wall, base * 0.5 + vec3(0.32), frame * 0.8);
+	// fönsterbleck under fönstren (ljus plåt/sten), syns på medelavstånd
+	if (st < 2.5 || st > 4.5) {
+		float sill = step(abs(f.y - (y0 - 0.035)), 0.022) * step(abs(f.x - 0.5), hw + 0.05) * (1.0 - plinth) * step(0.1, h2(id + seed * 0.37));
+		sill *= (1.0 - ground * shop) * (1.0 - smoothstep(0.05, 0.14, px));
+		wall = mix(wall, vec3(0.78, 0.77, 0.74), sill * 0.85);
+	}
 	wall = mix(wall, wall * 0.55, plinth);
 	wall *= mix(0.8, 1.0, smoothstep(0.0, 2.5, UV.y)); // smuts nertill
 	// glaset speglar himlen lite (uppåt ljusare), rutor i olika toner
@@ -116,6 +122,12 @@ void fragment() {
 		glass = mix(vec3(0.12, 0.17, 0.22), vec3(0.32, 0.42, 0.5), f.y);
 		lit *= step(0.4, h2(id * 0.3 + 2.0));
 	}
+	// glaset: himlen speglas mer i flack vinkel och uppåt i rutan; gardiner i en del fönster
+	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 3.0);
+	glass += vec3(0.42, 0.5, 0.6) * (0.15 + 0.55 * fres) * (0.6 + 0.4 * f.y);
+	float wx = (f.x - 0.5) / max(hw, 0.01);
+	float curt = step(0.55, h2(id * 2.3 + seed)) * step(0.55, abs(wx)) * step(st, 2.5) * (1.0 - shop * ground);
+	glass = mix(glass, mix(vec3(0.85, 0.8, 0.7), vec3(0.6, 0.25, 0.2), step(0.8, h2(id + 7.7))) * 0.75, curt * (1.0 - fine_fade));
 	float mull = 0.0;
 	if (st < 2.5) {
 		mull = step(abs(f.x - 0.5), 0.012) * win; // spröjs

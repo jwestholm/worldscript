@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "sound.jackdaw",
+ "type": "sound",
+ "summary": "Kaja: kort, ljust 'kjack'.",
+ "tags": [
+  "bird",
+  "jackdaw",
+  "church",
+  "city",
+  "outdoor"
+ ],
+ "recipe": "caw",
+ "synth": {
+  "count": 1,
+  "hz": 860
+ },
+ "variants": 3,
+ "gain_db": -4,
+ "unit_m": 20
+}

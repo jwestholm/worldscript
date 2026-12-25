@@ -227,7 +227,9 @@ func _building(b: Dictionary, walls: SurfaceTool, roofs: SurfaceTool) -> int:
 	var per := 0.0
 	for i in pts.size():
 		per += pts[i].distance_to(pts[(i + 1) % pts.size()])
-	if roof != "flat" and roof != "pyramidal" and rect < 0.86:
+	if roof != "flat" and roof != "pyramidal" and rect < 0.86 and b.has("rk"):
+		roof = "skel"
+	elif roof != "flat" and roof != "pyramidal" and rect < 0.86:
 		roof = "skel" if rect > 0.35 and holes.is_empty() and (b.has("lo") or h < 14.0) else "flat"
 	var low := b.has("lo")
 	var tanp := 0.52 if low else (0.85 if b.has("ci") else 0.6)

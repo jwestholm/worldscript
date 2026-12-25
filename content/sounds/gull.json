@@ -1,0 +1,22 @@
+{
+ "catalog": 1,
+ "id": "sound.gull",
+ "type": "sound",
+ "summary": "Fiskmås som skriar.",
+ "tags": [
+  "bird",
+  "gull",
+  "seagull",
+  "water",
+  "harbour",
+  "outdoor"
+ ],
+ "recipe": "caw",
+ "synth": {
+  "count": 3,
+  "hz": 1250
+ },
+ "variants": 3,
+ "gain_db": -3,
+ "unit_m": 25
+}

@@ -47,6 +47,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			var pd: Dictionary = patch[pid]
 			for k in pd:
 				b[k] = pd[k]
+			if pd.has("roof"):
+				b["roof_keep"] = 1 # taket är bestämt för hand: inte platt för att grundplanen är oregelbunden
 		var pts: Array = b["pts"]
 		var c := _centroid(pts)
 		var sid := str(int(b["id"]))
@@ -109,7 +111,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			var bl: Array = []
 			for b in ch["b"]:
 				var e := {"p": _local(b["pts"], o), "h": float(b["h"]), "lv": int(b["lv"]), "t": String(b["t"]), "r": String(b.get("roof", "flat")), "s": int(b["id"]) % 99991}
-				for k in [["low", "lo"], ["col", "c"], ["rcol", "rc"], ["mat", "m"], ["mh", "mh"], ["city", "ci"], ["sub", "su"], ["part", "pa"], ["rh", "rh"], ["sign", "sg"], ["style", "st"]]:
+				for k in [["low", "lo"], ["col", "c"], ["rcol", "rc"], ["mat", "m"], ["mh", "mh"], ["city", "ci"], ["sub", "su"], ["part", "pa"], ["rh", "rh"], ["sign", "sg"], ["style", "st"], ["roof_keep", "rk"]]:
 					if b.has(k[0]):
 						e[k[1]] = b[k[0]]
 				if b.has("sign_at"):
