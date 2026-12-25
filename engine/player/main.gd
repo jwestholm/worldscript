@@ -781,6 +781,8 @@ func _setup_nodes() -> void:
 	add_child(audio)
 	haunt = HauntDirector.new()
 	haunt.enabled = audio.enabled or "--haunt-log" in args
+	if "--react" in args:
+		react_free = true # (provbilder med --cam --haunt-fire) kameran vänder sig mot händelsen som på turen
 	add_child(haunt)
 	sun = DirectionalLight3D.new()
 	add_child(sun)
