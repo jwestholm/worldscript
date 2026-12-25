@@ -121,6 +121,13 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 20. [gjort 24/12 kväll] Ytorna: spindelväv i takhörnen (kind cobweb), hårfina porslinssprickor, hel färg som är
     fläckig med hårfina sprickor och penseldrag, målad smyg i öppningarna, dammkorn som bara syns i ljus,
     dammig luft inomhus (volymetrisk, hög kvalitet). Turens CPU-tid 5 -> 1 ms per bildruta.
+21. [gjort 25/12 natt] Under lakanet (haunt.under_the_sheet): någon ligger under lakanet, sitter upp hopkrupen
+    och vänd mot en när man tittat bort, och är borta nästa gång (i turen, cell b6). Handen under sängen
+    (haunt.under_the_bed, steget reach): blek, långa fingrar, rycks in när ljuset träffar den (i turen, salen).
+    Lamporna som tänds mot en även i kulverten.
+22. [gjort 25/12 natt] Andedräkt i kylan: ångmoln framför ögonen vid varje utandning, bara i ljus; kallt i
+    källaren, svalt ute, köldknäppar (steget cold) när något är nära. Rasmassor som puts, tegel och läkt i
+    stället för klossar; fasadens regnränder glesa från takfoten. Speglarna 3-4 ms -> under 1 ms CPU.
 
 ## Motor-todo (inte bara Säter)
 
