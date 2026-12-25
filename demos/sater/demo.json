@@ -1017,7 +1017,7 @@
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 15,
+    "hold": 18,
     "look_at": {
      "room": "fasta/k_pann",
      "at": [

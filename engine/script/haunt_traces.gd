@@ -844,6 +844,11 @@ func _reach_step(delta: float, cam: Camera3D) -> void:
 
 ## Handen: underarm från -x (in under sängen) till handleden vid x = 0, handflatan nedåt, fyra långa smala
 ## fingrar framåt (+x) som är krökta mot golvet (fingertopparna nuddar), tummen ut åt sidan. Blek, smutsig.
+## Handen som mesh, för innehåll som vill låta något gripa tag (samma som under sängen).
+static func hand_mesh(seed: int) -> ArrayMesh:
+	return _hand_mesh(seed)
+
+
 static func _hand_mesh(seed: int) -> ArrayMesh:
 	var rs := RandomNumberGenerator.new()
 	rs.seed = seed

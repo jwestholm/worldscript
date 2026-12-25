@@ -163,6 +163,9 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     Förut var det vita streck.
 32. [gjort 25/12] Sprickor i puts och betong som kantiga nät (motorns crack_edge, cellkanter, bara en del av
     kanterna öppna) i stället för slingrande maskar (isolinjer i brus). Räknas bara nära och där klungorna finns.
+33. [gjort 25/12] Pannan: medan glöden andas kryper sotiga fingrar ut över kanten på eldstaden, i små ryck,
+    ligger kvar i motljuset och rycks in med en smäll (hatch_hand på pannan, handen från motorns haunt_traces).
+    Asfalten nära har grus, sprickor och tjärlagningar.
 
 ## Motor-todo (inte bara Säter)
 

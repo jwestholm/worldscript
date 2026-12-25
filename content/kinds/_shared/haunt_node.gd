@@ -6,6 +6,7 @@ extends Node3D
 const Geo = preload("res://engine/presentation/geo.gd")
 const Shapes = preload("res://engine/presentation/shapes.gd")
 const MIRROR_PRESS = preload("res://content/kinds/_shared/mirror_press.gdshader")
+const HauntTraces = preload("res://engine/script/haunt_traces.gd")
 const MIRROR_CRACK = preload("res://content/kinds/_shared/mirror_crack.gdshader")
 
 ## Ljuden effekterna använder (händelseregissören ser till att de syntetiseras)
@@ -68,6 +69,48 @@ func _hatch(at: Vector3, env: Dictionary, rng: RandomNumberGenerator) -> void:
 			tg.tween_property(g, "light_energy", rng.randf_range(0.12, 0.3), rng.randf_range(0.7, 1.2)).set_trans(Tween.TRANS_SINE)
 		tg.tween_property(g, "light_energy", 0.0, 2.5)
 		tg.tween_callback(func() -> void: g.visible = false)
+	var hd: Variant = get_meta("hatch_hand", null)
+	if hd is Dictionary:
+		_hatch_hand(hd as Dictionary, env, rng)
+
+
+## Något därinne: fingrar (sotiga, grå) kryper sakta ut över kanten på öppningen, ligger kvar en stund i glöden
+## och rycks in med en smäll. hatch_hand: {"lip": [x, y, z] (mitt på underkanten), "dir": [x, z] (utåt),
+## "t": när fingrarna börjar komma (s efter att luckan släppte), "hold": hur länge de ligger kvar}.
+func _hatch_hand(hd: Dictionary, env: Dictionary, rng: RandomNumberGenerator) -> void:
+	var lip_a: Array = hd.get("lip", [0.0, 0.6, 0.7])
+	var lip := Vector3(float(lip_a[0]), float(lip_a[1]), float(lip_a[2]))
+	var dir_a: Array = hd.get("dir", [0.0, 1.0])
+	var out := Vector3(float(dir_a[0]), 0.0, float(dir_a[1])).normalized()
+	var mi := MeshInstance3D.new()
+	mi.mesh = HauntTraces.hand_mesh(rng.randi() % 1000)
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(0.42, 0.38, 0.35) # sot och aska
+	m.roughness = 0.9
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	# handens +x (armen in, fingrarna ut) längs "dir"; lite snett, som om den kommer från ena hörnet
+	mi.basis = Basis(Vector3.UP, atan2(-out.z, out.x) + rng.randf_range(-0.25, 0.25))
+	var x_off := out.cross(Vector3.UP) * rng.randf_range(-0.07, 0.07)
+	var hidden := lip + x_off - out * 0.26 - Vector3(0, 0.01, 0)
+	var shown := lip + x_off - out * 0.075 + Vector3(0, 0.002, 0)
+	mi.position = hidden
+	mi.visible = false
+	add_child(mi)
+	var t0 := float(hd.get("t", 4.2))
+	var tw := create_tween()
+	tw.tween_interval(t0)
+	tw.tween_callback(func() -> void: mi.visible = true)
+	# kryper ut i små ryck (fingrarna letar efter kanten)
+	for k in 4:
+		tw.tween_property(mi, "position", hidden.lerp(shown, float(k + 1) / 4.0), rng.randf_range(0.3, 0.55)).set_trans(Tween.TRANS_SINE)
+		tw.tween_interval(rng.randf_range(0.08, 0.3))
+	tw.tween_callback(func() -> void: _sound(env, "sound.floor_creak", lip, -16.0))
+	tw.tween_interval(float(hd.get("hold", 1.3)))
+	tw.tween_callback(func() -> void: _sound(env, "sound.metal_clang", lip, -6.0))
+	tw.tween_property(mi, "position", hidden - out * 0.15, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(mi.queue_free)
 
 
 func _sound(env: Dictionary, sid: String, local: Vector3, db: float) -> void:

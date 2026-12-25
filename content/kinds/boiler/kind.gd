@@ -30,6 +30,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	pivot.add_child(hm)
 	root.add_child(pivot)
 	root.set_meta("hatch_open", -1.35)
+	root.set_meta("hatch_hand", {"lip": [0.03, FIRE.position.y, Z1 + 0.01], "dir": [0.0, 1.0], "t": 2.6, "hold": 1.8})
 	var glow := OmniLight3D.new()
 	glow.name = "Glow"
 	glow.light_color = Color(1.0, 0.33, 0.08)

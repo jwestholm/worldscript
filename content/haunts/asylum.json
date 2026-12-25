@@ -4688,7 +4688,7 @@
   },
   {
    "id": "haunt.boiler_wakes",
-   "summary": "Pannrummet. Det knackar inifrån den kalla pannan, tre slag, som om någon ligger därinne. Sedan släpper regeln och eldstadsluckan glider upp, knarrande. Därinne glöder det, fast pannan varit släckt i femtio år: glöden andas några gånger och dör. Luckan blir stående öppen.",
+   "summary": "Pannrummet. Det knackar inifrån den kalla pannan, tre slag, som om någon ligger därinne. Sedan släpper regeln och eldstadsluckan glider upp, knarrande. Därinne glöder det, fast pannan varit släckt i femtio år: glöden andas några gånger och dör. Luckan blir stående öppen. Medan det glöder kommer sotiga fingrar krypande ut över kanten, ligger kvar, och rycks in med en smäll.",
    "steps": [
     {
      "t": 0.0,
@@ -4739,13 +4739,6 @@
      "do": "cold",
      "amount": 0.7,
      "s": 20.0
-    },
-    {
-     "t": 11.5,
-     "do": "sound",
-     "sound": "sound.metal_clang",
-     "at": "target",
-     "db": -14
     }
    ],
    "target": {
