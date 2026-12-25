@@ -72,33 +72,78 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 		var m: Dictionary = kinds[kid][0]
 		var mk := kid + ":" + parts[1]
 		if not meshes.has(mk):
-			meshes[mk] = kinds[kid][1].mesh(int(parts[1]), style)
+			meshes[mk] = with_lods(kinds[kid][1].mesh(int(parts[1]), style), list.size())
 		var place: Dictionary = m.get("placement", {})
 		var sink: float = place.get("sink_m", 0.0)
 		var squash: float = place.get("squash_y", 1.0)
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.mesh = meshes[mk]
-		mm.instance_count = list.size()
-		for i in list.size():
-			var e: Dictionary = list[i]
-			var sc: float = e["scale"]
-			var rot: float = e["rot"]
-			var b := Basis(Vector3.UP, rot).scaled(Vector3(sc, sc * squash, sc))
-			mm.set_instance_transform(i, Transform3D(b, Vector3(e["x"], float(e["y"]) - sink, e["z"])))
-			mm.set_instance_custom_data(i, Color(rot / TAU, 0, 0, 0))
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = key.replace(":", "_")
-		mmi.multimesh = mm
 		var vr: Dictionary = style.profile["vis_range_m"]
-		mmi.visibility_range_end = float(vr.get(kid, vr["default"]))
-		if not m.get("shadows", true):
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(mmi)
+		var vis := float(vr.get(kid, vr["default"]))
+		# i rutor: en multimesh över hela världen har en jättelik AABB, så varken synfältet eller visibility_range
+		# skär bort något. Rutans sida följer siktavståndet (gräs i små rutor, träd i stora); få exemplar: en ruta.
+		var cell_m := clampf(vis * 0.4, 16.0, 64.0)
+		var cells := {}
+		if list.size() < 48:
+			cells[Vector2i.ZERO] = list
+		else:
+			for e in list:
+				var ck := Vector2i(floori(float(e["x"]) / cell_m), floori(float(e["z"]) / cell_m))
+				if not cells.has(ck):
+					cells[ck] = []
+				(cells[ck] as Array).append(e)
+		for ck in cells:
+			var cl: Array = cells[ck]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = true
+			mm.mesh = meshes[mk]
+			mm.instance_count = cl.size()
+			for i in cl.size():
+				var e: Dictionary = cl[i]
+				var sc: float = e["scale"]
+				var rot: float = e["rot"]
+				var b := Basis(Vector3.UP, rot).scaled(Vector3(sc, sc * squash, sc))
+				mm.set_instance_transform(i, Transform3D(b, Vector3(e["x"], float(e["y"]) - sink, e["z"])))
+				mm.set_instance_custom_data(i, Color(rot / TAU, 0, 0, 0))
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = key.replace(":", "_") + ("" if cells.size() == 1 else "_%d_%d" % [ck.x, ck.y])
+			mmi.multimesh = mm
+			mmi.visibility_range_end = vis + (cell_m * 0.71 if cells.size() > 1 else 0.0) # mätt till rutans mitt
+			mmi.visibility_range_end_margin = cell_m * 0.25
+			if not m.get("shadows", true):
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(mmi)
 		stats["instances"] += list.size()
 	root.set_meta("stats", stats)
 	return {"root": root, "stats": stats}
+
+
+## Detaljnivåer (LOD) för meshar som finns i många exemplar: Godot väljer en förenklad nivå efter hur stor
+## meshen blir på skärmen (mesh_lod_threshold). Bara för tunga meshar (träd), med samma ytor och material.
+static func with_lods(mesh: Mesh, count: int) -> Mesh:
+	if mesh == null or not (mesh is ArrayMesh) or count < 8:
+		return mesh
+	var tris := 0
+	for si in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(si)
+		var idx: Variant = arr[Mesh.ARRAY_INDEX]
+		tris += ((idx as PackedInt32Array).size() if idx != null else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+	if tris < 1000:
+		return mesh
+	var im := ImporterMesh.new()
+	for si in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(si)
+		if arr[Mesh.ARRAY_INDEX] == null:
+			# LOD kräver index: bygg ett rakt index
+			var nv := (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			var ix := PackedInt32Array()
+			ix.resize(nv)
+			for i in nv:
+				ix[i] = i
+			arr[Mesh.ARRAY_INDEX] = ix
+		im.add_surface(mesh.surface_get_primitive_type(si), arr, [], {}, mesh.surface_get_material(si), "", mesh.surface_get_format(si) & ~Mesh.ARRAY_FORMAT_INDEX & 0xFFFF0000)
+	im.generate_lods(25.0, 60.0, [])
+	var out: ArrayMesh = im.get_mesh()
+	return out
 
 
 static func run_decorators(ctx: Object, style: Object) -> Array:

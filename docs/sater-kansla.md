@@ -203,6 +203,11 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     (knock-receptet fick gap_k/amp_k: tätare och svagare slag) och rullar fram och stannar vid ens fötter; ligger
     kvar. Väljer den längsta fria sikten nära blicken. I turen i bottenvåningens korridor direkt efter hallen (~40 s).
 
+44. [gjort 25/12] Motor, geometri: föremålens multimesh delas i rutor (sidan efter siktavståndet, 16–64 m) så att
+    synfältet och visibility_range skär bort det som inte syns, och tunga meshar i många exemplar (gran, björk)
+    får detaljnivåer (ImporterMesh.generate_lods). Trianglar per bild utomhus 4,6 → 3,0 miljoner, samma bild.
+    `--geo-stats` visar var trianglarna finns. (De låga FPS-värdena utomhus i helturen var start och slut.)
+
 ## Motor-todo (inte bara Säter)
 
 - **[gjort 25/12, första versionen] 3D-läge som inställning** (motorn, av som standard, per spel): (a) anaglyf för pappersglasögon röd/grön

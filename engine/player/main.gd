@@ -746,6 +746,8 @@ func _apply_build(res: Dictionary) -> void:
 	_fit_doors.call_deferred()
 	if "--wall-check" in OS.get_cmdline_user_args():
 		_wall_check.call_deferred()
+	if "--geo-stats" in OS.get_cmdline_user_args():
+		_geo_stats.call_deferred()
 	var lk_i := OS.get_cmdline_user_args().find("--list-kind")
 	if lk_i >= 0 and lk_i + 1 < OS.get_cmdline_user_args().size():
 		_list_kind.call_deferred(OS.get_cmdline_user_args()[lk_i + 1])
@@ -1501,6 +1503,53 @@ func _list_kind(kind: String) -> void:
 				stack.append(c)
 	if not cli["tour"] and cli["shot"] == "":
 		get_tree().quit() # en lista, inget mer att göra
+
+
+## Utvecklarkontroll (--geo-stats): var trianglarna finns. Summerar trianglar (multimesh: exemplar × mesh) och
+## noder per slag (entity-kind eller nodnamn under världen) och skriver de tyngsta som GEO-rader.
+func _geo_stats() -> void:
+	var by := {}
+	var stack: Array = [[world_root, "-"]]
+	while not stack.is_empty():
+		var it: Array = stack.pop_back()
+		var n: Node = it[0]
+		var tag: String = it[1]
+		if n.has_meta("entity"):
+			tag = String((n.get_meta("entity") as Dictionary).get("kind", tag)).get_file()
+		elif n.get_parent() == world_root:
+			tag = String(n.name)
+		var tris := 0
+		var mesh: Mesh = null
+		var count := 1
+		if n is MeshInstance3D:
+			mesh = (n as MeshInstance3D).mesh
+		elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh != null:
+			mesh = (n as MultiMeshInstance3D).multimesh.mesh
+			count = (n as MultiMeshInstance3D).multimesh.instance_count
+			tag = String(n.name).get_slice("_", 0) + " (mm)"
+		if mesh != null:
+			for si in mesh.get_surface_count():
+				var arr := mesh.surface_get_arrays(si)
+				var idx: Variant = arr[Mesh.ARRAY_INDEX]
+				var nv: int = (idx as PackedInt32Array).size() if idx != null else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+				tris += nv / 3
+			tris *= count
+		if not by.has(tag):
+			by[tag] = [0, 0]
+		by[tag][0] += tris
+		by[tag][1] += 1
+		for c in n.get_children():
+			stack.append([c, tag])
+	var keys := by.keys()
+	keys.sort_custom(func(x, y): return int(by[x][0]) > int(by[y][0]))
+	var total := 0
+	for k in keys:
+		total += int(by[k][0])
+	print("GEO totalt %dk trianglar" % [total / 1000])
+	for k in keys.slice(0, 25):
+		print("GEO %-22s %7dk tri %5d noder" % [k, int(by[k][0]) / 1000, int(by[k][1])])
+	if not cli["tour"] and cli["shot"] == "":
+		get_tree().quit()
 
 
 ## Utvecklarkontroll: föremål vars geometri går in i en vägg (--wall-check). Skriver WALLCLIP-rader.
