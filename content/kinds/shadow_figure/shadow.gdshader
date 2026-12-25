@@ -24,8 +24,12 @@ void fragment() {
 	float smoke = fbm4(q * 2.4 + vec2(TIME * 0.25, -TIME * 0.8)); // ~0..1
 	float holes = (fbm2(q * 4.5 + vec2(-TIME * 0.5, -TIME * 1.2)) - 0.5) + 0.6 * (gnoise(q * 11.0 + vec2(TIME * 0.9, -TIME * 2.0)) - 0.5);
 	// tät mitt, kanten fräts bort; uppåt (huvudet, axlarna) glesare som rök som stiger
-	float dens = smoothstep(0.1, 0.6, fres + (smoke - 0.5) * 0.9 * cloud);
-	dens *= mix(1.0, smoothstep(-0.3, -0.02, holes), 0.92 * cloud);
+	// nära (en armlängd, två): delarna den är byggd av får inte synas. Kanten fräts upp i fint brus och
+	// ljuskanten släcks, så att det bara blir ett svart, trasigt tomrum med en antydan om huvud och axel
+	float near = 1.0 - smoothstep(1.2, 3.2, length(vo));
+	float fine = (fbm2(q * 13.0 + vec2(TIME * 0.6, -TIME * 1.6)) - 0.5) * near;
+	float dens = smoothstep(0.1, 0.6, fres + (smoke - 0.5) * 0.9 * cloud + fine * 1.1 - near * 0.12);
+	dens *= mix(1.0, smoothstep(-0.3, -0.02, holes + fine * 0.6), 0.92 * cloud);
 	dens *= 1.0 - 0.25 * smoothstep(1.4, 1.95, wp.y - (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).y) * cloud;
 	// tona in och ut genom att fräta (gles prickning), inte genom genomskinlighet
 	float dither = hash12(floor(FRAGCOORD.xy)) * 0.6 + 0.2;
@@ -33,5 +37,5 @@ void fragment() {
 		discard;
 	}
 	float rim = pow(1.0 - fres, 3.0) * smoothstep(0.02, 0.2, fres);
-	ALBEDO = vec3(0.006, 0.005, 0.006) + vec3(0.04, 0.045, 0.055) * rim * rim_k;
+	ALBEDO = vec3(0.006, 0.005, 0.006) + vec3(0.04, 0.045, 0.055) * rim * rim_k * (1.0 - 0.85 * near);
 }

@@ -183,6 +183,9 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 39. [gjort 25/12] Spegeln som immar (mirror_press): imman är ett grått, flikigt dis i stället för en vit boll;
     ansiktsavtrycket är ett svagt helt tryck med fransiga tryckpunkter (panna, näsa, läppar, haka) i stället för
     tecknade ellipser, och fingerränderna vinglar, smalnar och bleknar uppåt, med en droppe som runnit vidare.
+40. [gjort 25/12] Gestalten på nära håll: den såg ut som en skyltdocka (runda kapslar, ljuskant runt varje del).
+    Nu framåtböjd med bred, sned skuldra och en tovig hårmassa över huvudet; inom ett par meter fräts kanten upp
+    i fint brus och ljuskanten släcks, så att det bara blir ett svart, trasigt tomrum med en antydan om huvud.
 
 ## Motor-todo (inte bara Säter)
 

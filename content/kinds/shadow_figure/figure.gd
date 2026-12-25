@@ -32,15 +32,22 @@ func _ready() -> void:
 		_build_seated()
 		return
 	var body := Node3D.new()
+	# lite framåtböjd: ryggen krökt, huvudet fram (en människa som står still länge, inte en skyltdocka)
+	body.rotation.x = 0.07
 	add_child(body)
 	_part(body, _capsule(0.17, 0.75), Vector3(0, 1.32, 0), Vector3(1.0, 1.0, 0.65))
+	# axlarna: en bred, sluttande skuldra (ingen hängare med armar på pinnar), den ena lägre
+	_part(body, _capsule(0.085, 0.5), Vector3(0, 1.585, -0.01), Vector3(1.0, 1.0, 0.75))
+	(body.get_child(body.get_child_count() - 1) as Node3D).rotation = Vector3(0.0, 0.0, PI * 0.5 + 0.09)
 	# lång rock ner till knäna: inget ljus mellan höfterna
 	_part(body, _capsule(0.2, 0.95), Vector3(0, 0.98, 0), Vector3(1.0, 1.0, 0.62))
 	_head = Node3D.new()
-	_head.position = Vector3(0, 1.74, 0)
+	_head.position = Vector3(0, 1.72, 0.05)
 	body.add_child(_head)
-	_part(_head, _sphere(0.115), Vector3(0, 0.12, 0.02), Vector3(0.95, 1.12, 1.0))
-	_part(body, _capsule(0.05, 0.16), Vector3(0, 1.72, 0), Vector3.ONE)
+	_part(_head, _sphere(0.115), Vector3(0, 0.12, 0.02), Vector3(0.92, 1.15, 1.05))
+	# håret: en tovig massa som hänger ner bak och över sidorna (bryter huvudets runda kontur)
+	_part(_head, _sphere(0.13), Vector3(0, 0.07, -0.035), Vector3(1.0, 1.25, 0.95))
+	_part(body, _capsule(0.05, 0.16), Vector3(0, 1.7, 0.03), Vector3.ONE)
 	for sx in [-1.0, 1.0]:
 		var hip := Node3D.new()
 		hip.position = Vector3(sx * 0.09, 0.95, 0)
