@@ -4,7 +4,7 @@ extends RefCounted
 
 const Geo = preload("res://engine/presentation/geo.gd")
 const HEAD = preload("res://content/kinds/osm_lamps/head.gdshader")
-const HALO = preload("res://content/kinds/osm_lamps/halo.gdshader")
+const HALO = preload("res://engine/presentation/shaders/light_halo.gdshader")
 
 
 func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
@@ -70,18 +70,9 @@ static func _mesh(sort: int, lit: bool, style: Object) -> Mesh:
 	hm.shader = HEAD
 	hm.set_shader_parameter("on", 1.0 if lit else 0.0)
 	Geo.commit(hs, mesh, hm, "head")
-	# gloria: en quad i armaturens mitt (UV -1..1); shadern vänder den mot kameran och tänder den
-	var gs := SurfaceTool.new()
-	gs.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var gc := hc - Vector3(0, 0.15, 0)
-	for k in [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]:
-		gs.set_uv(Vector2(k[0], k[1]))
-		gs.set_normal(Vector3.UP)
-		gs.add_vertex(gc)
+	# gloria runt armaturen (syns som gnistor på långt håll när lyktan lyser)
 	var gm := ShaderMaterial.new()
 	gm.shader = HALO
 	gm.set_shader_parameter("on", 1.0 if lit else 0.0)
-	gs.commit(mesh)
-	mesh.surface_set_material(mesh.get_surface_count() - 1, gm)
-	mesh.surface_set_name(mesh.get_surface_count() - 1, "halo")
+	Geo.halo_surface(mesh, [[hc - Vector3(0, 0.15, 0), Color(1.0, 0.62, 0.3)]], gm)
 	return mesh

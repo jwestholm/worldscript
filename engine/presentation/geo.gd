@@ -179,6 +179,22 @@ static func box(st: SurfaceTool, c: Vector3, h: Vector3, col: Color, b: Basis = 
 
 ## Fyrhörning runt c med halvaxlar u och v; framsidans normal = u x v.
 ## uv_scale > 0 ger världs-UV (meter * uv_scale), annars 0..1.
+## Ljusgloria som egen yta i meshen: en quad per punkt (alla hörn i punkten, UV -1..1, färg) för
+## shaders/light_halo.gdshader, som vänder den mot kameran. points = [[Vector3, Color], ...].
+static func halo_surface(mesh: ArrayMesh, points: Array, mat: Material, sname: String = "halo") -> void:
+	var gs := SurfaceTool.new()
+	gs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for pc in points:
+		for k in [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]:
+			gs.set_uv(Vector2(k[0], k[1]))
+			gs.set_color(pc[1])
+			gs.set_normal(Vector3.UP)
+			gs.add_vertex(pc[0])
+	gs.commit(mesh)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+	mesh.surface_set_name(mesh.get_surface_count() - 1, sname)
+
+
 static func quad(st: SurfaceTool, c: Vector3, u: Vector3, v: Vector3, col: Color, uv_scale: float = 0.0) -> void:
 	var n := u.cross(v).normalized()
 	var p0 := c - u - v

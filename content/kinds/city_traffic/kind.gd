@@ -4,6 +4,7 @@ extends RefCounted
 ## parkeringsytornas rutor (samma rutnät som osm_areas ritar: 2,5 m breda, rader om 16 m).
 
 const BAND = preload("res://content/kinds/city_traffic/band.gdshader")
+const HALO = preload("res://engine/presentation/shaders/light_halo.gdshader")
 const Geo = preload("res://engine/presentation/geo.gd")
 const Traffic = preload("res://content/kinds/city_traffic/traffic.gd")
 const WALKER = preload("res://content/kinds/city_traffic/walker.gdshader")
@@ -158,7 +159,24 @@ static func car_mesh() -> Mesh:
 	lm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	Geo.commit(ls, mesh, lm, "lights")
+	_halos(mesh, 2.3, 0.7, 0.62)
 	return mesh
+
+
+## Strålkastare fram och baklyktor bak som glorior (tänds i skymningen, se light_halo.gdshader).
+static func _halos(mesh: ArrayMesh, hz: float, y: float, sx: float) -> void:
+	var gm := ShaderMaterial.new()
+	gm.shader = HALO
+	gm.set_shader_parameter("threshold", 0.2)
+	gm.set_shader_parameter("stagger", 0.15)
+	gm.set_shader_parameter("size_k", 0.003)
+	gm.set_shader_parameter("size_min", 0.6)
+	gm.set_shader_parameter("size_max", 2.5)
+	var pts: Array = []
+	for s in [-sx, sx]:
+		pts.append([Vector3(s, y, hz), Color(1.0, 0.95, 0.85)])
+		pts.append([Vector3(s, y + 0.04, -hz), Color(1.0, 0.08, 0.04)])
+	Geo.halo_surface(mesh, pts, gm)
 
 
 ## Stadsbuss (12 m, front = +Z): vit kaross, ett band i instansens färg längs nederkanten och fram, mörka
@@ -203,6 +221,7 @@ static func bus_mesh() -> Mesh:
 	lm.vertex_color_use_as_albedo = true
 	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	Geo.commit(ls, mesh, lm, "lights")
+	_halos(mesh, hz + 0.1, 0.8, 0.95)
 	return mesh
 
 
