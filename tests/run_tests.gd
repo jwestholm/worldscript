@@ -178,6 +178,26 @@ func _init() -> void:
 	var hf2: Vector3 = (av.basis * av.head.basis) * Vector3(0, 0, -1)
 	_ok(stare_ok and hf2.dot(Vector3(0, 0, -1)) > 0.95, "spegelbilden: huvudet tittar mot punkten under stare, sedan med kameran igen")
 	av.free()
+	# 3D-läget: av som standard, växlar mellan lägena och tillbaka; okänt läge = av
+	var St := preload("res://engine/presentation/stereo.gd")
+	var stn: MeshInstance3D = St.new()
+	var st_seen: Array = [stn.mode, stn.visible]
+	for i in 4:
+		st_seen.append(stn.cycle())
+	stn.configure({"mode": "nonsens"})
+	_ok(st_seen == ["off", false, "anaglyph_rg", "anaglyph_rc", "rows", "off"] and stn.mode == "off" and not stn.visible,
+		"3D-läget: av från början, växlar röd/grön, röd/cyan, radvis, av; okänt läge blir av " + str(st_seen))
+	stn.free()
+	# detaljnivåer: en tung mesh i många exemplar får LOD, en lätt eller ensam lämnas som den är
+	var SB := preload("res://engine/presentation/scene_builder.gd")
+	var heavy := ArrayMesh.new()
+	var sph := SphereMesh.new()
+	sph.radial_segments = 64
+	sph.rings = 32
+	heavy.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sph.get_mesh_arrays())
+	var lod_m: Mesh = SB.with_lods(heavy, 50)
+	_ok(lod_m != heavy and lod_m.get_surface_count() == 1 and SB.with_lods(heavy, 2) == heavy and SB.with_lods(BoxMesh.new(), 50) is BoxMesh,
+		"LOD: tung mesh i många exemplar byggs om med detaljnivåer, ensam eller lätt lämnas")
 
 	print("== fler miljöer: myr och park")
 	_ok(c17.has("water_pool") and c17.has("pine"), "skogen har en myr med gölar och tallar")
