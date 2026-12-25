@@ -123,12 +123,12 @@ void fragment() {
 	vec3 warm = mix(vec3(1.0, 0.7, 0.4), vec3(0.95, 0.88, 0.75), h2(id + 9.0));
 	vec3 glass = mix(vec3(0.05, 0.06, 0.075), vec3(0.2, 0.26, 0.32), 0.35 + 0.4 * h2(id + 3.3));
 	if (st > 3.5 && st < 4.5) {
-		glass = mix(vec3(0.12, 0.17, 0.22), vec3(0.32, 0.42, 0.5), f.y);
+		glass = mix(vec3(0.05, 0.09, 0.14), vec3(0.15, 0.23, 0.31), f.y);
 		lit *= step(0.4, h2(id * 0.3 + 2.0));
 	}
 	// glaset: himlen speglas mer i flack vinkel och uppåt i rutan; gardiner i en del fönster
 	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 3.0);
-	glass += vec3(0.42, 0.5, 0.6) * (0.15 + 0.55 * fres) * (0.6 + 0.4 * f.y);
+	glass += vec3(0.42, 0.5, 0.6) * (0.15 + 0.55 * fres) * (0.6 + 0.4 * f.y) * (st > 3.5 && st < 4.5 ? 0.55 : 1.0);
 	float wx = (f.x - 0.5) / max(hw, 0.01);
 	float curt = step(0.55, h2(id * 2.3 + seed)) * step(0.55, abs(wx)) * step(st, 2.5) * (1.0 - shop * ground);
 	glass = mix(glass, mix(vec3(0.85, 0.8, 0.7), vec3(0.6, 0.25, 0.2), step(0.8, h2(id + 7.7))) * 0.75, curt * (1.0 - fine_fade));
@@ -141,7 +141,7 @@ void fragment() {
 	float winv = mix(win * (1.0 - mull * (1.0 - smoothstep(0.005, 0.02, px))), cover, win_fade);
 	lit = mix(lit, share * 0.6, win_fade);
 	ALBEDO = mix(wall, glass, winv);
-	ROUGHNESS = mix(0.88, 0.32, winv); // inte spegelblankt: skärmreflexerna brusar på småglas
+	ROUGHNESS = mix(0.88, st > 3.5 && st < 4.5 ? 0.08 : 0.32, winv); // inte spegelblankt: skärmreflexerna brusar på småglas
 	METALLIC = mix(st > 2.5 && st < 3.5 ? 0.35 : 0.0, 0.2, winv);
 	SPECULAR = mix(0.3, 0.8, winv);
 	float shop_glow = shop * ground * win * 0.9;
