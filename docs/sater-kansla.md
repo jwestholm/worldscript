@@ -143,6 +143,10 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 26. [gjort 25/12 morgon] Någon provar dörren (haunt.handle_tried, steget handle): trycket på den stängda dörren
     framför en går sakta ner, klick, upp igen, en gång till; sedan steg som går därifrån. Dörrens trycke är en egen
     nod (Lever). Smutsränder under fönsterblecken. Turbilder tas nu på turtid (--shot-tour-t) och blir likadana.
+27. [gjort 25/12] Spegeln: det tecknade ansiktet är borta. Nu immar spegeln igen inifrån och ett ansikte och två
+    händer trycks mot glaset från andra sidan (fläckiga tryckpunkter, inte ett ansikte man ser), händerna glider
+    nedåt och lämnar fingerränder, allt torkar bort (mirror_press.gdshader). Figuren som bara syns i spegeln har ett
+    svagt kallt ljus bakom sig och står som siluett. Turen stannar vid spegeln i badrummet.
 
 ## Motor-todo (inte bara Säter)
 

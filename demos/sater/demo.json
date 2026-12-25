@@ -576,16 +576,29 @@
      {
       "room": "fasta/1_bad",
       "at": [
-       0.5,
-       0.55
+       0.858,
+       0.7
       ]
      }
     ],
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 3,
-    "look_around_deg": 50
+    "hold": 11,
+    "look_at": {
+     "room": "fasta/1_bad",
+     "at": [
+      0.858,
+      0.99
+     ],
+     "h": 1.45
+    },
+    "haunt": [
+     {
+      "id": "haunt.mirror_face",
+      "t": 0.8
+     }
+    ]
    },
    {
     "do": "rooms",
@@ -593,8 +606,8 @@
      {
       "room": "fasta/1_bad",
       "at": [
-       0.5,
-       0.55
+       0.858,
+       0.7
       ]
      },
      {

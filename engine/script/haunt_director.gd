@@ -15,6 +15,7 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   figure {path: window|cross|stairs_down|stand|outside_run|corner|charge, s, speed, chase?, keep_m?}
 ##   clear: alla figurer försvinner
 ##   figure {mirror_only: true}: syns bara i speglar och glas; {vanish_turn: true}: borta när man vänder sig om
+##     mirror_only får ett svagt kallt ljus bakom sig (backlight [r,g,b,energi], [0,0,0,0] = av) så att den syns som siluett
 ##   figurvägen "behind": står bakom en, vänd mot en
 ##   debris {at: ahead|target, n}: puts faller från taket
 ##   strike {near, if_storm}: blixt via vädret (om det finns åska, eller alltid med if_storm: false)
@@ -1017,6 +1018,23 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	if bool(st.get("mirror_only", false)):
 		Reflections.reflection_only(f) # syns bara i speglar och glas
 		f.set_meta("mirror_only", true)
+		# svart mot svart syns inte i en sliten spegel: ett svagt kallt ljus bakom den lyser upp väggen,
+		# så att den står som en siluett (följer med figuren och försvinner med den)
+		var bl: Array = st.get("backlight", [0.55, 0.62, 0.7, 0.9])
+		if bl.size() >= 4 and float(bl[3]) > 0.0:
+			var away: Vector3 = path[0] - cam.global_position
+			away.y = 0.0
+			away = away.normalized()
+			var off := 0.75
+			while off > 0.2 and ctx.structure.blocked_line(Vector2(path[0].x, path[0].z), Vector2(path[0].x + away.x * (off + 0.2), path[0].z + away.z * (off + 0.2)), (path[0] as Vector3).y + 1.2, 0.05):
+				off -= 0.15
+			var lt := OmniLight3D.new()
+			lt.light_color = Color(bl[0], bl[1], bl[2])
+			lt.light_energy = float(bl[3])
+			lt.omni_range = 2.6
+			lt.omni_attenuation = 1.6
+			f.add_child(lt)
+			lt.global_position = (path[0] as Vector3) + away * off + Vector3(0, 1.55, 0)
 	var spd: float = st.get("speed", 3.5)
 	f.set_meta("speed", spd)
 	if f.has_method("set_running"):

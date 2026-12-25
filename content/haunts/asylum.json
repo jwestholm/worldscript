@@ -129,12 +129,30 @@
   },
   {
    "id": "haunt.mirror_face",
-   "summary": "Något syns i spegeln en halv sekund, någon som står bakom en.",
+   "summary": "Spegeln immar igen inifrån, och i imman trycks ett ansikte och två händer mot glaset från andra sidan. Händerna glider sakta nedåt, sedan torkar allt bort.",
    "steps": [
+    {
+     "t": 0,
+     "do": "cold",
+     "amount": 0.6,
+     "s": 14.0
+    },
     {
      "t": 0,
      "do": "effect",
      "name": "mirror"
+    },
+    {
+     "t": 2.3,
+     "do": "react",
+     "s": 2.0
+    },
+    {
+     "t": 5.5,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "behind",
+     "db": -14
     }
    ],
    "target": {

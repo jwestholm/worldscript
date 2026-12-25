@@ -5,9 +5,10 @@ extends Node3D
 
 const Geo = preload("res://engine/presentation/geo.gd")
 const Shapes = preload("res://engine/presentation/shapes.gd")
+const MIRROR_PRESS = preload("res://content/kinds/_shared/mirror_press.gdshader")
 
 ## Ljuden effekterna använder (händelseregissören ser till att de syntetiseras)
-const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.door_creak", "sound.floor_creak", "sound.glass_crack", "sound.light_hum", "sound.metal_clang", "sound.phone_ring", "sound.pipe_bang", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
+const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.door_creak", "sound.floor_creak", "sound.glass_crack", "sound.glass_squeak", "sound.light_hum", "sound.metal_clang", "sound.phone_ring", "sound.pipe_bang", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
 
 var busy := false
 
@@ -159,48 +160,35 @@ func _fill(at: Vector3, env: Dictionary) -> void:
 
 
 func _mirror_face(at: Vector3, env: Dictionary) -> void:
-	_done_after(6.0)
-	var g := Node3D.new()
-	g.position = at + Vector3(0, -0.05, 0.012)
-	add_child(g)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	# blekt ansikte och axlar i det mörka glaset, mörka ögonhålor
-	mat.albedo_color = Color(0.62, 0.6, 0.55, 0.0)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var eye_m := StandardMaterial3D.new()
-	eye_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	eye_m.albedo_color = Color(0.0, 0.0, 0.0, 0.0)
-	eye_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	for ex in [-0.024, 0.024]:
-		var e := MeshInstance3D.new()
-		var es := SphereMesh.new()
-		es.radius = 0.014
-		es.height = 0.02
-		e.mesh = es
-		e.position = Vector3(ex, 0.1, 0.006)
-		e.scale = Vector3(1, 1, 0.3)
-		e.material_override = eye_m
-		g.add_child(e)
-	for part in [[Vector3(0, 0.08, 0), Vector2(0.11, 0.15)], [Vector3(0, -0.17, 0), Vector2(0.34, 0.14)]]:
-		var q := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = (part[1] as Vector2).x * 0.5
-		sm.height = (part[1] as Vector2).y
-		q.mesh = sm
-		q.scale = Vector3(1, 1, 0.08)
-		q.position = part[0]
-		q.material_override = mat
-		g.add_child(q)
+	# någon lutar sig mot glaset från andra sidan: imman andas fram, ett huvud och två händer trycks mot den,
+	# händerna glider sakta nedåt och allt torkar bort (mirror_press.gdshader)
+	_done_after(8.0)
+	var rng: RandomNumberGenerator = env["rng"]
+	var sz: Vector2 = get_meta("mirror_size", Vector2(0.42, 0.54))
+	var q := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = sz
+	q.mesh = qm
+	q.position = at + Vector3(0, 0, 0.012)
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = MIRROR_PRESS
+	mat.set_shader_parameter("size", sz)
+	mat.set_shader_parameter("seed", rng.randf() * 50.0)
+	mat.set_shader_parameter("tilt", rng.randf_range(-0.25, 0.25))
+	q.material_override = mat
+	add_child(q)
+	_sound(env, "sound.breath", at, -12.0)
 	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(mat, "albedo_color:a", 0.55, 0.15)
-	tw.tween_property(eye_m, "albedo_color:a", 0.9, 0.15)
-	tw.chain().tween_interval(0.7)
-	tw.chain().tween_property(mat, "albedo_color:a", 0.0, 0.08)
-	tw.parallel().tween_property(eye_m, "albedo_color:a", 0.0, 0.08)
-	tw.tween_callback(g.queue_free)
-	_sound(env, "sound.breath", at, -14.0)
+	tw.tween_method(func(v: float): mat.set_shader_parameter("fog", v), 0.0, 1.0, 1.8).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func(): _sound(env, "sound.thud", at, -16.0))
+	tw.tween_method(func(v: float): mat.set_shader_parameter("press", v), 0.0, 1.0, 0.25)
+	tw.tween_interval(1.4)
+	tw.tween_callback(func(): _sound(env, "sound.glass_squeak", at, -10.0))
+	tw.tween_method(func(v: float): mat.set_shader_parameter("drag", v), 0.0, 1.0, 1.6).set_ease(Tween.EASE_IN)
+	tw.tween_interval(0.8)
+	tw.tween_method(func(v: float): mat.set_shader_parameter("fade", v), 0.0, 1.0, 2.4)
+	tw.tween_callback(q.queue_free)
 
 
 ## Spegeln spricker: ett mörkt sprickmönster som ligger kvar.
