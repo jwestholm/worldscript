@@ -1564,29 +1564,29 @@
      "do": "figure",
      "path": "cross",
      "crawl": true,
-     "s": 2.2,
-     "speed": 2.3,
+     "s": 1.8,
+     "speed": 2.9,
      "vanish_seen": false,
      "glimpse": [],
      "no_glitch": true,
-     "cloud": 0.85,
+     "cloud": 1.0,
      "backlight": [
+      0.35,
+      0.4,
       0.5,
-      0.56,
-      0.66,
-      0.7,
+      0.5,
       1.0,
       3.0
      ],
      "step_sound": "sound.step_wet",
      "step_db": -9,
      "cross_m": [
-      3.6,
-      5.2
+      4.8,
+      6.5
      ]
     },
     {
-     "t": 1.4,
+     "t": 2.3,
      "do": "react",
      "s": 2.6
     },

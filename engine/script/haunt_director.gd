@@ -238,7 +238,7 @@ func _process_body(delta_in: float) -> void:
 	_update_tension(delta)
 	# hur ofta: nästan aldrig i lugnet, tätt i stormen
 	# på turen: först nästan inget (man ska ana något), sedan tätare ju längre in man kommer (ramp 0..1)
-	var per_min := (0.25 + 7.0 * tension * tension) * rate_k * lerpf(0.08, 1.0, ramp * ramp)
+	var per_min := (0.25 + 7.0 * tension * tension) * rate_k * lerpf(0.15, 1.0, ramp)
 	if _t > (2.0 if storm else 15.0) and _rng.randf() < per_min / 60.0 * delta and _since > 4.0:
 		_try_fire(cam)
 

@@ -183,11 +183,12 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 			var at_s: Vector2 = d4["at"]
 			var r_pos: Dictionary = st.room_at(at_s.x + nz.x * 0.8, at_s.y + nz.y * 0.8, float(d4["y"]) + 0.5)
 			var r_neg: Dictionary = st.room_at(at_s.x - nz.x * 0.8, at_s.y - nz.y * 0.8, float(d4["y"]) + 0.5)
-			var c_pos := String(r_pos.get("type", "")) == "corridor"
-			var c_neg := String(r_neg.get("type", "")) == "corridor"
-			if c_pos and not c_neg and not r_neg.is_empty():
+			# (trapphus räknas inte som rum: in mot trappan tar bladet i trappan och står i vägen för den som går upp)
+			var t_pos := String(r_pos.get("type", ""))
+			var t_neg := String(r_neg.get("type", ""))
+			if t_pos == "corridor" and not t_neg in ["corridor", "stair", ""]:
 				side = -1.0
-			elif c_neg and not c_pos and not r_pos.is_empty():
+			elif t_neg == "corridor" and not t_pos in ["corridor", "stair", ""]:
 				side = 1.0
 		var pal: Array = palettes.get(d4["type"], palettes.get("plain", [[0.8, 0.8, 0.76]]))
 		var paint: Array = pal[rng.pick(6, pal.size(), i)]

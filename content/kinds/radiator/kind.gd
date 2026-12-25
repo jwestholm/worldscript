@@ -26,17 +26,19 @@ static func _build(v: int, cond: float, style: Object) -> ArrayMesh:
 	var white := Color.WHITE
 	var pitch := W / SECTIONS
 	var ring: Array = []
-	ring.resize(8)
+	ring.resize(14)
 	ring.fill(white)
-	var rc := [ring, ring, ring]
+	var rc := [ring, ring, ring, ring, ring]
 	for i in SECTIONS:
 		var x := -W * 0.5 + pitch * (i + 0.5)
 		# två pelare per sektion, rundade (8 sidor), lite tjockare mot naven
 		for zc in [-0.035, 0.015]:
-			Geo.tube(body, [Vector3(x, Y0 + 0.03, zc), Vector3(x, (Y0 + Y1) * 0.5, zc), Vector3(x, Y1 - 0.03, zc)], [0.022, 0.019, 0.022], 8, rc, 0.0)
+			# (14 sidor och fem ringar: med 8 sidor såg elementen kantiga ut)
+			Geo.tube(body, [Vector3(x, Y0 + 0.03, zc), Vector3(x, Y0 + 0.1, zc), Vector3(x, (Y0 + Y1) * 0.5, zc), Vector3(x, Y1 - 0.1, zc), Vector3(x, Y1 - 0.03, zc)],
+				[0.022, 0.0195, 0.0185, 0.0195, 0.022], 14, rc, 0.0)
 		# naven: korta, tjocka cylindrar längs x som binder ihop sektionerna, och den gjutna kappan överst
 		for y in [Y0 + 0.02, Y1 - 0.02]:
-			Geo.cylinder(body, Vector3(x - pitch * 0.5, y, -0.01), Vector3(x + pitch * 0.5, y, -0.01), 0.026, 8, white, false)
+			Geo.cylinder(body, Vector3(x - pitch * 0.5, y, -0.01), Vector3(x + pitch * 0.5, y, -0.01), 0.026, 14, white, false)
 		Geo.box(body, Vector3(x, Y1 + 0.004, -0.01), Vector3(pitch * 0.46, 0.008, 0.042), white)
 		# fötter på varannan
 		if i % 4 == 0 or i == SECTIONS - 1:
@@ -44,17 +46,17 @@ static func _build(v: int, cond: float, style: Object) -> ArrayMesh:
 	# ändpluggar
 	for sx in [-1.0, 1.0]:
 		for y in [Y0 + 0.02, Y1 - 0.02]:
-			Geo.cylinder(body, Vector3(sx * W * 0.5, y, -0.01), Vector3(sx * (W * 0.5 + 0.012), y, -0.01), 0.022, 6, white, false)
+			Geo.cylinder(body, Vector3(sx * W * 0.5, y, -0.01), Vector3(sx * (W * 0.5 + 0.012), y, -0.01), 0.022, 12, white, false)
 	# rör från golvet och ventil med ratt (vänster), returrör (höger)
 	var vx := -W * 0.5 - 0.06
-	Geo.cylinder(iron, Vector3(vx, -0.02, -0.05), Vector3(vx, Y1 - 0.02, -0.05), 0.013, 6, white, false)
-	Geo.cylinder(iron, Vector3(vx, Y1 - 0.02, -0.05), Vector3(-W * 0.5, Y1 - 0.02, -0.02), 0.013, 6, white, false)
-	Geo.cylinder(iron, Vector3(vx, Y1 - 0.06, -0.05), Vector3(vx, Y1 + 0.03, -0.05), 0.022, 8, white, false)
+	Geo.cylinder(iron, Vector3(vx, -0.02, -0.05), Vector3(vx, Y1 - 0.02, -0.05), 0.013, 10, white, false)
+	Geo.cylinder(iron, Vector3(vx, Y1 - 0.02, -0.05), Vector3(-W * 0.5, Y1 - 0.02, -0.02), 0.013, 10, white, false)
+	Geo.cylinder(iron, Vector3(vx, Y1 - 0.06, -0.05), Vector3(vx, Y1 + 0.03, -0.05), 0.022, 14, white, false)
 	Geo.cylinder(iron, Vector3(vx, Y1 + 0.03, -0.05), Vector3(vx, Y1 + 0.05, -0.05), 0.006, 6, white, false)
-	Geo.cylinder(iron, Vector3(vx, Y1 + 0.05, -0.05), Vector3(vx, Y1 + 0.062, -0.05), 0.032, 10, white, false)
+	Geo.cylinder(iron, Vector3(vx, Y1 + 0.05, -0.05), Vector3(vx, Y1 + 0.062, -0.05), 0.032, 18, white, false)
 	var rx := W * 0.5 + 0.05
-	Geo.cylinder(iron, Vector3(rx, -0.02, -0.05), Vector3(rx, Y0 + 0.02, -0.05), 0.013, 6, white, false)
-	Geo.cylinder(iron, Vector3(rx, Y0 + 0.02, -0.05), Vector3(W * 0.5, Y0 + 0.02, -0.02), 0.013, 6, white, false)
+	Geo.cylinder(iron, Vector3(rx, -0.02, -0.05), Vector3(rx, Y0 + 0.02, -0.05), 0.013, 10, white, false)
+	Geo.cylinder(iron, Vector3(rx, Y0 + 0.02, -0.05), Vector3(W * 0.5, Y0 + 0.02, -0.02), 0.013, 10, white, false)
 	# konsoler som håller elementet mot väggen
 	for bx in [-W * 0.3, W * 0.3]:
 		Geo.box(iron, Vector3(bx, Y1 - 0.08, -0.07), Vector3(0.012, 0.02, 0.025), white)

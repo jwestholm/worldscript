@@ -85,7 +85,7 @@
    0.55,
    0.05
   ],
-  "haunt_rate": 0.35
+  "haunt_rate": 0.7
  },
  "views": [
   {
@@ -618,6 +618,10 @@
     "look_around_deg": 32,
     "haunt": [
      {
+      "id": "haunt.phone_rings",
+      "t": 2.0
+     },
+     {
       "id": "haunt.door_changed",
       "t": 30.0
      }
@@ -801,7 +805,13 @@
      ],
      "h": 0.77
     },
-    "lean_m": 0.18
+    "lean_m": 0.18,
+    "haunt": [
+     {
+      "id": "haunt.pen_writes",
+      "t": 3.0
+     }
+    ]
    },
    {
     "do": "rooms",
@@ -992,6 +1002,10 @@
      "h": 1.4
     },
     "haunt": [
+     {
+      "id": "haunt.lights_coming",
+      "t": 0.5
+     },
      {
       "id": "haunt.ceiling_hang",
       "t": -57.0

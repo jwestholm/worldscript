@@ -542,10 +542,11 @@ func _window(trim: SurfaceTool, glass: SurfaceTool, w: Dictionary, O: Vector3, b
 					w["intact"] = []
 				(w["intact"] as Array).append([pc + O, Vector2(pw * 0.45, ph * 0.45)])
 			elif k > broken * 0.5:
-				var a := pc - along * pw * 0.45 - Vector3(0, ph * 0.45, 0)
-				var b := a + along * pw * rs.rng(0.4, 0.9)
-				var d := a + Vector3(0, ph * rs.rng(0.4, 0.95), 0)
-				Geo.tri(glass, a, b, d, outv, Color(0.6, 0.65, 0.62, 0.4))
+				# krossad: ett taggigt hål, vassa skärvor kvar i ramen
+				_shards(glass, pc, along, pw * 0.45, ph * 0.45, outv, rs, rs.rng(0.25, 0.75))
+			elif rs.rng(0.0, 1.0) < 0.5:
+				# utslagen: bara små tänder kvar längs kanten
+				_shards(glass, pc, along, pw * 0.45, ph * 0.45, outv, rs, rs.rng(0.82, 0.92))
 	# galler på utsidan
 	if bars_on:
 		var gc := c + outv * (t * 0.5 + 0.04)
@@ -563,6 +564,47 @@ func _window(trim: SurfaceTool, glass: SurfaceTool, w: Dictionary, O: Vector3, b
 	Geo.box(trim, c + outv * (t * 0.5 + 0.05) - Vector3(0, hh + 0.03, 0), Vector3(hw + 0.05, 0.02, 0.09), Color(0.35, 0.36, 0.36), bs)
 	Geo.box(trim, c - outv * (t * 0.5 - 0.05) - Vector3(0, hh + 0.02, 0), Vector3(hw + 0.08, 0.025, 0.12), Color(0.74, 0.72, 0.66), bs)
 
+
+
+## En krossad ruta: glas kvar mellan ramen och ett taggigt hål. Längs varje stråle från hålets mitt (förskjuten,
+## så hålet ligger åt något håll) slutar glaset en slumpad bit in, varannan som en lång spets: skärvor som pekar in
+## mot hålet, olika för varje ruta. hole = hur stort hålet är (0..1; nära 1 bara tänder längs kanten).
+static func _shards(glass: SurfaceTool, pc: Vector3, along: Vector3, hw: float, hh: float, outv: Vector3, rs: Rng.Stream, hole: float) -> void:
+	var up := Vector3.UP
+	var col := Color(0.6, 0.65, 0.62, 0.4)
+	var cx := rs.rng(-0.45, 0.45) * hw
+	var cy := rs.rng(-0.45, 0.45) * hh
+	var n := 12 + int(rs.rng(0.0, 8.0))
+	var a0 := rs.rng(0.0, TAU)
+	var outer: Array = []
+	var inner: Array = []
+	var edge: Array = [] # vilken kant strålen når: Vector2(±1, 0) eller (0, ±1)
+	for i in n:
+		var ang := a0 + TAU * (float(i) + rs.rng(-0.3, 0.3)) / n
+		var dx := cos(ang)
+		var dy := sin(ang)
+		# strålen från (cx, cy) till rutans kant
+		var tx := ((hw if dx > 0.0 else -hw) - cx) / dx if absf(dx) > 1e-4 else 1e9
+		var ty := ((hh if dy > 0.0 else -hh) - cy) / dy if absf(dy) > 1e-4 else 1e9
+		var tk := minf(tx, ty)
+		edge.append(Vector2(signf(dx), 0.0) if tx < ty else Vector2(0.0, signf(dy)))
+		var f := hole + rs.rng(-0.12, 0.12)
+		if i % 2 == 0:
+			f -= rs.rng(0.1, 0.45) * (1.0 - hole * 0.6) # spets in mot hålet
+		f = clampf(f, 0.08, 0.97)
+		outer.append(pc + along * (cx + dx * tk) + up * (cy + dy * tk))
+		inner.append(pc + along * (cx + dx * tk * f) + up * (cy + dy * tk * f))
+	for i in n:
+		var j := (i + 1) % n
+		Geo.tri(glass, outer[i], outer[j], inner[j], outv, col)
+		Geo.tri(glass, outer[i], inner[j], inner[i], outv, col)
+		# strålarna når två olika kanter: hörnet emellan är också glas
+		var ei: Vector2 = edge[i]
+		var ej: Vector2 = edge[j]
+		if ei != ej:
+			var cs := ei + ej
+			if absf(cs.x) > 0.5 and absf(cs.y) > 0.5:
+				Geo.tri(glass, outer[i], pc + along * (cs.x * hw) + up * (cs.y * hh), outer[j], outv, col)
 
 
 ## Smutsränder på fasaden under fönsterblecket: en fyrkant tätt utanför putsen, från blecket och nedåt, som

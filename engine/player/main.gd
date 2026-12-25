@@ -363,7 +363,14 @@ func _tour_collide(prev: Vector3, want: Vector3, dt: float, snap: bool) -> void:
 				ctx.structure.push_doors(q + dir2 * (0.35 + 0.37 * k), fy, 0.45, dt, false)
 			_tour_open_ahead(q, dir2, fy, dt)
 	q = ctx.structure.push_out(q, fy, TOUR_R)
-	if not snap:
+	# fastnar kroppen bakom ett dörrblad (en dörr som slagit igen, ett blad som tar i väggen) släpar den efter
+	# rutten; efter en stund släpps dörrbladen tills den har hunnit ikapp (aldrig fast i väggen med svart bild)
+	var lag := Vector2(want.x - q.x, want.z - q.y).length()
+	if lag > 0.6:
+		_tour_stuck += dt
+	elif _tour_stuck < 0.6 or lag < 0.25:
+		_tour_stuck = 0.0 # (släppt: håller tills kroppen är nästan ikapp)
+	if not snap and _tour_stuck < 0.6:
 		q = ctx.structure.push_doors(q, fy, TOUR_R, dt)
 		# aldrig genom en vägg: utjämningen släpar efter rutten och skär hörnet vid en dörrkarm; då kan knuffen
 		# trycka ut kroppen på fel sida i ett hopp. Går steget genom en vägg tar vi ruttens egen punkt (den går genom
@@ -377,6 +384,8 @@ func _tour_collide(prev: Vector3, want: Vector3, dt: float, snap: bool) -> void:
 
 
 const TOUR_R := 0.24
+var _tour_calm := 0 ## lugna bilder i rad innan turen börjar (efter laddningen)
+var _tour_stuck := 0.0 ## hur länge turens kropp har släpat efter rutten (fast bakom ett dörrblad)
 
 
 ## Turen öppnar dörrarna den ska gå igenom helt i förväg (som med handen), så att kameran aldrig passerar tätt
@@ -689,7 +698,7 @@ func _doors_step(dt: float) -> void:
 func _make_dust(amount: float) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.name = "Dust"
-	p.amount = int(700 * amount)
+	p.amount = int(450 * amount) # glesare: för många korn såg ut som snöfall
 	p.lifetime = 9.0
 	p.preprocess = 9.0
 	p.local_coords = false
@@ -719,7 +728,7 @@ func _make_dust(amount: float) -> GPUParticles3D:
 	pm.color_ramp = gt
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.014, 0.014)
+	q.size = Vector2(0.007, 0.007) # små: stora skarpa korn såg ut som snöflingor
 	# runda, mjuka korn som bara syns i ljus (dust.gdshader: inget omgivningsljus, glittrar i motljus)
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://engine/presentation/shaders/dust.gdshader")
@@ -1876,9 +1885,15 @@ func _tour_step(delta: float) -> void:
 	haunt.ramp = clampf(tour_t / total, 0.0, 1.0)
 	if _loading != null and _loading.get_child(0).modulate.a > 0.5:
 		return # turen börjar när laddningsskärmen tonat bort
+	# i början kompileras shaders och bilderna hackar: turen väntar tills bildtakten är jämn (20 lugna bilder i rad),
+	# annars springer man fram till huset i ryck, som snabbspolat
+	if tour_t <= 0.0 and cli["shot"] == "":
+		_tour_calm = _tour_calm + 1 if delta < 0.045 else 0
+		if _tour_calm < 20:
+			return
 	if _react_t <= 0.0:
-		# ett hack (shaderkompilering, laddning) får inte hoppa över en bit av turen
-		var dt := minf(delta, 0.1)
+		# ett hack (shaderkompilering, laddning) får inte hoppa över en bit av turen: då går turen långsammare en stund
+		var dt := minf(delta, 1.0 / 30.0)
 		for th in Camera.tour_haunts(tour, ctx):
 			if tour_t < float(th[0]) and tour_t + dt >= float(th[0]):
 				# turens egna händelser hör till turen: de går även när slumpens händelser är av (bilder utan ljud)

@@ -5,7 +5,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 uniform float lit = 0.0;
 uniform float lid = 0.0;
 uniform float half_m = 0.035; // halva fyrkantens sida i meter (innan den växer med avståndet)
-uniform vec3 tint = vec3(0.86, 0.9, 0.62);
+uniform vec3 tint = vec3(0.7, 0.05, 0.02); // två små röda prickar (vita glober såg overkliga ut)
 varying float sc;
 varying float dist;
 void vertex() {
@@ -19,11 +19,11 @@ void vertex() {
 void fragment() {
 	vec2 p = (UV * 2.0 - 1.0) * half_m * sc; // meter
 	float open = max(1.0 - lid, 0.0);
-	float rh = max(0.004, dist * 0.0011);
+	float rh = max(0.0028, dist * 0.0008);
 	// ögonlocket kniper ihop reflexen uppifrån och nerifrån (lite mandelform, inte en rund lampa)
 	vec2 q = vec2(p.x, p.y / max(open * 0.65, 0.02)) / rh;
 	float core = exp(-dot(q, q) * 0.69);
 	vec2 h = p / (half_m * sc);
-	float halo = exp(-dot(h, h) * 12.0) * 0.06 * open;
-	ALBEDO = tint * (core * 4.0 + halo) * lit;
+	float halo = exp(-dot(h, h) * 18.0) * 0.025 * open;
+	ALBEDO = tint * (core * 2.2 + halo) * lit;
 }
