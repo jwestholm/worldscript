@@ -202,6 +202,7 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     blekt röd gummiboll med gulnat band, skavd och dammig, studsar fram ur mörkret i samma tidsschema som ljudet
     (knock-receptet fick gap_k/amp_k: tätare och svagare slag) och rullar fram och stannar vid ens fötter; ligger
     kvar. Väljer den längsta fria sikten nära blicken. I turen i bottenvåningens korridor direkt efter hallen (~40 s).
+    Variant haunt.ball_behind (ball from behind): den studsar bakom en, rullar förbi fötterna och stannar ute i mörkret.
 
 45. [gjort 25/12] Den tappade lampan (haunt.torch_dropped, torch mode drop, sound.torch_drop): ficklampan fladdrar
     och glider ur handen, faller snurrande, studsar och skramlar och blir liggande en knapp meter fram, lysande

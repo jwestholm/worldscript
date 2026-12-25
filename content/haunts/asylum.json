@@ -2165,6 +2165,68 @@
    ]
   },
   {
+   "id": "haunt.ball_behind",
+   "summary": "Bakom en börjar något studsa, dovt, allt tätare. En gammal gummiboll rullar förbi fötterna och vidare ut i mörkret framför, och stannar där borta. Någon har kastat den. Bakom en.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 10,
+     "fade": 1.2
+    },
+    {
+     "t": 1.0,
+     "do": "ball",
+     "from": "behind",
+     "out_m": 5.0,
+     "from_m": 8.0,
+     "count": 5,
+     "gap_s": 0.42,
+     "gap_k": 0.7,
+     "roll_s": 3.0,
+     "bounce_sound": "sound.ball_bounce",
+     "roll_sound": "sound.ball_roll",
+     "db": -4
+    },
+    {
+     "t": 3.2,
+     "do": "react",
+     "at": "spot",
+     "s": 3.0
+    },
+    {
+     "t": 6.6,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "behind",
+     "db": -10
+    },
+    {
+     "t": 6.8,
+     "do": "react",
+     "s": 1.8
+    },
+    {
+     "t": 7.2,
+     "do": "cold",
+     "amount": 0.6,
+     "s": 10
+    }
+   ],
+   "where": "indoor",
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 900,
+   "max_per_run": 1,
+   "weight": 0.5,
+   "tags": [
+    "asylum",
+    "child"
+   ]
+  },
+  {
    "id": "haunt.music_box_far",
    "summary": "En speldosa spelar några toner i ett rum långt bort.",
    "steps": [

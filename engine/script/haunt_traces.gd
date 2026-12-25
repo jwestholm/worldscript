@@ -1007,6 +1007,18 @@ func ball(st: Dictionary, cam: Camera3D) -> void:
 	a.y = floor_y + r
 	var b := eye + fwd * stop_m + side * rng.randf_range(-0.25, 0.25)
 	b.y = floor_y + r
+	if String(st.get("from", "ahead")) == "behind":
+		# bakifrån: den studsar bakom en, rullar förbi fötterna och ut i mörkret framför, stannar där
+		var back := 0.6
+		while back < 4.0 and not dr.ctx.structure.sight_blocked(eye, eye - fwd * (back + 0.4)):
+			back += 0.2
+		if back < 2.0:
+			dr._abort = true
+			return
+		a = eye - fwd * (back - 0.3) + side * rng.randf_range(0.15, 0.3)
+		a.y = floor_y + r
+		b = eye + fwd * minf(d - 0.5, float(st.get("out_m", 5.0))) + side * rng.randf_range(-0.3, 0.1)
+		b.y = floor_y + r
 	var mi := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = r
@@ -1038,7 +1050,7 @@ func ball(st: Dictionary, cam: Camera3D) -> void:
 		dr.audio.play(snd, [a.x, a.y, a.z], float(st.get("db", -6.0)))
 	if String(st.get("roll_sound", "")) != "":
 		dr.audio.require([String(st["roll_sound"])])
-	dr._spot = a + Vector3(0, 0.25, 0) # där den kommer ifrån (man tittar dit den hörs studsa)
+	dr._spot = (b if String(st.get("from", "ahead")) == "behind" else a) + Vector3(0, 0.25, 0) # framför: där den kommer ifrån; bakifrån: dit den rullar
 	if dr.hlog:
 		print("HAUNT boll från %.1f m till %.1f m" % [d, stop_m])
 

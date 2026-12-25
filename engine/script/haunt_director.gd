@@ -34,7 +34,7 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##                            så många grader bort från där man tittar (ett ljud vid sidan); at "spot": mot platsen
 ##                            (along_m: så långt fram i platsens riktning, t.ex. längs den tappade lampans ljus)
 ##   door_fingers {s, hold}   fingrar griper runt kanten på dörrbladet (målet: en dörr på glänt) från andra sidan
-##   ball {from_m, stop_m, radius, drop_m, count, gap_s, gap_k, roll_s, bounce_sound, roll_sound, db, life}: en gammal
+##   ball {from: ahead|behind, out_m, from_m, stop_m, radius, drop_m, count, gap_s, gap_k, roll_s, bounce_sound, roll_sound, db, life}: en gammal
 ##                            gummiboll studsar fram ur mörkret och rullar fram till en; ligger kvar. Sätter "spot".
 ##   eyes {ahead_m, min_m, h, s, blinks: [t..], seen_s, sound, db}: två ögon längst bort i mörkret som bara kastar
 ##                            tillbaka ficklampans ljus; blinkar, och är borta när man har lyst rakt på dem. Sätter "spot".
