@@ -230,6 +230,13 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
   ("för runt och tydligt") är sällsynt och inte med på turen.
 - **Laddningsskärm** (demots `loading`): svart med "Säters mentalsjukhus – en rundvandring", tonas bort när världen
   är klar. Turen väntar på den. Den syns inte i skärmdumpar (`--no-loading` stänger av den).
+- **Dörrarna man gick igenom:** tre fel samverkade. (1) Dörrar slog slumpvis åt någon sida; i en smal korridor tog
+  bladet i väggen efter 46° och stod snett i vägen. Nu öppnar en dörr mellan korridor och rum alltid in i rummet
+  (inte låsta dörrar eller ytterdörrar). (2) Turens förhandsknuff kunde knuffa *igen* en dörr som öppnas mot en,
+  sedan drog dragkoden upp den igen, och kameran studsade framför bladet ("bryter sig in åt fel håll"). Nu öppnar
+  förhandsknuffen bara. (3) En dörr som dras upp mot en öppnades bara 42°; nu ~80°. Dessutom öppnar turen dörrarna på
+  sin väg helt i förväg (2,6 m före), utom när kameran står i bladets svep. `--clip-log` varnar nu också när kameran
+  kommer nära ett blad, och `--door-log` skriver dörrvinklarna runt kameran.
 - **Finalens spurt:** 2,2 m/s i stället för 3,1, och huvudet gungar mindre när man springer. Förut såg det ut som
   snabbspolning.
 
