@@ -84,7 +84,8 @@
    0.58,
    0.55,
    0.05
-  ]
+  ],
+  "haunt_rate": 0.35
  },
  "views": [
   {
@@ -285,10 +286,6 @@
     "look_around_deg": 70,
     "haunt": [
      {
-      "id": "haunt.mannen",
-      "t": 6.0
-     },
-     {
       "id": "haunt.ball_rolls",
       "t": -3.3
      }
@@ -323,13 +320,7 @@
       0.63
      ],
      "open_deg": 75
-    },
-    "haunt": [
-     {
-      "id": "haunt.peek_corner",
-      "t": 2.9
-     }
-    ]
+    }
    },
    {
     "do": "rooms",
@@ -353,12 +344,6 @@
     "ahead_m": 2.2,
     "look_drop": 0.96,
     "hold": 7,
-    "haunt": [
-     {
-      "id": "haunt.shadow_in_beam",
-      "t": 1.2
-     }
-    ],
     "look_at": {
      "room": "fasta/1_cellf4",
      "at": [
@@ -432,12 +417,6 @@
       ],
       "h": 0.75
      }
-    ],
-    "haunt": [
-     {
-      "id": "haunt.under_the_sheet",
-      "t": -2.5
-     }
     ]
    },
    {
@@ -467,10 +446,6 @@
      {
       "id": "haunt.written_behind",
       "t": 0.4
-     },
-     {
-      "id": "haunt.lights_coming",
-      "t": 7.8
      }
     ],
     "look_at": {
@@ -559,12 +534,6 @@
       ],
       "h": 0.05
      }
-    ],
-    "haunt": [
-     {
-      "id": "haunt.under_the_bed",
-      "t": -1.0
-     }
     ]
    },
    {
@@ -599,8 +568,8 @@
     },
     "haunt": [
      {
-      "id": "haunt.mirror_face",
-      "t": 0.8
+      "id": "haunt.mannen",
+      "t": 4.0
      }
     ]
    },
@@ -637,16 +606,8 @@
     "look_around_deg": 32,
     "haunt": [
      {
-      "id": "haunt.phone_rings",
-      "t": 2.0
-     },
-     {
       "id": "haunt.door_changed",
       "t": 30.0
-     },
-     {
-      "id": "haunt.door_changed",
-      "t": 40.0
      }
     ]
    },
@@ -681,13 +642,7 @@
      ],
      "h": 1.55
     },
-    "lean_m": 0.35,
-    "haunt": [
-     {
-      "id": "haunt.picture_wiped",
-      "t": 3.2
-     }
-    ]
+    "lean_m": 0.35
    },
    {
     "do": "rooms",
@@ -828,20 +783,6 @@
      ],
      "h": 0.77
     },
-    "haunt": [
-     {
-      "id": "haunt.pen_writes",
-      "t": 3.0
-     },
-     {
-      "id": "haunt.chair_flash",
-      "t": 11.5
-     },
-     {
-      "id": "haunt.presence_chair",
-      "t": 12.5
-     }
-    ],
     "lean_m": 0.18
    },
    {
@@ -871,10 +812,6 @@
     "look_around_deg": 0,
     "haunt": [
      {
-      "id": "haunt.in_the_ceiling",
-      "t": 0.4
-     },
-     {
       "id": "haunt.crawl_cross",
       "t": -12.6
      }
@@ -902,13 +839,7 @@
     "ahead_m": 2.2,
     "look_drop": 0.96,
     "hold": 4,
-    "look_around_deg": 55,
-    "haunt": [
-     {
-      "id": "haunt.door_fingers",
-      "t": -7.6
-     }
-    ]
+    "look_around_deg": 55
    },
    {
     "do": "rooms",
@@ -1001,14 +932,6 @@
     "look_around_deg": 70,
     "haunt": [
      {
-      "id": "haunt.door_changed",
-      "t": 12.0
-     },
-     {
-      "id": "haunt.mannen",
-      "t": 32.0
-     },
-     {
       "id": "haunt.torch_dropped",
       "t": -42.0
      }
@@ -1054,10 +977,6 @@
      {
       "id": "haunt.ceiling_hang",
       "t": -57.0
-     },
-     {
-      "id": "haunt.lights_coming",
-      "t": 0.5
      }
     ]
    },
@@ -1149,17 +1068,13 @@
       ]
      }
     ],
-    "speed_mps": 3.1,
-    "ahead_m": 2.4,
+    "speed_mps": 2.2,
+    "ahead_m": 3.2,
     "look_drop": 0.95,
     "glance": [
      [
-      0.1,
+      0.12,
       0.2
-     ],
-     [
-      0.42,
-      0.5
      ],
      [
       0.8,
@@ -1192,5 +1107,10 @@
    "fade_s": 3.0,
    "dim": 0.6
   }
+ },
+ "loading": {
+  "title": "Säters mentalsjukhus",
+  "subtitle": "en rundvandring",
+  "hold_s": 2.5
  }
 }

@@ -55,6 +55,9 @@ var _tour_snap := false
 var _fog_base: Array = [] # dimman ute (återställs vid bygge)
 var _fog_in := 0.0 # nästa turbild utan utjämning (bilder mitt i turen)
 var cam: Camera3D
+var _loading: CanvasLayer ## laddningsskärmen (demots loading), borta när världen är klar
+var _loading_t := 0.0
+var _loading_hold := 2.0
 var _drop := {} ## den tappade ficklampan (torch_drop): {t, s, from, land, hit}
 var _torch_body: Node3D
 var stereo: MeshInstance3D ## 3D-läget (av som standard): demo.stereo {mode, disp_px, zero_m}, --stereo <läge>, tangent 3D = V
@@ -781,6 +784,7 @@ func _setup_nodes() -> void:
 	add_child(audio)
 	haunt = HauntDirector.new()
 	haunt.enabled = audio.enabled or "--haunt-log" in args
+	haunt.rate_k = float(demo.get("player", {}).get("haunt_rate", 1.0))
 	if "--react" in args:
 		react_free = true # (provbilder med --cam --haunt-fire) kameran vänder sig mot händelsen som på turen
 	add_child(haunt)
@@ -792,6 +796,7 @@ func _setup_nodes() -> void:
 	add_child(we)
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	_make_loading()
 	hud = Label.new()
 	hud.position = Vector2(10, 8)
 	hud.add_theme_font_size_override("font_size", 14)
@@ -1113,6 +1118,51 @@ func _next_season() -> void:
 var _measure_on := false
 
 
+## Laddningsskärm (demots loading {title, subtitle, hold_s}): svart med text medan världen byggs, tonas bort när
+## den är klar och de första bilderna är målade. Inte i skärmdumpar.
+func _make_loading() -> void:
+	var ld: Dictionary = demo.get("loading", {})
+	var ua := OS.get_cmdline_user_args()
+	if ld.is_empty() or cli["shot"] != "" or DisplayServer.get_name() == "headless" or "--haunt-verify" in ua or "--no-loading" in ua:
+		return
+	_loading = CanvasLayer.new()
+	_loading.layer = 100
+	add_child(_loading)
+	var bg := ColorRect.new()
+	bg.color = Color.BLACK
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading.add_child(bg)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	bg.add_child(box)
+	for it in [[String(ld.get("title", "")), 44, Color(0.78, 0.76, 0.72)], [String(ld.get("subtitle", "")), 22, Color(0.5, 0.48, 0.45)]]:
+		if String(it[0]) == "":
+			continue
+		var lb := Label.new()
+		lb.text = it[0]
+		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lb.add_theme_font_size_override("font_size", int(it[1]))
+		lb.add_theme_color_override("font_color", it[2])
+		box.add_child(lb)
+	_loading_hold = float(ld.get("hold_s", 2.0))
+
+
+func _loading_step(delta: float) -> void:
+	if _loading == null:
+		return
+	if ctx == null or _job != null or (painter != null and painter.pending() > 0):
+		return
+	_loading_t += delta
+	if _loading_t < _loading_hold:
+		return
+	var a := 1.0 - clampf((_loading_t - _loading_hold) / 2.5, 0.0, 1.0)
+	_loading.get_child(0).modulate.a = a
+	if a <= 0.0:
+		_loading.queue_free()
+		_loading = null
+
+
 func _process(delta: float) -> void:
 	Prof.begin("m.all")
 	_process_main(delta)
@@ -1122,6 +1172,7 @@ func _process(delta: float) -> void:
 func _process_main(delta: float) -> void:
 	Prof.begin("m.pre")
 	_poll_job()
+	_loading_step(delta)
 	_frames_step(delta)
 	Prof.end("m.pre")
 	poll_t += delta
@@ -1772,6 +1823,8 @@ func _show_end_card(endc: Dictionary) -> void:
 
 func _stop_tour() -> void:
 	touring = false
+	if haunt:
+		haunt.ramp = 1.0 # fri gång: som förr
 	fly = false
 	eye_y = cam.position.y
 	feet_y = eye_y - float(demo.get("player", {}).get("eye_m", 1.7))
@@ -1792,6 +1845,9 @@ func _tour_step(delta: float) -> void:
 	if total <= 0.0:
 		_stop_tour()
 		return
+	haunt.ramp = clampf(tour_t / total, 0.0, 1.0)
+	if _loading != null and _loading.get_child(0).modulate.a > 0.5:
+		return # turen börjar när laddningsskärmen tonat bort
 	if _react_t <= 0.0:
 		# ett hack (shaderkompilering, laddning) får inte hoppa över en bit av turen
 		var dt := minf(delta, 0.1)
@@ -1895,8 +1951,8 @@ func _tour_step(delta: float) -> void:
 	var moved := Vector2(_tour_base.x - prev.x, _tour_base.z - prev.z).length()
 	_gait(moved, delta)
 	var spd_now := moved / maxf(delta, 0.001)
-	# springer man gungar huvudet mer (amplitud ×2 vid 3 m/s); takten följer stegen (samma fas som stegljuden)
-	var bobk := float(demo.get("player", {}).get("head_bob", 0.0)) * clampf(spd_now / 1.2, 0.0, 1.0) * (1.0 + clampf((spd_now - 1.3) / 1.7, 0.0, 1.0))
+	# springer man gungar huvudet lite mer (×1,35 vid 3 m/s; mer ser snabbspolat ut); takten följer stegen (samma fas som stegljuden)
+	var bobk := float(demo.get("player", {}).get("head_bob", 0.0)) * clampf(spd_now / 1.2, 0.0, 1.0) * (1.0 + 0.35 * clampf((spd_now - 1.3) / 1.7, 0.0, 1.0))
 	var bob := Vector3(0, -cos(_bob_d * TAU) * 0.028, 0) + cam.global_transform.basis.x * sin(_bob_d * PI) * 0.018
 	cam.position = _tour_base + bob * bobk
 	var look: Vector3 = pose[1]

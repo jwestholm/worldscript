@@ -10,6 +10,7 @@ const FOOTPRINT = preload("res://engine/presentation/shaders/footprint.gdshader"
 const HANDPRINT = preload("res://engine/presentation/shaders/handprint.gdshader")
 const EYE_GLINT = preload("res://engine/presentation/shaders/eye_glint.gdshader")
 const BALL = preload("res://engine/presentation/shaders/ball.gdshader")
+const SHADOW_LIMB = preload("res://engine/presentation/shaders/shadow_limb.gdshader")
 const Geo = preload("res://engine/presentation/geo.gd")
 const Rng = preload("res://engine/core/rng.gd")
 
@@ -177,20 +178,20 @@ func footprints(st: Dictionary, cam: Camera3D) -> void:
 		floor_y = float(room["y"])
 	# stegen från långt bort mot en; foten pekar mot en, vänster och höger om gånglinjen
 	var toward := -best_dir
-	var side := Vector2(-toward.y, toward.x)
+	var side := Vector2(-toward.y, toward.x) # åt höger sett i gångriktningen
 	var stride := 0.55
 	var pts: Array = []
 	var d2 := best_d
 	var left: bool = dr._rng.randf() < 0.5
 	while d2 > stop + 0.05:
-		var c: Vector2 = e2 + best_dir * d2 + side * (0.09 if left else -0.09) + Vector2(dr._rng.randf_range(-0.02, 0.02), dr._rng.randf_range(-0.02, 0.02))
+		var c: Vector2 = e2 + best_dir * d2 + side * (-0.09 if left else 0.09) + Vector2(dr._rng.randf_range(-0.02, 0.02), dr._rng.randf_range(-0.02, 0.02))
 		pts.append([Vector3(c.x, floor_y + 0.004, c.y), toward.rotated(dr._rng.randf_range(-0.12, 0.12) + (0.1 if left else -0.1)), left])
 		left = not left
 		d2 -= stride
 	# den sista foten ställs bredvid den förra: den står still framför en
 	var lastp: Array = pts[-1]
 	var lc: Vector3 = lastp[0]
-	var off := side * (0.18 if lastp[2] else -0.18)
+	var off := side * (-0.18 if lastp[2] else 0.18)
 	pts.append([lc - Vector3(off.x, 0, off.y), toward.rotated(dr._rng.randf_range(-0.06, 0.06)), not lastp[2]])
 	var db: Array = st.get("db", [-12.0, -3.0])
 	_walks.append({"pts": pts, "i": 0, "next": 0.0, "every": float(st.get("every", 0.6)), "sound": String(st.get("sound", "")),
@@ -255,7 +256,7 @@ func _walk_prints(delta: float) -> void:
 		e[1] = float(e[1]) + delta
 		var fade := clampf(float(e[1]) / 0.1, 0.0, 1.0) * (1.0 - clampf((float(e[1]) - float(e[2])) / float(e[3]), 0.0, 1.0))
 		var col: Color = e[5]
-		(e[0] as ShaderMaterial).set_shader_parameter("tint", Color(col.r, col.g, col.b, col.a * fade))
+		(e[0] as ShaderMaterial).set_shader_parameter("tint", Color(col.r, col.g, col.b, col.a * fade * 0.5)) # man ska skymta dem
 		if float(e[1]) > float(e[2]) + float(e[3]):
 			(e[4] as Node).queue_free()
 	_hands = _hands.filter(func(e2: Array) -> bool: return float(e2[1]) <= float(e2[2]) + float(e2[3]))
@@ -802,13 +803,8 @@ func door_fingers(st: Dictionary, di: int, cam: Camera3D) -> void:
 	var hy := float(d["y0"]) + rng.randf_range(1.45, 1.7)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _hand_mesh(rng.randi() % 1000)
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = Color(0.78, 0.76, 0.72)
-	m.roughness = 0.72
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mi.material_override = _limb_material(float(st.get("erode", 0.55)))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dr.world_root.add_child(mi)
 	# handflatan bakom bladet (bortre sidan), fingertopparna sticker fram runt kanten
 	# (krökningen djupare än för handen på golvet: fingertopparna ska nå runt bladet till ens sida)
@@ -1197,12 +1193,8 @@ func reach(st: Dictionary, nd: Node, cam: Camera3D) -> void:
 	var z := clampf(lc.z * 0.25, -0.45, 0.45) + rng.randf_range(-0.15, 0.15)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _hand_mesh(rng.randi() % 1000)
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.72
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mi.material_override = _limb_material(float(st.get("erode", 0.55)))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.rotation.y = 0.0 if side > 0.0 else PI
 	var out_x := side * (half + 0.03)
 	var in_x := side * (half - 0.5)
@@ -1259,6 +1251,14 @@ func _reach_step(delta: float, cam: Camera3D) -> void:
 ## Handen som mesh, för innehåll som vill låta något gripa tag (samma som under sängen).
 static func hand_mesh(seed: int) -> ArrayMesh:
 	return _hand_mesh(seed)
+
+
+## Skuggans material för händer och lemmar (shadow_limb.gdshader): svart, uppfrätt, rökig kant: man skymtar dem.
+static func _limb_material(erode: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SHADOW_LIMB
+	m.set_shader_parameter("erode", erode)
+	return m
 
 
 static func _hand_mesh(seed: int) -> ArrayMesh:

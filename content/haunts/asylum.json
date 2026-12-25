@@ -565,7 +565,6 @@
      ],
      "glimpse": [],
      "no_glitch": true,
-     "cloud": 0.25,
      "step_sound": "sound.step_wet",
      "step_db": -12,
      "vanish_seen": false,
@@ -1217,7 +1216,7 @@
   },
   {
    "id": "haunt.door_fingers",
-   "summary": "Det blir tyst. Dörren längre fram står på glänt. I huvudhöjd kryper fingrar fram runt dörrkanten från andra sidan, en i taget, och håller tag. Ingen syns. De ligger kvar, och dras undan med ett ryck; dörren knarrar.",
+   "summary": "Det blir tyst. Dörren längre fram står på glänt. I huvudhöjd kryper fingrar fram runt dörrkanten från andra sidan, en i taget, och håller tag. Ingen syns. De ligger kvar, och drar sedan igen dörren med ett ryck från andra sidan; den knarrar.",
    "steps": [
     {
      "t": 0,
@@ -1250,7 +1249,7 @@
     {
      "t": 5.0,
      "do": "door",
-     "vel": 0.6
+     "vel": -0.9
     },
     {
      "t": 5.4,
@@ -1570,7 +1569,7 @@
      "vanish_seen": false,
      "glimpse": [],
      "no_glitch": true,
-     "cloud": 0.45,
+     "cloud": 0.85,
      "backlight": [
       0.5,
       0.56,
@@ -1668,7 +1667,6 @@
      "vanish_seen": false,
      "glimpse": [],
      "no_glitch": true,
-     "cloud": 0.5,
      "backlight": [
       0.5,
       0.56,
@@ -2110,7 +2108,7 @@
   },
   {
    "id": "haunt.ball_rolls",
-   "summary": "Allt blir tyst. Längst bort i mörkret studsar något, dovt, allt tätare: en gammal röd gummiboll kommer studsande ut ur mörkret, som om någon kastat den, och rullar sakta fram och stannar vid ens fötter. Långt borta fnissar ett barn.",
+   "summary": "Allt blir tyst. Längst bort i mörkret studsar något, dovt, allt tätare: en gammal röd gummiboll kommer studsande ut ur mörkret, som om någon kastat den, och rullar sakta fram och stannar vid ens fötter. Från ett av sidorummen hörs ett lågt barnskratt, och ett till.",
    "steps": [
     {
      "t": 0,
@@ -2138,11 +2136,18 @@
      "s": 4.0
     },
     {
-     "t": 6.2,
+     "t": 2.0,
      "do": "sound",
      "sound": "sound.giggle",
-     "at": "far",
-     "db": -16
+     "at": "far_room",
+     "db": -24
+    },
+    {
+     "t": 5.8,
+     "do": "sound",
+     "sound": "sound.giggle",
+     "at": "far_room",
+     "db": -20
     },
     {
      "t": 6.6,
@@ -3026,8 +3031,7 @@
      "vanish_seen": false,
      "face_away": true,
      "turn_s": 1.5,
-     "glimpse": [],
-     "cloud": 0.45
+     "glimpse": []
     },
     {
      "t": 0.15,
@@ -3177,7 +3181,6 @@
      "vanish_seen": false,
      "glimpse": [],
      "no_glitch": true,
-     "cloud": 0.55,
      "backlight": [
       0.5,
       0.56,
@@ -3248,8 +3251,7 @@
      "speed": 0.0,
      "mirror_only": true,
      "vanish_turn": true,
-     "side_m": 0.35,
-     "cloud": 0.35
+     "side_m": 0.35
     },
     {
      "t": 0.2,
@@ -4297,7 +4299,6 @@
      "speed": 0.0,
      "instant": true,
      "vanish_seen": false,
-     "cloud": 0.5,
      "glimpse": [],
      "no_glitch": true,
      "backlight": [
@@ -4324,7 +4325,6 @@
      "speed": 0.0,
      "instant": true,
      "vanish_seen": false,
-     "cloud": 0.6,
      "glimpse": [],
      "no_glitch": true,
      "backlight": [
@@ -4358,7 +4358,6 @@
      "speed": 0.0,
      "instant": true,
      "vanish_seen": false,
-     "cloud": 0.8,
      "glimpse": [],
      "no_glitch": true,
      "backlight": [
@@ -4384,7 +4383,6 @@
      "speed": 0.0,
      "instant": true,
      "vanish_seen": false,
-     "cloud": 1.0,
      "glimpse": [],
      "no_glitch": true,
      "backlight": [
@@ -5065,7 +5063,7 @@
    "cooldown_s": 900,
    "max_per_run": 1,
    "where": "indoor",
-   "weight": 1.0,
+   "weight": 0.05,
    "tags": [
     "asylum",
     "unseen",
@@ -5296,7 +5294,6 @@
      "vanish_seen": false,
      "glimpse": [],
      "no_glitch": true,
-     "cloud": 0.6,
      "backlight": [
       0.5,
       0.56,

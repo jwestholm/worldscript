@@ -111,6 +111,8 @@ var _since := 0.0
 var _figure_script: Script = null
 var _ahead_m := 5.0 ## figurvägen "ahead": hur långt fram
 var _cross_m: Array = [6.0, 10.0] ## figurvägen "cross": hur långt fram den går tvärs över (min, max)
+var rate_k := 1.0 ## hur ofta slumpens händelser kommer (demots haunt_rate; 1 = som förr)
+var ramp := 1.0 ## hur långt in man kommit (turen sätter 0..1): tidigt färre och lugnare händelser
 var _cross_from_spot := false ## figurvägen "cross" från platsen spot i riktningen _spot_dir (from_spot)
 var _spot_dir := Vector3.ZERO ## riktningen som hör till platsen (den tappade lampans ljus)
 var _side_m := 0.55 ## figurvägen "behind": hur långt åt sidan (steget figure, side_m)
@@ -235,7 +237,8 @@ func _process_body(delta_in: float) -> void:
 	_since += delta
 	_update_tension(delta)
 	# hur ofta: nästan aldrig i lugnet, tätt i stormen
-	var per_min := 0.25 + 7.0 * tension * tension
+	# på turen: först nästan inget (man ska ana något), sedan tätare ju längre in man kommer (ramp 0..1)
+	var per_min := (0.25 + 7.0 * tension * tension) * rate_k * lerpf(0.08, 1.0, ramp * ramp)
 	if _t > (2.0 if storm else 15.0) and _rng.randf() < per_min / 60.0 * delta and _since > 4.0:
 		_try_fire(cam)
 
@@ -275,7 +278,7 @@ func _update_tension(delta: float) -> void:
 		var r := _rng.randf()
 		mode = "lugnt" if r < 0.38 else ("oroligt" if r < 0.7 else ("aktivt" if r < 0.92 else "storm"))
 		var md: Array = MODES[mode]
-		_target_tension = _rng.randf_range(md[0], md[1])
+		_target_tension = _rng.randf_range(md[0], md[1]) * lerpf(0.45, 1.0, ramp) # tidigt i turen: lugnare händelser
 		_mode_left = _rng.randf_range(md[2], md[3])
 		if hlog:
 			print("HAUNT läge %s (%.2f) i %.0f s" % [mode, _target_tension, _mode_left])

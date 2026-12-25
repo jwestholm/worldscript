@@ -52,10 +52,11 @@ void fragment() {
 	float e = f + w - dry * 0.75;
 	float inside = 1.0 - smoothstep(0.82, 1.0, e);
 	float rim = smoothstep(0.6, 0.9, e) * inside; // fuktranden där vattnet drar ihop sig
-	float a = inside * (0.42 + 0.3 * rim) * (1.0 - smoothstep(0.75, 1.0, dry)) * appear;
+	// svagt: man ska skymta det i ljuskäglan (mest glansen i vattnet), inte se en svart stämpel
+	float a = inside * (0.2 + 0.16 * rim) * (1.0 - smoothstep(0.75, 1.0, dry)) * appear;
 	// små stänk runt tårna och hälen (vattnet droppar av foten)
 	float sp = step(0.93, gnoise(p * 260.0 + seed)) * (1.0 - smoothstep(1.0, 2.2, f)) * (1.0 - dry) * appear;
-	a = max(a, sp * 0.6);
+	a = max(a, sp * 0.35);
 	if (a < 0.02) discard;
 	ALBEDO = tint.rgb * (1.0 - 0.3 * rim);
 	ROUGHNESS = mix(0.04, 0.5, dry + rim * 0.3);
