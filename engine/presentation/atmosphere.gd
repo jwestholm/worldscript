@@ -96,6 +96,47 @@ static func apply(env: Environment, sun: DirectionalLight3D, style: Object) -> v
 	sun.shadow_blur = 1.5
 
 
+## Mellanläge mellan två stilars ljus (t = 0: a, 1: b) på en himmel som apply redan satt upp med a: himlens färger,
+## solens riktning, färg och styrka, omgivningsljus, dimma, exponering och molnens ton. Byter inga texturer.
+static func blend(env: Environment, sun: DirectionalLight3D, a: Object, b: Object, t: float) -> void:
+	var sky_mat := env.sky.sky_material as ProceduralSkyMaterial
+	if sky_mat != null:
+		sky_mat.sky_top_color = (a.a("sky_top") as Color).lerp(b.a("sky_top"), t)
+		sky_mat.sky_horizon_color = (a.a("sky_horizon") as Color).lerp(b.a("sky_horizon"), t)
+		var ga: Variant = a.a("sky_ground", null)
+		var gb: Variant = b.a("sky_ground", null)
+		if ga is Color and gb is Color:
+			sky_mat.ground_bottom_color = (ga as Color).lerp(gb, t)
+			sky_mat.ground_horizon_color = sky_mat.ground_bottom_color.lerp(sky_mat.sky_horizon_color, 0.6)
+		else:
+			sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
+		var se := lerpf(float(a.a("sky_energy", 1.0)), float(b.a("sky_energy", 1.0)), t)
+		sky_mat.sky_energy_multiplier = se
+		sky_mat.ground_energy_multiplier = se
+		sky_mat.sun_angle_max = lerpf(lerpf(30.0, 4.0, a.dark), lerpf(30.0, 4.0, b.dark), t)
+		if sky_mat.sky_cover != null and float(a.a("clouds", 0.0)) > 0.0:
+			# molnen: samma textur, tonad mot b:s molnfärg (relativt a:s) och mörkare med himlen
+			var ca: Color = a.a("cloud_color", Color(1, 1, 1))
+			var cb: Color = b.a("cloud_color", ca)
+			var m := Color(cb.r / maxf(ca.r, 0.01), cb.g / maxf(ca.g, 0.01), cb.b / maxf(ca.b, 0.01))
+			sky_mat.sky_cover_modulate = Color(1, 1, 1).lerp(m, t)
+	env.ambient_light_energy = lerpf(float(a.a("ambient", 1.0)), float(b.a("ambient", 1.0)), t)
+	var aca: Variant = a.a("ambient_color", null)
+	var acb: Variant = b.a("ambient_color", null)
+	if aca is Color and acb is Color:
+		env.ambient_light_color = (aca as Color).lerp(acb, t)
+		env.ambient_light_sky_contribution = lerpf(float(a.a("ambient_sky", 0.5)), float(b.a("ambient_sky", 0.5)), t)
+	env.tonemap_exposure = lerpf(float(a.a("exposure", 1.1)), float(b.a("exposure", 1.1)), t)
+	env.fog_light_color = (a.a("fog_color") as Color).lerp(b.a("fog_color"), t)
+	env.fog_density = lerpf(float(a.a("fog_density", 0.006)), float(b.a("fog_density", 0.006)), t)
+	env.glow_intensity = 0.25 + 0.5 * lerpf(a.dark, b.dark, t)
+	var ra := Vector3(-float(a.a("sun_elevation_deg", 34)), float(a.a("sun_azimuth_deg", 215)), 0)
+	var rb := Vector3(-float(b.a("sun_elevation_deg", 34)), float(b.a("sun_azimuth_deg", 215)), 0)
+	sun.rotation_degrees = ra.lerp(rb, t)
+	sun.light_color = (a.a("sun_color") as Color).lerp(b.a("sun_color"), t)
+	sun.light_energy = lerpf(float(a.a("sun_energy", 2.0)), float(b.a("sun_energy", 2.0)), t)
+
+
 ## Stjärnhimmel som panorama (ekvirektangulär), bara ovanför horisonten.
 static func _star_texture(seed_value: int) -> Texture2D:
 	var w := 2048

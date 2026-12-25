@@ -8,6 +8,8 @@ render_mode cull_back;
 
 uniform float lit_share = 0.3;
 uniform float lit_strength = 1.6;
+// motorns skymning under en tur (0 = som världen byggdes, 1 = mörkt): fler fönster tänds, ett i taget
+global uniform float world_dusk;
 
 varying flat vec2 sd;
 varying flat float sty;
@@ -115,7 +117,9 @@ void fragment() {
 	wall = mix(wall, wall * 0.55, plinth);
 	wall *= mix(0.8, 1.0, smoothstep(0.0, 2.5, UV.y)); // smuts nertill
 	// glaset speglar himlen lite (uppåt ljusare), rutor i olika toner
-	float lit = step(1.0 - lit_share, h2(id * 1.7 + seed * 1.31));
+	float share = max(lit_share, mix(0.0, 0.42, world_dusk));
+	float strength = max(lit_strength, 2.8 * smoothstep(0.0, 0.5, world_dusk));
+	float lit = step(1.0 - share, h2(id * 1.7 + seed * 1.31));
 	vec3 warm = mix(vec3(1.0, 0.7, 0.4), vec3(0.95, 0.88, 0.75), h2(id + 9.0));
 	vec3 glass = mix(vec3(0.05, 0.06, 0.075), vec3(0.2, 0.26, 0.32), 0.35 + 0.4 * h2(id + 3.3));
 	if (st > 3.5 && st < 4.5) {
@@ -135,11 +139,11 @@ void fragment() {
 	// på avstånd: fönstren blir en jämn ton (andelen glas i rutnätet), inget flimmer
 	float cover = 2.0 * hw * (y1 - y0) * 0.9 * (1.0 - plinth);
 	float winv = mix(win * (1.0 - mull * (1.0 - smoothstep(0.005, 0.02, px))), cover, win_fade);
-	lit = mix(lit, lit_share * 0.6, win_fade);
+	lit = mix(lit, share * 0.6, win_fade);
 	ALBEDO = mix(wall, glass, winv);
 	ROUGHNESS = mix(0.88, 0.32, winv); // inte spegelblankt: skärmreflexerna brusar på småglas
 	METALLIC = mix(st > 2.5 && st < 3.5 ? 0.35 : 0.0, 0.2, winv);
 	SPECULAR = mix(0.3, 0.8, winv);
 	float shop_glow = shop * ground * win * 0.9;
-	EMISSION = warm * lit_strength * (lit * winv * (0.55 + 0.45 * h2(id + 4.0)) + shop_glow);
+	EMISSION = warm * strength * (lit * winv * (0.55 + 0.45 * h2(id + 4.0)) + shop_glow);
 }

@@ -1,8 +1,10 @@
 extends RefCounted
 ## Gatlyktor i en ruta (generatorn city.osm). Stolpe, arm mot gatan (lokalt +Z) och armatur; armaturen lyser när det
-## är mörkt (style.lamp_on). En MultiMesh per sort: gata (8 m) och led/motorväg (12 m, längre arm).
+## är mörkt (style.lamp_on) eller när motorns skymning tänder den (head.gdshader). En MultiMesh per sort: gata (8 m) och led/motorväg (12 m, längre arm).
 
 const Geo = preload("res://engine/presentation/geo.gd")
+const HEAD = preload("res://content/kinds/osm_lamps/head.gdshader")
+const HALO = preload("res://content/kinds/osm_lamps/halo.gdshader")
 
 
 func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
@@ -64,11 +66,22 @@ static func _mesh(sort: int, lit: bool, style: Object) -> Mesh:
 	var hz := Vector3(0, 0, 0.35)
 	Geo.quad(hs, hc + Vector3(0, 0.07, 0), hx, -hz, Color(0.35, 0.35, 0.36))
 	Geo.quad(hs, hc - Vector3(0, 0.07, 0), hx, hz, Color(1, 0.86, 0.6))
-	var hm := StandardMaterial3D.new()
-	hm.vertex_color_use_as_albedo = true
-	if lit:
-		hm.emission_enabled = true
-		hm.emission = Color(1.0, 0.78, 0.48)
-		hm.emission_energy_multiplier = 6.0
+	var hm := ShaderMaterial.new()
+	hm.shader = HEAD
+	hm.set_shader_parameter("on", 1.0 if lit else 0.0)
 	Geo.commit(hs, mesh, hm, "head")
+	# gloria: en quad i armaturens mitt (UV -1..1); shadern vänder den mot kameran och tänder den
+	var gs := SurfaceTool.new()
+	gs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gc := hc - Vector3(0, 0.15, 0)
+	for k in [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]:
+		gs.set_uv(Vector2(k[0], k[1]))
+		gs.set_normal(Vector3.UP)
+		gs.add_vertex(gc)
+	var gm := ShaderMaterial.new()
+	gm.shader = HALO
+	gm.set_shader_parameter("on", 1.0 if lit else 0.0)
+	gs.commit(mesh)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, gm)
+	mesh.surface_set_name(mesh.get_surface_count() - 1, "halo")
 	return mesh

@@ -81,6 +81,9 @@ var poll_t := 0.0
 var error_msg := ""
 var build_ms := 0
 var layout_hash := ""
+var _built_doc: Dictionary = {} ## världen som den byggdes (för turens himmel: samma värld, en annan tid på dygnet)
+var _sky_style: Object = null ## turens "sky": stilen den tonar mot
+var _sky_b := -1.0
 var counts := {}
 var stats := {}
 
@@ -917,6 +920,10 @@ func _apply_build(res: Dictionary) -> void:
 	layout_hash = res["hash"]
 	counts = Layout.count_by_kind(layout)
 	Atmosphere.apply(env, sun, style)
+	_built_doc = res["doc"]
+	_sky_style = null
+	_sky_b = -1.0
+	RenderingServer.global_shader_parameter_set("world_dusk", 0.0)
 	# kantutjämning efter profilen (MSAA på geometrikanter, FXAA som komplement)
 	var aa := int(demo.get("player", {}).get("msaa", style.profile.get("msaa", 0))) if quality > 0 else 0
 	get_viewport().msaa_3d = Viewport.MSAA_4X if aa >= 4 else (Viewport.MSAA_2X if aa >= 2 else Viewport.MSAA_DISABLED)
@@ -1966,8 +1973,33 @@ func _show_end_card(endc: Dictionary) -> void:
 	tw.parallel().tween_property(dim, "color:a", float(endc.get("dim", 0.55)), float(endc.get("fade_s", 2.5)))
 
 
+## Turens himmel ("sky": {time, from_s, to_s, atmosphere}): ljuset tonar från världens tid på dygnet mot en annan
+## (t.ex. kvällssol till skymning) mellan from_s och to_s; fönster och lyktor tänds via world_dusk. Utan "sky": inget.
+func _sky_step(tour: Dictionary) -> void:
+	var sk: Dictionary = tour.get("sky", {}) if touring else {}
+	var b := 0.0
+	if not sk.is_empty():
+		if _sky_style == null:
+			var d2: Dictionary = _built_doc.duplicate(true)
+			d2["time_of_day"] = String(sk.get("time", "dusk"))
+			var atm: Dictionary = d2.get("atmosphere", {})
+			for k in sk.get("atmosphere", {}):
+				atm[k] = sk["atmosphere"][k]
+			d2["atmosphere"] = atm
+			_sky_style = Style.make(d2, quality_names[quality], style.seed)
+		b = smoothstep(float(sk.get("from_s", 0.0)), float(sk.get("to_s", 1.0)), tour_t)
+	if absf(b - _sky_b) < 0.002:
+		return
+	_sky_b = b
+	if _sky_style == null:
+		return
+	Atmosphere.blend(env, sun, style, _sky_style, b)
+	RenderingServer.global_shader_parameter_set("world_dusk", lerpf(0.0, float(_sky_style.dark), b))
+
+
 func _stop_tour() -> void:
 	touring = false
+	_sky_step({})
 	if haunt:
 		haunt.ramp = 1.0 # fri gång: som förr
 	fly = false
@@ -2087,6 +2119,7 @@ func _tour_step(delta: float) -> void:
 				audio.play(bs, "player", -17.0)
 		if "--haunt-log" in OS.get_cmdline_user_args() and _pause_kind != "":
 			print("TOUR t=%.1f stopp: %s" % [tour_t, _pause_kind])
+	_sky_step(tour)
 	var finfo: Dictionary = Camera.tour_info(tour, tour_t, ctx)
 	_film_step(finfo)
 	if int(finfo["seg"]) != _film_seg:

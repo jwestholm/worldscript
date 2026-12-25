@@ -61,6 +61,7 @@
     "sub": "en sommarkväll · drönarflygning",
     "size": 72,
     "fade_s": 1.2,
+    "fade_in": false,
     "pos": [
      4470,
      40,
@@ -70,8 +71,7 @@
      4476,
      1,
      737
-    ],
-    "fade_in": false
+    ]
    },
    {
     "do": "shot",
@@ -661,7 +661,7 @@
    },
    {
     "do": "shot",
-    "s": 16,
+    "s": 22,
     "cut": true,
     "ease": true,
     "keys": [
@@ -679,9 +679,9 @@
      ],
      [
       [
-       1500,
-       200,
-       2700
+       1520,
+       140,
+       2620
       ],
       [
        1000,
@@ -691,12 +691,24 @@
      ],
      [
       [
-       1400,
-       480,
-       3300
+       1420,
+       230,
+       2950
       ],
       [
        950,
+       0,
+       1500
+      ]
+     ],
+     [
+      [
+       1330,
+       280,
+       3150
+      ],
+      [
+       900,
        0,
        1450
       ]
@@ -704,9 +716,14 @@
     ],
     "captions": [
      {
-      "at": 4,
+      "at": 3,
       "s": 5,
-      "text": "Gurkstaden. God natt."
+      "text": "Solen går ner över Mälardalen."
+     },
+     {
+      "at": 12,
+      "s": 6,
+      "text": "Gurkstaden tänder lamporna. God natt."
      }
     ]
    }
@@ -718,6 +735,15 @@
    "hold_s": 6,
    "fade_s": 2.5,
    "dim": 0.7
+  },
+  "sky": {
+   "time": "afterglow",
+   "from_s": 152.5,
+   "to_s": 194.5,
+   "atmosphere": {
+    "ambient": 0.26,
+    "exposure": 1.2
+   }
   }
  },
  "loading": {
