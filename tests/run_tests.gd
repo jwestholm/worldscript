@@ -243,6 +243,12 @@ func _init() -> void:
 	_ok(np_ok, "find_path går runt en låda mitt i vägen (%d punkter)" % np.size())
 	sn.add_wall(Vector2(4.5, -6.0), Vector2(4.5, 10.0), 0.0, 3.0, 0.2, "vägg")
 	_ok(sn.find_path(Vector3(1, 0, 2), Vector3(9, 0, 2), 0.3).is_empty(), "find_path ger tomt när vägen är stängd")
+	# takytan: rummets tak, eller formen som presentationen lagt in (ett valv), och dörröppningar räknas till rummet
+	sn.add_room({"id": "r", "rect": Rect2(0, 0, 10, 4), "y": 0.0, "h": 3.0, "type": "corridor"})
+	_ok(absf(sn.ceiling_at(5.0, 2.0, 0.3) - 3.0) < 0.001 and is_inf(sn.ceiling_at(20.0, 2.0, 0.3)), "ceiling_at ger rummets tak, INF utanför")
+	sn.ceilings["r"] = {"rect": Rect2(0, 0, 10, 4), "y0": 0.0, "y1": 3.0, "at": func(_x: float, z: float) -> float: return 2.6 + 0.4 * sin(PI * z / 4.0)}
+	_ok(absf(sn.ceiling_at(5.0, 2.0, 0.3) - 3.0) < 0.001 and absf(sn.ceiling_at(5.0, 0.1, 0.3) - 2.6) < 0.05, "ceiling_at följer takets form (valvet)")
+	_ok(not sn.room_near(5.0, 4.2, 0.3).is_empty() and sn.room_near(5.0, 5.0, 0.3).is_empty(), "room_near räknar en dörröppning till rummet, inte längre bort")
 	# väder: katalogen har regn och åska, stilen läser dem
 	_ok(not cat.of_type("weather").is_empty() and cat.resolve("storm", "weather") != "", "väder finns i katalogen")
 	# speglar: spegelkameran står i spegelpunkten och bildfönstret är ytan; spegelytor och spegel-lager
