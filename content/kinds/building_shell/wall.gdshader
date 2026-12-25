@@ -27,13 +27,30 @@ void vertex() {
 }
 
 vec3 brick_col(vec2 p, out float mortar) {
+	// gammalt handslaget tegel: varje sten egen ton (bränd mörkare, vissa gulare eller nästan lila), lite skev,
+	// kantstött, med kalkslöja och sot; fogen är insjunken, smutsgrå och ojämn, inte ett ljust rutnät
 	vec2 b = p / vec2(0.26, 0.078);
-	b.x += step(1.0, mod(floor(b.y), 2.0)) * 0.5;
+	float row = floor(b.y);
+	b.x += step(1.0, mod(row, 2.0)) * 0.5 + (hash12(vec2(row, seed)) - 0.5) * 0.08;
+	vec2 id = floor(b);
 	vec2 f = fract(b);
-	mortar = 1.0 - step(0.06, f.x) * step(0.1, f.y);
-	float h = hash12(floor(b) + seed);
-	vec3 c = brick * (0.75 + 0.45 * h);
-	c = mix(c, vec3(0.42, 0.40, 0.36), mortar);
+	float h = hash12(id + seed);
+	float h2 = hash12(id + seed + 31.7);
+	// ojämn fog: bredden varierar längs fogen och stenarnas hörn är rundade och stötta
+	float jx = 0.045 + 0.03 * fbm2(vec2(b.y * 3.0, id.x * 1.7));
+	float jy = 0.08 + 0.05 * fbm2(vec2(b.x * 2.0, row * 1.3));
+	vec2 e = min(f, 1.0 - f) / vec2(jx, jy);
+	float chip = fbm2(p * 38.0) * 0.6;
+	float inside = smoothstep(0.8, 1.2, min(e.x, e.y) + chip * step(min(e.x, e.y), 2.0));
+	mortar = 1.0 - inside;
+	vec3 c = brick * (0.62 + 0.42 * h);
+	c = mix(c, c * vec3(0.55, 0.45, 0.45), step(0.82, h2)); // hårdbränd, mörk
+	c = mix(c, vec3(0.62, 0.45, 0.30), step(h2, 0.1) * 0.6); // gulare
+	c *= 0.82 + 0.3 * fbm2(p * vec2(9.0, 22.0) + h * 7.0); // ytan i stenen
+	c = mix(c, vec3(0.6, 0.58, 0.54), smoothstep(0.55, 0.85, fbm2(p * 2.5 + 4.0)) * 0.35); // kalkslöja
+	c *= 1.0 - 0.3 * smoothstep(0.5, 0.8, fbm2(p * 1.2 + 11.0)); // sot och smuts
+	vec3 mc = vec3(0.36, 0.35, 0.32) * (0.75 + 0.3 * fbm2(p * 18.0));
+	c = mix(c, mc, mortar);
 	return c;
 }
 
