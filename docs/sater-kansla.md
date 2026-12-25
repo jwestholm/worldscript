@@ -171,6 +171,9 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 35. [gjort 25/12] Spegelbilden som inte vänder sig bort (haunt.mirror_stare, motorsteget stare): man står
     framför väggspegeln i dagrummet, ett knarr åt sidan, kameran vrider sig (react turn_deg) men ens kropp i spegeln
     står kvar vänd mot glaset, lutar sakta huvudet och lutar sig fram; när den släpper rycker den tillbaka.
+36. [gjort 25/12] I taket (haunt.ceiling_hang, figurens flagga ceiling): ett knarr, kameran tittar upp mot en
+    gestalt som hänger upp och ner i korridorstaket med huvudet nedåt; lampan dör, taket är tomt, något tungt
+    landar bakom en. I turen i övre korridoren på väg mot trappan.
 
 ## Motor-todo (inte bara Säter)
 

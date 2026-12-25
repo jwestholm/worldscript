@@ -4796,6 +4796,92 @@
    ]
   },
   {
+   "id": "haunt.ceiling_hang",
+   "summary": "Ett knarr ovanför. Längre fram i korridoren hänger någon i taket, upp och ner, med huvudet nedåt och ansiktet mot en. Lampan fladdrar; när den tänds igen är taket tomt. Något tungt landar på golvet bakom en.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 10,
+     "fade": 1.0
+    },
+    {
+     "t": 0.6,
+     "do": "figure",
+     "path": "ahead",
+     "ahead_m": 5.2,
+     "ceiling": true,
+     "s": 2.9,
+     "speed": 0.0,
+     "vanish_seen": false,
+     "glimpse": [],
+     "no_glitch": true,
+     "cloud": 0.6,
+     "backlight": [
+      0.5,
+      0.56,
+      0.66,
+      0.6,
+      0.8,
+      3.0
+     ]
+    },
+    {
+     "t": 0.65,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "spot",
+     "db": -8
+    },
+    {
+     "t": 0.7,
+     "do": "react",
+     "s": 2.2,
+     "at": "spot"
+    },
+    {
+     "t": 3.0,
+     "do": "torch",
+     "mode": "off",
+     "s": 0.6
+    },
+    {
+     "t": 3.05,
+     "do": "clear"
+    },
+    {
+     "t": 4.2,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "behind",
+     "db": -3
+    },
+    {
+     "t": 4.3,
+     "do": "react",
+     "s": 2.4
+    },
+    {
+     "t": 4.6,
+     "do": "cold",
+     "amount": 0.7,
+     "s": 14
+    }
+   ],
+   "where": "indoor",
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 600,
+   "max_per_run": 1,
+   "weight": 0.7,
+   "tags": [
+    "asylum",
+    "figure"
+   ]
+  },
+  {
    "id": "haunt.boiler_wakes",
    "summary": "Pannrummet. Det knackar inifrån den kalla pannan, tre slag, som om någon ligger därinne. Sedan släpper regeln och eldstadsluckan glider upp, knarrande. Därinne glöder det, fast pannan varit släckt i femtio år: glöden andas några gånger och dör. Luckan blir stående öppen. Medan det glöder kommer sotiga fingrar krypande ut över kanten, ligger kvar, och rycks in med en smäll.",
    "steps": [

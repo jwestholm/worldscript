@@ -1028,6 +1028,10 @@
     },
     "haunt": [
      {
+      "id": "haunt.ceiling_hang",
+      "t": -57.0
+     },
+     {
       "id": "haunt.lights_coming",
       "t": 0.5
      }

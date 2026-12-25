@@ -17,14 +17,15 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   figure {mirror_only: true}: syns bara i speglar och glas; {vanish_turn: true}: borta när man vänder sig om
 ##     {no_glitch: true}: räknas inte som närvaro (lampan fladdrar inte av den: händelsen styr lampan själv)
 ##     {side_m: 0.8}: "behind" så långt åt sidan (över axeln); {cloud: 0..1}: hur mycket den ryker (1 = rök, 0 = tät form)
+##     {ceiling: true}: hänger upp och ner i taket ovanför banans punkt (platsen "spot" blir dess huvud)
 ##     {backlight: [r,g,b,energi, avstånd bakom, räckvidd]}: ett svagt ljus bakom figuren så att den syns som siluett
 ##     (mirror_only har det som standard, [0,0,0,0] = av)
 ##   figurvägen "behind": står bakom en, vänd mot en
 ##   figurvägen "ahead": står rakt fram, ahead_m meter bort (eller där sikten tar slut), vänd mot en
 ##   debris {at: ahead|target, n}: puts faller från taket
 ##   strike {near, if_storm}: blixt via vädret (om det finns åska, eller alltid med if_storm: false)
-##   react {s, turn_deg}      kameran (på tur) vänder sig snabbt mot händelsen och söker av med lampan; turn_deg: i stället
-##                            så många grader bort från där man tittar (ett ljud vid sidan)
+##   react {s, turn_deg, at}  kameran (på tur) vänder sig snabbt mot händelsen och söker av med lampan; turn_deg: i stället
+##                            så många grader bort från där man tittar (ett ljud vid sidan); at "spot": mot platsen
 ##   stare {s, tilt}          ens spegelbild vänder sig inte bort: kroppen står kvar och tittar mot målet, lutar huvudet
 ##   glass_write {text: [..], mirror, reach_m, fog_s, write_s, hold_s}: imma växer på en hel glasruta framför
 ##     en och ett finger skriver i den (spegelvänt = från utsidan); sätter platsen "spot" för följande ljud
@@ -544,6 +545,8 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 				var rp := pos
 				if st.get("at", "sound") == "sound" and _last_snd != Vector3.INF and _t - _last_snd_t < 3.0:
 					rp = _last_snd
+				elif st.get("at", "") == "spot" and _spot != Vector3.INF:
+					rp = _spot
 				if st.has("turn_deg"):
 					# vänd bort blicken så många grader (positivt = åt vänster) från där man tittar nu
 					var fw := -cam.global_transform.basis.z
@@ -1041,6 +1044,18 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	face_dir.y = 0.0
 	if face_dir.length() > 0.001:
 		f.look_at(f.global_position + face_dir.normalized(), Vector3.UP, true)
+	if bool(st.get("ceiling", false)):
+		# hänger i taket, upp och ner: fötterna mot taket, huvudet nedåt, vänd mot en (rullad ett halvt varv)
+		var pc: Vector3 = path[0]
+		var cy: float = ctx.structure.ceiling_at(pc.x, pc.z, pc.y + 1.0)
+		if cy == INF or cy - pc.y < 2.6:
+			f.queue_free()
+			return
+		for k in path.size():
+			path[k] = Vector3((path[k] as Vector3).x, cy - 0.03, (path[k] as Vector3).z)
+		f.global_position = path[0]
+		f.rotate_object_local(Vector3(0, 0, 1), PI)
+		_spot = (path[0] as Vector3) - Vector3(0, 1.3, 0)
 	var mirror_only := bool(st.get("mirror_only", false))
 	if mirror_only:
 		Reflections.reflection_only(f) # syns bara i speglar och glas
