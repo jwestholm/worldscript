@@ -19,7 +19,13 @@ static func apply(env: Environment, sun: DirectionalLight3D, style: Object) -> v
 	sky_mat.ground_energy_multiplier = float(style.a("sky_energy", 1.0))
 	sky_mat.sun_angle_max = lerpf(30.0, 4.0, style.dark)
 	var stars := float(style.a("stars", 0.0))
-	if stars > 0.0:
+	var clouds := float(style.a("clouds", 0.0))
+	if clouds > 0.0:
+		# moln på himlen (utdragna i sidled, glesare mot zenit), färgade av stilen; ersätter stjärnorna
+		var cc: Color = style.a("cloud_color", Color(1, 1, 1))
+		sky_mat.sky_cover = style.texture("clouds_%d_%d" % [int(clouds * 100.0), cc.to_rgba32()], func() -> Texture2D: return _cloud_texture(style.seed, clouds, cc))
+		sky_mat.sky_cover_modulate = Color(1, 1, 1, 1)
+	elif stars > 0.0:
 		sky_mat.sky_cover = style.texture("stars", func() -> Texture2D: return _star_texture(style.seed))
 		sky_mat.sky_cover_modulate = Color(1, 1, 1, stars)
 	var sky := Sky.new()
@@ -109,3 +115,34 @@ static func _star_texture(seed_value: int) -> Texture2D:
 				img.set_pixel(posmod(x + o.x, w), clampi(y + o.y, 0, h - 1), Color(c.r, c.g, c.b, c.a * 0.35))
 	return ImageTexture.create_from_image(img)
 
+
+
+## Molntäcke för himlen (ekvirektangulärt, bara övre halvan): brus som är fyra gånger så brett som högt, tröskel efter
+## mängden, tunnare nära horisonten och mot zenit; färgen ljusare upptill i varje moln.
+static func _cloud_texture(seed_value: int, amount: float, col: Color) -> Texture2D:
+	var w := 1024
+	var h := 512
+	var fn := FastNoiseLite.new()
+	fn.seed = seed_value
+	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	fn.fractal_type = FastNoiseLite.FRACTAL_FBM
+	fn.fractal_octaves = 5
+	fn.frequency = 0.012
+	fn.frequency = 0.02
+	var nimg := fn.get_seamless_image(w / 4, h / 2, false, false, 0.1)
+	nimg.resize(w, h / 2, Image.INTERPOLATE_BILINEAR)
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var thr := lerpf(0.6, 0.3, clampf(amount, 0.0, 1.0))
+	for y in h / 2:
+		var elev := 1.0 - float(y) / float(h / 2) # 1 = zenit, 0 = horisonten
+		var fade := smoothstep(0.0, 0.08, elev) * (1.0 - 0.5 * smoothstep(0.5, 1.0, elev))
+		for x in w:
+			var n := nimg.get_pixel(x, y).r
+			var a := smoothstep(thr, thr + 0.22, n) * fade
+			if a <= 0.004:
+				continue
+			var hi := smoothstep(thr, thr + 0.4, n)
+			var c := col * (0.55 + 0.45 * hi)
+			img.set_pixel(x, y, Color(c.r * a, c.g * a, c.b * a, a))
+	return ImageTexture.create_from_image(img)
