@@ -123,6 +123,13 @@
    "type": "any",
    "default": [],
    "doc": "[[x, z, radie, faktor], ...]: fler gående nära punkterna (torg, gågator)"
+  },
+  "buses": {
+   "type": "int",
+   "min": 0,
+   "max": 200,
+   "default": 0,
+   "doc": "stadsbussar i trafiken (traffic_kind)"
   }
  },
  "outputs": "rutor av <building_kind>/<road_kind>/<area_kind>/<water_kind>/<lamp_kind>, trädentiteter, en <traffic_kind>-entitet, specialhus och utplacerade saker; rutten <route> och ankarna <route>_start, _end, _center"

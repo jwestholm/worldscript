@@ -1,0 +1,10 @@
+{"catalog": 1, "id": "balloon", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Varmluftsballong: hölje i våder med färgmönster (ränder, band, schack), korg med folk, brännare som flammar till ibland. Driver långsamt med vinden och guppar lite; börjar om där den startade när den drivit drift_m.",
+ "tags": ["balloon", "hot_air", "sky", "summer", "evening", "flying", "life"],
+ "footprint_m": [18.0, 18.0],
+ "params": {
+  "colors": {"type": "any", "default": [[0.9, 0.15, 0.1], [0.98, 0.8, 0.1]], "doc": "våderna växlar mellan färgerna [[r, g, b], ...]"},
+  "pattern": {"type": "enum", "values": ["gores", "bands", "checker"], "default": "gores"},
+  "height_m": {"type": "num", "min": 0, "max": 2000, "default": 250, "doc": "höjd över punkten"},
+  "drift": {"type": "any", "default": [1.2, 0.4], "doc": "vind [x, z] i m/s"},
+  "drift_m": {"type": "num", "min": 50, "max": 5000, "default": 900}}}

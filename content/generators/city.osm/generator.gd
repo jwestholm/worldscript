@@ -198,7 +198,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 				for k in mini(3, nn / 2):
 					walks.append([_flat([ap[k * nn / 6], ap[(k * nn / 6 + nn / 2) % nn]]), 3.0])
 		out.append(Layout.entity("trafik", String(p["traffic_kind"]), 0, 0.0, 0.0, 0.0, 0.0, 1.0,
-			{"roads": cars, "walks": walks, "lots": lots, "cars": int(p["cars"]), "walkers": int(p["walkers"]), "parked": int(p["parked"]), "hot": p.get("hot", [])}))
+			{"roads": cars, "walks": walks, "lots": lots, "cars": int(p["cars"]), "walkers": int(p["walkers"]), "parked": int(p["parked"]), "hot": p.get("hot", []), "buses": int(p.get("buses", 0))}))
 	# saker längs körvägen (en parkerad bil vid starten ...): vänd längs vägen, åt sidan side_m (höger = +)
 	if line != null:
 		var L: float = line.length

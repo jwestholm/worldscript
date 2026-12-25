@@ -1,0 +1,11 @@
+{"catalog": 1, "id": "train", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Regionaltåg som går fram och tillbaka längs ett spår: motorvagnar med rundad front, fönsterband, dörrar och ett färgband, vagn för vagn längs banan så att tåget böjer sig i kurvorna. Stannar en stund i ändarna och vid stationer.",
+ "tags": ["train", "rail", "railway", "station", "commuter", "city", "life"],
+ "footprint_m": [100.0, 3.0],
+ "params": {
+  "path": {"type": "any", "default": [], "doc": "spåret [[x, z, y], ...] i världens koordinater (y = rälsens höjd)"},
+  "cars": {"type": "int", "min": 1, "max": 10, "default": 4},
+  "speed_mps": {"type": "num", "min": 2, "max": 60, "default": 22},
+  "stops": {"type": "any", "default": [], "doc": "stationer som avstånd längs banan i meter"},
+  "body": {"type": "any", "default": [0.93, 0.93, 0.92], "doc": "[r, g, b]"},
+  "band": {"type": "any", "default": [0.1, 0.3, 0.7], "doc": "[r, g, b]"}}}

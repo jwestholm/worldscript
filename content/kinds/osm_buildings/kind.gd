@@ -228,7 +228,7 @@ func _building(b: Dictionary, walls: SurfaceTool, roofs: SurfaceTool) -> int:
 	for i in pts.size():
 		per += pts[i].distance_to(pts[(i + 1) % pts.size()])
 	if roof != "flat" and roof != "pyramidal" and rect < 0.86:
-		roof = "skel" if rect > 0.35 and holes.is_empty() else "flat"
+		roof = "skel" if rect > 0.35 and holes.is_empty() and (b.has("lo") or h < 14.0) else "flat"
 	var low := b.has("lo")
 	var tanp := 0.52 if low else (0.85 if b.has("ci") else 0.6)
 	var rise := minf(hw * tanp, 4.0 if low else 7.5)
@@ -454,7 +454,7 @@ func _roof(b: Dictionary, st_r: SurfaceTool, pts: PackedVector2Array, holes: Arr
 			Geo.quad(st_r, mid + Vector3(0, 0.25, 0) - nrm * 0.12, half, nrm * 0.12, pc.lightened(0.1))
 		var ar := absf(_area(pts))
 		# solpaneler på en del större platta tak: rader inne på taket, en bit från kanten
-		if ar > 220.0 and _hash(s, 27) < 0.3:
+		if ar > 220.0 and _hash(s, 27) < 0.07:
 			var axp: Vector2 = info[1]
 			var ctp: Vector2 = info[2]
 			var ayp := Vector2(-axp.y, axp.x)

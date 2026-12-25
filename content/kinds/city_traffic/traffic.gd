@@ -24,23 +24,32 @@ var _dog_of := PackedInt32Array() # gående som har hund
 var _mm_cars: MultiMesh
 var _mm_walk: MultiMesh
 var _hot: Array = []
+var _mm_bus: MultiMesh
+var _nb := 0
 var _mm_dogs: MultiMesh
 
 
-func setup(p: Dictionary, car_mesh: Mesh, person: Mesh, dog: Mesh, walker_shader: Shader, seed_v: int) -> void:
+func setup(p: Dictionary, car_mesh: Mesh, person: Mesh, dog: Mesh, walker_shader: Shader, seed_v: int, bus_mesh: Mesh = null) -> void:
 	_rng.seed = seed_v
 	for r in p.get("roads", []):
 		_add_way(_cn, r[0], float(r[1]), int(r[2]) == 1, String(r[3]), int(r[4]), true)
 	_hot = p.get("hot", [])
 	for wv in p.get("walks", []):
 		_add_way(_wn, wv[0], float(wv[1]), false, "walk", 0, false)
-	_spawn(_cn, _cars, int(p["cars"]), true)
+	_nb = int(p.get("buses", 0)) if bus_mesh != null else 0
+	_spawn(_cn, _cars, int(p["cars"]) + _nb, true)
+	for i in _nb:
+		_cars["k"][i] = _rng.randf_range(0.65, 0.8) # bussar kör lugnare
 	_spawn(_wn, _walk, int(p["walkers"]), false)
 	var share := float(p.get("dog_share", 0.3))
 	for i in _walk["e"].size():
 		if _rng.randf() < share:
 			_dog_of.append(i)
-	_mm_cars = _make_mm(car_mesh, _cars["e"].size(), true, false)
+	_mm_cars = _make_mm(car_mesh, _cars["e"].size() - _nb, true, false)
+	_mm_bus = _make_mm(bus_mesh if bus_mesh != null else car_mesh, _nb, false, true)
+	for i in _nb:
+		# VL: vita, nyare blå och vita (färgen i instansen färgar bandet, se bussmeshen)
+		_mm_bus.set_instance_custom_data(i, Color(0.05, 0.3, 0.7) if _rng.randf() < 0.6 else Color(0.85, 0.85, 0.85))
 	_mm_walk = _make_mm(person, _walk["e"].size(), false, true)
 	_mm_dogs = _make_mm(dog, _dog_of.size(), false, true)
 	var wm := ShaderMaterial.new()
@@ -49,9 +58,9 @@ func setup(p: Dictionary, car_mesh: Mesh, person: Mesh, dog: Mesh, walker_shader
 		_mm_walk.set_instance_custom_data(i, Color(_rng.randf(), _rng.randf(), _rng.randf(), _rng.randf()))
 	for i in _dog_of.size():
 		_mm_dogs.set_instance_custom_data(i, Color(0, 0, 0, _rng.randf()))
-	for i in _cars["e"].size():
+	for i in _cars["e"].size() - _nb:
 		_mm_cars.set_instance_color(i, _car_color())
-	for pair in [[_mm_cars, null, "Cars"], [_mm_walk, wm, "Walkers"], [_mm_dogs, wm, "Dogs"]]:
+	for pair in [[_mm_cars, null, "Cars"], [_mm_bus, null, "Buses"], [_mm_walk, wm, "Walkers"], [_mm_dogs, wm, "Dogs"]]:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = pair[0]
 		mi.name = pair[2]
@@ -278,7 +287,12 @@ func _step(ag: Dictionary, net: Dictionary, dt: float, car: bool) -> void:
 		else:
 			P[i] = P[i].lerp(tp, follow)
 			Y[i] = lerp_angle(Y[i], tyaw, 1.0 - exp(-(6.0 if car else 4.0) * dt))
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, Y[i]), P[i]))
+		if not car:
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, Y[i]), P[i]))
+		elif i < _nb:
+			_mm_bus.set_instance_transform(i, Transform3D(Basis(Vector3.UP, Y[i]), P[i]))
+		else:
+			mm.set_instance_transform(i - _nb, Transform3D(Basis(Vector3.UP, Y[i]), P[i]))
 	if not car:
 		for j in _dog_of.size():
 			var wi := _dog_of[j]

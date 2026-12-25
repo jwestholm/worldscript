@@ -3,6 +3,7 @@ extends RefCounted
 ## lämnar rörelsen åt traffic.gd (en nod som flyttar instanserna varje bildruta). Parkerade bilar står i
 ## parkeringsytornas rutor (samma rutnät som osm_areas ritar: 2,5 m breda, rader om 16 m).
 
+const BAND = preload("res://content/kinds/city_traffic/band.gdshader")
 const Geo = preload("res://engine/presentation/geo.gd")
 const Traffic = preload("res://content/kinds/city_traffic/traffic.gd")
 const WALKER = preload("res://content/kinds/city_traffic/walker.gdshader")
@@ -34,7 +35,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		root.add_child(mi)
 	var t := Traffic.new()
 	t.name = "Traffic"
-	t.setup(p, car_mesh, person_mesh(), dog_mesh(), WALKER, rng.randi())
+	var bus: Mesh = style.cached("city_bus", func() -> Mesh: return bus_mesh())
+	t.setup(p, car_mesh, person_mesh(), dog_mesh(), WALKER, rng.randi(), bus)
 	root.add_child(t)
 	return root
 
@@ -154,6 +156,51 @@ static func car_mesh() -> Mesh:
 	lm.emission = Color(1, 1, 1)
 	lm.emission_energy_multiplier = 2.5
 	lm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	Geo.commit(ls, mesh, lm, "lights")
+	return mesh
+
+
+## Stadsbuss (12 m, front = +Z): vit kaross, ett band i instansens färg längs nederkanten och fram, mörka
+## rutor, dörrar, lysande destinationsskylt fram;
+## bandet har eget material som tar färgen ur instansens custom data.
+static func bus_mesh() -> Mesh:
+	var st := Geo.begin()
+	var white := Color(0.93, 0.93, 0.92)
+	var glass := Color(0.05, 0.06, 0.08)
+	var tire := Color(0.05, 0.05, 0.05)
+	var hz := 6.0
+	_boxc(st, Vector3(0, 1.75, 0), Vector3(1.25, 1.35, hz), white)
+	# rutband längs sidorna, vindruta och bakruta
+	for sx in [-1.0, 1.0]:
+		_boxc(st, Vector3(1.26 * sx, 2.15, -0.2), Vector3(0.01, 0.55, hz - 0.9), glass)
+		for dz in [3.6, -0.8]:
+			_boxc(st, Vector3(1.265 * sx, 1.55, dz), Vector3(0.01, 1.05, 0.6), glass) # dörrar
+	_boxc(st, Vector3(0, 2.0, hz + 0.01), Vector3(1.15, 0.85, 0.01), glass)
+	_boxc(st, Vector3(0, 2.3, -hz - 0.01), Vector3(1.0, 0.45, 0.01), glass)
+	_boxc(st, Vector3(0, 3.15, 0), Vector3(1.05, 0.08, hz * 0.7), Color(0.7, 0.7, 0.7)) # takutrustning
+	for zx in [[4.2, 1.0], [4.2, -1.0], [-3.0, 1.0], [-3.0, -1.0]]:
+		_boxc(st, Vector3(1.18 * float(zx[1]), 0.5, float(zx[0])), Vector3(0.12, 0.5, 0.5), tire)
+	var mesh := ArrayMesh.new()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.4
+	Geo.commit(st, mesh, m, "bus")
+	# bandet (tar instansens färg): nederkant och runt fronten
+	var bs := Geo.begin()
+	for sx in [-1.0, 1.0]:
+		_boxc(bs, Vector3(1.27 * sx, 0.85, 0), Vector3(0.01, 0.38, hz - 0.2), Color(1, 1, 1))
+	_boxc(bs, Vector3(0, 0.85, hz + 0.015), Vector3(1.2, 0.38, 0.01), Color(1, 1, 1))
+	var bm := ShaderMaterial.new()
+	bm.shader = BAND
+	Geo.commit(bs, mesh, bm, "band")
+	var ls := Geo.begin()
+	_boxc(ls, Vector3(0, 2.95, hz + 0.02), Vector3(0.9, 0.12, 0.01), Color(1.0, 0.6, 0.1))
+	for sx in [-0.95, 0.95]:
+		Geo.quad(ls, Vector3(sx, 0.75, hz + 0.03), Vector3(-0.15, 0, 0), Vector3(0, 0.08, 0), Color(1, 0.95, 0.85))
+		Geo.quad(ls, Vector3(sx, 0.85, -hz - 0.03), Vector3(0.15, 0, 0), Vector3(0, 0.12, 0), Color(0.9, 0.05, 0.03))
+	var lm := StandardMaterial3D.new()
+	lm.vertex_color_use_as_albedo = true
 	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	Geo.commit(ls, mesh, lm, "lights")
 	return mesh
