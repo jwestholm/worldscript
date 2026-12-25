@@ -21,6 +21,7 @@ const Reflections = preload("res://engine/presentation/reflections.gd")
 const Avatar = preload("res://engine/player/avatar.gd")
 const Painter = preload("res://engine/presentation/painter.gd")
 const Dread = preload("res://engine/player/dread.gd")
+const Stereo = preload("res://engine/presentation/stereo.gd")
 
 var demo_path := "res://demos/skogen/demo.json"
 var demo: Dictionary = {}
@@ -54,6 +55,7 @@ var _tour_snap := false
 var _fog_base: Array = [] # dimman ute (återställs vid bygge)
 var _fog_in := 0.0 # nästa turbild utan utjämning (bilder mitt i turen)
 var cam: Camera3D
+var stereo: MeshInstance3D ## 3D-läget (av som standard): demo.stereo {mode, disp_px, zero_m}, --stereo <läge>, tangent 3D = V
 var reflections: Node3D # speglar och glas (engine/presentation/reflections.gd)
 var avatar: Node3D # spelarens kropp, bara synlig i speglar
 var dread: Node # rädsla: hjärta, andning, synfält, bildfel (demo.player.dread)
@@ -612,6 +614,15 @@ func _setup_nodes() -> void:
 	cam.far = 400.0
 	add_child(cam)
 	Reflections.setup_main_camera(cam)
+	# 3D-läget: bara huvudkameran ser ytan (speglarnas kameror och proberna hoppar över speglarnas lager)
+	stereo = Stereo.new()
+	stereo.layers = Reflections.MASK_MIRROR
+	cam.add_child(stereo)
+	var scfg: Dictionary = (demo.get("stereo", {}) as Dictionary).duplicate()
+	var sa := OS.get_cmdline_user_args().find("--stereo")
+	if sa >= 0 and sa + 1 < OS.get_cmdline_user_args().size():
+		scfg["mode"] = OS.get_cmdline_user_args()[sa + 1]
+	stereo.configure(scfg)
 	avatar = Avatar.new()
 	avatar.name = "Avatar"
 	add_child(avatar)
@@ -891,6 +902,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				hud_visible = not hud_visible
 			KEY_E:
 				_wipe_ahead()
+			KEY_V:
+				if stereo:
+					_toast("3D: " + {"off": "av", "anaglyph_rg": "röd/grön (grön lins vänster)", "anaglyph_rc": "röd/cyan", "rows": "radvis (polariserad skärm)"}[stereo.cycle()])
 			KEY_B:
 				if dread:
 					_toast("bildfel: " + {"torch": "lampan fladdrar", "stripes": "gröna ränder", "both": "lampa och ränder", "off": "av"}[dread.cycle_glitch_mode()])
@@ -1344,7 +1358,7 @@ func _setup_menu(layer: CanvasLayer) -> void:
 	title.add_theme_font_size_override("font_size", 20)
 	vb.add_child(title)
 	for item in [["resume", "Fortsätt"], ["world", ""], ["season", ""], ["time", ""], ["weather", ""], ["quality", ""], ["seed", "Ny seed"], ["view", ""],
-			["tour", ""], ["fullscreen", ""], ["screen", ""], ["hud", "Visa/dölj text"], ["quit", "Avsluta"]]:
+			["tour", ""], ["fullscreen", ""], ["screen", ""], ["stereo", ""], ["hud", "Visa/dölj text"], ["quit", "Avsluta"]]:
 		var b := Button.new()
 		b.text = item[1]
 		b.custom_minimum_size = Vector2(360, 38)
@@ -1388,6 +1402,7 @@ func _refresh_menu() -> void:
 	menu_buttons["tour"].text = "Guidad tur: %s" % ("på" if touring else "av")
 	menu_buttons["fullscreen"].text = "Helskärm: %s" % ("på" if w.mode == Window.MODE_FULLSCREEN else "av")
 	menu_buttons["screen"].text = "Skärm: %d av %d" % [w.current_screen + 1, DisplayServer.get_screen_count()]
+	menu_buttons["stereo"].text = "3D: %s" % {"off": "av", "anaglyph_rg": "röd/grön", "anaglyph_rc": "röd/cyan", "rows": "radvis"}[stereo.mode if stereo else "off"]
 
 
 func _on_menu(id: String) -> void:
@@ -1418,6 +1433,9 @@ func _on_menu(id: String) -> void:
 				_stop_tour()
 			else:
 				_start_tour()
+		"stereo":
+			if stereo:
+				stereo.cycle()
 		"fullscreen":
 			w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 		"screen":

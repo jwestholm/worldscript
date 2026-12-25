@@ -44,8 +44,9 @@ Styrning:
 - WASD/pilar för att gå, klicka och använd musen för att titta, Shift för att springa.
 - F för att flyga (Space/C för upp och ner), T för guidad tur, G för flygtur (`-- --tour flyg`).
 - Y byter årstid, K byter tid på dygnet (gryning, dag, skymning, natt; `-- --time night`), N/Shift+N byter seed, Q byter kvalitet, 1–9 ger demots vyer.
-- **Esc eller Start** öppnar menyn: värld, årstid, kvalitet, seed, vy, tur, helskärm, skärm, text och avsluta.
+- **Esc eller Start** öppnar menyn: värld, årstid, kvalitet, seed, vy, tur, helskärm, skärm, 3D, text och avsluta.
 - F11 helskärm, F12 skärmdump (`shots/`), H döljer texten.
+- V växlar 3D-läge (av som standard): röd/grön pappersglasögon (grön lins vänster), röd/cyan, eller radvis för passiva polariserade 3D-skärmar. Världen ritas en gång och ögonens bilder byggs ur djupbufferten (`engine/presentation/stereo.gd`); demots `stereo` {mode, disp_px, zero_m} och `--stereo <läge>` ställer det.
 
 ## Arkitektur
 

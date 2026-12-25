@@ -205,12 +205,17 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 
 ## Motor-todo (inte bara Säter)
 
-- **3D-läge som inställning** (motorn, av som standard, per spel): (a) anaglyf för pappersglasögon röd/grön
+- **[gjort 25/12, första versionen] 3D-läge som inställning** (motorn, av som standard, per spel): (a) anaglyf för pappersglasögon röd/grön
   (och röd/cyan), (b) radvis rasterstereo (polariserat, som 3D-bion: varannan rad till varje öga, för passiva
   3D-skärmar). Två kameror med liten ögonavstånd (eller en kamera och djupbuffert), slås ihop i en
   efterbehandlingsshader. Förebild: skjutbanans motor (läs, rör inte) `skjutbana/docs/ENGINE_3D_EFFECTS.md` och
   `src/engine/three_d_effects/`: grön lins vänster, röd höger, nollparallax vid "väggen", blåkanalen
   kompenseras så att gråskalan håller; menyer/HUD ritas platt.
+  Gjort: `engine/presentation/stereo.gd` + `shaders/stereo.gdshader`, en skärmtäckande yta vid kameran (bara
+  huvudkameran ser den) som bygger vänster och höger öga ur bilden och djupbufferten (som skyttegravens snabba
+  väg, en rendering): noll parallax vid zero_m, korsad närmare, okorsad längre bort, högst disp_px. Lägen
+  anaglyph_rg (gråskala, grön vänster/röd höger), anaglyph_rc (halvfärg), rows (jämna rader vänster). Tangent V,
+  menyn, demots `stereo`, `--stereo`. Kvar: prova med riktiga glasögon/skärm; genomskinligt (damm, rök) blir platt.
 
 - **Surroundljud 5.1 och 7.1** (motorn): idag stereo. Varje ljud ska ha en plats i världen (koordinat eller
   "spelaren"/"bakom"/"ovanför" som räknas om till en punkt), så att det panoreras rätt i alla högtalaruppsättningar.
