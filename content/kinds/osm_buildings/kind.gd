@@ -227,10 +227,17 @@ func _building(b: Dictionary, walls: SurfaceTool, roofs: SurfaceTool) -> int:
 	var per := 0.0
 	for i in pts.size():
 		per += pts[i].distance_to(pts[(i + 1) % pts.size()])
-	if roof != "flat" and roof != "pyramidal" and rect < 0.86 and b.has("rk"):
+	# kvarter med gård (hål): taket följer avståndet till närmaste vägg, ute och mot gården (sadeltak runt gården);
+	# innerstadens kvarter (ci) får det även om formen är oregelbunden
+	var pitched := roof != "flat" and roof != "pyramidal"
+	if pitched and (b.has("rk") and (rect < 0.86 or not holes.is_empty())):
 		roof = "skel"
-	elif roof != "flat" and roof != "pyramidal" and rect < 0.86:
+	elif pitched and b.has("ci") and h < 28.0 and rect > 0.2 and (rect < 0.86 or not holes.is_empty()):
+		roof = "skel"
+	elif pitched and rect < 0.86:
 		roof = "skel" if rect > 0.35 and holes.is_empty() and (b.has("lo") or h < 14.0) else "flat"
+	elif pitched and not holes.is_empty():
+		roof = "flat"
 	var low := b.has("lo")
 	var tanp := 0.52 if low else (0.85 if b.has("ci") else 0.6)
 	var rise := minf(hw * tanp, 4.0 if low else 7.5)
@@ -239,12 +246,19 @@ func _building(b: Dictionary, walls: SurfaceTool, roofs: SurfaceTool) -> int:
 	if roof == "pyramidal":
 		rise = maxf(rise, hw * 1.2)
 	if roof == "skel":
-		rise = minf(absf(_area(pts)) / maxf(per, 1.0) * tanp, 4.0 if low else 7.5)
+		# ungefär halva flygelns bredd: nettoyta genom hela omkretsen (gårdarna medräknade)
+		var net := absf(_area(pts))
+		var pall := per
+		for hp in holes:
+			net -= absf(_area(hp))
+			for i in (hp as PackedVector2Array).size():
+				pall += (hp[i] as Vector2).distance_to(hp[(i + 1) % hp.size()])
+		rise = minf(maxf(net, 1.0) / maxf(pall, 1.0) * tanp, 4.0 if low else 7.5)
 	var eave := h
 	if roof != "flat" and not b.has("rh") and not low:
 		eave = maxf(h - rise * 0.5, h * 0.6) # höjden i datan är till nocken: takfoten lite lägre
 	var fh := (eave - maxf(y0, 0.0)) / float(lv)
-	var info := [roof, fr[0], fr[1], fr[2], hw, eave, rise, pts, tanp]
+	var info := [roof, fr[0], fr[1], fr[2], hw, eave, rise, pts, tanp, holes]
 	var n := 0
 	var rings: Array = [pts]
 	rings.append_array(holes)
@@ -319,14 +333,17 @@ static func _roof_y(info: Array, q: Vector2) -> float:
 	var v := l.dot(Vector2(-ax.y, ax.x))
 	var av := absf(v)
 	if roof == "skel":
-		var pp: PackedVector2Array = info[7]
 		var dmin := 1e9
-		for i in pp.size():
-			var a := pp[i]
-			var b := pp[(i + 1) % pp.size()]
-			var ab := b - a
-			var t := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
-			dmin = minf(dmin, q.distance_to(a + ab * t))
+		var rings: Array = [info[7]]
+		rings.append_array(info[9])
+		for ring in rings:
+			var pp: PackedVector2Array = ring
+			for i in pp.size():
+				var a := pp[i]
+				var b := pp[(i + 1) % pp.size()]
+				var ab := b - a
+				var t := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+				dmin = minf(dmin, q.distance_to(a + ab * t))
 		return eave + minf(rise, dmin * float(info[8]))
 	match roof:
 		"gabled", "saltbox", "gambrel", "round":
