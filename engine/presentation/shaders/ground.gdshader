@@ -32,6 +32,23 @@ float fbm(vec2 p) {
 	return s / 0.9375;
 }
 
+// sprickor i asfalt (cellkanter, en genomgång): ungefärligt avstånd till närmaste kant
+float g_crack(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	float d1 = 8.0;
+	float d2 = 8.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			vec2 r = g + vec2(hash(i + g), hash(i + g + 17.3)) - f;
+			float dd = dot(r, r);
+			if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) { d2 = dd; }
+		}
+	}
+	return (sqrt(d2) - sqrt(d1)) * 0.5;
+}
+
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	masks = UV;
@@ -52,12 +69,32 @@ void fragment() {
 	c = mix(c, moss_color * (0.85 + 0.6 * d), moss);
 	c *= mix(0.78 + 0.44 * d, 0.94 + 0.1 * d, snow);
 	c = mix(c, litter_color, step(0.8, sp) * 0.45 * wild * near * (1.0 - moss) * (1.0 - snow));
-	// väta: mörkare mark, pölar i svackor på stigar och vägar
-	float puddle = smoothstep(0.62, 0.7, fbm(wp * 0.45 + 5.0)) * wet * masks.y * (1.0 - snow);
+	// väg (asfalt, hårdgjord yta): gruset i beläggningen syns nära, sprickor i nät, en del lagade med svart
+	// tjära (blankare), mossa och gräs som tar sig in i sprickorna mot kanterna
+	float way = masks.y * (1.0 - wild) * (1.0 - snow);
+	float tar = 0.0;
+	if (way > 0.05 && near > 0.0) {
+		float grain = hash(floor(wp * 110.0));
+		c *= mix(1.0, 0.86 + 0.28 * grain, near * way);
+		vec2 cw = wp * 0.45 + warp * 1.2;
+		float ce = g_crack(cw);
+		float open_c = smoothstep(0.45, 0.62, fbm(wp * 0.25 + 31.0));
+		float crack = (1.0 - smoothstep(0.0, 0.012 + 0.01 * open_c, ce)) * open_c * way;
+		float sealed = smoothstep(0.5, 0.6, fbm(wp * 0.12 + 37.0));
+		tar = (1.0 - smoothstep(0.0, 0.045, ce)) * sealed * way * smoothstep(0.3, 0.5, open_c + 0.2);
+		c = mix(c, vec3(0.035, 0.035, 0.04), max(crack * 0.85, tar * 0.8));
+		c = mix(c, moss_color * 0.6, crack * (1.0 - tar) * smoothstep(0.3, 0.9, 1.0 - masks.y + wild) * 0.6);
+	}
+	// väta: mörkare mark, pölar i svackor på stigar och vägar, en mörk fuktig rand runt pölen
+	float pf = fbm(wp * 0.45 + 5.0) + (fbm(wp * 3.0) - 0.5) * 0.06;
+	float puddle = smoothstep(0.62, 0.66, pf) * wet * masks.y * (1.0 - snow);
+	float rim = smoothstep(0.55, 0.62, pf) * wet * masks.y * (1.0 - snow) * (1.0 - puddle);
 	c *= 1.0 - 0.2 * wet * (1.0 - snow);
+	c *= 1.0 - 0.3 * rim;
 	c = mix(c, c * 0.55, puddle);
 	ALBEDO = c;
 	float rough = mix(0.95, 0.62, wet * (1.0 - snow));
+	rough = mix(rough, 0.45, max(rim * 0.8, tar * 0.7));
 	rough = mix(rough, 0.08, puddle);
 	rough = mix(rough, 0.75, snow);
 	ROUGHNESS = rough;
