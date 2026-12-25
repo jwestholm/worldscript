@@ -9,7 +9,7 @@ Kartan är © OpenStreetMap-bidragsgivare (ODbL), se [ADR 0005](../../docs/adr/0
 
     godot4 --path . -- --demo res://demos/vasteras/demo.json --tour --quality 2
 
-Ordinarie flagga för en film utan text i hörnet: `--no-hud`. Bygget tar ungefär 30–40 s.
+Utan statustext i hörnet: `--no-hud`. Bygget tar ungefär 30–40 s.
 
 ## Filer
 
