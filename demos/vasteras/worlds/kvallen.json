@@ -8,7 +8,7 @@
  "cell_size_m": 128,
  "ground_step_m": 8,
  "decor": false,
- "environment": "park",
+ "environment": "city",
  "season": "summer",
  "time_of_day": "golden",
  "soundscape": "city_evening",

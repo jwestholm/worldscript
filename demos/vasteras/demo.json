@@ -60,7 +60,7 @@
     "text": "VÄSTERÅS",
     "sub": "en sommarkväll · drönarflygning",
     "size": 72,
-    "fade_s": 0.8,
+    "fade_s": 1.2,
     "pos": [
      4470,
      40,
@@ -70,7 +70,8 @@
      4476,
      1,
      737
-    ]
+    ],
+    "fade_in": false
    },
    {
     "do": "shot",

@@ -1038,10 +1038,11 @@ static func tour_info(tour: Dictionary, t: float, ctx: Object) -> Dictionary:
 			info["steep"] = seg.get("do", "") in ["drive", "shot", "card"]
 			if seg.get("do", "") == "card":
 				var fd := float(seg.get("fade_s", 0.5))
-				var a := minf(clampf(local / maxf(fd, 0.01), 0.0, 1.0), clampf((dur + hold - local) / maxf(fd, 0.01), 0.0, 1.0))
-				if seg.get("fade_in", true) == false:
-					a = clampf((dur + hold - local) / maxf(fd, 0.01), 0.0, 1.0)
-				info["card"] = {"text": String(seg.get("text", "")), "sub": String(seg.get("sub", "")), "a": a, "size": int(seg.get("size", 52))}
+				var a_out := clampf((dur + hold - local) / maxf(fd, 0.01), 0.0, 1.0)
+				var a := minf(clampf(local / maxf(fd, 0.01), 0.0, 1.0), a_out)
+				# fade_in false: bakgrunden är svart från början (filmens första bild, efter laddningsskärmen), texten tonar in
+				var bga := a_out if seg.get("fade_in", true) == false else a
+				info["card"] = {"text": String(seg.get("text", "")), "sub": String(seg.get("sub", "")), "a": a, "bg": bga, "size": int(seg.get("size", 52))}
 			for cp in seg.get("captions", []):
 				var at := float(cp.get("at", 0.0))
 				if local >= at and local < at + float(cp.get("s", 3.0)):

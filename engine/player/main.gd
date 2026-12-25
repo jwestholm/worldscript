@@ -1880,7 +1880,7 @@ func _film_step(info: Dictionary) -> void:
 	var t2: Label = _film_ui.get_node("box/t2")
 	var cl: Label = _film_ui.get_node("cap")
 	var a := float(card.get("a", 0.0))
-	bg.color.a = a
+	bg.color.a = float(card.get("bg", a))
 	t1.text = String(card.get("text", ""))
 	t2.text = String(card.get("sub", ""))
 	t1.add_theme_font_size_override("font_size", int(card.get("size", 52)))
@@ -1991,15 +1991,15 @@ func _tour_step(delta: float) -> void:
 		_stop_tour()
 		return
 	haunt.ramp = clampf(tour_t / total, 0.0, 1.0)
-	if _loading != null and _loading.get_child(0).modulate.a > 0.5:
-		return # turen börjar när laddningsskärmen tonat bort
-	# i början kompileras shaders och bilderna hackar: turen väntar tills bildtakten är jämn (20 lugna bilder i rad),
-	# annars springer man fram till huset i ryck, som snabbspolat
+	# turen står still vid början (men visar redan sin första bild, t.ex. titelkortet) medan laddningsskärmen tonar
+	# bort, och tills bildtakten är jämn (20 lugna bilder i rad: i början kompileras shaders och bilderna hackar,
+	# annars springer man fram i ryck, som snabbspolat)
+	var hold: bool = _loading != null and (_loading.get_child(0) as CanvasItem).modulate.a > 0.5
 	if tour_t <= 0.0 and cli["shot"] == "":
 		_tour_calm = _tour_calm + 1 if delta < 0.045 else 0
 		if _tour_calm < 20:
-			return
-	if _react_t <= 0.0:
+			hold = true
+	if _react_t <= 0.0 and not hold:
 		# ett hack (shaderkompilering, laddning) får inte hoppa över en bit av turen: då går turen långsammare en stund
 		var dt := minf(delta, 1.0 / 30.0)
 		for th in Camera.tour_haunts(tour, ctx):
