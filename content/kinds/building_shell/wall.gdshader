@@ -128,7 +128,9 @@ void fragment() {
 		float cluster = fbm2(p * 0.16 + 5.0);
 		n += (cluster - 0.5) * 0.5 + 0.08 * smoothstep(1.4, 0.0, above) - 0.035;
 	}
-	float edge_n = fbm2(p * 26.0) * 0.04 + gnoise(p * 70.0) * 0.014;
+	// på håll blir de fina kanterna (trasig flagkant, mörk rand, små tegelbitar) bara pixelbrus: tona ner dem
+	float far_k = smoothstep(6.0, 16.0, length(wpos - CAMERA_POSITION_WORLD));
+	float edge_n = (fbm2(p * 26.0) * 0.04 + gnoise(p * 70.0) * 0.014) * (1.0 - 0.85 * far_k);
 	float n2 = fbm4(p * 1.7 + 17.0) * 0.6 + n * 0.4;
 	// mörk oljefärg (isoleringsrummens blå) sitter bättre och kontrasten mot putsen är stor: färre flagor
 	float plum = dot(paint, vec3(0.3, 0.55, 0.15));
@@ -153,7 +155,7 @@ void fragment() {
 		vec3 bc = brick_col(p, mortar);
 		// teglet syns bara i klungor (där putsen släppt i större stycken), inte som strödda prickar
 		float brick_zone = smoothstep(0.46, 0.62, fbm2(p * 0.32 + 9.0));
-		c = mix(c, bc, l3 * brick_zone * step(0.45, decay) * (mode > 2.5 ? 0.0 : 1.0));
+		c = mix(c, mix(bc, plaster * 0.8, 0.8 * far_k), l3 * brick_zone * step(0.45, decay) * (mode > 2.5 ? 0.0 : 1.0));
 		// reliefen ur mjukare lager (färgskiktet är tunt: en skarp kant ger annars en svart tuschlinje)
 		float sl1 = smoothstep(t1 - 0.03, t1 + 0.01, n + edge_n);
 		float sl2 = smoothstep(t2 - 0.03, t2 + 0.01, n2 + edge_n) * sl1;
@@ -162,11 +164,11 @@ void fragment() {
 		// mörk kant där färgen släppt
 		float rim1 = smoothstep(t1 - 0.006, t1, n + edge_n) - smoothstep(t1 - 0.002, t1 + 0.002, n + edge_n);
 		float rim2 = (smoothstep(t2 - 0.006, t2, n2 + edge_n) - smoothstep(t2 - 0.002, t2 + 0.002, n2 + edge_n)) * l1;
-		float rim = max(rim1, 0.0) * step(0.02, decay) + max(rim2, 0.0);
+		float rim = (max(rim1, 0.0) * step(0.02, decay) + max(rim2, 0.0)) * (1.0 - far_k);
 		c *= 1.0 - ((mode > 0.5 && mode < 1.5) ? 0.12 : 0.28) * clamp(rim, 0.0, 1.0);
 		// färgen som släpper lyfter i kanten: en ljus läpp precis utanför skuggan
 		float lift = smoothstep(t1 - 0.012, t1 - 0.006, n + edge_n) - smoothstep(t1 - 0.006, t1 - 0.003, n + edge_n);
-		c += vec3(0.12) * max(lift, 0.0) * step(0.02, decay) * step(mode, 2.5);
+		c += vec3(0.12) * max(lift, 0.0) * step(0.02, decay) * step(mode, 2.5) * (1.0 - far_k);
 	}
 	// frilagt tegel: putsen har fallit, rester av puts och färg upptill och i fläckar
 	if (mode > 3.5) {
