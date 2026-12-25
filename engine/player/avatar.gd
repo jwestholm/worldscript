@@ -16,7 +16,7 @@ func build(eye_h: float, has_torch: bool) -> void:
 	_cloth.albedo_color = Color(0.09, 0.1, 0.11)
 	_cloth.roughness = 0.9
 	_skin = StandardMaterial3D.new()
-	_skin.albedo_color = Color(0.55, 0.43, 0.36)
+	_skin.albedo_color = Color(0.3, 0.23, 0.2) # i skuggan under huvan
 	_skin.roughness = 0.7
 	var k := eye_h / 1.65
 	# bål: jacka (axlar bredare än midjan), hals, ben i byxor, ena armen längs sidan
@@ -33,7 +33,10 @@ func build(eye_h: float, has_torch: bool) -> void:
 	head.position = Vector3(0, eye_h + 0.02, 0.05)
 	add_child(head)
 	_part(head, SphereMesh, Vector3(0, -0.02, 0.0), Vector3(0.088, 0.23, 0.088), _skin, Vector3(0.92, 1.0, 1.05))
-	_part(head, SphereMesh, Vector3(0, 0.02, 0.025), Vector3(0.1, 0.22, 0.1), _cloth, Vector3(1.0, 1.0, 1.0)) # mössa/huva bakåt
+	_part(head, SphereMesh, Vector3(0, 0.02, 0.03), Vector3(0.112, 0.25, 0.112), _cloth, Vector3(1.0, 1.0, 1.0)) # huvan runt huvudet
+	_part(head, CapsuleMesh, Vector3(0, 0.085, -0.075), Vector3(0.035, 0.2, 0.035), _cloth, Vector3(1.0, 1.0, 0.8), Vector3(0, 0, PI * 0.5)) # huvans kant över pannan
+	for sx in [-1.0, 1.0]:
+		_part(head, CapsuleMesh, Vector3(sx * 0.085, -0.01, -0.06), Vector3(0.03, 0.2, 0.03), _cloth, Vector3(0.8, 1.0, 1.0)) # huvans sidor
 	_part(self, CapsuleMesh, Vector3(-0.22, 1.12 * k, 0.0), Vector3(0.05, 0.62 * k, 0.05), _cloth, Vector3.ONE, Vector3(0, 0, -0.08))
 	arm = Node3D.new()
 	arm.position = Vector3(0.2, 1.42 * k, 0.0)
@@ -59,7 +62,7 @@ func build(eye_h: float, has_torch: bool) -> void:
 		bounce = OmniLight3D.new()
 		bounce.position = Vector3(0.1, 1.45 * k, -0.7)
 		bounce.omni_range = 1.6
-		bounce.light_energy = 0.5
+		bounce.light_energy = 0.3
 		bounce.light_color = Color(1.0, 0.93, 0.82)
 		bounce.light_cull_mask = Reflections.MASK_REFLECTION_ONLY
 		bounce.shadow_enabled = false

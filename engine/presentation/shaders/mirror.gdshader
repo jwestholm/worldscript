@@ -14,7 +14,7 @@ void fragment() {
 	float w = rf_wear(uv);
 	vec3 r = texture(refl, clamp(uv, vec2(0.0), vec2(1.0))).rgb;
 	float k = live * strength * (1.0 - w * 0.85);
-	ALBEDO = mix(base.rgb * (1.0 - k * 0.92), vec3(0.05, 0.045, 0.04), clamp(w * 1.1, 0.0, 1.0));
+	ALBEDO = mix(base.rgb * (1.0 - k * 0.92), vec3(0.018, 0.016, 0.015), clamp(w * 1.1, 0.0, 1.0)); // bakom silvret: svart lack
 	// glaset framför är slätt; det är silvret bakom som släpper (mörka fläckar), och glaset blir disigt med åren
 	METALLIC = (1.0 - w) * (1.0 - k);
 	ROUGHNESS = mix(0.06, 0.3, wear * 0.6 + w * 0.3);

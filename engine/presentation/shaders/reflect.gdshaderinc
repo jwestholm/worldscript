@@ -29,15 +29,37 @@ vec2 rf_uv() {
 	return vec2(0.5 + 0.5 * dot(rel, x_w) / half_size.x, 0.5 - 0.5 * dot(rel, u_w) / half_size.y);
 }
 
+float rf_fbm(vec2 p) {
+	// fem oktaver, var och en vriden mot den förra (annars blir fläckarna rutiga eller rombiska)
+	mat2 m = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	float a = 0.5;
+	float n = 0.0;
+	for (int i = 0; i < 5; i++) {
+		n += rf_noise(p) * a;
+		p = m * p * 2.03 + vec2(1.7, 9.2);
+		a *= 0.5;
+	}
+	return n / 0.97;
+}
+
 // 0 = rent, 1 = helt dött (silvret borta, smuts)
+// Silvret släpper från kanterna och hörnen och kryper inåt i flikiga, förgrenade fläckar (mest nedtill, där
+// fukten står), och strösslar små nålhål över hela glaset.
 float rf_wear(vec2 uv) {
 	if (wear <= 0.0) {
 		return 0.0;
 	}
-	vec2 p = uv * half_size * 8.0;
-	// oktaverna vrids mot varandra, annars blir fläckarna rutiga
-	mat2 m = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
-	float n = rf_noise(p) * 0.55 + rf_noise(m * p * 2.7 + 1.3) * 0.28 + rf_noise(m * m * p * 7.9 + 4.1) * 0.17;
-	float edge = 1.0 - smoothstep(0.0, 0.12, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
-	return clamp(smoothstep(0.55, 0.85, n + edge * 0.45) * wear + n * wear * 0.25, 0.0, 1.0);
+	vec2 p = uv * half_size * 7.0;
+	vec2 q = p + 0.9 * vec2(rf_fbm(p * 1.3 + 3.1), rf_fbm(p * 1.3 + 7.7)) - 0.45;
+	float n = rf_fbm(q);
+	float dx = min(uv.x, 1.0 - uv.x);
+	float dy = min(uv.y, (1.0 - uv.y) * 0.55); // nederkanten (uv.y = 1) angrips mer
+	float edge = 1.0 - smoothstep(0.0, 0.16 + 0.08 * n, min(dx, dy));
+	float corner = 1.0 - smoothstep(0.0, 0.3, length(vec2(dx, dy)));
+	float spots = smoothstep(0.64, 0.7, n + edge * 0.4 + corner * 0.22 - (1.0 - wear) * 0.35);
+	vec2 pc = uv * half_size * 900.0;
+	vec2 pf = fract(pc) - 0.5;
+	float pin = step(0.996 - wear * 0.004, rf_hash(floor(pc))) * (1.0 - smoothstep(0.25, 0.45, length(pf)));
+	float haze = n * 0.22 + edge * 0.15;
+	return clamp(spots * wear + pin * 0.6 + haze * wear, 0.0, 1.0);
 }

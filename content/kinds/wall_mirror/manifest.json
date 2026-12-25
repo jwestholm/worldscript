@@ -1,0 +1,18 @@
+{
+ "catalog": 1,
+ "id": "wall_mirror",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "variants": 4,
+ "summary": "Hög väggspegel i ansiktshöjd: mörk profilerad träram från seklets början som hänger snett på sitt snöre, anstaltens skruvade spegel i stålram, en orange plastram från sjuttiotalet, eller en träram där halva glaset har fallit ur och den svarta baksidan syns. Silvret flagnar i kanterna efter skicket.",
+ "tags": ["mirror", "wall", "interior", "building", "hospital", "decay", "reflect"],
+ "footprint_m": [0.7, 0.06],
+ "solid": false,
+ "height_m": 2.1,
+ "params": {
+  "condition": {"type": "num", "min": 0, "max": 1, "default": 0.8, "doc": "slitage (1 = mest slitet): flagnat silver, smuts, rost och sprucken lack på ramen"}
+ },
+ "haunt": ["mirror", "mirror_crack"],
+ "haunt_at": {"mirror": [0, 1.52, 0.0], "mirror_crack": [0, 1.52, 0.0]}
+}

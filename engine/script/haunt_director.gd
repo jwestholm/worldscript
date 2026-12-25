@@ -15,6 +15,7 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   figure {path: window|cross|stairs_down|stand|outside_run|corner|charge, s, speed, chase?, keep_m?}
 ##   clear: alla figurer försvinner
 ##   figure {mirror_only: true}: syns bara i speglar och glas; {vanish_turn: true}: borta när man vänder sig om
+##     {side_m: 0.8}: "behind" så långt åt sidan (över axeln); {cloud: 0..1}: hur mycket den ryker (1 = rök, 0 = tät form)
 ##     mirror_only får ett svagt kallt ljus bakom sig (backlight [r,g,b,energi], [0,0,0,0] = av) så att den syns som siluett
 ##   figurvägen "behind": står bakom en, vänd mot en
 ##   debris {at: ahead|target, n}: puts faller från taket
@@ -90,6 +91,7 @@ var _t := 0.0
 var _rng := RandomNumberGenerator.new()
 var _since := 0.0
 var _figure_script: Script = null
+var _side_m := 0.55 ## figurvägen "behind": hur långt åt sidan (steget figure, side_m)
 var _forcing := false
 var force_target: Dictionary = {}
 var _last_snd := Vector3.INF # där händelsens senaste ljud spelades (react vänder sig dit)
@@ -1004,6 +1006,7 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 		var pd: Array = st.get("presence_d", [11.0, 4.0, 5])
 		var cnt := int(presence_count.get(pres, 0))
 		_stand_d = lerpf(float(pd[0]), float(pd[1]), clampf(float(cnt) / maxf(float(pd[2]), 1.0), 0.0, 1.0))
+	_side_m = float(st.get("side_m", 0.55))
 	var path := _figure_path(String(st.get("path", "cross")), tg, cam)
 	_stand_d = 0.0
 	if pres != "" and path.size() >= 2:
@@ -1018,6 +1021,8 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	if bool(st.get("mirror_only", false)):
 		Reflections.reflection_only(f) # syns bara i speglar och glas
 		f.set_meta("mirror_only", true)
+		if st.has("cloud") and f.get("_mat") != null:
+			(f.get("_mat") as ShaderMaterial).set_shader_parameter("cloud", float(st["cloud"]))
 		# svart mot svart syns inte i en sliten spegel: ett svagt kallt ljus bakom den lyser upp väggen,
 		# så att den står som en siluett (följer med figuren och försvinner med den)
 		var bl: Array = st.get("backlight", [0.55, 0.62, 0.7, 0.9])
@@ -1119,7 +1124,7 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 			# rakt bakom en, lite snett, vänd mot en (ses i en spegel eller ett mörkt fönster)
 			var sgn := 1.0 if _rng.randf() < 0.5 else -1.0
 			for dd in [1.15, 0.95, 0.75, 0.55]:
-				var q: Vector3 = feet - fwd * dd + side * 0.55 * sgn
+				var q: Vector3 = feet - fwd * dd + side * _side_m * sgn
 				if ctx.structure.nav_free(Vector2(q.x, q.z), feet.y, 0.12) and not ctx.structure.blocked_line(Vector2(feet.x, feet.z), Vector2(q.x, q.z), feet.y + 1.0, 0.1):
 					var tw := (feet - q)
 					tw.y = 0.0

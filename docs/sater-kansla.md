@@ -147,6 +147,10 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     händer trycks mot glaset från andra sidan (fläckiga tryckpunkter, inte ett ansikte man ser), händerna glider
     nedåt och lämnar fingerränder, allt torkar bort (mirror_press.gdshader). Figuren som bara syns i spegeln har ett
     svagt kallt ljus bakom sig och står som siluett. Turen stannar vid spegeln i badrummet.
+28. [gjort 25/12] Höga väggspeglar (wall_mirror: träram på snöre som hänger snett, anstaltens stålram, orange
+    plastram, en där halva glaset fallit ur) i dagrum, kontor, hallar och korridorer. Den som står bakom en syns
+    nu med huvudet vid ens axel. Spelarens egen spegelbild bär huva (inget blekt klot till ansikte), och silvret
+    flagnar från kanterna i flikiga fläckar med nålhål i stället för rutor.
 
 ## Motor-todo (inte bara Säter)
 

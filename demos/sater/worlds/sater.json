@@ -1859,6 +1859,19 @@
        "kind": "papers",
        "chance": 0.6,
        "place": "floor"
+      },
+      {
+       "kind": "wall_mirror",
+       "chance": 0.15,
+       "place": "wall",
+       "variants": 4,
+       "avoid_windows": true,
+       "vary": {
+        "condition": [
+         0.6,
+         0.98
+        ]
+       }
       }
      ],
      "ward": [
@@ -1937,6 +1950,19 @@
        "chance": 0.5,
        "place": "wall",
        "variants": 4
+      },
+      {
+       "kind": "wall_mirror",
+       "chance": 0.2,
+       "place": "wall",
+       "variants": 4,
+       "avoid_windows": true,
+       "vary": {
+        "condition": [
+         0.6,
+         0.98
+        ]
+       }
       }
      ],
      "dayroom": [
@@ -2006,6 +2032,19 @@
        "chance": 0.4,
        "place": "wall",
        "variants": 4
+      },
+      {
+       "kind": "wall_mirror",
+       "chance": 0.45,
+       "place": "wall",
+       "variants": 4,
+       "avoid_windows": true,
+       "vary": {
+        "condition": [
+         0.6,
+         0.98
+        ]
+       }
       }
      ],
      "bath": [
@@ -2183,6 +2222,19 @@
        "chance": 0.5,
        "place": "wall",
        "variants": 4
+      },
+      {
+       "kind": "wall_mirror",
+       "chance": 0.5,
+       "place": "wall",
+       "variants": 4,
+       "avoid_windows": true,
+       "vary": {
+        "condition": [
+         0.6,
+         0.98
+        ]
+       }
       }
      ],
      "hall": [
@@ -2239,6 +2291,19 @@
        "chance": 0.4,
        "place": "wall",
        "variants": 4
+      },
+      {
+       "kind": "wall_mirror",
+       "chance": 0.4,
+       "place": "wall",
+       "variants": 4,
+       "avoid_windows": true,
+       "vary": {
+        "condition": [
+         0.6,
+         0.98
+        ]
+       }
       }
      ],
      "corridor": [
@@ -2309,6 +2374,19 @@
        "chance": 0.5,
        "place": "wall",
        "variants": 4
+      },
+      {
+       "kind": "wall_mirror",
+       "chance": 0.25,
+       "place": "wall",
+       "variants": 4,
+       "avoid_windows": true,
+       "vary": {
+        "condition": [
+         0.6,
+         0.98
+        ]
+       }
       }
      ],
      "stair": [],

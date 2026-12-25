@@ -2665,7 +2665,9 @@
      "s": 4.5,
      "speed": 0.0,
      "mirror_only": true,
-     "vanish_turn": true
+     "vanish_turn": true,
+     "side_m": 0.35,
+     "cloud": 0.35
     },
     {
      "t": 0.2,
