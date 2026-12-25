@@ -180,6 +180,9 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 38. [gjort 25/12] Hörnet i cellen (peek_corner): gestalten står med ansiktet mot väggen framför fönstret, tät
     siluett, och vänder sig om tvärt (figurens face_away + turn_s) innan dörren slår igen. Fingrarna runt
     dörrkanten skrapar med naglarna när de griper tag (sound.nail_scratch). Spegelbildens arm följer lampan.
+39. [gjort 25/12] Spegeln som immar (mirror_press): imman är ett grått, flikigt dis i stället för en vit boll;
+    ansiktsavtrycket är ett svagt helt tryck med fransiga tryckpunkter (panna, näsa, läppar, haka) i stället för
+    tecknade ellipser, och fingerränderna vinglar, smalnar och bleknar uppåt, med en droppe som runnit vidare.
 
 ## Motor-todo (inte bara Säter)
 
