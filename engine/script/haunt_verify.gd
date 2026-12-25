@@ -58,8 +58,9 @@ func run(main_node: Node, haunt_dir: Node, world_ctx: Object, out_dir: String, o
 		var key_t: Array = []
 		for st in steps:
 			t_end = maxf(t_end, float(st.get("t", 0.0)) + float(st.get("s", 0.0)) * 0.5)
-			if st.get("do", "") in ["figure", "effect", "door", "torch", "strike"]:
-				key_t.append(float(st.get("t", 0.0)) + (0.35 if st.get("do", "") != "effect" else 0.6))
+			if st.get("do", "") in ["figure", "effect", "door", "torch", "strike", "shadow_pass"]:
+				var lag := 0.6 if st.get("do", "") == "effect" else (float(st.get("s", 1.0)) * 0.5 if st.get("do", "") == "shadow_pass" else 0.35)
+				key_t.append(float(st.get("t", 0.0)) + lag)
 		# bilder: strax efter start, strax efter de synliga stegen, och efteråt
 		var times := [0.25]
 		for kt in key_t:
@@ -162,6 +163,8 @@ func _stage_for(h: Dictionary, stages: Dictionary) -> Array:
 				return sp
 		if st.get("path", "") == "corner":
 			return _stage_doorway()
+		if st.get("do", "") == "shadow_pass":
+			return _stage_wall()
 		if st.get("path", "") == "door_ext":
 			return stages.get("outdoor", [])
 	if not h.has("target"):
@@ -249,6 +252,22 @@ func _stage_for(h: Dictionary, stages: Dictionary) -> Array:
 
 
 ## I en korridor, framför en öppen dörr, med blicken in i rummet (för "titta in"-händelser).
+## Ett litet rum (3-6 m långt) med blicken mot bortre väggen, ungefär 2,5 m bort: för det som syns på en vägg.
+func _stage_wall() -> Array:
+	for r in ctx.structure.rooms:
+		var rc: Rect2 = r["rect"]
+		var lx := rc.size.x >= rc.size.y
+		var ln := maxf(rc.size.x, rc.size.y)
+		if ln < 3.0 or ln > 6.0 or minf(rc.size.x, rc.size.y) < 2.5:
+			continue
+		var y := float(r["y"]) + 1.65
+		var a := rc.position + rc.size * 0.5 - (Vector2(1.25, 0) if lx else Vector2(0, 1.25))
+		# snett mot bortre väggen, förbi en dörr mitt på den
+		var b := rc.position + rc.size * (Vector2(1.0, 0.2) if lx else Vector2(0.2, 1.0))
+		return [Vector3(a.x, y, a.y), Vector3(b.x, y - 0.35, b.y), String(r["id"])]
+	return []
+
+
 func _stage_doorway() -> Array:
 	for d in ctx.structure.doors:
 		if d["fixed"] or float(d["theta"]) < 1.2:

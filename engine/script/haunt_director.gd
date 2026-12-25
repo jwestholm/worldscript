@@ -38,6 +38,7 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   hush {s, fade}: omgivningens ljud dör bort (bara andningen kvar)
 ##   draped {at_y, width, length, s, sit_sound, gone_sound, db}: någon ligger under ett lakan på målet (en säng).
 ##     Tittar man bort sitter den upp under lakanet; tittar man bort igen är den borta och lakanet ligger platt.
+##   shadow_pass {s, width_m, min_m, max_m}: något som bara syns som skugga går genom lampans ljus mot väggen
 ##   cold {amount, s}: en köldknäpp, andedräkten syns i lampans ljus (spelarens rädsla har "cold")
 ##   reach {half_w, s, react_s, lit_deg, sound, db}: en hand ligger på golvet vid målets långsida (under en säng) och kryper
 ##     ut; ser man den dras den snabbt in under sängen.
@@ -550,6 +551,8 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			traces.draped(st, tg.get("node"), cam)
 		"reach":
 			traces.reach(st, tg.get("node"), cam)
+		"shadow_pass":
+			traces.shadow_pass(st, cam)
 		"under_door":
 			if tg.has("door"):
 				traces.under_door(st, int(tg["door"]), cam)

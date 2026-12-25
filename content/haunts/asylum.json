@@ -4280,6 +4280,66 @@
     "unseen",
     "bed"
    ]
+  },
+  {
+   "id": "haunt.shadow_in_beam",
+   "summary": "Det blir tyst. Något går genom lampans ljus, tätt framför en: man ser ingen, bara en stor skugga som sveper över väggen man lyser på. Ett drag, sedan andas något bakom en.",
+   "steps": [
+    {
+     "t": 0.0,
+     "do": "hush",
+     "s": 7.0,
+     "fade": 1.0
+    },
+    {
+     "t": 0.0,
+     "do": "cold",
+     "amount": 0.8,
+     "s": 15.0
+    },
+    {
+     "t": 0.9,
+     "do": "shadow_pass",
+     "s": 1.1,
+     "width_m": 2.4,
+     "min_m": 1.8,
+     "max_m": 7.0
+    },
+    {
+     "t": 1.0,
+     "do": "sound",
+     "sound": "sound.draft_gust",
+     "at": "spot",
+     "db": -16
+    },
+    {
+     "t": 1.25,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "spot",
+     "db": -14
+    },
+    {
+     "t": 3.2,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "behind",
+     "db": -13
+    }
+   ],
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 420,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 1.2,
+   "tags": [
+    "asylum",
+    "unseen",
+    "torch"
+   ]
   }
  ]
 }

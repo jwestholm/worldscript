@@ -16,6 +16,7 @@ var _creeps: Array = [] ## föremål som kryper närmare när man inte ser: {nod
 var _doorlights: Array = [] ## ljus under en stängd dörr med fötter som kommer: {mat, mi, t, s, ...}
 var _crawls: Array = [] ## något som kravlar inuti väggen bredvid en: {left, s, next, every, sound, thump, knock, db}
 var _drapes: Array = [] # kroppar under lakan (draped): {mi, phase, seen_s, unseen_s, left, ...}
+var _shadows: Array = [] # skuggor som går genom lampans ljus (shadow_pass): {node, a, b, t, s}
 var _reaches: Array = [] # händer under sängar (reach): {mi, out, in, phase, seen_s, left, k, ...}
 var _chain: Array = [] # lampor som slår till i tur och ordning (chain)
 var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på, nod]
@@ -37,6 +38,8 @@ func tick(delta: float, cam: Camera3D) -> void:
 		_drape_step(delta, cam)
 	if not _reaches.is_empty():
 		_reach_step(delta, cam)
+	if not _shadows.is_empty():
+		_shadow_step(delta)
 
 
 ## Något kommer närmare genom lamporna (steget chain): föremål med effekten name som man ser framför sig
@@ -780,3 +783,93 @@ static func _hand_mesh(seed: int) -> ArrayMesh:
 	var tp: Array = [Vector3(0.02, 0.02, tz), Vector3(0.05, 0.016, tz + 0.025), Vector3(0.075, 0.011, tz + 0.036), Vector3(0.095, 0.006, tz + 0.04), Vector3(0.1, 0.005, tz + 0.041)]
 	Geo.tube(st, tp, [0.013, 0.011, 0.009, 0.007, 0.002], sides, [cols.call(skin), cols.call(skin), cols.call(skin), cols.call(skin.lerp(dirt, 0.4)), cols.call(dirt)], 1.0)
 	return st.commit()
+
+
+## Något går genom lampans ljus (steget shadow_pass): en gestalt som bara kastar skugga (syns inte själv) går
+## tvärs genom ljuskäglan mellan lampan och väggen man lyser på, så att en stor skugga sveper över väggen.
+## s: hur länge passagen tar, width_m: hur långt den går i sidled. Står väggen för nära eller långt bort
+## (min_m, max_m) avbryts händelsen. Sätter platsen "spot" (där den gick).
+func shadow_pass(st: Dictionary, cam: Camera3D) -> void:
+	var torch: Node3D = dr.player.get("torch") if dr.player else null
+	if torch == null or not torch.is_visible_in_tree():
+		dr._abort = true
+		return
+	var o := torch.global_position
+	var fwd := -torch.global_transform.basis.z
+	var wall_d := -1.0
+	var t := 0.4
+	while t < float(st.get("max_m", 7.0)):
+		if dr.ctx.structure.sight_blocked(o, o + fwd * t):
+			wall_d = t
+			break
+		t += 0.2
+	if wall_d < float(st.get("min_m", 1.6)):
+		if dr.hlog:
+			print("HAUNT skugga: ingen vägg mellan %.1f och %.1f m i ljuset" % [float(st.get("min_m", 1.6)), float(st.get("max_m", 7.0))])
+		dr._abort = true
+		return
+	var d := clampf(wall_d * 0.33, 0.6, 2.0)
+	var side := Vector3(fwd.z, 0, -fwd.x).normalized()
+	if (dr._rng as RandomNumberGenerator).randf() < 0.5:
+		side = -side
+	var floor_y: float = cam.global_position.y - (dr.player.eye_height() if dr.player and dr.player.has_method("eye_height") else 1.65)
+	var mid := o + fwd * d
+	mid.y = floor_y
+	var w := float(st.get("width_m", 2.2))
+	var nd := Node3D.new()
+	var body := _shadow_body()
+	nd.add_child(body)
+	dr.world_root.add_child(nd)
+	nd.global_position = mid - side * w * 0.5
+	nd.look_at(nd.global_position + side, Vector3.UP)
+	_shadows.append({"node": nd, "a": mid - side * w * 0.5, "b": mid + side * w * 0.5, "t": 0.0, "s": float(st.get("s", 0.8))})
+	dr._spot = mid + Vector3(0, 1.2, 0)
+	if dr.hlog:
+		print("HAUNT skugga genom ljuset %.1f m framför, väggen %.1f m" % [d, wall_d])
+
+
+func _shadow_step(delta: float) -> void:
+	var keep: Array = []
+	for sh in _shadows:
+		var nd: Node3D = sh["node"]
+		if not is_instance_valid(nd):
+			continue
+		sh["t"] = float(sh["t"]) + delta
+		var k := clampf(float(sh["t"]) / float(sh["s"]), 0.0, 1.0)
+		# lugn gång som tar fart i mitten (ingen jämn glidning), lite gungande
+		var e := k * k * (3.0 - 2.0 * k)
+		nd.global_position = (sh["a"] as Vector3).lerp(sh["b"], e) + Vector3(0, absf(sin(k * PI * 3.0)) * 0.03, 0)
+		if k >= 1.0:
+			nd.queue_free()
+			continue
+		keep.append(sh)
+	_shadows = keep
+
+
+## En människa i skugga, sedd från sidan när den går förbi (lokalt: -z är gångriktningen): framåtlutad bål,
+## nacke och huvud skjutet framåt, ben i kliv och armar som pendlar. Bara skuggan ritas.
+static func _shadow_body() -> Node3D:
+	var root := Node3D.new()
+	# [radie, längd, mitt, lutning framåt (rad, kring x)]
+	var parts := [
+		[0.17, 0.72, Vector3(0, 1.17, 0.0), 0.12], # bål
+		[0.06, 0.2, Vector3(0, 1.55, -0.05), 0.5], # nacke
+		[0.105, 0.24, Vector3(0, 1.66, -0.1), 0.2], # huvud
+		[0.075, 0.9, Vector3(0, 0.47, -0.12), 0.28], # främre ben
+		[0.075, 0.9, Vector3(0, 0.47, 0.12), -0.28], # bakre ben
+		[0.05, 0.68, Vector3(0.12, 1.12, 0.1), -0.3], # arm bakåt
+		[0.05, 0.68, Vector3(-0.12, 1.12, -0.12), 0.35], # arm framåt
+	]
+	for pt in parts:
+		var mi := MeshInstance3D.new()
+		var cm := CapsuleMesh.new()
+		cm.radius = float(pt[0])
+		cm.height = maxf(float(pt[1]), float(pt[0]) * 2.0)
+		cm.radial_segments = 12
+		cm.rings = 4
+		mi.mesh = cm
+		mi.position = pt[2]
+		mi.rotation = Vector3(-float(pt[3]), 0, 0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		root.add_child(mi)
+	return root
