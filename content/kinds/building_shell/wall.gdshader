@@ -190,9 +190,22 @@ void fragment() {
 		// smutsigt grått dis i stora moln (händer, rök, damm som fastnat i den gamla färgen)
 		c = mix(c, c * vec3(0.8, 0.77, 0.72), smoothstep(0.45, 0.75, fbm2(p * 0.55 + 44.0)) * 0.45 * fac * decay);
 		float hz = smoothstep(0.42, 0.62, fbm2(p * 0.35 + 61.0)) * smoothstep(0.05, 0.3, decay);
-		float hl = 1.0 - smoothstep(0.0, 0.004 + 0.004 * fbm2(p * 7.0), abs(fbm2(p * 1.6 + 60.0) - 0.5));
-		float hl2 = 1.0 - smoothstep(0.0, 0.003, abs(fbm2(p * 4.2 + 66.0) - 0.5));
-		float hair = max(hl, hl2 * 0.6) * hz * intact;
+		// putsen spricker i kantiga, förgrenade nät (cellkanter), inte i slingor; bara en del av kanterna har
+		// spruckit upp (bruset släcker resten), så det blir lösa sprickor som grenar sig och tar slut
+		// (bara där klungorna finns och nära: på avstånd syns de inte, och cellerna kostar)
+		float hair = 0.0;
+		float cam_d = length(wpos - CAMERA_POSITION_WORLD);
+		if (hz * intact > 0.01 && cam_d < 14.0) {
+			vec2 cw = p * 1.3 + vec2(fbm2(p * 2.0 + 62.0), fbm2(p * 2.0 + 63.0)) * 0.6;
+			float open1 = smoothstep(0.45, 0.62, fbm2(p * 1.1 + 65.0));
+			float hl = (1.0 - smoothstep(0.0, 0.012, crack_edge(cw))) * open1;
+			float hl2 = 0.0;
+			float open2 = smoothstep(0.5, 0.66, fbm2(p * 2.4 + 67.0));
+			if (open2 > 0.0 && cam_d < 6.0) {
+				hl2 = (1.0 - smoothstep(0.0, 0.018, crack_edge(p * 3.7 + vec2(fbm2(p * 5.0 + 64.0)) * 0.5 + 9.0))) * open2;
+			}
+			hair = max(hl, hl2 * 0.6) * hz * intact * (1.0 - smoothstep(9.0, 14.0, cam_d));
+		}
 		c *= 1.0 - 0.3 * hair * fac;
 		bump -= hair * 0.25;
 		bump += intact * fac * (gnoise(vec2(p.x * 5.0 + p.y * 1.5, p.y * 32.0)) - 0.5) * 0.04;
@@ -202,11 +215,12 @@ void fragment() {
 	float grime = (1.0 - smoothstep(0.0, 0.5 + 0.4 * fbm2(p * 2.0), above)) * 0.35;
 	float streak = smoothstep(0.55, 0.8, fbm2(vec2(p.x * 2.6, p.y * 0.18))) * smoothstep(1.8, 0.0, below_ceil) * decay;
 	float stain = smoothstep(0.62, 0.7, fbm4(p * 0.45 + 31.0)) * decay;
+	float stain_ring_k = smoothstep(2.2, 0.4, below_ceil);
 	float stain_ring = smoothstep(0.6, 0.62, fbm4(p * 0.45 + 31.0)) - smoothstep(0.62, 0.64, fbm4(p * 0.45 + 31.0));
 	c *= 1.0 - grime;
 	c = mix(c, c * vec3(0.72, 0.62, 0.45), streak * 0.6);
 	c = mix(c, c * vec3(0.82, 0.74, 0.58), stain * 0.6);
-	c *= 1.0 - stain_ring * 0.25 * decay;
+	c *= 1.0 - stain_ring * 0.1 * decay * stain_ring_k;
 	// fasaden: vittring som syns även på håll (stora fläckar, regnränder från taket och fönsterblecken,
 	// alger och stänk nedtill, mörkare i hörn); allt på meterskala så att det inte jämnas ut på avstånd
 	if (mode > 0.5 && mode < 1.5) {

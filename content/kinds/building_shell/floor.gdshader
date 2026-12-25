@@ -19,8 +19,14 @@ void fragment() {
 	float rough = 0.85;
 	if (m < 0.5) {
 		c *= 0.8 + 0.3 * fbm4(p * 0.8) + 0.1 * gnoise(p * 12.0);
-		float crack = smoothstep(0.495, 0.5, fbm2(p * 0.9)) - smoothstep(0.5, 0.505, fbm2(p * 0.9));
-		c *= 1.0 - crack * 0.5;
+		// betongen spricker i långa, raka bitar som knycker och grenar sig (cellkanter), och bara en del av
+		// kanterna har öppnat sig; tunnare där de tar slut
+		float open_c = smoothstep(0.48, 0.64, fbm2(p * 0.5 + 21.0));
+		if (open_c > 0.0 && length(wpos - CAMERA_POSITION_WORLD) < 20.0) {
+			vec2 cw = p * 0.7 + vec2(fbm2(p * 1.4 + 3.0), fbm2(p * 1.4 + 8.0)) * 0.45;
+			float crack = (1.0 - smoothstep(0.0, 0.004 + 0.006 * open_c, crack_edge(cw))) * open_c;
+			c *= 1.0 - crack * 0.55;
+		}
 	} else if (m < 1.5) {
 		// linoleum: rutor, slitet, bubblor och rivet
 		vec2 t = fract(p / 0.5);

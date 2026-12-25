@@ -161,6 +161,8 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 31. [gjort 25/12] Spegeln som spricker: strålsprickor som knycker till, ringbitar mellan dem och krossat glas i
     slagpunkten, mörka skåror med en glimt i kanten; sprickan växer ut på en sekund (mirror_crack.gdshader).
     Förut var det vita streck.
+32. [gjort 25/12] Sprickor i puts och betong som kantiga nät (motorns crack_edge, cellkanter, bara en del av
+    kanterna öppna) i stället för slingrande maskar (isolinjer i brus). Räknas bara nära och där klungorna finns.
 
 ## Motor-todo (inte bara Säter)
 

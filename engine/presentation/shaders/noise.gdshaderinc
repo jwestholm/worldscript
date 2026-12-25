@@ -19,3 +19,22 @@ float fbm4(vec2 p) {
 	return s / 0.9375;
 }
 float fbm2(vec2 p) { return (gnoise(p) * 0.66 + gnoise(p * 2.1 + 9.0) * 0.34); }
+// Sprickor (cellkanter): avståndet till närmaste kant mellan slumpade celler, i cellenheter. Kanterna är raka
+// bitar som möts i vinklar, som när puts, lera eller lack spricker; förvräng p först för att de ska knycka.
+float crack_edge(vec2 p) {
+	// en genomgång (3x3 celler): skillnaden mellan närmaste och näst närmaste cellpunkt, halverad, är nära
+	// avståndet till kanten mellan dem (billigt nog för väggar som fyller bilden)
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	float d1 = 8.0;
+	float d2 = 8.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			vec2 r = g + vec2(hash12(i + g), hash12(i + g + 17.3)) - f;
+			float d = dot(r, r);
+			if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+		}
+	}
+	return (sqrt(d2) - sqrt(d1)) * 0.5;
+}
