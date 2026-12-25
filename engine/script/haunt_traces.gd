@@ -777,7 +777,7 @@ static func _sit_drape(mesh: ArrayMesh, c: Vector3, seed: int, turn := 0.0) -> v
 ## undan snabbt (sound). Ingen kropp syns: bara fyra fingrar runt kanten och en tumme. grip_sound: när de griper tag.
 func door_fingers(st: Dictionary, di: int, cam: Camera3D) -> void:
 	var doors: Array = dr.ctx.structure.doors
-	if di < 0 or di >= doors.size():
+	if di < 0 or di >= doors.size() or dr.world_root == null:
 		dr._abort = true
 		return
 	var d: Dictionary = doors[di]

@@ -110,7 +110,10 @@ func stare(pt: Vector3, s: float, tilt := 0.0) -> void:
 
 ## feet: fötternas punkt. yaw: kroppens riktning. aim: ficklampans riktning (värld), eller ZERO.
 func follow(feet: Vector3, yaw: float, pitch: float, aim: Vector3) -> void:
-	global_position = feet
+	if is_inside_tree():
+		global_position = feet
+	else:
+		position = feet # (prov utan scenträd)
 	if bounce:
 		bounce.visible = aim != Vector3.ZERO
 	var dt := get_process_delta_time()
@@ -143,7 +146,7 @@ func follow(feet: Vector3, yaw: float, pitch: float, aim: Vector3) -> void:
 		head.rotation = Vector3(pitch * 0.8, 0, 0)
 	# armen med lampan följer alltid den riktiga lampan (ljuset kommer därifrån), även när kroppen står kvar
 	if aim != Vector3.ZERO:
-		var la := global_transform.basis.inverse() * aim
+		var la := (global_transform.basis if is_inside_tree() else basis).inverse() * aim
 		arm.rotation = Vector3(atan2(la.y, Vector2(la.x, la.z).length()) , atan2(-la.x, -la.z), 0)
 	else:
 		arm.rotation = Vector3(pitch * 0.6, 0, 0)

@@ -163,6 +163,21 @@ func _init() -> void:
 		wm_ok = refl_n == 1 and ms.x > 0.3 and ms.y > 0.4 and (v != 3 or ms.y < 0.7)
 		wn0.free()
 	_ok(wm_ok, "väggspegeln: en spegelyta per variant, storleken på noden (variant 3 har halva glaset kvar)")
+	# spegelbilden som inte vänder sig bort (avatar.stare): kameran tittar rakt fram (-z), men huvudet tittar mot
+	# punkten åt sidan (+x); när det släpper följer kroppen kameran igen
+	var Av := preload("res://engine/player/avatar.gd")
+	var av: Node3D = Av.new()
+	av.build(1.65, true)
+	av.stare(Vector3(5.0, 1.67, 0.0), 2.0, 0.4)
+	av.follow(Vector3.ZERO, 0.0, 0.0, Vector3(0, 0, -1))
+	var hf: Vector3 = (av.basis * av.head.basis) * Vector3(0, 0, -1)
+	var stare_ok := hf.dot(Vector3(1, 0, 0)) > 0.9
+	av.set("_stare_left", 0.0)
+	av.set("_back", 0.0)
+	av.follow(Vector3.ZERO, 0.0, 0.0, Vector3(0, 0, -1))
+	var hf2: Vector3 = (av.basis * av.head.basis) * Vector3(0, 0, -1)
+	_ok(stare_ok and hf2.dot(Vector3(0, 0, -1)) > 0.95, "spegelbilden: huvudet tittar mot punkten under stare, sedan med kameran igen")
+	av.free()
 
 	print("== fler miljöer: myr och park")
 	_ok(c17.has("water_pool") and c17.has("pine"), "skogen har en myr med gölar och tallar")
