@@ -187,9 +187,11 @@ func _process(delta: float) -> void:
 	Prof.end("haunt")
 
 
-func _process_body(delta: float) -> void:
+func _process_body(delta_in: float) -> void:
 	if ctx == null or haunts.is_empty():
 		return
+	# samma klippning som turen: ett hack hoppar inte över steg, och turens händelser håller takten med turen
+	var delta := minf(delta_in, 0.1)
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return

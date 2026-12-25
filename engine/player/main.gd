@@ -1136,7 +1136,7 @@ func _save_shot(path: String) -> String:
 	img.save_png(path)
 	var c := get_viewport().get_camera_3d()
 	# kamerans läge i --cam-form, så att bilden kan tas om från samma ställe
-	print("SHOT %s  --cam %.2f,%.2f,%.2f,%.0f,%.0f" % [path, c.global_position.x, c.global_position.y, c.global_position.z, rad_to_deg(c.global_rotation.y), rad_to_deg(c.global_rotation.x)])
+	print("SHOT %s  --cam %.2f,%.2f,%.2f,%.0f,%.0f%s" % [path, c.global_position.x, c.global_position.y, c.global_position.z, rad_to_deg(c.global_rotation.y), rad_to_deg(c.global_rotation.x), ("  tur %.2f s" % tour_t) if touring else ""])
 	return path
 
 
@@ -1242,6 +1242,14 @@ func _do_shot() -> void:
 	var ws := ua.find("--wait-s")
 	if ws >= 0 and ws + 1 < ua.size():
 		await get_tree().create_timer(float(ua[ws + 1])).timeout
+	# --shot-tour-t T: vänta tills turen kommit till T sekunder (turtid, inte väggklocka: laddningshack i
+	# början flyttar annars bilden), så att samma bild blir samma varje gång
+	var stt := ua.find("--shot-tour-t")
+	if stt >= 0 and stt + 1 < ua.size():
+		var guard := 0
+		while touring and tour_t < float(ua[stt + 1]) and guard < 100000:
+			await get_tree().process_frame
+			guard += 1
 	_save_shot(cli["shot"])
 	get_tree().quit()
 
@@ -1541,10 +1549,16 @@ func _tour_step(delta: float) -> void:
 		_stop_tour()
 		return
 	if _react_t <= 0.0:
+		# ett hack (shaderkompilering, laddning) får inte hoppa över en bit av turen
+		var dt := minf(delta, 0.1)
 		for th in Camera.tour_haunts(tour, ctx):
-			if tour_t < float(th[0]) and tour_t + delta >= float(th[0]):
+			if tour_t < float(th[0]) and tour_t + dt >= float(th[0]):
+				# turens egna händelser hör till turen: de går även när slumpens händelser är av (bilder utan ljud)
+				var was: bool = haunt.enabled
+				haunt.enabled = true
 				haunt.fire(th[1])
-		tour_t += delta
+				haunt.enabled = was
+		tour_t += dt
 	# --tour-until T: avsluta när turen nått T sekunder (korta inspelningar av ett ställe med --tour-from)
 	var tu := OS.get_cmdline_user_args().find("--tour-until")
 	if tu >= 0 and tour_t >= float(OS.get_cmdline_user_args()[tu + 1]):
