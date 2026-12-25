@@ -148,6 +148,21 @@ func _init() -> void:
 	_ok(st_day.dark == 0.0 and st_night.dark >= 0.9, "dag ljus, natt mörk")
 	_ok(float(st_night.a("sun_energy", 2.0)) < float(st_day.a("sun_energy", 2.0)) * 0.3, "svagare ljus på natten")
 	_ok(not st_day.lamp_on("auto") and st_night.lamp_on("auto") and st_day.lamp_on("on") and not st_night.lamp_on(false), "lampor: auto/on/off")
+	# väggspegeln: varje variant har en spegelyta, och spegelns storlek ligger på noden (händelserna immar rätt yta)
+	var wmk: Object = cat.instance(cat.resolve("wall_mirror", "kind"))
+	var wm_ok := wmk != null
+	for v in 4:
+		if not wm_ok:
+			break
+		var wn0: Node3D = wmk.node({"id": "test/wm%d" % v, "variant": v, "x": 0.0, "y": 0.0, "z": 0.0}, {"condition": 0.8}, st_day, null)
+		var refl_n := 0
+		for c in wn0.get_children():
+			if c is MeshInstance3D and c.has_meta("reflector"):
+				refl_n += 1
+		var ms: Vector2 = wn0.get_meta("mirror_size", Vector2.ZERO)
+		wm_ok = refl_n == 1 and ms.x > 0.3 and ms.y > 0.4 and (v != 3 or ms.y < 0.7)
+		wn0.free()
+	_ok(wm_ok, "väggspegeln: en spegelyta per variant, storleken på noden (variant 3 har halva glaset kvar)")
 
 	print("== fler miljöer: myr och park")
 	_ok(c17.has("water_pool") and c17.has("pine"), "skogen har en myr med gölar och tallar")
