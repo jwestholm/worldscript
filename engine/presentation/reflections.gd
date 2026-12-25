@@ -121,6 +121,8 @@ func setup(cam: Camera3D, root: Node, ctx: Object, profile: Dictionary, light: S
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		vp.msaa_3d = Viewport.MSAA_DISABLED
 		vp.positional_shadow_atlas_size = 0 # lampornas skuggor ritas annars om för varje spegel
+		vp.use_occlusion_culling = true # som huvudvyn: väggarna skymmer resten av huset (annars ritas allt)
+		vp.mesh_lod_threshold = 4.0 # spegelbilden är liten: grövre detaljnivå räcker
 		var c := Camera3D.new()
 		c.cull_mask = 0xFFFFF & ~MASK_MIRROR
 		c.keep_aspect = Camera3D.KEEP_HEIGHT

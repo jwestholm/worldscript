@@ -114,6 +114,9 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 16. [gjort] Källaren är fuktig: mörk fuktzon med saltrand, vattenfläckar, rost, mögel, pölar, täta droppar och rör.
 17. [gjort] Föremålen är åldrade (damm, fläckar, repor), golven smutsiga längs väggarna, fasaden väderbiten.
 18. Prestanda: speglar/glas med lätt miljö och glas var tredje bildruta (turen 30 -> 52-60 fps); --fps-log
+    [25/12] Det som kostade mest var sol-/månljusets skuggkarta (4096²), som töms och ritas om för varje vy, även
+    varje spegels: inne nu ett lager, 16 m och 2048² (main.gd _indoor_shadows), speglarnas vyer med ocklusion och
+    grövre detaljnivå. Turen i rum med speglar 36-45 -> 60 fps, utan synlig skillnad.
     visar tid per system (engine/core/prof.gd).
 19. [gjort 24/12 kväll] Ännu fler skrämslar utan gestalt: ljus under en stängd dörr med fötternas skuggor
     (haunt.light_under_door), lamporna som tänds mot en (haunt.lights_coming, steget chain, i turen segment 6),

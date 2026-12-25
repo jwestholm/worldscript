@@ -446,6 +446,27 @@ func _indoor_fog(inside: bool, dt: float) -> void:
 	env.adjustment_saturation = lerpf(1.0, float(demo.get("player", {}).get("indoor_saturation", 1.0)), k)
 
 
+## Inne syns sol- och månljuset bara genom fönstren i närheten: skuggkartan behöver inte täcka 90 m av världen i
+## fyra lager (och kartan ritas om för varje spegel). Inne: kort räckvidd (profilens indoor_shadow_m, 16 m),
+## ett lager och en mindre karta (indoor_shadow_size).
+var _shadow_inside := -1
+func _indoor_shadows(inside: bool) -> void:
+	if sun == null or style == null or _shadow_inside == int(inside):
+		return
+	_shadow_inside = int(inside)
+	var p: Dictionary = style.profile
+	# skuggkartan (atlasen) töms och ritas för varje vy, även speglarnas: 4096² kostar mest av allt i ett rum med
+	# speglar. Inne räcker 2048 gott för 16 m i ett lager; ute profilens storlek
+	if inside:
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun.directional_shadow_max_distance = float(p.get("indoor_shadow_m", 16.0))
+		RenderingServer.directional_shadow_atlas_set_size(int(p.get("indoor_shadow_size", 2048)), true)
+	else:
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if int(p["shadow_splits"]) == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		sun.directional_shadow_max_distance = float(p["shadow_distance_m"])
+		RenderingServer.directional_shadow_atlas_set_size(int(p.get("shadow_size", 4096)), true)
+
+
 ## För händelseregissören: kameran vänder sig mot pos och söker av med lampan i s sekunder (på tur),
 ## eller ryser till (fri gång: spelaren styr själv, så bara ett ryck).
 func react_to(pos: Vector3, s: float) -> void:
@@ -639,6 +660,7 @@ func _setup_nodes() -> void:
 
 
 func _rebuild() -> void:
+	_shadow_inside = -1 # atmosfären sätter solens skuggor på nytt
 	if doc.is_empty():
 		return
 	if _job != null:
@@ -983,6 +1005,7 @@ func _process_main(delta: float) -> void:
 		if dust != null:
 			dust.visible = inside
 		_indoor_fog(inside, minf(delta, 0.1))
+		_indoor_shadows(inside)
 	# långa bildrutor (shaderkompilering efter ett bygge) får inte teleportera aktörer
 	Prof.end("m.fog")
 	var sim := minf(delta, 0.1)
