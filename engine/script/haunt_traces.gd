@@ -1052,7 +1052,7 @@ func ball(st: Dictionary, cam: Camera3D) -> void:
 		dr.audio.require([String(st["roll_sound"])])
 	dr._spot = (b if String(st.get("from", "ahead")) == "behind" else a) + Vector3(0, 0.25, 0) # framför: där den kommer ifrån; bakifrån: dit den rullar
 	if dr.hlog:
-		print("HAUNT boll från %.1f m till %.1f m" % [d, stop_m])
+		print("HAUNT boll (%s) från %s till %s" % [String(st.get("from", "ahead")), str(a.snapped(Vector3.ONE * 0.1)), str(b.snapped(Vector3.ONE * 0.1))])
 
 
 func _ball_step(delta: float, cam: Camera3D) -> void:
