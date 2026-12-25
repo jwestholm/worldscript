@@ -339,7 +339,7 @@ func _side_attr(scheme_name: String, decay: float, burnt: bool, pc: Dictionary, 
 	# trapphusets murade väggar är höga och syns länge i turen, och fuktiga väggar (källaren) flagnar alltid:
 	# de lottas aldrig som hela (de blir annars kala)
 	if u < share_intact and scheme_name != "stair" and float(sc.get("damp", 0.0)) <= 0.0:
-		decay *= 0.12
+		decay *= 0.25 # hel = nymålad en gång på 70-talet: lite flagor ändå
 	elif u < share_intact + share_brick and mode == 0 and (pc["a"] as Vector2).distance_to(pc["b"]) > 2.2:
 		mode = MODES["brick"]
 	lo2.a = decay
