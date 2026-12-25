@@ -42,6 +42,28 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 	for b0 in d.get("buildings", []):
 		var b: Dictionary = b0
 		var pid := str(int(b["id"]))
+		# stadsdelar: små hus inom en cirkel får stil, färg ur en palett och högst så många våningar
+		for dz0 in p.get("districts", []):
+			var dz: Dictionary = dz0
+			var dc := Vector2(float(dz["center"][0]), float(dz["center"][1]))
+			if _centroid(b["pts"]).distance_to(dc) > float(dz["radius"]) or absf(_area(b["pts"])) > float(dz.get("max_area", 250.0)):
+				continue
+			b = b.duplicate()
+			var hsh := absi(int(b["id"]) * 2654435761) % 1000003
+			var pal: Array = dz.get("palette", [])
+			if not pal.is_empty():
+				b["col"] = String(pal[hsh % pal.size()])
+			var rpal: Array = dz.get("roofs", [])
+			if not rpal.is_empty():
+				b["rcol"] = String(rpal[(hsh / 7) % rpal.size()])
+			if dz.has("style"):
+				b["style"] = int(dz["style"])
+			var lvmax := int(dz.get("max_lv", 2))
+			if int(b["lv"]) > lvmax:
+				b["lv"] = 1 + hsh % lvmax
+				b["h"] = float(b["lv"]) * 3.0 + 0.6
+			if dz.has("roof") and String(b.get("roof", "flat")) == "flat":
+				b["roof"] = String(dz["roof"])
 		if patch.has(pid):
 			b = b.duplicate()
 			var pd: Dictionary = patch[pid]
@@ -252,6 +274,15 @@ static func _offset(pts: Array, d: float) -> Array:
 		var q := Vector2(float(pts[i][0]), float(pts[i][1])) + Vector2(-t.y, t.x) * d
 		out.append([q.x, q.y])
 	return out
+
+
+static func _area(pts: Array) -> float:
+	var a := 0.0
+	for i in pts.size():
+		var q0: Array = pts[i]
+		var q1: Array = pts[(i + 1) % pts.size()]
+		a += float(q0[0]) * float(q1[1]) - float(q1[0]) * float(q0[1])
+	return a * 0.5
 
 
 static func _centroid(pts: Array) -> Vector2:

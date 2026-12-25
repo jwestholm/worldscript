@@ -211,7 +211,8 @@ def guess(t, pts, lu, dist_c, hid):
                 lv = 2 if a < 600 else 1
             elif dist_c < 950:
                 # innerstaden: kvarter med 4-6 våningar, små gårdshus lägre
-                lv = (2 + int(r * 2)) if a < 140 else (4 + int(r * 3))
+                # små hus i innerstaden (gårdshus, trähus på Kyrkbacken) är låga; kvartershusen 4-6 våningar
+                lv = (2 + int(r * 1.6)) if a < 160 else ((2 + int(r * 2.5)) if a < 380 else ((3 + int(r * 2.5)) if a < 900 else (4 + int(r * 3))))
             elif "residential" in lu or "garages" in lu or (dist_c > 1300 and not lu):
                 weff = a / max(L, 1.0)  # förskjutna radhuslängor: den omslutande rektangeln är för bred
                 if a < 230 and w < 14:

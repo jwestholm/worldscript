@@ -8067,7 +8067,35 @@
       2
      ]
     ],
-    "buses": 40
+    "buses": 40,
+    "districts": [
+     {
+      "center": [
+       585,
+       1200
+      ],
+      "radius": 85,
+      "max_area": 230,
+      "palette": [
+       "8b2a1e",
+       "8b2a1e",
+       "a33a26",
+       "c9a24a",
+       "d8b35a",
+       "efe9dc",
+       "e6dcc8",
+       "7a2418"
+      ],
+      "roofs": [
+       "5a3a32",
+       "3c3c40",
+       "7c4a3a"
+      ],
+      "style": 2,
+      "max_lv": 2,
+      "roof": "gabled"
+     }
+    ]
    }
   }
  ],

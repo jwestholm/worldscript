@@ -130,6 +130,11 @@
    "max": 200,
    "default": 0,
    "doc": "stadsbussar i trafiken (traffic_kind)"
+  },
+  "districts": {
+   "type": "any",
+   "default": [],
+   "doc": "stadsdelar [{center: [x, z], radius, max_area (m²), palette: [hex], roofs: [hex], style, max_lv, roof}]: små hus inom cirkeln får stil, färg och höjd"
   }
  },
  "outputs": "rutor av <building_kind>/<road_kind>/<area_kind>/<water_kind>/<lamp_kind>, trädentiteter, en <traffic_kind>-entitet, specialhus och utplacerade saker; rutten <route> och ankarna <route>_start, _end, _center"
