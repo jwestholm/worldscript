@@ -1,0 +1,14 @@
+{
+ "catalog": 1,
+ "id": "wall_conduit",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "variants": 4,
+ "summary": "Utanpåliggande elrör av stål under taket längs en vägg, övermålat och rostigt, med klammer, en kopplingsdosa och ett rör ner till en gammal vridströmbrytare; ibland har en bit lossnat och hänger ner med kablarna synliga.",
+ "tags": ["conduit", "electric", "pipe", "switch", "wall", "interior", "building", "decay"],
+ "footprint_m": [2.4, 0.06],
+ "solid": false,
+ "height_m": 0.2,
+ "params": {}
+}

@@ -1831,6 +1831,12 @@
        "kind": "mattress",
        "chance": 0.2,
        "place": "floor"
+      },
+      {
+       "kind": "wall_conduit",
+       "chance": 0.3,
+       "place": "wall",
+       "variants": 4
       }
      ],
      "isolation": [
@@ -1925,6 +1931,12 @@
        "place": "wall",
        "avoid_windows": true,
        "variants": 4
+      },
+      {
+       "kind": "wall_conduit",
+       "chance": 0.5,
+       "place": "wall",
+       "variants": 4
       }
      ],
      "dayroom": [
@@ -1987,6 +1999,12 @@
        "chance": 0.85,
        "place": "wall",
        "avoid_windows": true,
+       "variants": 4
+      },
+      {
+       "kind": "wall_conduit",
+       "chance": 0.4,
+       "place": "wall",
        "variants": 4
       }
      ],
@@ -2159,6 +2177,12 @@
        "chance": 0.5,
        "place": "wall",
        "avoid_windows": true
+      },
+      {
+       "kind": "wall_conduit",
+       "chance": 0.5,
+       "place": "wall",
+       "variants": 4
       }
      ],
      "hall": [
@@ -2208,6 +2232,12 @@
        "chance": 0.9,
        "place": "wall",
        "avoid_windows": true,
+       "variants": 4
+      },
+      {
+       "kind": "wall_conduit",
+       "chance": 0.4,
+       "place": "wall",
        "variants": 4
       }
      ],
@@ -2273,6 +2303,12 @@
        "chance": 0.35,
        "place": "wall",
        "avoid_windows": true
+      },
+      {
+       "kind": "wall_conduit",
+       "chance": 0.5,
+       "place": "wall",
+       "variants": 4
       }
      ],
      "stair": [],
@@ -2308,6 +2344,12 @@
        "chance": 0.6,
        "place": "wall",
        "along_wall": true
+      },
+      {
+       "kind": "wall_conduit",
+       "chance": 0.7,
+       "place": "wall",
+       "variants": 4
       }
      ],
      "storage": [
@@ -2374,6 +2416,12 @@
        ],
        "place": "floor",
        "variants": 2
+      },
+      {
+       "kind": "wall_conduit",
+       "chance": 0.4,
+       "place": "wall",
+       "variants": 4
       }
      ]
     },
