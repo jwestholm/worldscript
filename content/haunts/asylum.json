@@ -1496,6 +1496,75 @@
    "where": "indoor"
   },
   {
+   "id": "haunt.figure_back",
+   "summary": "Längst fram i korridoren står någon med ryggen mot en, alldeles stilla. När lampan har legat på den en stund vänder den sig om. Lampan dör; när den tänds är korridoren tom.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 9,
+     "fade": 1.0
+    },
+    {
+     "t": 0.3,
+     "do": "figure",
+     "path": "ahead",
+     "ahead_m": 7.5,
+     "face_away": true,
+     "turn_s": 2.6,
+     "s": 3.4,
+     "speed": 0.0,
+     "vanish_seen": false,
+     "glimpse": [],
+     "no_glitch": true,
+     "cloud": 0.5,
+     "backlight": [
+      0.5,
+      0.56,
+      0.66,
+      0.8,
+      1.0,
+      3.2
+     ]
+    },
+    {
+     "t": 3.25,
+     "do": "torch",
+     "mode": "off",
+     "s": 0.7
+    },
+    {
+     "t": 3.3,
+     "do": "clear"
+    },
+    {
+     "t": 4.2,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "near",
+     "db": -10
+    },
+    {
+     "t": 4.6,
+     "do": "cold",
+     "amount": 0.6,
+     "s": 12
+    }
+   ],
+   "where": "indoor",
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 2,
+   "weight": 0.8,
+   "tags": [
+    "asylum",
+    "figure"
+   ]
+  },
+  {
    "id": "haunt.figure_outside_run",
    "summary": "Någon springer mellan träden.",
    "steps": [
