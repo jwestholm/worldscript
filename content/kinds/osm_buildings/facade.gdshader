@@ -1,41 +1,133 @@
 shader_type spatial;
-// Stadshusens fasad (kinden osm_buildings): putsens färg ur vertexfärgen, fönster i rader per våning ur UV
-// (u = meter längs väggen, v = meter upp). UV2: x = husets frö, y = våningshöjd. En kväll lyser en del fönster varmt.
+// Stadshusens fasad (kinden osm_buildings). UV = (meter längs väggen, meter upp), UV2 = (husets frö, våningshöjd).
+// COLOR.rgb = väggens färg, COLOR.a = (stil + 16 * butiksplan) / 64. Stilar: 0 puts (innerstad), 1 tegel (flerbostadshus),
+// 2 träpanel (villa, radhus), 3 plåt (industri, hall), 4 glas (kontor, torn), 5 monumental (kyrka, offentligt),
+// 6 betong/skivor (miljonprogram). En kväll lyser en del fönster varmt.
 render_mode cull_back;
 #include "res://engine/presentation/shaders/noise.gdshaderinc"
 
-uniform float lit_share = 0.38;
-uniform float lit_strength = 2.2;
+uniform float lit_share = 0.3;
+uniform float lit_strength = 1.6;
 
 varying vec2 sd;
+varying float sty;
+varying vec3 wn;
 
 void vertex() {
 	sd = UV2;
+	sty = COLOR.a * 64.0;
+	wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
 
-float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float h2(vec2 p) { return hash12(p + 0.37); }
 
 void fragment() {
+	// pixelns storlek i meter på väggen: fina mönster tonar mot sitt medelvärde när de blir mindre än en pixel
+	float px = max(length(fwidth(UV)), 0.0001);
+	float fine_fade = smoothstep(0.012, 0.045, px);
+	float win_fade = smoothstep(0.22, 0.75, px);
+	float st = floor(sty + 0.5);
+	float shop = step(15.5, st);
+	st = st - 16.0 * shop;
 	vec3 base = COLOR.rgb;
 	float fh = max(sd.y, 2.4);
-	vec2 cell = vec2(UV.x / 3.1, UV.y / fh);
+	float seed = sd.x;
+	// fönsterrutnät: bredd per stil
+	float pitch = st < 0.5 ? 3.3 : (st < 1.5 ? 3.6 : (st < 2.5 ? 4.2 : (st < 3.5 ? 7.0 : (st < 4.5 ? 1.6 : (st < 5.5 ? 4.5 : 3.0)))));
+	pitch *= 0.9 + 0.25 * h2(vec2(seed, 1.0));
+	vec2 cell = vec2(UV.x / pitch, UV.y / fh);
 	vec2 id = floor(cell);
 	vec2 f = fract(cell);
-	// sockel och takfot
-	float plinth = 1.0 - step(0.6, UV.y);
-	// fönster: mitt i cellen, inte i sockeln; ibland en blind cell (trapphus, vägg)
-	float hw = 0.26 + 0.08 * h2(vec2(sd.x, 3.0));
-	float win = step(abs(f.x - 0.5), hw) * step(0.3, f.y) * step(f.y, 0.82) * (1.0 - plinth);
-	win *= step(0.12, h2(id + sd.x * 0.37));
-	// putsens variation och smuts nertill
-	float n = fbm2(UV * 0.35 + sd.x);
-	vec3 wall = base * (0.88 + 0.2 * n) * mix(0.82, 1.0, smoothstep(0.0, 2.5, UV.y));
-	wall = mix(wall, base * 0.55, plinth);
-	float lit = step(1.0 - lit_share, h2(id * 1.7 + sd.x * 1.31));
-	vec3 warm = mix(vec3(1.0, 0.72, 0.42), vec3(0.95, 0.85, 0.7), h2(id + 9.0));
-	vec3 glass = vec3(0.05, 0.06, 0.07);
-	ALBEDO = mix(wall, glass, win);
-	ROUGHNESS = mix(0.9, 0.15, win);
-	SPECULAR = mix(0.3, 0.7, win);
-	EMISSION = warm * lit_strength * lit * win * (0.6 + 0.4 * h2(id + 4.0));
+	float ground = 1.0 - step(fh, UV.y);
+	float hw = st < 0.5 ? 0.22 : (st < 1.5 ? 0.3 : (st < 2.5 ? 0.17 : (st < 3.5 ? 0.3 : (st < 4.5 ? 0.46 : (st < 5.5 ? 0.12 : 0.33)))));
+	float y0 = st < 3.5 ? 0.3 : (st < 4.5 ? 0.04 : 0.2);
+	float y1 = st < 3.5 ? 0.82 : (st < 4.5 ? 0.96 : 0.9);
+	if (st > 2.5 && st < 3.5) {
+		// hall: ett band högt upp, inga fönster nere
+		y0 = 0.62; y1 = 0.85;
+	}
+	float win = step(abs(f.x - 0.5), hw) * step(y0, f.y) * step(f.y, y1);
+	// monumentalt: höga rundbågar
+	if (st > 4.5 && st < 5.5) {
+		vec2 q = vec2((f.x - 0.5) / hw, (f.y - 0.2) / 0.62);
+		float arch = step(q.y, 0.75) + step(length(vec2(q.x, (q.y - 0.75) * 2.6)), 1.0) * step(0.75, q.y);
+		win = step(abs(q.x), 1.0) * step(0.0, q.y) * min(arch, 1.0);
+	}
+	// sockel; ibland blinda fält (trapphus, gavel)
+	float plinth = 1.0 - step(0.55, UV.y);
+	win *= 1.0 - plinth;
+	win *= step(0.1, h2(id + seed * 0.37));
+	// butiksplan i innerstaden: stora skyltfönster, mörk list ovanför
+	if (shop > 0.5 && ground > 0.5) {
+		float sf = step(abs(f.x - 0.5), 0.42) * step(0.12, UV.y / fh) * step(UV.y / fh, 0.78);
+		win = sf;
+	}
+	vec3 wall = base;
+	float n = fbm2(UV * 0.35 + seed);
+	if (st < 0.5) {
+		// puts: list mellan våningarna, mjuk fläckighet
+		float band = smoothstep(0.03, 0.0, abs(f.y - 0.98)) * 0.12;
+		wall = base * (0.9 + 0.14 * n) + band;
+	} else if (st < 1.5) {
+		// tegel: förband och fogar
+		vec2 bq = vec2(UV.x / 0.25, UV.y / 0.075);
+		bq.x += 0.5 * mod(floor(bq.y), 2.0);
+		vec2 bf = fract(bq);
+		float joint = max(step(0.88, bf.x), step(0.82, bf.y));
+		float var_b = h2(floor(bq)) * 0.16;
+		wall = mix(base * (0.86 + var_b), vec3(0.62, 0.6, 0.56), joint * 0.55);
+		wall = mix(wall, mix(base * 0.94, vec3(0.62, 0.6, 0.56), 0.13), fine_fade);
+		// balkonger: mörkare nischer i vissa fönsterkolumner, plattor vid golven
+		float balc = step(0.6, h2(vec2(id.x, seed))) * (1.0 - ground);
+		float slab = step(abs(f.y - 0.02), 0.03) * balc * step(abs(f.x - 0.5), 0.45);
+		wall = mix(wall, wall * 0.55, balc * step(abs(f.x - 0.5), 0.45) * step(0.05, f.y) * step(f.y, 0.3));
+		wall = mix(wall, vec3(0.75, 0.74, 0.7), slab);
+	} else if (st < 2.5) {
+		// träpanel: stående bräder, skarvar
+		float bd = fract(UV.x / 0.14);
+		wall = base * (0.9 + 0.1 * n) * (1.0 - 0.18 * mix(step(0.9, bd), 0.1, fine_fade));
+	} else if (st < 3.5) {
+		// korrugerad plåt
+		wall = base * (0.82 + 0.18 * mix(0.5 + 0.5 * sin(UV.x * 37.0), 0.5, fine_fade)) * (0.92 + 0.1 * n);
+	} else if (st < 4.5) {
+		// glas: mörka rutor med ljusa profiler
+		wall = base * 0.85;
+	} else if (st < 5.5) {
+		wall = base * (0.88 + 0.16 * n);
+	} else {
+		// betongskivor med fogar
+		float pj = max(step(0.97, fract(UV.x / 2.4)), step(0.97, fract(UV.y / (fh * 0.5))));
+		wall = base * (0.9 + 0.12 * n) * (1.0 - 0.25 * pj);
+	}
+	// fönsterfoder i ljust (inte glas, plåt)
+	float frame = 0.0;
+	if (st < 2.5 || st > 4.5) {
+		float wf = step(abs(f.x - 0.5), hw + 0.035) * step(y0 - 0.03, f.y) * step(f.y, y1 + 0.025) * (1.0 - plinth) * step(0.1, h2(id + seed * 0.37));
+		frame = wf * (1.0 - win) * (1.0 - smoothstep(0.03, 0.09, px));
+	}
+	wall = mix(wall, base * 0.5 + vec3(0.32), frame * 0.8);
+	wall = mix(wall, wall * 0.55, plinth);
+	wall *= mix(0.8, 1.0, smoothstep(0.0, 2.5, UV.y)); // smuts nertill
+	// glaset speglar himlen lite (uppåt ljusare), rutor i olika toner
+	float lit = step(1.0 - lit_share, h2(id * 1.7 + seed * 1.31));
+	vec3 warm = mix(vec3(1.0, 0.7, 0.4), vec3(0.95, 0.88, 0.75), h2(id + 9.0));
+	vec3 glass = mix(vec3(0.05, 0.06, 0.075), vec3(0.2, 0.26, 0.32), 0.35 + 0.4 * h2(id + 3.3));
+	if (st > 3.5 && st < 4.5) {
+		glass = mix(vec3(0.12, 0.17, 0.22), vec3(0.32, 0.42, 0.5), f.y);
+		lit *= step(0.4, h2(id * 0.3 + 2.0));
+	}
+	float mull = 0.0;
+	if (st < 2.5) {
+		mull = step(abs(f.x - 0.5), 0.012) * win; // spröjs
+	}
+	// på avstånd: fönstren blir en jämn ton (andelen glas i rutnätet), inget flimmer
+	float cover = 2.0 * hw * (y1 - y0) * 0.9 * (1.0 - plinth);
+	float winv = mix(win * (1.0 - mull * (1.0 - smoothstep(0.005, 0.02, px))), cover, win_fade);
+	lit = mix(lit, lit_share * 0.6, win_fade);
+	ALBEDO = mix(wall, glass, winv);
+	ROUGHNESS = mix(0.88, 0.32, winv); // inte spegelblankt: skärmreflexerna brusar på småglas
+	METALLIC = mix(st > 2.5 && st < 3.5 ? 0.35 : 0.0, 0.2, winv);
+	SPECULAR = mix(0.3, 0.8, winv);
+	float shop_glow = shop * ground * win * 0.9;
+	EMISSION = warm * lit_strength * (lit * winv * (0.55 + 0.45 * h2(id + 4.0)) + shop_glow);
 }

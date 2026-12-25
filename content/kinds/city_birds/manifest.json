@@ -1,0 +1,10 @@
+{"catalog": 1, "id": "city_birds", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Fågelflockar över en stad: måsar som glider över vattnet, duvor som virvlar över ett torg, kajor kring ett kyrktorn. Varje fågel flyger en egen mjuk bana kring flockens mitt; vingarna slår i shadern (måsar glider mer).",
+ "tags": ["birds", "gull", "pigeon", "jackdaw", "flock", "city", "life", "sky"],
+ "footprint_m": [1.0, 1.0],
+ "params": {
+  "species": {"type": "enum", "values": ["gull", "pigeon", "jackdaw"], "default": "gull"},
+  "count": {"type": "int", "min": 1, "max": 400, "default": 24},
+  "radius_m": {"type": "num", "min": 2, "max": 600, "default": 60},
+  "height_m": {"type": "any", "default": [15, 45], "doc": "[lägst, högst] över punkten"},
+  "speed_mps": {"type": "num", "min": 1, "max": 30, "default": 9}}}

@@ -9,6 +9,7 @@
   "margin_m": {"type": "num", "min": 0, "max": 200, "default": 48, "doc": "terräng utanför den gångbara ytan"},
   "cell_size_m": {"type": "num", "min": 8, "max": 128, "default": 32, "doc": "presentationsceller, påverkar inte layouten"},
   "decor": {"type": "bool", "default": true, "doc": "miljöns dekor (grästuvor, kvistar ...); false i stora världar"},
+  "vis_scale": {"type": "num", "min": 0.25, "max": 10, "default": 1.0, "doc": "skala på hur långt bort instansade saker (träd, buskar) syns; en drönare över en stad vill ha 3-5"},
   "ground_step_m": {"type": "num", "min": 0.25, "max": 16, "default": 1.0, "doc": "markens rutnät i meter (presentation); 1 = som förr, en stad på flera km vill ha 4-8"},
   "environment": {"type": "string", "doc": "katalog-id eller kortnamn av typen environment"},
   "season": {"type": "string", "doc": "katalog-id eller kortnamn av typen season (endast presentation)"},

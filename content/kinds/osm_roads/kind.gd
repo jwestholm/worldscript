@@ -1,82 +1,226 @@
 extends RefCounted
 ## Stadens gator i en ruta (generatorn city.osm): varje väg blir ett band med sin bredd längs linjen (hörnen
-## sammanfogade), lite ovanför marken efter klass och lager så att korsningar inte flimrar. road.gdshader ritar
-## asfalten och markeringarna.
+## sammanfogade), lite ovanför marken efter klass så att korsningar inte flimrar. road.gdshader ritar asfalt med
+## körfältslinjer, gatsten, järnväg och grus. Broar lyfts med ramper i ändarna och får kant, räcke och pelare.
+## Häckar, staket och murar (b_*) blir låga kroppar längs linjen.
 
 const ROAD = preload("res://content/kinds/osm_roads/road.gdshader")
 const Geo = preload("res://engine/presentation/geo.gd")
 
-# klass -> [färg, markering (0, 0.5, 1), höjd över marken]
+# klass -> [färg, slag (shaderns COLOR.a), höjd över marken]
 const CLS := {
-	"motorway": [Color(0.2, 0.2, 0.21), 1.0, 0.09], "motorway_link": [Color(0.21, 0.21, 0.22), 0.0, 0.085],
-	"trunk": [Color(0.2, 0.2, 0.21), 1.0, 0.08], "primary": [Color(0.22, 0.22, 0.23), 1.0, 0.075],
-	"secondary": [Color(0.23, 0.23, 0.24), 1.0, 0.07], "secondary_link": [Color(0.23, 0.23, 0.24), 0.0, 0.068],
-	"tertiary": [Color(0.24, 0.24, 0.25), 0.5, 0.065], "tertiary_link": [Color(0.24, 0.24, 0.25), 0.0, 0.063],
-	"residential": [Color(0.26, 0.26, 0.27), 0.0, 0.06], "unclassified": [Color(0.26, 0.26, 0.27), 0.0, 0.06],
-	"living_street": [Color(0.3, 0.29, 0.28), 0.0, 0.058], "service": [Color(0.28, 0.28, 0.28), 0.0, 0.055],
-	"pedestrian": [Color(0.42, 0.4, 0.37), 0.0, 0.052], "cycleway": [Color(0.3, 0.27, 0.26), 0.0, 0.05],
-	"footway": [Color(0.44, 0.42, 0.38), 0.0, 0.045], "path": [Color(0.4, 0.36, 0.3), 0.0, 0.04], "steps": [Color(0.5, 0.48, 0.45), 0.0, 0.045],
+	"motorway": [Color(0.24, 0.24, 0.25), 0.4, 0.12], "motorway_link": [Color(0.25, 0.25, 0.26), 0.4, 0.115],
+	"trunk": [Color(0.24, 0.24, 0.25), 0.4, 0.11], "trunk_link": [Color(0.25, 0.25, 0.26), 0.4, 0.105],
+	"primary": [Color(0.26, 0.26, 0.27), 0.4, 0.1], "primary_link": [Color(0.26, 0.26, 0.27), 0.0, 0.098],
+	"secondary": [Color(0.27, 0.27, 0.28), 0.4, 0.095], "secondary_link": [Color(0.27, 0.27, 0.28), 0.0, 0.093],
+	"tertiary": [Color(0.28, 0.28, 0.29), 0.2, 0.09], "tertiary_link": [Color(0.28, 0.28, 0.29), 0.0, 0.088],
+	"residential": [Color(0.3, 0.3, 0.31), 0.0, 0.085], "unclassified": [Color(0.3, 0.3, 0.31), 0.0, 0.085],
+	"living_street": [Color(0.42, 0.38, 0.34), 0.6, 0.083], "service": [Color(0.32, 0.32, 0.32), 0.0, 0.08],
+	"pedestrian": [Color(0.55, 0.5, 0.45), 0.6, 0.078], "cycleway": [Color(0.36, 0.33, 0.32), 0.0, 0.075],
+	"footway": [Color(0.5, 0.48, 0.44), 0.0, 0.072], "path": [Color(0.52, 0.46, 0.38), 1.0, 0.07],
+	"steps": [Color(0.55, 0.53, 0.5), 0.6, 0.072], "track": [Color(0.5, 0.44, 0.36), 1.0, 0.068],
+	"bridleway": [Color(0.5, 0.44, 0.36), 1.0, 0.068], "rail": [Color(0.4, 0.38, 0.35), 0.8, 0.13],
 }
 
 
-func node(e: Dictionary, p: Dictionary, _style: Object, _ctx: Object) -> Node3D:
+func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var root := Node3D.new()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var solid := Geo.begin()
 	var n := 0
 	for r in p.get("r", []):
-		var flat: Array = r[0]
+		var flat: Array = r["p"]
 		var pts := PackedVector2Array()
 		for i in range(0, flat.size() - 1, 2):
 			pts.append(Vector2(float(flat[i]), float(flat[i + 1])))
 		if pts.size() < 2:
 			continue
-		var w := float(r[1]) * 0.5
-		var spec: Array = CLS.get(String(r[2]), [Color(0.26, 0.26, 0.27), 0.0, 0.05])
-		var col: Color = spec[0]
-		col.a = float(spec[1])
-		var y := float(spec[2]) + 0.012 * clampf(float(r[4]), 0.0, 3.0)
-		var along := 0.0
-		var prev_l := Vector3.ZERO
-		var prev_r := Vector3.ZERO
-		for i in pts.size():
-			var t := Vector2.ZERO
-			if i == 0:
-				t = (pts[1] - pts[0]).normalized()
-			elif i == pts.size() - 1:
-				t = (pts[i] - pts[i - 1]).normalized()
-			else:
-				t = ((pts[i] - pts[i - 1]).normalized() + (pts[i + 1] - pts[i]).normalized()).normalized()
-				if t.length() < 0.01:
-					t = (pts[i + 1] - pts[i]).normalized()
-			var nrm := Vector2(-t.y, t.x)
-			# hörnen: bredda så att bandet håller sin bredd (inte mer än dubbelt)
-			var k := 1.0
-			if i > 0 and i < pts.size() - 1:
-				var seg_n := Vector2(-(pts[i + 1] - pts[i]).normalized().y, (pts[i + 1] - pts[i]).normalized().x)
-				k = clampf(1.0 / maxf(0.5, nrm.dot(seg_n)), 1.0, 2.0)
-			var l := Vector3(pts[i].x + nrm.x * w * k, y, pts[i].y + nrm.y * w * k)
-			var rr := Vector3(pts[i].x - nrm.x * w * k, y, pts[i].y - nrm.y * w * k)
-			if i > 0:
-				along += pts[i].distance_to(pts[i - 1])
-				var a0 := along - pts[i].distance_to(pts[i - 1])
-				var q := [prev_l, prev_r, rr, l]
-				var uv := [Vector2(-1, a0), Vector2(1, a0), Vector2(1, along), Vector2(-1, along)]
-				for kk in [0, 1, 2, 0, 2, 3]:
-					st.set_color(col)
-					st.set_normal(Vector3.UP)
-					st.set_uv(uv[kk])
-					st.add_vertex(q[kk])
-				n += 1
-			prev_l = l
-			prev_r = rr
+		var c := String(r["c"])
+		if c.begins_with("b_"):
+			_barrier(solid, pts, c)
+			continue
+		if c == "pier":
+			continue
+		n += _road(st, solid, pts, r, c)
+	var mesh := ArrayMesh.new()
 	if n > 0:
-		var mesh := ArrayMesh.new()
 		var m := ShaderMaterial.new()
 		m.shader = ROAD
 		Geo.commit(st, mesh, m, "roads")
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(mi)
+	Geo.commit(solid, mesh, style.vc_mat("osm_solid", 0.9), "solid")
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	root.add_child(mi)
 	return root
+
+
+static func _road(st: SurfaceTool, solid: SurfaceTool, pts: PackedVector2Array, r: Dictionary, c: String) -> int:
+	var w := float(r["w"]) * 0.5
+	var spec: Array = CLS.get(c, [Color(0.3, 0.3, 0.31), 0.0, 0.08])
+	var col: Color = spec[0]
+	var kind := float(spec[1])
+	if String(r.get("sf", "")) == "stone":
+		kind = 0.6
+		col = Color(0.5, 0.46, 0.42)
+	elif String(r.get("sf", "")) == "gravel":
+		kind = 1.0
+		col = Color(0.52, 0.47, 0.4)
+	if r.has("rb") and kind > 0.1 and kind < 0.5:
+		kind = 0.0 # rondellen: inga mittlinjer runt varvet
+	col = col.srgb_to_linear()
+	col.a = kind
+	var lanes := float(r.get("ln", 1 if r.has("ow") else 2))
+	if not r.has("ow") and not r.has("ln"):
+		lanes = 2.0
+	if r.has("ow") and r.has("ln"):
+		lanes = float(r["ln"])
+	var base := float(spec[2])
+	# bro: lyft med ramper i ändarna (korta broar över ån är låga)
+	var cum := PackedFloat32Array()
+	var L := 0.0
+	cum.append(0.0)
+	for i in range(1, pts.size()):
+		L += pts[i].distance_to(pts[i - 1])
+		cum.append(L)
+	var bh := 0.0
+	if r.has("br"):
+		bh = 5.6 * maxf(1.0, float(r.get("ly", 1))) if L >= 45.0 else 1.4
+	var ramp := minf(30.0, L * 0.35)
+	var ys := PackedFloat32Array()
+	for i in pts.size():
+		var s := cum[i]
+		var y := base
+		if bh > 0.0:
+			y += bh * smoothstep(0.0, ramp, s) * smoothstep(0.0, ramp, L - s)
+		ys.append(y)
+	# en bro med ramper behöver fler punkter för att ramperna ska bli mjuka
+	if bh > 0.0 and pts.size() < 12:
+		var np := PackedVector2Array()
+		var ny := PackedFloat32Array()
+		var segs := 16
+		for k in segs + 1:
+			var s := L * float(k) / float(segs)
+			var j := 0
+			while j < cum.size() - 2 and cum[j + 1] < s:
+				j += 1
+			var t := (s - cum[j]) / maxf(cum[j + 1] - cum[j], 0.001)
+			np.append(pts[j].lerp(pts[j + 1], clampf(t, 0.0, 1.0)))
+			ny.append(base + bh * smoothstep(0.0, ramp, s) * smoothstep(0.0, ramp, L - s))
+		pts = np
+		ys = ny
+	var along := 0.0
+	var prev_l := Vector3.ZERO
+	var prev_r := Vector3.ZERO
+	var n := 0
+	var lefts: Array = []
+	var rights: Array = []
+	for i in pts.size():
+		var t := Vector2.ZERO
+		if i == 0:
+			t = (pts[1] - pts[0]).normalized()
+		elif i == pts.size() - 1:
+			t = (pts[i] - pts[i - 1]).normalized()
+		else:
+			t = ((pts[i] - pts[i - 1]).normalized() + (pts[i + 1] - pts[i]).normalized()).normalized()
+			if t.length() < 0.01:
+				t = (pts[i + 1] - pts[i]).normalized()
+		var nrm := Vector2(-t.y, t.x)
+		var k := 1.0
+		if i > 0 and i < pts.size() - 1:
+			var sd := (pts[i + 1] - pts[i]).normalized()
+			k = clampf(1.0 / maxf(0.5, nrm.dot(Vector2(-sd.y, sd.x))), 1.0, 2.0)
+		var y := ys[i]
+		var l := Vector3(pts[i].x + nrm.x * w * k, y, pts[i].y + nrm.y * w * k)
+		var rr := Vector3(pts[i].x - nrm.x * w * k, y, pts[i].y - nrm.y * w * k)
+		lefts.append(l)
+		rights.append(rr)
+		if i > 0:
+			var seg := pts[i].distance_to(pts[i - 1])
+			var a0 := along
+			along += seg
+			var q := [prev_l, prev_r, rr, l]
+			var uv := [Vector2(-1, a0), Vector2(1, a0), Vector2(1, along), Vector2(-1, along)]
+			for kk in [0, 1, 2, 0, 2, 3]:
+				st.set_color(col)
+				st.set_normal(Vector3.UP)
+				st.set_uv(uv[kk])
+				st.set_uv2(Vector2(lanes, w * 2.0))
+				st.add_vertex(q[kk])
+			n += 1
+		prev_l = l
+		prev_r = rr
+	if bh > 0.0:
+		_bridge(solid, lefts, rights, base, c == "rail")
+	return n
+
+
+## Brons kropp: kanter (räcke 0,9 m), undersida och pelare där den är högt upp.
+static func _bridge(st: SurfaceTool, lefts: Array, rights: Array, base: float, rail: bool) -> void:
+	var cc := Color(0.62, 0.61, 0.58)
+	var acc := 0.0
+	for i in range(1, lefts.size()):
+		for side in [lefts, rights]:
+			var a: Vector3 = side[i - 1]
+			var b: Vector3 = side[i]
+			var mid := (a + b) * 0.5
+			var half := (b - a) * 0.5
+			# räcke (dubbelsidigt) och kantbalk ner till 0,8 m under körbanan
+			Geo.quad(st, mid + Vector3(0, 0.45, 0), half, Vector3(0, 0.45, 0), cc)
+			Geo.quad(st, mid + Vector3(0, 0.45, 0), -half, Vector3(0, 0.45, 0), cc.darkened(0.1))
+			Geo.quad(st, mid - Vector3(0, 0.4, 0), half, Vector3(0, 0.4, 0), cc.darkened(0.15))
+			Geo.quad(st, mid - Vector3(0, 0.4, 0), -half, Vector3(0, 0.4, 0), cc.darkened(0.15))
+		# undersida
+		var l0: Vector3 = lefts[i - 1]
+		var l1: Vector3 = lefts[i]
+		var r0: Vector3 = rights[i - 1]
+		var r1: Vector3 = rights[i]
+		Geo.tri(st, l0 - Vector3(0, 0.8, 0), r0 - Vector3(0, 0.8, 0), r1 - Vector3(0, 0.8, 0), Vector3.DOWN, cc.darkened(0.35))
+		Geo.tri(st, l0 - Vector3(0, 0.8, 0), r1 - Vector3(0, 0.8, 0), l1 - Vector3(0, 0.8, 0), Vector3.DOWN, cc.darkened(0.35))
+		acc += l0.distance_to(l1)
+		if acc > 18.0 and l1.y - base > 2.5:
+			acc = 0.0
+			var m := (l1 + r1) * 0.5
+			var hh := (m.y - 0.8) * 0.5
+			var dir := (l1 - r1)
+			dir.y = 0.0
+			var wdt := dir.length() * (0.6 if not rail else 0.4)
+			dir = dir.normalized()
+			var fw := Vector3(-dir.z, 0, dir.x)
+			for sg in [-1.0, 1.0]:
+				Geo.quad(st, Vector3(m.x, hh, m.z) + fw * 0.5 * sg, dir * wdt * 0.5 * sg, Vector3(0, hh, 0), cc.darkened(0.2))
+				Geo.quad(st, Vector3(m.x, hh, m.z) + dir * wdt * 0.5 * sg, -fw * 0.5 * sg, Vector3(0, hh, 0), cc.darkened(0.25))
+
+
+static func _barrier(st: SurfaceTool, pts: PackedVector2Array, c: String) -> void:
+	var h := 1.3
+	var th := 0.4
+	var col := Color(0.2, 0.32, 0.14)
+	match c:
+		"b_fence":
+			h = 1.1
+			th = 0.02
+			col = Color(0.4, 0.4, 0.38)
+		"b_wall", "b_city_wall":
+			h = 1.6
+			th = 0.18
+			col = Color(0.55, 0.52, 0.48)
+		"b_retaining_wall":
+			h = 1.0
+			th = 0.2
+			col = Color(0.5, 0.48, 0.45)
+	for i in range(1, pts.size()):
+		var a := Vector3(pts[i - 1].x, 0.0, pts[i - 1].y)
+		var b := Vector3(pts[i].x, 0.0, pts[i].y)
+		var half := (b - a) * 0.5
+		if half.length() < 0.05:
+			continue
+		var d := half.normalized()
+		var nrm := Vector3(d.z, 0, -d.x)
+		var mid := (a + b) * 0.5 + Vector3(0, h * 0.5, 0)
+		var cv := col if c != "b_hedge" else col * (0.85 + 0.3 * float(i % 3) / 3.0)
+		cv.a = 1.0
+		Geo.quad(st, mid + nrm * th, half, Vector3(0, -h * 0.5, 0), cv)
+		Geo.quad(st, mid - nrm * th, -half, Vector3(0, -h * 0.5, 0), cv.darkened(0.1))
+		if th > 0.05:
+			Geo.quad(st, mid + Vector3(0, h * 0.5, 0), half, nrm * th, cv.lightened(0.08))

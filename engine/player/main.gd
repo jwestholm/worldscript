@@ -513,6 +513,11 @@ func _indoor_shadows(inside: bool) -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if int(p["shadow_splits"]) == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_max_distance = float(p["shadow_distance_m"])
 		RenderingServer.directional_shadow_atlas_set_size(int(p.get("shadow_size", 4096)), true)
+	# demot kan se längre (en drönare över en stad) och ha skuggor längre bort
+	var dp: Dictionary = demo.get("player", {})
+	cam.far = float(dp.get("view_m", 400.0))
+	if not inside and dp.has("shadow_m"):
+		sun.directional_shadow_max_distance = float(dp["shadow_m"])
 
 
 ## För händelseregissören: kameran vänder sig mot pos och söker av med lampan i s sekunder (på tur),

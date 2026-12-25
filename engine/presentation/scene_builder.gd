@@ -77,7 +77,7 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 		var sink: float = place.get("sink_m", 0.0)
 		var squash: float = place.get("squash_y", 1.0)
 		var vr: Dictionary = style.profile["vis_range_m"]
-		var vis := float(vr.get(kid, vr["default"]))
+		var vis := float(vr.get(kid, vr["default"])) * float(ctx.doc.get("vis_scale", 1.0))
 		# i rutor: en multimesh över hela världen har en jättelik AABB, så varken synfältet eller visibility_range
 		# skär bort något. Rutans sida följer siktavståndet (gräs i små rutor, träd i stora); få exemplar: en ruta.
 		var cell_m := clampf(vis * 0.4, 16.0, 64.0)

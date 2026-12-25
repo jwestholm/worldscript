@@ -1,5 +1,5 @@
 {"catalog": 1, "id": "osm_areas", "type": "kind", "script": "kind.gd", "render": "node",
- "summary": "Stadens ytor i en ruta (ur city.osm): gräsmattor, parker, skog och vatten som platta ytor lite ovanför marken.",
- "tags": ["grass", "park", "water", "city", "osm", "surface", "human"],
+ "summary": "Stadens ytor i en ruta (ur city.osm): gräsmattor med klippränder, parker, skog, parkeringar med rutor, idrottsplaner med linjer, torg i sten, perronger, sand, industrimark och kyrkogårdar som platta ytor strax ovanför marken.",
+ "tags": ["grass", "park", "parking", "pitch", "square", "city", "osm", "surface", "human"],
  "footprint_m": [1.0, 1.0],
- "params": {"a": {"type": "any", "default": [], "doc": "[[x,z,...], klass] i lokala meter"}}}
+ "params": {"a": {"type": "any", "default": [], "doc": "[[x,z,...], klass, frö] i lokala meter"}}}

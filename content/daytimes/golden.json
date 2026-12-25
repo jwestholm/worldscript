@@ -1,0 +1,57 @@
+{
+ "catalog": 1,
+ "id": "daytime.golden",
+ "type": "daytime",
+ "label": "kvällssol",
+ "order": 2.5,
+ "summary": "Sommarkväll i gyllene timmen: låg varm sol från nordväst, långa skuggor, klar himmel som går mot rosa vid horisonten. Lite ljus i fönstren.",
+ "tags": [
+  "evening",
+  "golden_hour",
+  "sunset",
+  "summer",
+  "warm"
+ ],
+ "dark": 0.22,
+ "mix": 0.55,
+ "atmosphere": {
+  "sun_elevation_deg": 10,
+  "sun_azimuth_deg": 292,
+  "sun_color": [
+   1.0,
+   0.72,
+   0.46
+  ],
+  "sky_top": [
+   0.2,
+   0.38,
+   0.68
+  ],
+  "sky_horizon": [
+   0.98,
+   0.78,
+   0.56
+  ],
+  "fog_color": [
+   0.95,
+   0.82,
+   0.66
+  ],
+  "ambient_color": [
+   0.86,
+   0.78,
+   0.7
+  ],
+  "ambient_sky": 0.45,
+  "sky_ground": [
+   0.98,
+   0.88,
+   0.76
+  ]
+ },
+ "scale": {
+  "sun_energy": 1.6,
+  "ambient": 0.5,
+  "fog_density": 0.35
+ }
+}

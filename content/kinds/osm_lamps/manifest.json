@@ -1,0 +1,5 @@
+{"catalog": 1, "id": "osm_lamps", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Gatlyktor i en ruta (ur city.osm): grå stolpar med arm ut över gatan, höga dubbelarmar längs motorvägen. Armaturen lyser varmt i skymning och mörker. Instansade (en MultiMesh per sort).",
+ "tags": ["lamp", "street_lamp", "light", "street", "city", "osm", "human"],
+ "footprint_m": [0.4, 0.4],
+ "params": {"l": {"type": "any", "default": [], "doc": "[[x, z, vridning, sort], ...] lokala meter; sort 0 gata, 1 led/motorväg"}}}

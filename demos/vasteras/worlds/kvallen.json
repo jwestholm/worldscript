@@ -1,28 +1,262 @@
 {
  "schema_version": 3,
  "world_id": "vasteras_kvallen",
- "title": "Västerås en fredagskväll: Lerkärlsgatan 3 till Stadshotellet",
+ "title": "Västerås en sommarkväll: drönarflygning från Brandthovda till Stora torget och Mälaren",
  "seed": "0x0721",
- "size_m": 4527,
- "margin_m": 60,
+ "size_m": 4971,
+ "margin_m": 200,
  "cell_size_m": 128,
- "ground_step_m": 6,
+ "ground_step_m": 8,
  "decor": false,
  "environment": "park",
- "season": "late_autumn",
- "time_of_day": "dusk",
+ "season": "summer",
+ "time_of_day": "golden",
  "soundscape": "",
- "wind": {"strength": 0.3},
- "atmosphere": {"fog_density": 0.0012, "grade": {"contrast": 1.08, "saturation": 0.95, "brightness": 1.05}},
+ "wind": {
+  "strength": 0.25
+ },
+ "atmosphere": {
+  "fog_density": 0.0002,
+  "exposure": 1.1,
+  "ambient": 0.6,
+  "grade": {
+   "contrast": 1.18,
+   "saturation": 1.32,
+   "brightness": 1.02
+  }
+ },
  "layers": [
-  {"use": "terrain.heightfield", "id": "mark", "params": {"height_m": 0.4, "frequency": 0.002, "detail_m": 0.0, "edge_rise_m": 0}},
-  {"use": "city.osm", "id": "stad", "params": {
-   "file": "res://demos/vasteras/data/vasteras.json",
-   "chunk_m": 160,
-   "route": "drive",
-   "place": [
-    {"id": "volvon", "kind": "car_estate", "at_m": 4.0, "side_m": 0.0, "data": {"color": "white", "plate": "CHR 033"}}
-   ]
-  }}
- ]
+  {
+   "use": "terrain.heightfield",
+   "id": "mark",
+   "params": {
+    "height_m": 0.0,
+    "frequency": 0.0015,
+    "detail_m": 0.0,
+    "edge_rise_m": 0
+   }
+  },
+  {
+   "use": "city.osm",
+   "id": "stad",
+   "params": {
+    "file": "res://demos/vasteras/data/vasteras.json",
+    "chunk_m": 200,
+    "route": "drive",
+    "traffic_kind": "city_traffic",
+    "cars": 420,
+    "walkers": 320,
+    "parked": 900,
+    "place": [
+     {
+      "id": "volvon",
+      "kind": "car_estate",
+      "at_m": 4.0,
+      "side_m": 0.0,
+      "data": {
+       "color": "white",
+       "plate": "CHR 033"
+      }
+     }
+    ],
+    "special": {
+     "533160032": {
+      "kind": "landmark_tower",
+      "data": {
+       "style": "cathedral",
+       "top_m": 91.8
+      }
+     },
+     "816437871": {
+      "kind": "landmark_tower",
+      "data": {
+       "style": "campanile",
+       "top_m": 65,
+       "wall": [
+        0.64,
+        0.63,
+        0.6
+       ],
+       "copper": [
+        0.38,
+        0.56,
+        0.48
+       ]
+      }
+     }
+    },
+    "patch": {
+     "9229971": {
+      "rcol": "5e8e7a",
+      "roof": "gabled",
+      "h": 24,
+      "lv": 3
+     },
+     "1974263": {
+      "col": "a19e97",
+      "rcol": "5e8e7a",
+      "mat": "granite",
+      "style": 0
+     },
+     "94576506": {
+      "col": "a8927a",
+      "rcol": "3c4046",
+      "roof": "flat",
+      "h": 18,
+      "lv": 4,
+      "style": 0,
+      "sign": "STADSHOTELLET",
+      "sign_at": [
+       774.6,
+       1473.2
+      ]
+     },
+     "532218420": {
+      "style": 4,
+      "col": "4f7396"
+     },
+     "95148753": {
+      "style": 1,
+      "col": "8e3b2a"
+     }
+    },
+    "urban": {
+     "center": [
+      774.6,
+      1473.2
+     ],
+     "radius": 950
+    },
+    "outskirts": [
+     {
+      "pts": [
+       [
+        -9000,
+        -9000
+       ],
+       [
+        0,
+        -9000
+       ],
+       [
+        0,
+        3141
+       ],
+       [
+        -9000,
+        3141
+       ]
+      ],
+      "c": "countryside"
+     },
+     {
+      "pts": [
+       [
+        0,
+        -9000
+       ],
+       [
+        4971,
+        -9000
+       ],
+       [
+        4971,
+        0
+       ],
+       [
+        0,
+        0
+       ]
+      ],
+      "c": "countryside"
+     },
+     {
+      "pts": [
+       [
+        4971,
+        -9000
+       ],
+       [
+        13971,
+        -9000
+       ],
+       [
+        13971,
+        4971
+       ],
+       [
+        4971,
+        4971
+       ]
+      ],
+      "c": "countryside"
+     },
+     {
+      "pts": [
+       [
+        4588,
+        4971
+       ],
+       [
+        13971,
+        4971
+       ],
+       [
+        13971,
+        13971
+       ],
+       [
+        4588,
+        13971
+       ]
+      ],
+      "c": "countryside"
+     },
+     {
+      "pts": [
+       [
+        -9000,
+        3141
+       ],
+       [
+        0,
+        3141
+       ],
+       [
+        0,
+        4971
+       ],
+       [
+        -9000,
+        4971
+       ]
+      ],
+      "c": "water"
+     },
+     {
+      "pts": [
+       [
+        -9000,
+        4971
+       ],
+       [
+        4588,
+        4971
+       ],
+       [
+        4588,
+        13971
+       ],
+       [
+        -9000,
+        13971
+       ]
+      ],
+      "c": "water"
+     }
+    ]
+   }
+  }
+ ],
+ "vis_scale": 4.0
 }

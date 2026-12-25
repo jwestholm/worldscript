@@ -1,83 +1,279 @@
 extends RefCounted
-## Stadens hus i en ruta (generatorn city.osm): varje grundplan blir väggar (fönsterrader i facade.gdshader) och ett
-## platt tak; låga hus (radhus och villor) får sadeltak av betongpannor längs sin längsta sida. Färgen efter hustyp
-## och ett frö. Lokalt: grundplanen i meter kring entitetens punkt.
+## Stadens hus i en ruta (generatorn city.osm). Varje grundplan blir väggar (stil, färg och fönster i facade.gdshader)
+## och ett tak. Taket är ett höjdfält över grundplanen längs dess omslutande rektangel: sadeltak (gabled), valmat
+## (hipped), pyramid, pulpet (skillion) eller platt med takkant och teknikrum. Väggarna når upp till taket, så att
+## gavlar blir hela. Gårdar (hål) får egna väggar inåt. Byggnadsdelar (min_height) börjar högre upp.
 
 const FACADE = preload("res://content/kinds/osm_buildings/facade.gdshader")
+const ROOF = preload("res://content/kinds/osm_buildings/roof.gdshader")
 const Geo = preload("res://engine/presentation/geo.gd")
 
-const PAL_CITY := [Color(0.82, 0.74, 0.6), Color(0.78, 0.64, 0.5), Color(0.86, 0.82, 0.72), Color(0.7, 0.48, 0.36), Color(0.62, 0.62, 0.6), Color(0.84, 0.78, 0.62)]
-const PAL_LOW := [Color(0.62, 0.32, 0.24), Color(0.82, 0.8, 0.74), Color(0.5, 0.42, 0.32), Color(0.74, 0.7, 0.6), Color(0.56, 0.24, 0.18)]
-const PAL_IND := [Color(0.62, 0.64, 0.66), Color(0.55, 0.58, 0.6), Color(0.7, 0.68, 0.62)]
+const PAL_CITY := [Color(0.86, 0.76, 0.55), Color(0.84, 0.68, 0.5), Color(0.9, 0.86, 0.76), Color(0.8, 0.56, 0.42), Color(0.92, 0.9, 0.84), Color(0.86, 0.8, 0.62), Color(0.74, 0.7, 0.62), Color(0.88, 0.72, 0.6)]
+const PAL_BRICK := [Color(0.6, 0.28, 0.2), Color(0.55, 0.3, 0.22), Color(0.66, 0.36, 0.26), Color(0.48, 0.26, 0.2), Color(0.72, 0.6, 0.48)]
+const PAL_WOOD := [Color(0.92, 0.9, 0.86), Color(0.56, 0.16, 0.12), Color(0.9, 0.8, 0.56), Color(0.62, 0.64, 0.62), Color(0.76, 0.8, 0.82), Color(0.94, 0.94, 0.9), Color(0.5, 0.42, 0.34)]
+const PAL_IND := [Color(0.66, 0.68, 0.7), Color(0.58, 0.6, 0.62), Color(0.72, 0.7, 0.64), Color(0.42, 0.48, 0.54), Color(0.75, 0.75, 0.73)]
+const PAL_GLASS := [Color(0.5, 0.56, 0.6), Color(0.62, 0.64, 0.66)]
+const PAL_CONC := [Color(0.74, 0.73, 0.7), Color(0.82, 0.8, 0.74), Color(0.66, 0.66, 0.64)]
+const ROOF_TIN := [Color(0.16, 0.16, 0.17), Color(0.22, 0.23, 0.24), Color(0.36, 0.17, 0.13), Color(0.3, 0.42, 0.36), Color(0.2, 0.2, 0.2)]
+const ROOF_TILE := [Color(0.45, 0.17, 0.12), Color(0.16, 0.16, 0.16), Color(0.36, 0.24, 0.18), Color(0.5, 0.22, 0.15), Color(0.24, 0.23, 0.23)]
+const ROOF_FLAT := [Color(0.2, 0.2, 0.21), Color(0.3, 0.3, 0.29), Color(0.15, 0.15, 0.16), Color(0.36, 0.35, 0.33), Color(0.24, 0.23, 0.22)]
 
 
-func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
+func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var root := Node3D.new()
 	var walls := SurfaceTool.new()
 	walls.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var roofs := Geo.begin()
 	var n_w := 0
 	for b in p.get("b", []):
-		var flat: Array = b[0]
-		var pts := PackedVector2Array()
-		for i in range(0, flat.size() - 1, 2):
-			pts.append(Vector2(float(flat[i]), float(flat[i + 1])))
-		if pts.size() < 3:
-			continue
-		# medurs/moturs: väggarna ska vända utåt
-		if _signed_area(pts) < 0.0:
-			pts.reverse()
-		var h := float(b[1])
-		var typ := String(b[2])
-		var lv := maxi(1, int(b[3]))
-		var sd := int(b[4])
-		var low := int(b[5]) == 1 or typ in ["house", "detached", "terrace", "semidetached_house", "garage", "garages", "shed"]
-		var pal: Array = PAL_LOW if low else (PAL_IND if typ in ["industrial", "warehouse", "retail", "commercial", "garages", "roof"] else PAL_CITY)
-		var col: Color = pal[sd % pal.size()]
-		var eave := h if not low else h - 0.0
-		var fh := eave / float(lv)
-		var u := 0.0
-		for i in pts.size():
-			var a := pts[i]
-			var c := pts[(i + 1) % pts.size()]
-			var L := a.distance_to(c)
-			if L < 0.05:
-				continue
-			var d := (c - a) / L
-			var nrm := Vector3(d.y, 0, -d.x) # utåt för moturs ordning i x/z
-			var q := [Vector3(a.x, 0, a.y), Vector3(c.x, 0, c.y), Vector3(c.x, eave, c.y), Vector3(a.x, eave, a.y)]
-			var uvs := [Vector2(u, 0), Vector2(u + L, 0), Vector2(u + L, eave), Vector2(u, eave)]
-			for k in [0, 1, 2, 0, 2, 3]:
-				walls.set_color(col)
-				walls.set_normal(nrm)
-				walls.set_uv(uvs[k])
-				walls.set_uv2(Vector2(float(sd), fh))
-				walls.add_vertex(q[k])
-			u += L
-			n_w += 1
-		if low and pts.size() >= 4:
-			_gable(roofs, pts, eave, sd)
-		else:
-			var tri := Geometry2D.triangulate_polygon(pts)
-			var rc := Color(0.2, 0.2, 0.21).lerp(Color(0.32, 0.3, 0.28), float(sd % 7) / 7.0)
-			for k in range(0, tri.size() - 2, 3):
-				Geo.tri(roofs, Vector3(pts[tri[k]].x, eave, pts[tri[k]].y), Vector3(pts[tri[k + 1]].x, eave, pts[tri[k + 1]].y),
-					Vector3(pts[tri[k + 2]].x, eave, pts[tri[k + 2]].y), Vector3.UP, rc)
+		n_w += _building(b, walls, roofs)
 	var mesh := ArrayMesh.new()
 	if n_w > 0:
 		var fm := ShaderMaterial.new()
 		fm.shader = FACADE
+		# tända fönster efter mörkret (dag: inga, kvällssol: några, natt: många)
+		var dk := float(style.get("dark")) if style.get("dark") != null else 0.0
+		fm.set_shader_parameter("lit_strength", 2.6 * clampf((dk - 0.15) * 1.6, 0.0, 1.0))
+		fm.set_shader_parameter("lit_share", lerpf(0.12, 0.38, clampf(dk, 0.0, 1.0)))
 		Geo.commit(walls, mesh, fm, "walls")
-	Geo.commit(roofs, mesh, style.vc_mat("osm_roof", 0.85), "roofs")
+	var rm := ShaderMaterial.new()
+	rm.shader = ROOF
+	Geo.commit(roofs, mesh, rm, "roofs")
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	root.add_child(mi)
+	# skyltar: butikernas namn på väggen närmast butiken, och husets egen skylt (sign) mot en punkt (sign_at)
+	var panels := Geo.begin()
+	var np := 0
+	for b in p.get("b", []):
+		var pts := _pts(b["p"])
+		if pts.size() < 3:
+			continue
+		if _area(pts) < 0.0:
+			pts.reverse()
+		for sg in b.get("ss", []):
+			np += _sign(root, panels, pts, String(sg[0]), Vector2(float(sg[1]), float(sg[2])), 3.6, 0.55, int(b.get("s", 0)) + np, false)
+		if b.has("sg") and b.has("sa"):
+			var sa: Array = b["sa"]
+			var hgt := float(b["h"])
+			np += _sign(root, panels, pts, String(b["sg"]), Vector2(float(sa[0]), float(sa[1])), maxf(4.0, hgt * 0.72), 1.3, 0, true)
+	if np > 0:
+		var pm := ArrayMesh.new()
+		Geo.commit(panels, pm, style.vc_mat("osm_sign", 0.6), "panels")
+		var pmi := MeshInstance3D.new()
+		pmi.mesh = pm
+		root.add_child(pmi)
 	return root
 
 
-## Sadeltak över grundplanens omslutande rektangel längs den längsta sidan (radhuslängor, villor): två takfall,
-## gavlar, takfot som sticker ut lite. Betongpannor i rött, brunt eller svart.
-static func _gable(st: SurfaceTool, pts: PackedVector2Array, eave: float, sd: int) -> void:
+const SIGN_COLS := [[Color(0.08, 0.08, 0.09), Color(1, 1, 1)], [Color(0.7, 0.06, 0.05), Color(1, 1, 1)], [Color(0.05, 0.2, 0.45), Color(1, 0.95, 0.7)],
+	[Color(0.95, 0.93, 0.88), Color(0.1, 0.1, 0.12)], [Color(0.1, 0.32, 0.18), Color(1, 1, 1)], [Color(0.95, 0.75, 0.1), Color(0.08, 0.08, 0.08)]]
+
+
+## En skylt på den vägg som ligger närmast punkten q (mot = true: den vägg vars utsida vetter mest mot q).
+## Panel bakom texten (utom husets stora skylt: bokstäver direkt på fasaden), Label3D med texten.
+func _sign(root: Node3D, panels: SurfaceTool, pts: PackedVector2Array, text: String, q: Vector2, y: float, hgt: float, s: int, facing: bool) -> int:
+	if text.strip_edges() == "":
+		return 0
+	var best := -1
+	var bd := 1e9
+	var bt := 0.5
+	for i in pts.size():
+		var a := pts[i]
+		var c := pts[(i + 1) % pts.size()]
+		var L := a.distance_to(c)
+		if L < 3.0:
+			continue
+		var d := (c - a) / L
+		var nrm := Vector2(d.y, -d.x)
+		var t := clampf((q - a).dot(d) / L, 0.15, 0.85)
+		var sc := 0.0
+		if facing:
+			var mid := (a + c) * 0.5
+			sc = -nrm.dot((q - mid).normalized()) * 10.0 - minf(L, 40.0) * 0.05
+			t = 0.5
+		else:
+			sc = q.distance_to(a + d * L * t)
+		if sc < bd:
+			bd = sc
+			best = i
+			bt = t
+	if best < 0:
+		return 0
+	var a2 := pts[best]
+	var c2 := pts[(best + 1) % pts.size()]
+	var L2 := a2.distance_to(c2)
+	var d2 := (c2 - a2) / L2
+	var n2 := Vector2(d2.y, -d2.x)
+	var w := minf(float(text.length()) * hgt * 0.62 + hgt * 0.6, L2 * 0.8)
+	var pos2 := a2 + d2 * clampf(L2 * bt, w * 0.5, L2 - w * 0.5)
+	var nrm3 := Vector3(n2.x, 0, n2.y)
+	var p3 := Vector3(pos2.x, y, pos2.y) + nrm3 * 0.12
+	var cols: Array = SIGN_COLS[absi(s) % SIGN_COLS.size()]
+	if not facing:
+		Geo.quad(panels, p3 - nrm3 * 0.04, Vector3(d2.x, 0, d2.y) * w * 0.5, Vector3(0, -hgt * 0.75, 0), cols[0])
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 64
+	l.pixel_size = hgt / 64.0 * 0.95
+	l.outline_size = 0 if not facing else 10
+	l.modulate = cols[1] if not facing else Color(0.96, 0.9, 0.7)
+	l.outline_modulate = Color(0.1, 0.08, 0.05)
+	l.position = p3 + nrm3 * 0.03
+	l.basis = Basis.looking_at(-nrm3, Vector3.UP)
+	l.double_sided = false
+	l.shaded = true
+	# texten får inte bli bredare än panelen
+	var fit := w / maxf(0.1, float(text.length()) * hgt * 0.62)
+	if fit < 1.0:
+		l.pixel_size *= fit
+	root.add_child(l)
+	return 1
+
+
+static func _pts(flat: Array) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(0, flat.size() - 1, 2):
+		pts.append(Vector2(float(flat[i]), float(flat[i + 1])))
+	return pts
+
+
+static func _hash(s: int, k: int) -> float:
+	return float(((s * 73856093) ^ (k * 19349663)) & 0xFFFF) / 65535.0
+
+
+static func _col(hexs: String, fallback: Color) -> Color:
+	if hexs.length() == 6 and hexs.is_valid_hex_number():
+		return Color.html(hexs)
+	return fallback
+
+
+## Stil (fasadens shader) och väggfärg ur typ, material, läge och frö.
+static func _style(b: Dictionary) -> Array:
+	var t := String(b.get("t", "yes"))
+	var s := int(b.get("s", 0))
+	var r := _hash(s, 5)
+	var mat := String(b.get("m", ""))
+	var lv := int(b.get("lv", 1))
+	var st := 0
+	var pal: Array = PAL_CITY
+	if t in ["church", "cathedral", "chapel"]:
+		st = 5
+		pal = PAL_BRICK
+	elif mat == "glass" or (t == "office" and lv >= 6) or (lv >= 10 and r < 0.4):
+		st = 4
+		pal = PAL_GLASS
+	elif t in ["industrial", "warehouse", "sports_hall", "garages", "garage", "storage_tank", "service", "roof", "carport"] or (t == "retail" and lv <= 2):
+		st = 3
+		pal = PAL_IND
+	elif b.has("lo"):
+		st = 2 if r < 0.78 else 1
+		pal = PAL_WOOD if st == 2 else PAL_BRICK
+	elif mat == "brick":
+		st = 1
+		pal = PAL_BRICK
+	elif mat in ["plaster", "stone", "granite"]:
+		st = 0
+	elif t in ["school", "hospital", "public", "university"]:
+		st = 1 if r < 0.6 else 0
+		pal = PAL_BRICK if st == 1 else PAL_CITY
+	elif b.has("ci"):
+		st = 0 if r < 0.72 else 1
+		pal = PAL_CITY if st == 0 else PAL_BRICK
+	elif b.has("su") or t in ["apartments", "residential"]:
+		st = 1 if r < 0.5 else (6 if r < 0.8 else 0)
+		pal = PAL_BRICK if st == 1 else (PAL_CONC if st == 6 else PAL_CITY)
+	else:
+		if absf(_area(_pts(b["p"]))) > 1800.0:
+			st = 3
+			pal = PAL_IND
+	if b.has("st"):
+		st = int(b["st"])
+		pal = [PAL_CITY, PAL_BRICK, PAL_WOOD, PAL_IND, PAL_GLASS, PAL_BRICK, PAL_CONC][clampi(st, 0, 6)]
+	var c: Color = pal[int(_hash(s, 9) * pal.size()) % pal.size()]
+	c = _col(String(b.get("c", "")), c)
+	var shop := 1 if b.has("ci") and lv >= 3 and st in [0, 1] and _hash(s, 11) < 0.65 else 0
+	return [st, c, shop]
+
+
+func _building(b: Dictionary, walls: SurfaceTool, roofs: SurfaceTool) -> int:
+	var pts := _pts(b["p"])
+	if pts.size() < 3:
+		return 0
+	if _area(pts) < 0.0:
+		pts.reverse()
+	var holes: Array = []
+	for hf in b.get("ho", []):
+		var hp := _pts(hf)
+		if hp.size() >= 3:
+			if _area(hp) > 0.0:
+				hp.reverse() # hålen åt andra hållet: väggarna vänder in mot gården
+			holes.append(hp)
+	var s := int(b.get("s", 0))
+	var h := float(b["h"])
+	var lv := maxi(1, int(b.get("lv", 1)))
+	var y0 := float(b.get("mh", -0.6))
+	var roof := String(b.get("r", "flat"))
+	var sty := _style(b)
+	var st: int = sty[0]
+	var col: Color = (sty[1] as Color).srgb_to_linear()
+	col.a = (float(st) + 16.0 * float(sty[2])) / 64.0
+	# rektangeln längs längsta sidan
+	var fr := _frame(pts)
+	var hw: float = fr[3]
+	# oregelbundna grundplaner (förskjutna radhus, L-hus): taket följer avståndet till närmaste vägg ("skel"),
+	# ett valmat tak över vilken form som helst; mycket konstiga former får platt tak
+	var rect := absf(_area(pts)) / (4.0 * float(fr[2]) * hw)
+	var per := 0.0
+	for i in pts.size():
+		per += pts[i].distance_to(pts[(i + 1) % pts.size()])
+	if roof != "flat" and roof != "pyramidal" and rect < 0.86:
+		roof = "skel" if rect > 0.35 and holes.is_empty() else "flat"
+	var low := b.has("lo")
+	var tanp := 0.52 if low else (0.85 if b.has("ci") else 0.6)
+	var rise := minf(hw * tanp, 4.0 if low else 7.5)
+	if b.has("rh"):
+		rise = float(b["rh"])
+	if roof == "pyramidal":
+		rise = maxf(rise, hw * 1.2)
+	if roof == "skel":
+		rise = minf(absf(_area(pts)) / maxf(per, 1.0) * tanp, 4.0 if low else 7.5)
+	var eave := h
+	if roof != "flat" and not b.has("rh") and not low:
+		eave = maxf(h - rise * 0.5, h * 0.6) # höjden i datan är till nocken: takfoten lite lägre
+	var fh := (eave - maxf(y0, 0.0)) / float(lv)
+	var info := [roof, fr[0], fr[1], fr[2], hw, eave, rise, pts, tanp]
+	var n := 0
+	var rings: Array = [pts]
+	rings.append_array(holes)
+	for ring in rings:
+		var rp: PackedVector2Array = ring
+		var u := 0.0
+		for i in rp.size():
+			var a := rp[i]
+			var c := rp[(i + 1) % rp.size()]
+			var L := a.distance_to(c)
+			if L < 0.05:
+				continue
+			var d := (c - a) / L
+			var nrm := Vector3(d.y, 0, -d.x)
+			var ta := _roof_y(info, a)
+			var tc := _roof_y(info, c)
+			var q := [Vector3(a.x, y0, a.y), Vector3(c.x, y0, c.y), Vector3(c.x, tc, c.y), Vector3(a.x, ta, a.y)]
+			var uvs := [Vector2(u, y0), Vector2(u + L, y0), Vector2(u + L, tc), Vector2(u, ta)]
+			for k in [0, 1, 2, 0, 2, 3]:
+				walls.set_color(col)
+				walls.set_normal(nrm)
+				walls.set_uv(uvs[k])
+				walls.set_uv2(Vector2(float(s % 997), fh))
+				walls.add_vertex(q[k])
+			u += L
+			n += 1
+	_roof(b, roofs, pts, holes, info, s, st, low)
+	return n
+
+
+static func _frame(pts: PackedVector2Array) -> Array:
 	var best := 0.0
 	var ax := Vector2.RIGHT
 	for i in pts.size():
@@ -92,44 +288,210 @@ static func _gable(st: SurfaceTool, pts: PackedVector2Array, eave: float, sd: in
 		var l := Vector2(q.dot(ax), q.dot(ay))
 		mn = mn.min(l)
 		mx = mx.max(l)
-	var o := 0.35
-	mn -= Vector2(o, o)
-	mx += Vector2(o, o)
-	var w := mx.y - mn.y
-	var rise := clampf(w * 0.28, 0.8, 3.2)
-	var cols := [Color(0.42, 0.16, 0.12), Color(0.18, 0.17, 0.17), Color(0.35, 0.24, 0.18)]
-	var rc: Color = cols[sd % cols.size()]
-	var midy := (mn.y + mx.y) * 0.5
-	var P := func(lx: float, ly: float, y: float) -> Vector3:
-		var v := ax * lx + ay * ly
-		return Vector3(v.x, y, v.y)
-	var e0: Vector3 = P.call(mn.x, mn.y, eave - 0.1)
-	var e1: Vector3 = P.call(mx.x, mn.y, eave - 0.1)
-	var r0: Vector3 = P.call(mn.x, midy, eave + rise)
-	var r1: Vector3 = P.call(mx.x, midy, eave + rise)
-	var f0: Vector3 = P.call(mn.x, mx.y, eave - 0.1)
-	var f1: Vector3 = P.call(mx.x, mx.y, eave - 0.1)
-	var n1 := (e1 - e0).cross(r0 - e0).normalized()
-	if n1.y < 0.0:
-		n1 = -n1
-	Geo.tri(st, e0, e1, r1, n1, rc)
-	Geo.tri(st, e0, r1, r0, n1, rc)
-	var n2 := (f0 - f1).cross(r1 - f1).normalized()
-	if n2.y < 0.0:
-		n2 = -n2
-	Geo.tri(st, f1, f0, r0, n2, rc.darkened(0.12))
-	Geo.tri(st, f1, r0, r1, n2, rc.darkened(0.12))
-	# gavlarna (trekanter i väggfärg-grått)
-	var gc := Color(0.55, 0.5, 0.45)
-	var g0: Vector3 = P.call(mn.x, mn.y, eave)
-	var g1: Vector3 = P.call(mn.x, mx.y, eave)
-	Geo.tri(st, g0, g1, r0, -Vector3(ax.x, 0, ax.y), gc)
-	var g2: Vector3 = P.call(mx.x, mn.y, eave)
-	var g3: Vector3 = P.call(mx.x, mx.y, eave)
-	Geo.tri(st, g2, g3, r1, Vector3(ax.x, 0, ax.y), gc)
+	var cl := (mn + mx) * 0.5
+	var ctr := ax * cl.x + ay * cl.y
+	var hl := (mx.x - mn.x) * 0.5
+	var hw := (mx.y - mn.y) * 0.5
+	if hw > hl:
+		# längsta kanten var inte husets längd (oregelbunden form): byt axlar
+		ax = ay
+		var t := hl
+		hl = hw
+		hw = t
+	return [ax, ctr, maxf(hl, 0.5), maxf(hw, 0.5)]
 
 
-static func _signed_area(pts: PackedVector2Array) -> float:
+## Takets höjd i en punkt (lokal grundplan): fältet för taktypen över rektangeln.
+static func _roof_y(info: Array, q: Vector2) -> float:
+	var roof: String = info[0]
+	var eave: float = info[5]
+	if roof == "flat":
+		return eave
+	var ax: Vector2 = info[1]
+	var ctr: Vector2 = info[2]
+	var hl: float = info[3]
+	var hw: float = info[4]
+	var rise: float = info[6]
+	var l := q - ctr
+	var u := absf(l.dot(ax))
+	var v := l.dot(Vector2(-ax.y, ax.x))
+	var av := absf(v)
+	if roof == "skel":
+		var pp: PackedVector2Array = info[7]
+		var dmin := 1e9
+		for i in pp.size():
+			var a := pp[i]
+			var b := pp[(i + 1) % pp.size()]
+			var ab := b - a
+			var t := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+			dmin = minf(dmin, q.distance_to(a + ab * t))
+		return eave + minf(rise, dmin * float(info[8]))
+	match roof:
+		"gabled", "saltbox", "gambrel", "round":
+			return eave + rise * clampf(1.0 - av / hw, 0.0, 1.0)
+		"pyramidal", "cone", "dome":
+			return eave + rise * clampf(1.0 - maxf(u / hl, av / hw), 0.0, 1.0)
+		"skillion":
+			return eave + rise * clampf((v + hw) / (2.0 * hw), 0.0, 1.0)
+	# valmat (hipped, mansard, half-hipped ...): lika lutning åt alla håll, nocken längs mitten
+	var k := rise / hw
+	return eave + minf(rise, minf(k * maxf(hw - av, 0.0), k * maxf(hl - u, 0.0)))
+
+
+static func _inside(q: Vector2, pts: PackedVector2Array, holes: Array) -> bool:
+	if not Geometry2D.is_point_in_polygon(q, pts):
+		return false
+	for hp in holes:
+		if Geometry2D.is_point_in_polygon(q, hp):
+			return false
+	return true
+
+
+func _roof(b: Dictionary, st_r: SurfaceTool, pts: PackedVector2Array, holes: Array, info: Array, s: int, st: int, low: bool) -> void:
+	var roof: String = info[0]
+	var eave: float = info[5]
+	var rc: Color
+	if roof == "flat":
+		rc = ROOF_FLAT[int(_hash(s, 21) * ROOF_FLAT.size()) % ROOF_FLAT.size()]
+	elif low or st == 2 or not b.has("ci"):
+		rc = ROOF_TILE[int(_hash(s, 21) * ROOF_TILE.size()) % ROOF_TILE.size()]
+	else:
+		rc = ROOF_TIN[int(_hash(s, 21) * ROOF_TIN.size()) % ROOF_TIN.size()]
+	rc = _col(String(b.get("rc", "")), rc)
+	# takets material (roof.gdshader läser sorten ur alfa)
+	var ar0 := absf(_area(pts))
+	if roof == "flat":
+		var hr := _hash(s, 23)
+		rc.a = 0.85 if (hr < 0.07 and ar0 > 300.0) else (0.3 if hr < 0.45 else 0.1)
+	elif low or st == 2 or not b.has("ci"):
+		rc.a = 0.7 if _hash(s, 24) < 0.8 else 0.5
+	else:
+		rc.a = 0.5
+	if b.has("rc") and String(b["rc"]).begins_with("5e8"):
+		rc.a = 0.5 # koppar: falsad
+	var tri := PackedInt32Array()
+	var all := PackedVector2Array(pts)
+	if roof == "flat" and holes.is_empty():
+		tri = Geometry2D.triangulate_polygon(pts)
+	else:
+		for hp in holes:
+			all.append_array(hp)
+		if roof == "skel":
+			# rutnät inuti (tätare för små hus) så att takfallen och nockarna blir rätt
+			var mn := Vector2(1e9, 1e9)
+			var mx := Vector2(-1e9, -1e9)
+			for q in pts:
+				mn = mn.min(q)
+				mx = mx.max(q)
+			var stp := clampf(float(info[6]) / float(info[8]) * 0.5, 0.8, 3.0)
+			var gx := mn.x + stp * 0.5
+			while gx < mx.x:
+				var gz := mn.y + stp * 0.5
+				while gz < mx.y:
+					var q := Vector2(gx, gz)
+					if _inside(q, pts, holes):
+						all.append(q)
+					gz += stp
+				gx += stp
+		elif roof != "flat":
+			# punkter inuti: längs nocken och i ett glest rutnät, så att fältets plan blir rätt
+			var ax: Vector2 = info[1]
+			var ctr: Vector2 = info[2]
+			var hl: float = info[3]
+			var hw: float = info[4]
+			var ay := Vector2(-ax.y, ax.x)
+			var step := clampf(minf(hl, hw) * 0.5, 1.0, 4.0)
+			var ru := -hl
+			while ru <= hl + 0.01:
+				for rv in [-hw * 0.5, 0.0, hw * 0.5]:
+					var q: Vector2 = ctr + ax * ru + ay * float(rv)
+					if _inside(q, pts, holes):
+						all.append(q)
+				ru += step
+			# valmade tak: där nocken slutar
+			if not roof in ["gabled", "saltbox", "gambrel", "round", "skillion"]:
+				for sg in [-1.0, 1.0]:
+					var q2: Vector2 = ctr + ax * maxf(hl - hw, 0.0) * sg
+					if _inside(q2, pts, holes):
+						all.append(q2)
+		var dt := Geometry2D.triangulate_delaunay(all)
+		for k in range(0, dt.size() - 2, 3):
+			var cc := (all[dt[k]] + all[dt[k + 1]] + all[dt[k + 2]]) / 3.0
+			if _inside(cc, pts, holes):
+				tri.append(dt[k])
+				tri.append(dt[k + 1])
+				tri.append(dt[k + 2])
+	for k in range(0, tri.size() - 2, 3):
+		var a := all[tri[k]]
+		var bb := all[tri[k + 1]]
+		var c := all[tri[k + 2]]
+		var va := Vector3(a.x, _roof_y(info, a), a.y)
+		var vb := Vector3(bb.x, _roof_y(info, bb), bb.y)
+		var vc := Vector3(c.x, _roof_y(info, c), c.y)
+		var nn := (vb - va).cross(vc - va)
+		if nn.length() < 1e-6:
+			continue
+		if nn.y < 0.0:
+			var t := vb
+			vb = vc
+			vc = t
+			nn = -nn
+		Geo.tri(st_r, va, vb, vc, nn.normalized(), rc)
+	if roof == "flat":
+		# takkant (en låg mur runt taket) och teknikrum/fläktar på större tak
+		var pc := rc.lightened(0.18)
+		pc.a = 0.0
+		for i in pts.size():
+			var a := pts[i]
+			var c := pts[(i + 1) % pts.size()]
+			if a.distance_to(c) < 0.1:
+				continue
+			var d := (c - a).normalized()
+			var nrm := Vector3(d.y, 0, -d.x)
+			var half := Vector3(c.x - a.x, 0, c.y - a.y) * 0.5
+			var mid := Vector3((a.x + c.x) * 0.5, eave + 0.25, (a.y + c.y) * 0.5)
+			Geo.quad(st_r, mid, half, Vector3(0, -0.25, 0), pc)
+			Geo.quad(st_r, mid + Vector3(0, 0.25, 0) - nrm * 0.12, half, nrm * 0.12, pc.lightened(0.1))
+		var ar := absf(_area(pts))
+		# solpaneler på en del större platta tak: rader inne på taket, en bit från kanten
+		if ar > 220.0 and _hash(s, 27) < 0.3:
+			var axp: Vector2 = info[1]
+			var ctp: Vector2 = info[2]
+			var ayp := Vector2(-axp.y, axp.x)
+			var hlp := float(info[3]) - 2.0
+			var hwp := float(info[4]) - 2.0
+			var rowz := -hwp
+			while rowz < hwp - 1.0:
+				var ux := -hlp
+				while ux < hlp - 1.0:
+					var q := ctp + axp * (ux + 0.5) + ayp * (rowz + 0.85)
+					if _inside(q, pts, holes) and _inside(q + axp * 0.6, pts, holes) and _inside(q - axp * 0.6, pts, holes):
+						Geo.quad(st_r, Vector3(q.x, eave + 0.45, q.y), Vector3(axp.x, 0, axp.y) * 0.5, Vector3(-ayp.x, 0, -ayp.y) * 0.85, Color(0.1, 0.12, 0.2, 0.95), 1.0)
+					ux += 1.05
+				rowz += 2.6
+		if ar > 250.0:
+			var ax2: Vector2 = info[1]
+			var ctr2: Vector2 = info[2]
+			var nb := 1 + int(_hash(s, 31) * minf(4.0, ar / 400.0))
+			for i in nb:
+				var q := ctr2 + ax2 * (float(info[3]) * (_hash(s, 40 + i) - 0.5) * 1.2) + Vector2(-ax2.y, ax2.x) * (float(info[4]) * (_hash(s, 50 + i) - 0.5) * 1.2)
+				if not _inside(q, pts, holes):
+					continue
+				var bw := 1.2 + _hash(s, 60 + i) * 3.0
+				var bh := 1.0 + _hash(s, 70 + i) * 1.8
+				_box(st_r, Vector3(q.x, eave + bh * 0.5, q.y), Vector3(ax2.x, 0, ax2.y) * bw, Vector3(-ax2.y, 0, ax2.x) * bw * 0.7, bh * 0.5, Color(0.62, 0.62, 0.6, 0.0) if i % 2 == 0 else Color(0.5, 0.5, 0.5, 0.0))
+
+
+## Låda: c = mitten, u och v = hela sidorna, hh = halva höjden.
+static func _box(st: SurfaceTool, c: Vector3, u: Vector3, v: Vector3, hh: float, col: Color) -> void:
+	var up := Vector3(0, hh, 0)
+	Geo.quad(st, c + up, u * 0.5, -v * 0.5, col)
+	for sg in [-1.0, 1.0]:
+		Geo.quad(st, c + v * 0.5 * sg, u * 0.5 * sg, up, col.darkened(0.12))
+		Geo.quad(st, c + u * 0.5 * sg, -v * 0.5 * sg, up, col.darkened(0.2))
+
+
+static func _area(pts: PackedVector2Array) -> float:
 	var s := 0.0
 	for i in pts.size():
 		var a := pts[i]

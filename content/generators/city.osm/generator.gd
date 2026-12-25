@@ -1,14 +1,22 @@
 extends RefCounted
-## En riktig stad ur förberedd kartdata (tools/osm_city.py): hus, gator och ytor delas upp i rutor (chunk_m) och
-## varje ruta blir en entitet med sina former i lokala meter (kinden bygger en mesh per ruta). Körvägen blir världens
-## rutt. Deterministiskt: samma fil ger samma layout (ingen slump här).
+## En riktig stad ur förberedd kartdata (tools/osm_city.py): hus, gator, ytor, vatten och gatlyktor delas upp i
+## rutor (chunk_m), och varje ruta blir en entitet med sina former i lokala meter (kinden bygger en mesh per ruta).
+## Träd blir vanliga trädentiteter (instansade). Körvägen blir världens rutt. Trafiken (bilar på vägnätet, gående med
+## hundar på gångvägarna, parkerade bilar) blir en entitet med hela sina nät.
+## Deterministiskt: samma fil ger samma layout.
 
 const Rng = preload("res://engine/core/rng.gd")
 const Layout = preload("res://engine/core/layout.gd")
 const Polyline = preload("res://engine/world/polyline.gd")
 
+const CAR := ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link",
+	"tertiary", "tertiary_link", "residential", "unclassified", "living_street"]
+const WALK := ["footway", "pedestrian", "path", "cycleway", "living_street", "steps"]
+const LANDUSE := ["residential", "commercial", "retail", "industrial", "education", "school", "university", "hospital",
+	"religious", "garages", "railway", "construction", "brownfield", "greenfield", "farmland"]
 
-func run(ctx: Object, p: Dictionary, _rng: Rng, _lid: String) -> Array:
+
+func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 	var j := JSON.new()
 	if j.parse(FileAccess.get_file_as_string(String(p["file"]))) != OK:
 		push_error("city.osm: kan inte läsa " + String(p["file"]))
@@ -27,9 +35,17 @@ func run(ctx: Object, p: Dictionary, _rng: Rng, _lid: String) -> Array:
 		ctx.add_route(String(p["route"]), line)
 		ctx.add_anchor(String(p["route"]) + "_start", {"pos": rl[0], "radius": 6.0})
 		ctx.add_anchor(String(p["route"]) + "_end", {"pos": rl[rl.size() - 1], "radius": 6.0})
-	# hus per ruta (specialhusen för sig)
 	var chunks := {}
-	for b in d.get("buildings", []):
+	var patch: Dictionary = p["patch"]
+	# hus (specialhusen för sig); patch: rättelser per OSM-id (färg, tak, höjd, skylt ...)
+	for b0 in d.get("buildings", []):
+		var b: Dictionary = b0
+		var pid := str(int(b["id"]))
+		if patch.has(pid):
+			b = b.duplicate()
+			var pd: Dictionary = patch[pid]
+			for k in pd:
+				b[k] = pd[k]
 		var pts: Array = b["pts"]
 		var c := _centroid(pts)
 		var sid := str(int(b["id"]))
@@ -37,25 +53,50 @@ func run(ctx: Object, p: Dictionary, _rng: Rng, _lid: String) -> Array:
 			var loc := []
 			for q in pts:
 				loc.append([snappedf(float(q[0]) - c.x, 0.01), snappedf(float(q[1]) - c.y, 0.01)])
-			out.append(Layout.entity("osm_" + sid, String(special[sid]), 0, c.x, ctx.height(c.x, c.y), c.y, 0.0, 1.0,
-				{"pts": loc, "h": float(b["h"]), "name": String(b.get("name", ""))}))
+			var sp: Variant = special[sid]
+			var kid := String(sp) if sp is String else String((sp as Dictionary).get("kind", ""))
+			if kid == "":
+				continue # tomt = huset ritas inte (ett annat specialhus står där)
+			var sd: Dictionary = {"pts": loc, "h": float(b["h"]), "name": String(b.get("name", ""))}
+			if sp is Dictionary:
+				var extra: Dictionary = (sp as Dictionary).get("data", {})
+				for k in extra:
+					sd[k] = extra[k]
+			out.append(Layout.entity("osm_" + sid, kid, 0, c.x, ctx.height(c.x, c.y), c.y, 0.0, 1.0, sd))
 			continue
-		var key := Vector2i(int(floor(c.x / cm)), int(floor(c.y / cm)))
-		if not chunks.has(key):
-			chunks[key] = {"b": [], "r": [], "a": []}
-		chunks[key]["b"].append(b)
+		_put(chunks, c, cm, "b", b)
 	for r in d.get("roads", []):
-		var c := _centroid(r["pts"])
-		var key := Vector2i(int(floor(c.x / cm)), int(floor(c.y / cm)))
-		if not chunks.has(key):
-			chunks[key] = {"b": [], "r": [], "a": []}
-		chunks[key]["r"].append(r)
-	for a in d.get("areas", []):
-		var c := _centroid(a["pts"])
-		var key := Vector2i(int(floor(c.x / cm)), int(floor(c.y / cm)))
-		if not chunks.has(key):
-			chunks[key] = {"b": [], "r": [], "a": []}
-		chunks[key]["a"].append(a)
+		if String(r["c"]) == "tree_row":
+			continue
+		_put(chunks, _centroid(r["pts"]), cm, "r", r)
+	# innerstaden: bostads- och handelskvarter nära centrum är stenlagda och asfalterade, inte gräs
+	var ur: Dictionary = p["urban"]
+	var uc := Vector2(float(ur.get("center", [0, 0])[0]), float(ur.get("center", [0, 0])[1]))
+	var urad := float(ur.get("radius", 0.0))
+	if urad > 0.0:
+		# innerstadens mark som en egen yta (OSM har sällan markanvändning mitt i stan): en oregelbunden rundel
+		var ring: Array = []
+		for i in 72:
+			var ang := TAU * float(i) / 72.0
+			var rr := urad * (0.92 + 0.08 * sin(ang * 3.0 + 1.0) + 0.04 * sin(ang * 7.0))
+			ring.append([uc.x + cos(ang) * rr, uc.y + sin(ang) * rr])
+		_put(chunks, uc, cm, "a", {"pts": ring, "c": "urban", "id": 1})
+	for a0 in d.get("areas", []):
+		var a: Dictionary = a0
+		var cls := String(a["c"])
+		if urad > 0.0 and cls in ["residential", "retail", "commercial"] and _centroid(a["pts"]).distance_to(uc) < urad:
+			a = a.duplicate()
+			a["c"] = "urban"
+		_put(chunks, _centroid(a["pts"]), cm, "w" if cls == "water" else "a", a)
+	for w in d.get("water", []):
+		_put(chunks, _centroid(w["pts"]), cm, "v", w)
+	# omlandet utanför kartan (åkrar, skog, sjö) så att världen inte tar slut vid horisonten
+	for o0 in p.get("outskirts", []):
+		var o: Dictionary = o0
+		_put(chunks, _centroid(o["pts"]), cm, "w" if String(o["c"]) == "water" else "a", o)
+	var gen: Dictionary = d.get("gen", {})
+	for l in gen.get("lamps", []):
+		_put(chunks, Vector2(float(l[0]), float(l[1])), cm, "l", l)
 	var keys := chunks.keys()
 	keys.sort()
 	for key in keys:
@@ -63,22 +104,86 @@ func run(ctx: Object, p: Dictionary, _rng: Rng, _lid: String) -> Array:
 		var o := Vector2((key.x + 0.5) * cm, (key.y + 0.5) * cm)
 		var y: float = ctx.height(o.x, o.y)
 		var tag := "%d_%d" % [key.x, key.y]
-		if not (ch["b"] as Array).is_empty():
+		if ch.has("b"):
 			var bl: Array = []
 			for b in ch["b"]:
-				# [platt lista x,z..., höjd, typ, våningar, frö, låghus]
-				bl.append([_local(b["pts"], o), float(b["h"]), String(b["t"]), int(b["lv"]), int(b["id"]) % 9973, int(b.get("low", 0))])
+				var e := {"p": _local(b["pts"], o), "h": float(b["h"]), "lv": int(b["lv"]), "t": String(b["t"]), "r": String(b.get("roof", "flat")), "s": int(b["id"]) % 99991}
+				for k in [["low", "lo"], ["col", "c"], ["rcol", "rc"], ["mat", "m"], ["mh", "mh"], ["city", "ci"], ["sub", "su"], ["part", "pa"], ["rh", "rh"], ["sign", "sg"], ["style", "st"]]:
+					if b.has(k[0]):
+						e[k[1]] = b[k[0]]
+				if b.has("sign_at"):
+					e["sa"] = [float(b["sign_at"][0]) - o.x, float(b["sign_at"][1]) - o.y]
+				if b.has("signs"):
+					var sl: Array = []
+					for sgn in b["signs"]:
+						sl.append([String(sgn[0]), float(sgn[1]) - o.x, float(sgn[2]) - o.y])
+					e["ss"] = sl
+				if b.has("holes"):
+					var hs: Array = []
+					for hh in b["holes"]:
+						hs.append(_local(hh, o))
+					e["ho"] = hs
+				bl.append(e)
 			out.append(Layout.entity("b" + tag, String(p["building_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"b": bl}))
-		if not (ch["r"] as Array).is_empty():
+		if ch.has("r"):
 			var rr: Array = []
 			for r in ch["r"]:
-				rr.append([_local(r["pts"], o), float(r["w"]), String(r["c"]), 1 if r.get("bridge", false) else 0, int(r.get("layer", 0))])
+				var e := {"p": _local(r["pts"], o), "w": float(r["w"]), "c": String(r["c"]), "s": int(r["id"]) % 99991}
+				for k in ["br", "ly", "tu", "sf", "ow", "ln", "sv", "rb"]:
+					if r.has(k):
+						e[k] = r[k]
+				rr.append(e)
 			out.append(Layout.entity("r" + tag, String(p["road_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"r": rr}))
-		if not (ch["a"] as Array).is_empty():
+		if ch.has("a"):
 			var aa: Array = []
 			for a in ch["a"]:
-				aa.append([_local(a["pts"], o), String(a["c"])])
+				aa.append([_local(a["pts"], o), String(a["c"]), int(a.get("id", 0)) % 99991])
 			out.append(Layout.entity("a" + tag, String(p["area_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"a": aa}))
+		if ch.has("w") or ch.has("v"):
+			var wa: Array = []
+			var wv: Array = []
+			for a in ch.get("w", []):
+				wa.append(_local(a["pts"], o))
+			for w in ch.get("v", []):
+				wv.append([_local(w["pts"], o), float(w["w"])])
+			out.append(Layout.entity("w" + tag, String(p["water_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"areas": wa, "rivers": wv}))
+		if ch.has("l"):
+			var ll: Array = []
+			for l in ch["l"]:
+				ll.append([snappedf(float(l[0]) - o.x, 0.01), snappedf(float(l[1]) - o.y, 0.01), float(l[2]), int(l[3])])
+			out.append(Layout.entity("l" + tag, String(p["lamp_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"l": ll}))
+	# träd: vanliga instansade trädentiteter (art efter typ: 0 barr/blandat, 1 björk, 2 lövträd)
+	var tk: Array = p["tree_kinds"]
+	var ti := 0
+	for t in gen.get("trees", []):
+		var x := float(t[0])
+		var z := float(t[1])
+		var sp := int(t[2])
+		var kind := String(tk[2])
+		if sp == 1:
+			kind = String(tk[1])
+		elif sp == 0:
+			kind = String(tk[0]) if rng.f(1, ti) < 0.6 else String(tk[3])
+		out.append(Layout.entity("t%d" % ti, kind, rng.pick(2, 4, ti), x, ctx.height(x, z), z, rng.f(3, ti) * TAU, rng.range_f(4, 0.75, 1.25, ti)))
+		ti += 1
+	# liv: bilar på bilvägarna, gående på gångvägarna, parkerade bilar på parkeringarna (hela näten i en entitet)
+	if String(p["traffic_kind"]) != "":
+		var cars: Array = []
+		var walks: Array = []
+		for r in d.get("roads", []):
+			var c := String(r["c"])
+			if r.has("tu"):
+				continue
+			if c in CAR:
+				cars.append([_flat(r["pts"]), float(r["w"]), 1 if r.has("ow") else 0, c, int(r.get("ly", 0)) if r.has("br") else 0])
+			if c in WALK:
+				walks.append([_flat(r["pts"]), float(r["w"])])
+		var lots: Array = []
+		for a in d.get("areas", []):
+			if String(a["c"]) == "parking":
+				lots.append(_flat(a["pts"]))
+		out.append(Layout.entity("trafik", String(p["traffic_kind"]), 0, 0.0, 0.0, 0.0, 0.0, 1.0,
+			{"roads": cars, "walks": walks, "lots": lots, "cars": int(p["cars"]), "walkers": int(p["walkers"]), "parked": int(p["parked"])}))
 	# saker längs körvägen (en parkerad bil vid starten ...): vänd längs vägen, åt sidan side_m (höger = +)
 	if line != null:
 		var L: float = line.length
@@ -97,6 +202,15 @@ func run(ctx: Object, p: Dictionary, _rng: Rng, _lid: String) -> Array:
 	return out
 
 
+static func _put(chunks: Dictionary, c: Vector2, cm: float, k: String, v: Variant) -> void:
+	var key := Vector2i(int(floor(c.x / cm)), int(floor(c.y / cm)))
+	if not chunks.has(key):
+		chunks[key] = {}
+	if not chunks[key].has(k):
+		chunks[key][k] = []
+	chunks[key][k].append(v)
+
+
 static func _centroid(pts: Array) -> Vector2:
 	var s := Vector2.ZERO
 	for q in pts:
@@ -112,8 +226,9 @@ static func _local(pts: Array, o: Vector2) -> Array:
 	return f
 
 
-static func _length(rl: PackedVector2Array) -> float:
-	var s := 0.0
-	for i in rl.size() - 1:
-		s += rl[i].distance_to(rl[i + 1])
-	return s
+static func _flat(pts: Array) -> Array:
+	var f: Array = []
+	for q in pts:
+		f.append(snappedf(float(q[0]), 0.01))
+		f.append(snappedf(float(q[1]), 0.01))
+	return f

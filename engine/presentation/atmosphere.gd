@@ -9,6 +9,12 @@ static func apply(env: Environment, sun: DirectionalLight3D, style: Object) -> v
 	sky_mat.sky_horizon_color = style.a("sky_horizon")
 	sky_mat.ground_horizon_color = style.a("sky_horizon")
 	sky_mat.ground_bottom_color = (style.c("ground_a") as Color).darkened(0.6 + 0.35 * style.dark)
+	# valfritt: himlens "mark" under horisonten (syns från hög höjd bortom världens kant)
+	var sg: Variant = style.a("sky_ground", null)
+	if sg is Color:
+		sky_mat.ground_bottom_color = sg
+		sky_mat.ground_horizon_color = (sg as Color).lerp(style.a("sky_horizon"), 0.6)
+		sky_mat.ground_curve = 0.08
 	sky_mat.sky_energy_multiplier = float(style.a("sky_energy", 1.0))
 	sky_mat.ground_energy_multiplier = float(style.a("sky_energy", 1.0))
 	sky_mat.sun_angle_max = lerpf(30.0, 4.0, style.dark)
@@ -22,6 +28,11 @@ static func apply(env: Environment, sun: DirectionalLight3D, style: Object) -> v
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = float(style.a("ambient", 1.0))
+	# valfri egen omgivningsfärg (blandas med himlen): himlens blå gör annars skuggor i solnedgång kalla
+	var amb_c: Variant = style.a("ambient_color", null)
+	if amb_c is Color:
+		env.ambient_light_color = amb_c
+		env.ambient_light_sky_contribution = float(style.a("ambient_sky", 0.5))
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = float(style.a("exposure", 1.1))
 	env.fog_enabled = true

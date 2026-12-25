@@ -4,16 +4,116 @@
  "type": "generator",
  "script": "generator.gd",
  "summary": "En riktig stad ur förberedd kartdata (tools/osm_city.py ur OpenStreetMap): hus med grundplan och höjd, gator efter klass och bredd, gräsytor, och en körväg som blir världens rutt. Delas upp i rutor så att varje ruta blir en mesh.",
- "tags": ["city", "town", "street", "building", "map", "osm", "urban"],
+ "tags": [
+  "city",
+  "town",
+  "street",
+  "building",
+  "map",
+  "osm",
+  "urban"
+ ],
  "params": {
-  "file": {"type": "string", "doc": "kartdatan (JSON från tools/osm_city.py), res://-sökväg"},
-  "chunk_m": {"type": "num", "min": 40, "max": 1000, "default": 160, "doc": "rutornas storlek"},
-  "route": {"type": "string", "default": "drive", "doc": "namnet på rutten som körvägen blir"},
-  "building_kind": {"type": "string", "default": "osm_buildings", "ref": "kind"},
-  "road_kind": {"type": "string", "default": "osm_roads", "ref": "kind"},
-  "area_kind": {"type": "string", "default": "osm_areas", "ref": "kind"},
-  "special": {"type": "any", "default": {}, "doc": "OSM-id -> kind: huset byts mot en egen kind på samma grundplan (data: pts lokalt, h, name)"},
-  "place": {"type": "any", "default": [], "doc": "saker längs körvägen: [{id, kind, at_m (meter längs vägen; negativt = från slutet), side_m, back: bool, data}]"}
+  "file": {
+   "type": "string",
+   "doc": "kartdatan (JSON från tools/osm_city.py), res://-sökväg"
+  },
+  "chunk_m": {
+   "type": "num",
+   "min": 40,
+   "max": 1000,
+   "default": 160,
+   "doc": "rutornas storlek"
+  },
+  "route": {
+   "type": "string",
+   "default": "drive",
+   "doc": "namnet på rutten som körvägen blir"
+  },
+  "building_kind": {
+   "type": "string",
+   "default": "osm_buildings",
+   "ref": "kind"
+  },
+  "road_kind": {
+   "type": "string",
+   "default": "osm_roads",
+   "ref": "kind"
+  },
+  "area_kind": {
+   "type": "string",
+   "default": "osm_areas",
+   "ref": "kind"
+  },
+  "special": {
+   "type": "any",
+   "default": {},
+   "doc": "OSM-id -> kind: huset byts mot en egen kind på samma grundplan (data: pts lokalt, h, name)"
+  },
+  "place": {
+   "type": "any",
+   "default": [],
+   "doc": "saker längs körvägen: [{id, kind, at_m (meter längs vägen; negativt = från slutet), side_m, back: bool, data}]"
+  },
+  "water_kind": {
+   "type": "string",
+   "default": "osm_water",
+   "ref": "kind"
+  },
+  "lamp_kind": {
+   "type": "string",
+   "default": "osm_lamps",
+   "ref": "kind"
+  },
+  "traffic_kind": {
+   "type": "string",
+   "default": "",
+   "doc": "kind för stadens liv (bilar, gående, parkerade bilar); tomt = inget"
+  },
+  "tree_kinds": {
+   "type": "any",
+   "default": [
+    "pine",
+    "birch",
+    "broadleaf",
+    "spruce"
+   ],
+   "doc": "[barr, björk, lövträd, gran]"
+  },
+  "cars": {
+   "type": "int",
+   "min": 0,
+   "max": 3000,
+   "default": 300
+  },
+  "walkers": {
+   "type": "int",
+   "min": 0,
+   "max": 3000,
+   "default": 250
+  },
+  "parked": {
+   "type": "int",
+   "min": 0,
+   "max": 5000,
+   "default": 600,
+   "doc": "parkerade bilar på parkeringsytorna"
+  },
+  "patch": {
+   "type": "any",
+   "default": {},
+   "doc": "OSM-id -> fält som skrivs över i huset: col, rcol, roof, h, lv, mat, style (fasadstil 0-6), sign (text), sign_at [x, z] (skylten på väggen mot punkten)"
+  },
+  "urban": {
+   "type": "any",
+   "default": {},
+   "doc": "{center: [x, z], radius}: bostads- och handelsytor inom radien ritas som stenlagd stadsmark"
+  },
+  "outskirts": {
+   "type": "any",
+   "default": [],
+   "doc": "ytor utanför kartan [{pts: [[x, z], ...], c: \"countryside\" | \"water\"}]: omland som syns från hög höjd"
+  }
  },
- "outputs": "entiteter <building_kind>/<road_kind>/<area_kind> per ruta (data: listor i lokala meter), specialhus och utplacerade saker; rutten <route>, ankarna <route>_start och <route>_end"
+ "outputs": "rutor av <building_kind>/<road_kind>/<area_kind>/<water_kind>/<lamp_kind>, trädentiteter, en <traffic_kind>-entitet, specialhus och utplacerade saker; rutten <route> och ankarna <route>_start, _end, _center"
 }
