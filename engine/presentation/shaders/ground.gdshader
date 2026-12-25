@@ -73,6 +73,9 @@ void fragment() {
 	// tjära (blankare), mossa och gräs som tar sig in i sprickorna mot kanterna
 	float way = masks.y * (1.0 - wild) * (1.0 - snow);
 	float tar = 0.0;
+	// beläggningen är inte enfärgad ens på håll: torrare, ljusare fläckar och lagade rutor i en annan ton
+	float dry = smoothstep(0.4, 0.7, fbm(wp * 0.07 + 13.0));
+	c *= mix(1.0, 0.85 + 0.45 * dry + 0.12 * (fbm(wp * 0.6 + 2.0) - 0.5), way);
 	if (way > 0.05 && near > 0.0) {
 		float grain = hash(floor(wp * 110.0));
 		c *= mix(1.0, 0.86 + 0.28 * grain, near * way);
@@ -95,10 +98,11 @@ void fragment() {
 	ALBEDO = c;
 	float rough = mix(0.95, 0.62, wet * (1.0 - snow));
 	rough = mix(rough, 0.45, max(rim * 0.8, tar * 0.7));
-	rough = mix(rough, 0.08, puddle);
+	rough = mix(rough, mix(0.45, 0.62, dry) , way * wet * (1.0 - puddle) * 0.6); // våt asfalt: en matt glans, torrare fläckar mattare
+	rough = mix(rough, 0.14, puddle);
 	rough = mix(rough, 0.75, snow);
 	ROUGHNESS = rough;
-	SPECULAR = mix(0.2, 0.5, max(snow, puddle));
+	SPECULAR = mix(0.2, 0.5, max(snow, puddle * 0.6)); // pölarna speglar, men inte som vita hål i marken
 	// glitter i snön
 	float gl = step(0.996, hash(floor(wp * 60.0))) * snow * near;
 	EMISSION = vec3(gl) * 0.6;
