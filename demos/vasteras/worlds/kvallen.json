@@ -115,7 +115,12 @@
      },
      "532218420": {
       "style": 4,
-      "col": "4f7396"
+      "col": "4f7396",
+      "roof": "skillion",
+      "rh": 15,
+      "h": 66,
+      "roof_keep": true,
+      "rcol": "4a6a8a"
      },
      "95148753": {
       "style": 1,
