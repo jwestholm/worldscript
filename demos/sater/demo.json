@@ -61,7 +61,16 @@
     -31,
     -12
    ],
-   "glitch_mode": "torch"
+   "glitch_mode": "torch",
+   "cold": {
+    "floors": {
+     "k": 0.75
+    },
+    "rooms": {
+     "boiler": 0.5
+    },
+    "outdoor": 0.35
+   }
   },
   "indoor_ambient": [
    0.68,

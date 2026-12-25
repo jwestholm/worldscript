@@ -38,6 +38,7 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   hush {s, fade}: omgivningens ljud dör bort (bara andningen kvar)
 ##   draped {at_y, width, length, s, sit_sound, gone_sound, db}: någon ligger under ett lakan på målet (en säng).
 ##     Tittar man bort sitter den upp under lakanet; tittar man bort igen är den borta och lakanet ligger platt.
+##   cold {amount, s}: en köldknäpp, andedräkten syns i lampans ljus (spelarens rädsla har "cold")
 ##   reach {half_w, s, react_s, lit_deg, sound, db}: en hand ligger på golvet vid målets långsida (under en säng) och kryper
 ##     ut; ser man den dras den snabbt in under sängen.
 ## Alla steg: if_far_m = görs bara om man står minst så långt från målet (en telefon slutar ringa när man kommer fram).
@@ -540,6 +541,11 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 			traces.footprints(st, cam)
 		"chain":
 			traces.chain(st, cam)
+		"cold":
+			# köldknäpp: andedräkten syns (spelarens dread.chill), amount 0..1 i s sekunder
+			var dr2: Variant = player.get("dread") if player else null
+			if dr2 != null and (dr2 as Object).has_method("chill"):
+				(dr2 as Object).chill(float(st.get("amount", 0.8)), float(st.get("s", 20.0)))
 		"draped":
 			traces.draped(st, tg.get("node"), cam)
 		"reach":

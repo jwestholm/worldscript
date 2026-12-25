@@ -733,6 +733,12 @@ func _apply_build(res: Dictionary) -> void:
 		dread.name = "Dread"
 		add_child(dread)
 		dread.setup(self, haunt, audio, dcfg, hud.get_parent())
+		# andedräkten i kylan: ett ångmoln framför ögonen vid varje utandning (bara om demot har kyla)
+		if dcfg.has("cold"):
+			var bf: Node3D = preload("res://engine/presentation/breath_fog.gd").new()
+			bf.name = "BreathFog"
+			cam.add_child(bf)
+			dread.exhaled.connect(func(c: float): bf.puff(c))
 	if haunt.has_method("on_flash"):
 		weather.flashed.connect(haunt.on_flash)
 	build_ms = Time.get_ticks_msec() - int(res["t0"])

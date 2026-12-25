@@ -6,9 +6,13 @@ const Prof = preload("res://engine/core/prof.gd")
 ##   {"rooms": {rumstyp: grundnivå}, "floors": {våning: grundnivå}, "event": ökning per händelse, "dark": ökning när lampan är släckt,
 ##    "figure_m": avstånd där en gestalt känns, "decay": per sekund, "heart": [ljud, nivå där det börjar],
 ##    "breath": [ljud, nivå], "breath_db": [lugn, rädd], "ring": [ljud, grundnivå där huvudvärken börjar], "glitch_m": avstånd för bildfel,
-##    "fov_drop": grader, "glitch_mode": "torch" (lampan fladdrar nära en närvaro) | "stripes" (gröna ränder i bilden) | "both" | "off"}
+##    "fov_drop": grader, "glitch_mode": "torch" (lampan fladdrar nära en närvaro) | "stripes" (gröna ränder i bilden) | "both" | "off",
+##    "cold": {"rooms": {rumstyp: kyla}, "floors": {våning: kyla}, "outdoor": kyla}: hur kallt det är (0..1); andedräkten syns
+##    i kylan (signalen exhaled vid varje utandning). En händelse kan ge en köldknäpp (chill).}
 
 const SHADER := preload("res://engine/presentation/shaders/dread.gdshader")
+
+signal exhaled(cold: float) ## en utandning; cold = hur kallt det är just nu (0..1)
 
 var level := 0.0
 var enabled := true
@@ -29,6 +33,9 @@ var _base_fov := 70.0
 var glitch_mode := "torch"
 const GLITCH_MODES := ["torch", "stripes", "both", "off"]
 var _hold := 0.0 ## håller andan (lyssnar) i så här många sekunder till
+var cold := 0.0 ## hur kallt det är just nu (rummet + köldknäppar)
+var _chill := 0.0 ## köldknäpp från en händelse (0..1), avtar
+var _chill_s := 0.0 ## sekunder kvar av köldknäppen innan den avtar
 
 
 func setup(main_node: Node, haunt_dir: Object, audio_dir: Object, config: Dictionary, layer: CanvasLayer) -> void:
@@ -78,6 +85,12 @@ func hold_breath(s: float) -> void:
 	_breath_t = s + 0.3
 
 
+## En köldknäpp (händelsen "cold"): så här kallt i s sekunder, sedan avtar det sakta.
+func chill(amount: float, s: float) -> void:
+	_chill = maxf(_chill, clampf(amount, 0.0, 1.0))
+	_chill_s = maxf(_chill_s, s)
+
+
 ## Något utan händelse (en rädd blick bakåt, ett ljud man inbillar sig): lite mer rädsla.
 func bump(x: float) -> void:
 	level = minf(1.0, level + x)
@@ -110,11 +123,19 @@ func _process_body(delta: float) -> void:
 	if ctx != null and ctx.get("structure") != null:
 		var feet := cam.global_position - Vector3(0, 1.6, 0)
 		var room: Dictionary = ctx.structure.room_at(feet.x, feet.z, feet.y + 0.9)
+		var cc: Dictionary = cfg.get("cold", {})
 		if room.is_empty():
 			base = float(cfg.get("outdoor", 0.0))
+			cold = float(cc.get("outdoor", 0.0))
 		else:
 			base = maxf(float((cfg.get("rooms", {}) as Dictionary).get(String(room.get("type", "")), 0.0)),
 				float((cfg.get("floors", {}) as Dictionary).get(String(room.get("floor", "")), 0.0)))
+			cold = maxf(float((cc.get("rooms", {}) as Dictionary).get(String(room.get("type", "")), 0.0)),
+				float((cc.get("floors", {}) as Dictionary).get(String(room.get("floor", "")), 0.0)))
+	_chill_s = maxf(0.0, _chill_s - delta)
+	if _chill_s <= 0.0:
+		_chill = maxf(0.0, _chill - delta * 0.05)
+	cold = maxf(cold, _chill)
 	var torch: SpotLight3D = main.get("torch")
 	if torch != null and torch.light_energy < 0.05:
 		base += float(cfg.get("dark", 0.3))
@@ -151,13 +172,19 @@ func _process_body(delta: float) -> void:
 	var br: Array = cfg.get("breath", [])
 	var hold_was := _hold
 	_hold = maxf(0.0, _hold - delta)
-	if not br.is_empty() and level >= float(br[1]) and audio != null and _hold <= 0.0:
+	# (andetagen räknas även utan ljud, så att andedräkten i kylan syns i stillbilder)
+	if not br.is_empty() and level >= float(br[1]) and _hold <= 0.0:
 		_breath_t -= delta
 		if _breath_t <= 0.0:
 			_breath_t = lerpf(4.6, 1.4, level) * randf_range(0.85, 1.15)
 			var bdb: Array = cfg.get("breath_db", [-24.0, -12.0])
 			var release := 4.0 if hold_was > 0.0 or _breath_t < 0.0 else 0.0
-			audio.play_flat(String(br[0]), lerpf(float(bdb[0]), float(bdb[1]), level) + release, randf_range(0.95, 1.12))
+			if audio != null:
+				audio.play_flat(String(br[0]), lerpf(float(bdb[0]), float(bdb[1]), level) + release, randf_range(0.95, 1.12))
+			# utandningen kommer en stund efter inandningens ljud
+			if cold > 0.02:
+				var c := cold * (1.15 if release > 0.0 else 1.0)
+				get_tree().create_timer(0.55).timeout.connect(func(): exhaled.emit(c))
 	# huvudvärk: på våningar/rum med hög grundnivå (källaren) ringer det i öronen då och då, och bilden blir suddig
 	var rg: Array = cfg.get("ring", [])
 	if not rg.is_empty() and base >= float(rg[1]) and audio != null:

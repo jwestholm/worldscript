@@ -2569,8 +2569,14 @@
   },
   {
    "id": "haunt.mirror_behind",
-   "summary": "I spegeln står någon alldeles bakom en. Man vänder sig om: ingen där.",
+   "summary": "I spegeln står någon alldeles bakom en. Man vänder sig om: ingen där. Det blir kallt: andedräkten syns.",
    "steps": [
+    {
+     "t": 0.0,
+     "do": "cold",
+     "amount": 0.9,
+     "s": 25.0
+    },
     {
      "t": 0,
      "do": "figure",
@@ -3736,8 +3742,14 @@
   },
   {
    "id": "haunt.wet_steps",
-   "summary": "Allt blir tyst. Framme på golvet dyker ett vått fotspår upp, sedan ett till: bara fötter som kommer gående mot en, med blöta steg, ingen syns. De stannar en halvmeter framför en, två fötter bredvid varandra. Någon andas där. Det droppar från något som står still. Spåren torkar bort efter en stund.",
+   "summary": "Allt blir tyst. Framme på golvet dyker ett vått fotspår upp, sedan ett till: bara fötter som kommer gående mot en, med blöta steg, ingen syns. De stannar en halvmeter framför en, två fötter bredvid varandra. Någon andas där. Det droppar från något som står still. Spåren torkar bort efter en stund. Det blir kallt: andedräkten syns.",
    "steps": [
+    {
+     "t": 0.0,
+     "do": "cold",
+     "amount": 0.9,
+     "s": 25.0
+    },
     {
      "t": 0,
      "do": "hush",
@@ -4011,8 +4023,14 @@
   },
   {
    "id": "haunt.lights_coming",
-   "summary": "Längst bort i korridoren tänds en taklampa och slocknar. Sedan nästa, närmare. Och nästa. Något går under lamporna mot en. Den sista tänds rakt ovanför, ficklampan dör, och det andas alldeles intill.",
+   "summary": "Längst bort i korridoren tänds en taklampa och slocknar. Sedan nästa, närmare. Och nästa. Något går under lamporna mot en. Den sista tänds rakt ovanför, ficklampan dör, och det andas alldeles intill. Det blir kallt: andedräkten syns.",
    "steps": [
+    {
+     "t": 0.0,
+     "do": "cold",
+     "amount": 0.9,
+     "s": 25.0
+    },
     {
      "t": 0,
      "do": "hush",
@@ -4161,8 +4179,14 @@
   },
   {
    "id": "haunt.under_the_sheet",
-   "summary": "På en säng ligger någon under ett lakan, stilla, med tårna uppåt. Tittar man bort och tillbaka sitter den upp under lakanet, vänd mot en. Tittar man bort igen är sängen tom och lakanet ligger platt.",
+   "summary": "På en säng ligger någon under ett lakan, stilla, med tårna uppåt. Tittar man bort och tillbaka sitter den upp under lakanet, vänd mot en. Tittar man bort igen är sängen tom och lakanet ligger platt. Det blir kallt: andedräkten syns.",
    "steps": [
+    {
+     "t": 0.0,
+     "do": "cold",
+     "amount": 0.9,
+     "s": 25.0
+    },
     {
      "t": 0.0,
      "do": "draped",
@@ -4208,8 +4232,14 @@
   },
   {
    "id": "haunt.under_the_bed",
-   "summary": "En blek hand med långa fingrar ligger på golvet vid sängkanten, underarmen in under sängen, och kryper sakta ut. Lyser man på den rycks den in under sängen. Sedan andas något därunder.",
+   "summary": "En blek hand med långa fingrar ligger på golvet vid sängkanten, underarmen in under sängen, och kryper sakta ut. Lyser man på den rycks den in under sängen. Sedan andas något därunder. Det blir kallt: andedräkten syns.",
    "steps": [
+    {
+     "t": 0.0,
+     "do": "cold",
+     "amount": 0.9,
+     "s": 25.0
+    },
     {
      "t": 0.0,
      "do": "reach",
