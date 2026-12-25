@@ -8,7 +8,7 @@ const Shapes = preload("res://engine/presentation/shapes.gd")
 const MIRROR_PRESS = preload("res://content/kinds/_shared/mirror_press.gdshader")
 
 ## Ljuden effekterna använder (händelseregissören ser till att de syntetiseras)
-const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.door_creak", "sound.floor_creak", "sound.glass_crack", "sound.glass_squeak", "sound.light_hum", "sound.metal_clang", "sound.phone_ring", "sound.pipe_bang", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
+const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.door_creak", "sound.door_hinge_metal", "sound.floor_creak", "sound.glass_crack", "sound.glass_squeak", "sound.light_hum", "sound.metal_clang", "sound.phone_ring", "sound.pipe_bang", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
 
 var busy := false
 
@@ -33,7 +33,7 @@ func haunt(name: String, env: Dictionary) -> void:
 		"shift": _slide(env, "sound.bed_scrape", rng.randf_range(0.05, 0.12), rng.randf_range(-0.06, 0.06), 0.35)
 		"roll": _slide(env, "sound.wheel_squeak", rng.randf_range(0.5, 1.2), rng.randf_range(-0.25, 0.25), 2.6)
 		"topple": _topple(env, rng)
-		"rattle": _shake(env, "sound.metal_clang", 0.012, 0.9)
+		"rattle": _rattle(env, rng)
 		"ring": _ring(at, env, rng)
 		"knock": _sound(env, "sound.pipe_bang", at, -4.0)
 		"book_drop": _book_drop(env, rng)
@@ -41,6 +41,7 @@ func haunt(name: String, env: Dictionary) -> void:
 		"flash_sit": _flash_sit(at, env)
 		"flutter": _flutter(env, rng)
 		"hatch": _hatch(at, env, rng)
+		"locker_open": _door_open(at, env, rng)
 
 
 ## En lucka på gångjärn (barnnoden "Hatch", vriden kring y) glider upp, knarrande, till metan hatch_open (rad).
@@ -330,6 +331,37 @@ func _shake(env: Dictionary, sid: String, amp: float, dur: float) -> void:
 	for k in int(dur / 0.05):
 		tw.tween_property(self, "position", p0 + Vector3(rng.randf_range(-amp, amp), 0, rng.randf_range(-amp, amp)), 0.05)
 	tw.tween_property(self, "position", p0, 0.05)
+
+
+## Skåpet skallrar: har det en dörr (barnet "Door") är det den som rycker i låset, inifrån; annars hela skåpet.
+func _rattle(env: Dictionary, rng: RandomNumberGenerator) -> void:
+	var d := get_node_or_null("Door") as Node3D
+	if d == null:
+		_shake(env, "sound.metal_clang", 0.012, 0.9)
+		return
+	_done_after(3.0)
+	_sound(env, "sound.metal_clang", d.position + Vector3(0.3, 0.8, 0), -5.0)
+	var r0 := d.rotation.y
+	var tw := create_tween()
+	for k in 14:
+		tw.tween_property(d, "rotation:y", r0 + rng.randf_range(-0.05, 0.02), 0.045)
+	tw.tween_property(d, "rotation:y", r0, 0.08)
+
+
+## Dörren (barnet "Door", vriden kring y) glider sakta upp till metan door_open: först andas det därinne,
+## sedan ett litet ryck och ett långt gnissel. Dörren blir stående öppen; skåpet är tomt.
+func _door_open(at: Vector3, env: Dictionary, rng: RandomNumberGenerator) -> void:
+	var d := get_node_or_null("Door") as Node3D
+	if d == null:
+		return
+	_done_after(9.0)
+	_sound(env, "sound.breath", at, -16.0)
+	var tw := create_tween()
+	tw.tween_interval(1.6)
+	tw.tween_callback(func(): _sound(env, "sound.door_hinge_metal", at, -8.0))
+	tw.tween_property(d, "rotation:y", d.rotation.y - 0.05, 0.1)
+	tw.tween_interval(0.35)
+	tw.tween_property(d, "rotation:y", float(get_meta("door_open", -1.7)) + rng.randf_range(-0.1, 0.1), 3.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Telefonen ringer en signal: klockan, och luren skallrar i klykan (barnet "Handset").

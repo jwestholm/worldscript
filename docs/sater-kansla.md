@@ -155,6 +155,9 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     Lampan blinkar och den står närmare, och närmare, och sedan rakt framför en (figurvägen "ahead", ett svagt
     motljus bakom den så att den syns som siluett, no_glitch så att lampan inte dör av den). Rättat: figurer som
     står still stod i profil (vändes aldrig mot en); nu vänds alla mot sin bana när de dyker upp.
+30. [gjort 25/12] Plåtskåpen byggda på nytt: bockad lackad plåt, lamellgaller, nummerbricka, handtag, en gammal
+    rock på galge därinne, dörren som egen nod. Händelsen locker_opens: det andas i skåpet, dörren rycker till och
+    glider sakta upp. Skåpet som skallrar rycker nu i dörren i stället för att hela skåpet hoppar.
 
 ## Motor-todo (inte bara Säter)
 

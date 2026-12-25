@@ -1133,6 +1133,63 @@
    ]
   },
   {
+   "id": "haunt.locker_opens",
+   "summary": "Det andas inne i plåtskåpet. Dörren rycker till, och sedan glider den sakta upp med ett långt gnissel. Skåpet är tomt; bara rocken hänger där.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 10.0,
+     "fade": 1.2
+    },
+    {
+     "t": 0,
+     "do": "cold",
+     "amount": 0.6,
+     "s": 14.0
+    },
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "locker_open"
+    },
+    {
+     "t": 2.4,
+     "do": "react",
+     "s": 2.2
+    },
+    {
+     "t": 7.5,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "behind",
+     "db": -14
+    }
+   ],
+   "target": {
+    "effect": "locker_open",
+    "lift": 0.0
+   },
+   "distance": [
+    1.4,
+    7.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.35,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 1.2,
+   "tags": [
+    "asylum",
+    "locker",
+    "door"
+   ]
+  },
+  {
    "id": "haunt.door_knock_three",
    "summary": "Tre långsamma knackningar på en dörr.",
    "steps": [

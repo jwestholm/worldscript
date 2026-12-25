@@ -4,7 +4,7 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Plåtskåp; dörren står ofta på glänt.",
+ "summary": "Plåtskåp av bockad, lackad plåt med lamellgaller i dörren, mässingsbricka med nummer och handtag; dörren står på glänt (olika mycket) eller är borta. Därinne en hatthylla, en klädstång, ibland en gammal rock på en galge. Rost, bucklor och flagnad lack efter skicket.",
  "tags": [
   "locker",
   "cabinet",
@@ -19,8 +19,29 @@
  "solid": true,
  "height_m": 1.8,
  "variants": 2,
- "params": {},
+ "params": {
+  "condition": {
+   "type": "num",
+   "min": 0,
+   "max": 1,
+   "default": 0.85,
+   "doc": "slitage (1 = mest slitet)"
+  }
+ },
  "haunt": [
-  "rattle"
- ]
+  "rattle",
+  "locker_open"
+ ],
+ "haunt_at": {
+  "rattle": [
+   0,
+   1.0,
+   0.2
+  ],
+  "locker_open": [
+   0,
+   1.0,
+   0.1
+  ]
+ }
 }
