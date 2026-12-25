@@ -6,6 +6,7 @@ extends Node3D
 const Geo = preload("res://engine/presentation/geo.gd")
 const Shapes = preload("res://engine/presentation/shapes.gd")
 const MIRROR_PRESS = preload("res://content/kinds/_shared/mirror_press.gdshader")
+const MIRROR_CRACK = preload("res://content/kinds/_shared/mirror_crack.gdshader")
 
 ## Ljuden effekterna använder (händelseregissören ser till att de syntetiseras)
 const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.door_creak", "sound.door_hinge_metal", "sound.floor_creak", "sound.glass_crack", "sound.glass_squeak", "sound.light_hum", "sound.metal_clang", "sound.phone_ring", "sound.pipe_bang", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
@@ -192,34 +193,30 @@ func _mirror_face(at: Vector3, env: Dictionary) -> void:
 	tw.tween_callback(q.queue_free)
 
 
-## Spegeln spricker: ett mörkt sprickmönster som ligger kvar.
+## Spegeln spricker: sprickorna växer ut från en slagpunkt på en halv sekund och ligger kvar (mirror_crack.gdshader).
 func _mirror_crack(at: Vector3, env: Dictionary) -> void:
 	if has_meta("cracked"):
 		return
 	set_meta("cracked", true)
 	_sound(env, "sound.glass_crack", at, -4.0)
-	var st := Geo.begin()
 	var rng: RandomNumberGenerator = env["rng"]
-	var c := Vector2(rng.randf_range(-0.08, 0.08), rng.randf_range(-0.1, 0.1))
-	for k in 9:
-		var a := rng.randf() * TAU
-		var p0 := c
-		for s in 4:
-			a += rng.randf_range(-0.5, 0.5)
-			var p1 := p0 + Vector2(cos(a), sin(a)) * rng.randf_range(0.03, 0.08)
-			p1 = p1.clamp(Vector2(-0.21, -0.27), Vector2(0.21, 0.27))
-			var mid := (p0 + p1) * 0.5
-			var ln := (p1 - p0).length()
-			Geo.box(st, Vector3(mid.x, mid.y, 0) + at + Vector3(0, 0, 0.01), Vector3(ln * 0.5, 0.0015, 0.001), Color(0.75, 0.78, 0.78), Basis(Vector3.FORWARD, -atan2(p1.y - p0.y, p1.x - p0.x)))
-			p0 = p1
-	var mesh := ArrayMesh.new()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.2
-	Geo.commit(st, mesh, mat)
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	add_child(mi)
+	var sz: Vector2 = get_meta("mirror_size", Vector2(0.42, 0.54))
+	var q := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = sz
+	q.mesh = qm
+	q.position = at + Vector3(0, 0, 0.011)
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = MIRROR_CRACK
+	mat.set_shader_parameter("size", sz)
+	mat.set_shader_parameter("seed", rng.randf() * 40.0)
+	mat.set_shader_parameter("center", Vector2(rng.randf_range(-0.25, 0.25) * sz.x, rng.randf_range(-0.2, 0.25) * sz.y))
+	q.material_override = mat
+	add_child(q)
+	var tw := create_tween()
+	tw.tween_method(func(v: float): mat.set_shader_parameter("grow", v), 0.0, 0.7, 0.12)
+	tw.tween_method(func(v: float): mat.set_shader_parameter("grow", v), 0.7, 1.0, 1.4).set_ease(Tween.EASE_OUT)
 
 
 ## Lampan börjar gunga (barnet "Pendant"), dämpad pendel, kedjan gnisslar.

@@ -158,6 +158,9 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 30. [gjort 25/12] Plåtskåpen byggda på nytt: bockad lackad plåt, lamellgaller, nummerbricka, handtag, en gammal
     rock på galge därinne, dörren som egen nod. Händelsen locker_opens: det andas i skåpet, dörren rycker till och
     glider sakta upp. Skåpet som skallrar rycker nu i dörren i stället för att hela skåpet hoppar.
+31. [gjort 25/12] Spegeln som spricker: strålsprickor som knycker till, ringbitar mellan dem och krossat glas i
+    slagpunkten, mörka skåror med en glimt i kanten; sprickan växer ut på en sekund (mirror_crack.gdshader).
+    Förut var det vita streck.
 
 ## Motor-todo (inte bara Säter)
 
