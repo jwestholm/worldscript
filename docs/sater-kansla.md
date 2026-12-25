@@ -194,6 +194,10 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     de är två), på ett nästan osynligt, rykande mörkt huvud. De blinkar; lyser man rakt på dem en stund är de borta
     och något springer barfota bort, sedan andas något bakom en. Möbler i vägen flyttar dem närmare (objects_on_line).
     I turen i den långa korridoren på bottenvåningen (~350 s).
+42. [gjort 25/12] Något som kryper (haunt.crawl_cross, figurflaggan crawl): skuggfiguren på alla fyra, lemmarna
+    som leder (axel-armbåge-hand, höft-knä-fot; _seg), armbågarna bakåt och knäna ut som en grodas, diagonal gång,
+    huvudet upplyft. Tvärs över en bit framför (cross_m), från kanten av det fria i stället för inne i väggen (gäller
+    alla "cross"); yaw_deg vrider en figur. I turen i övervåningens korridor (~450 s), syns mellan dörrbladen.
 
 ## Motor-todo (inte bara Säter)
 

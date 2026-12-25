@@ -869,6 +869,10 @@
      {
       "id": "haunt.in_the_ceiling",
       "t": 0.4
+     },
+     {
+      "id": "haunt.crawl_cross",
+      "t": -12.6
      }
     ]
    },

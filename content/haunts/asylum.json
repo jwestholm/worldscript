@@ -1468,6 +1468,74 @@
    "weight": 1.4
   },
   {
+   "id": "haunt.crawl_cross",
+   "summary": "Längre fram kryper något fort tvärs över golvet på alla fyra, för långa armar, huvudet upplyft mot en. Bara ett snabbt klapprande av bara händer och fötter. Sedan är det tyst, och man vet inte vart det tog vägen.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 8,
+     "fade": 0.6
+    },
+    {
+     "t": 0.25,
+     "do": "figure",
+     "path": "cross",
+     "crawl": true,
+     "s": 2.2,
+     "speed": 2.3,
+     "vanish_seen": false,
+     "glimpse": [],
+     "no_glitch": true,
+     "cloud": 0.45,
+     "backlight": [
+      0.5,
+      0.56,
+      0.66,
+      0.7,
+      1.0,
+      3.0
+     ],
+     "step_sound": "sound.step_wet",
+     "step_db": -9,
+     "cross_m": [
+      3.6,
+      5.2
+     ]
+    },
+    {
+     "t": 1.4,
+     "do": "react",
+     "s": 2.6
+    },
+    {
+     "t": 3.4,
+     "do": "sound",
+     "sound": "sound.wall_scratch",
+     "at": "far",
+     "db": -14
+    },
+    {
+     "t": 4.2,
+     "do": "cold",
+     "amount": 0.6,
+     "s": 10
+    }
+   ],
+   "where": "indoor",
+   "intensity": [
+    0.6,
+    1.0
+   ],
+   "cooldown_s": 500,
+   "max_per_run": 1,
+   "weight": 0.6,
+   "tags": [
+    "asylum",
+    "figure"
+   ]
+  },
+  {
    "id": "haunt.figure_stand",
    "summary": "Någon står längst bort i korridoren och tittar. När man lyser dit är den borta.",
    "steps": [

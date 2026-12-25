@@ -20,6 +20,9 @@ var _smat: ShaderMaterial
 var seated := false
 ## syns direkt med full täthet (en bildruta rakt framför en), ingen intoning
 var instant := false
+## kryper på alla fyra (fort, fel: armarna och benen för långa, huvudet upplyft mot en). Sätts före add_child.
+var crawl := false
+var _crawl_body: Node3D
 
 
 func _ready() -> void:
@@ -30,6 +33,12 @@ func _ready() -> void:
 		_fade = 1.0
 	if seated:
 		_build_seated()
+		return
+	if crawl:
+		_build_crawl()
+		_make_smoke()
+		_smoke.position = Vector3(0, 0.55, 0)
+		(_smoke.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(0.2, 0.25, 0.6)
 		return
 	var body := Node3D.new()
 	# lite framåtböjd: ryggen krökt, huvudet fram (en människa som står still länge, inte en skyltdocka)
@@ -137,6 +146,79 @@ func _build_seated() -> void:
 		(get_child(get_child_count() - 1) as Node3D).rotation = Vector3(PI * 0.42, 0, -sx * 0.4)
 
 
+## På alla fyra: bålen vågrät i knähöjd längs +Z, huvudet längst fram, upplyft och vridet mot en. Armarna är
+## för långa och står rakt ner med armbågarna bakåt, benen vikta som en grodas. Lederna (_arms, _legs) svänger
+## i diagonalt par som hos ett djur, fort.
+func _build_crawl() -> void:
+	var body := Node3D.new()
+	body.position = Vector3(0, 0.62, 0)
+	add_child(body)
+	_crawl_body = body
+	var torso := _capsule(0.16, 0.95)
+	_part(body, torso, Vector3(0, 0, 0), Vector3(1.0, 1.0, 0.7))
+	(body.get_child(body.get_child_count() - 1) as Node3D).rotation.x = PI * 0.5 - 0.12
+	_part(body, _capsule(0.08, 0.46), Vector3(0, 0.06, 0.36), Vector3(1.0, 1.0, 0.75))
+	(body.get_child(body.get_child_count() - 1) as Node3D).rotation = Vector3(0, 0, PI * 0.5)
+	_head = Node3D.new()
+	_head.position = Vector3(0, 0.16, 0.56)
+	body.add_child(_head)
+	_part(_head, _sphere(0.115), Vector3(0, 0.05, 0.04), Vector3(0.92, 1.15, 1.05))
+	_part(_head, _sphere(0.13), Vector3(0, 0.0, -0.03), Vector3(1.0, 1.25, 0.95))
+	for sx in [-1.0, 1.0]:
+		# arm: axeln framtill, armbågen bakåt och ut (fel håll), handen långt fram på golvet (golvet: y -0.62)
+		var sh := Node3D.new()
+		var shp := Vector3(sx * 0.22, 0.02, 0.36)
+		sh.position = shp
+		body.add_child(sh)
+		var elb := Vector3(sx * 0.33, -0.22, 0.2) - shp
+		var hand := Vector3(sx * 0.27, -0.6, 0.52) - shp
+		_seg(sh, Vector3.ZERO, elb, 0.045)
+		_seg(sh, elb, hand, 0.04)
+		_seg(sh, hand, hand + Vector3(sx * 0.02, -0.01, 0.1), 0.03)
+		_arms.append(sh)
+		# ben: höften baktill, knäna ut åt sidorna och fram, låga; fötterna bakåt på golvet (som en groda)
+		var hip := Node3D.new()
+		var hpp := Vector3(sx * 0.12, -0.02, -0.4)
+		hip.position = hpp
+		body.add_child(hip)
+		var knee := Vector3(sx * 0.38, -0.42, -0.2) - hpp
+		var foot := Vector3(sx * 0.24, -0.58, -0.66) - hpp
+		_seg(hip, Vector3.ZERO, knee, 0.065)
+		_seg(hip, knee, foot, 0.055)
+		_legs.append(hip)
+
+
+## En lem mellan två punkter (i förälderns rum): en kapsel längs a->b.
+func _seg(parent: Node3D, a: Vector3, b: Vector3, r: float) -> void:
+	var d := b - a
+	var y := d.normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
+	var z := x.cross(y)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _capsule(r, d.length() + r * 2.0)
+	mi.material_override = _mat
+	mi.transform = Transform3D(Basis(x, y, z), (a + b) * 0.5)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+
+func _crawl_step(delta: float) -> void:
+	var spd: float = get_meta("speed", 0.0)
+	var f := 2.4 * clampf(spd / 2.5, 0.25, 1.8)
+	var amp := 0.55 if spd > 0.1 else 0.04
+	# diagonala par: vänster arm med höger ben
+	for i in 2:
+		var ph := _t * TAU * f + PI * i
+		(_arms[i] as Node3D).rotation.x = sin(ph) * amp
+		(_legs[1 - i] as Node3D).rotation.x = -sin(ph) * amp * 0.8
+	if _crawl_body:
+		_crawl_body.position.y = 0.62 + absf(sin(_t * TAU * f)) * 0.04 * amp
+		_crawl_body.rotation.z = sin(_t * TAU * f) * 0.08 * amp
+	# huvudet ryckvis: står den still vrids det mot en och lägger sig på sned
+	var still := 1.0 - clampf(spd / 0.3, 0.0, 1.0)
+	_head.rotation = Vector3(-0.25 + 0.1 * sin(_t * 9.0) * (1.0 - still), 0.0, 0.5 * still + 0.15 * sin(_t * 3.1))
+
+
 func set_running(r: bool) -> void:
 	_run = r
 
@@ -149,6 +231,9 @@ func _process(delta: float) -> void:
 	_mat.set_shader_parameter("alpha", _fade)
 	if _smat:
 		_smat.set_shader_parameter("alpha", _fade)
+	if crawl:
+		_crawl_step(delta)
+		return
 	var spd: float = get_meta("speed", 0.0)
 	var f := (2.6 if _run else 1.6) * clampf(spd / (3.5 if _run else 1.3), 0.0, 1.4)
 	var amp := 0.75 if _run else 0.35

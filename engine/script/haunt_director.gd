@@ -19,10 +19,12 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##     {side_m: 0.8}: "behind" så långt åt sidan (över axeln); {cloud: 0..1}: hur mycket den ryker (1 = rök, 0 = tät form)
 ##     {face_away: true, turn_s: s}: står med ryggen mot en och vänder sig om efter turn_s sekunder
 ##     {ceiling: true}: hänger upp och ner i taket ovanför banans punkt (platsen "spot" blir dess huvud)
+##     {crawl: true}: kryper på alla fyra (figurens kind avgör hur; skuggfiguren: långa armar, huvudet upplyft)
 ##     {backlight: [r,g,b,energi, avstånd bakom, räckvidd]}: ett svagt ljus bakom figuren så att den syns som siluett
 ##     (mirror_only har det som standard, [0,0,0,0] = av)
 ##   figurvägen "behind": står bakom en, vänd mot en
 ##   figurvägen "ahead": står rakt fram, ahead_m meter bort (eller där sikten tar slut), vänd mot en
+##   figurvägen "cross": tvärs över en bit framför (cross_m: [min, max] meter, standard 6-10)
 ##   debris {at: ahead|target, n}: puts faller från taket
 ##   strike {near, if_storm}: blixt via vädret (om det finns åska, eller alltid med if_storm: false)
 ##   react {s, turn_deg, at}  kameran (på tur) vänder sig snabbt mot händelsen och söker av med lampan; turn_deg: i stället
@@ -102,6 +104,7 @@ var _rng := RandomNumberGenerator.new()
 var _since := 0.0
 var _figure_script: Script = null
 var _ahead_m := 5.0 ## figurvägen "ahead": hur långt fram
+var _cross_m: Array = [6.0, 10.0] ## figurvägen "cross": hur långt fram den går tvärs över (min, max)
 var _side_m := 0.55 ## figurvägen "behind": hur långt åt sidan (steget figure, side_m)
 var _forcing := false
 var force_target: Dictionary = {}
@@ -1040,6 +1043,7 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 		_stand_d = lerpf(float(pd[0]), float(pd[1]), clampf(float(cnt) / maxf(float(pd[2]), 1.0), 0.0, 1.0))
 	_side_m = float(st.get("side_m", 0.55))
 	_ahead_m = float(st.get("ahead_m", 5.0))
+	_cross_m = st.get("cross_m", [6.0, 10.0])
 	var path := _figure_path(String(st.get("path", "cross")), tg, cam)
 	_stand_d = 0.0
 	if pres != "" and path.size() >= 2:
@@ -1049,6 +1053,8 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	var f: Node3D = _figure_script.new()
 	if bool(st.get("instant", false)):
 		f.set("instant", true)
+	if bool(st.get("crawl", false)):
+		f.set("crawl", true)
 	world_root.add_child(f)
 	f.global_position = path[0]
 	# vänd mot banans riktning redan från början (en figur som står still vänds annars aldrig: den stod i profil)
@@ -1056,6 +1062,8 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	face_dir.y = 0.0
 	if face_dir.length() > 0.001:
 		f.look_at(f.global_position + face_dir.normalized(), Vector3.UP, true)
+	if st.has("yaw_deg"):
+		f.rotate_y(deg_to_rad(float(st["yaw_deg"]))) # vriden från banans riktning (i profil: 90)
 	if bool(st.get("face_away", false)):
 		# står med ryggen mot en (mot hörnet, mot väggen); turn_s: vänder sig om efter så många sekunder
 		f.rotate_y(PI)
@@ -1275,11 +1283,19 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 			var d3 := c3 + side * 14.0
 			return [Vector3(c3.x, ctx.height(c3.x, c3.z), c3.z), Vector3(d3.x, ctx.height(d3.x, d3.z), d3.z)]
 	# "cross": tvärs över korridoren/rummet en bit framför, där man ser
-	var da := _visible_dist(eye, fwd, _rng.randf_range(6.0, 10.0))
-	if da < 3.0:
+	var da := _visible_dist(eye, fwd, _rng.randf_range(float(_cross_m[0]), float(_cross_m[1])))
+	if da < minf(3.0, float(_cross_m[0]) - 0.5):
 		return []
 	var ahead := feet + fwd * da
-	return [ahead - side * 2.2, ahead + side * 2.2]
+	# från kanten av det fria (dörröppningen, korridorens vägg) och inte långt inne i väggen: den syns direkt
+	var ext: Array = []
+	for sg in [-1.0, 1.0]:
+		var e := 0.4
+		var a2 := Vector2(ahead.x, ahead.z)
+		while e < 2.2 and not ctx.structure.blocked_line(a2, a2 + Vector2(side.x, side.z) * sg * (e + 0.2), ahead.y + 0.9, 0.05):
+			e += 0.2
+		ext.append(e + 0.35)
+	return [ahead - side * float(ext[0]), ahead + side * float(ext[1])]
 
 
 ## Hur långt (upp till want) man ser rakt fram i ögonhöjd, minus en halvmeter.
