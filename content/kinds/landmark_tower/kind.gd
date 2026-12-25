@@ -85,6 +85,35 @@ static func _spire(st: SurfaceTool, u: Vector3, v: Vector3, r0: float, r1: float
 			Geo.tri(st, p0, q1, q0, nrm, shade)
 
 
+## Klockformad huv (åttkant): profilen buktar ut först och svänger sedan in mot r1 (bulge = hur mycket).
+static func _bell(st: SurfaceTool, u: Vector3, v: Vector3, r0: float, r1: float, y0: float, y1: float, col: Color, bulge: float) -> void:
+	var n := 7
+	var prev_r := r0
+	var prev_y := y0
+	for k in range(1, n + 1):
+		var t := float(k) / float(n)
+		var e := t * t * (3.0 - 2.0 * t)
+		var r := lerpf(r0, r1, e) + (r0 - r1) * bulge * sin(t * PI) * (1.0 - t)
+		var yy := lerpf(y0, y1, t)
+		_spire(st, u, v, prev_r, r, prev_y, yy, 8, col.darkened(0.06 * float(k % 2)))
+		prev_r = r
+		prev_y = yy
+	_spire(st, u, v, r1, r1, y1 - 0.01, y1, 8, col) # tak över halsen (syns uppifrån)
+
+
+## Öppen lanternin (åttkant, radie r): mörk kärna, åtta kolonner, list nertill och upptill.
+static func _lantern(st: SurfaceTool, u: Vector3, v: Vector3, r: float, y0: float, y1: float, cu: Color, trim: Color) -> void:
+	_spire(st, u, v, r * 1.06, r * 1.06, y0, y0 + 0.35, 8, cu.lightened(0.05))
+	_spire(st, u, v, r * 0.7, r * 0.7, y0 + 0.35, y1 - 0.35, 8, Color(0.06, 0.07, 0.07))
+	for i in 8:
+		var a := TAU * (float(i) + 0.5) / 8.0
+		var d := u * cos(a) + v * sin(a)
+		var c := d * r * 0.95
+		var cb := Basis(d.cross(Vector3.UP).normalized(), Vector3.UP, d)
+		Geo.box(st, c + Vector3(0, (y0 + y1) * 0.5, 0), Vector3(r * 0.09, (y1 - y0) * 0.5 - 0.35, r * 0.09), trim.darkened(0.1), cb)
+	_spire(st, u, v, r * 1.1, r * 1.1, y1 - 0.35, y1, 8, cu.lightened(0.05))
+
+
 ## Urtavla på varje sida: vit skiva (åttkant), mörk ring, visare.
 static func _clocks(st: SurfaceTool, u: Vector3, v: Vector3, half: float, y: float, r: float) -> void:
 	for f in [[u, v], [-u, -v], [v, -u], [-v, u]]:
@@ -123,18 +152,23 @@ func _cathedral(st: SurfaceTool, u: Vector3, v: Vector3, side: float, top: float
 	var b0 := shaft + 0.8
 	_box(st, u, v, h * 0.8, h * 0.8, b0, b0 + side * 0.7, cu)
 	_clocks(st, u, v, h * 0.8, b0 + side * 0.38, side * 0.2)
-	# lanternin: åttkantig, smalnar, en glob; sedan obelisken till toppen
+	# Tessins spira: klockformad huv, öppen lanternin med kolonner, en mindre huv och lanternin, en liten huv och
+	# sedan den smala nålen till globen och korset (andelar av höjden ovanför urtavlorna)
 	var y := b0 + side * 0.7
-	_spire(st, u, v, h * 0.8, h * 0.45, y, y + side * 0.6, 4, cu)
-	y += side * 0.6
-	_spire(st, u, v, h * 0.45, h * 0.42, y, y + side * 0.55, 8, cu.darkened(0.1))
-	_box(st, u, v, h * 0.18, h * 0.18, y + side * 0.05, y + side * 0.45, Color(0.08, 0.1, 0.1), false) # öppningar
-	y += side * 0.55
-	_spire(st, u, v, h * 0.5, h * 0.3, y, y + 0.6, 8, cu.lightened(0.1))
-	y += 0.6
-	_spire(st, u, v, h * 0.3, h * 0.28, y, y + side * 0.4, 8, cu)
-	y += side * 0.4
-	_spire(st, u, v, h * 0.28, 0.12, y, top - 2.2, 8, cu)
+	var S := top - 2.6 - y
+	_bell(st, u, v, h * 0.86, h * 0.44, y, y + S * 0.2, cu, 0.35)
+	y += S * 0.2
+	_lantern(st, u, v, h * 0.44, y, y + S * 0.14, cu, white)
+	y += S * 0.14
+	_spire(st, u, v, h * 0.52, h * 0.52, y, y + 0.5, 8, cu.lightened(0.08))
+	y += 0.5
+	_bell(st, u, v, h * 0.5, h * 0.22, y, y + S * 0.15, cu, 0.4)
+	y += S * 0.15
+	_lantern(st, u, v, h * 0.22, y, y + S * 0.1, cu, white)
+	y += S * 0.1
+	_bell(st, u, v, h * 0.27, h * 0.09, y, y + S * 0.08, cu, 0.45)
+	y += S * 0.08
+	_spire(st, u, v, h * 0.09, 0.06, y, top - 2.6, 8, cu)
 	# glob och kors i guld
 	var gold := Color(0.86, 0.68, 0.26)
 	_spire(st, u, v, 0.0, 0.45, top - 2.6, top - 2.2, 8, gold)
