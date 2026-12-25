@@ -888,7 +888,13 @@
     "ahead_m": 2.2,
     "look_drop": 0.96,
     "hold": 4,
-    "look_around_deg": 55
+    "look_around_deg": 55,
+    "haunt": [
+     {
+      "id": "haunt.door_fingers",
+      "t": -7.6
+     }
+    ]
    },
    {
     "do": "rooms",
