@@ -2647,7 +2647,7 @@
   },
   {
    "id": "haunt.finale_out",
-   "summary": "Ute: ytterdörren slår igen, man vänder sig om. I blixten står någon i dörren. Nästa blixt: tomt.",
+   "summary": "Ute: ytterdörren slår igen, man vänder sig om. I blixten står någon i dörren. Mörkt. Nästa blixt: den står ute på gården, halvvägs fram, stilla. Sista blixten: tomt, och något andas alldeles bakom en.",
    "steps": [
     {
      "t": 0,
@@ -2661,12 +2661,13 @@
      "do": "clear"
     },
     {
-     "t": 2.2,
+     "t": 1.8,
      "do": "figure",
      "path": "door_ext",
-     "s": 1.6,
+     "s": 2.0,
      "speed": 0.0,
-     "vanish_seen": false
+     "vanish_seen": false,
+     "glimpse": []
     },
     {
      "t": 2.25,
@@ -2679,17 +2680,59 @@
      "do": "sound",
      "sound": "sound.breath",
      "at": "near",
-     "db": -10
+     "db": -14
     },
     {
      "t": 3.8,
      "do": "clear"
     },
     {
-     "t": 4.6,
+     "t": 5.0,
+     "do": "figure",
+     "path": "ahead",
+     "ahead_m": 6.0,
+     "s": 1.5,
+     "speed": 0.0,
+     "vanish_seen": false,
+     "glimpse": [],
+     "no_glitch": true,
+     "cloud": 0.55,
+     "backlight": [
+      0.5,
+      0.56,
+      0.66,
+      1.0,
+      1.0,
+      3.2
+     ]
+    },
+    {
+     "t": 5.05,
+     "do": "strike",
+     "near": 0.8,
+     "if_storm": false
+    },
+    {
+     "t": 6.5,
+     "do": "clear"
+    },
+    {
+     "t": 7.6,
      "do": "strike",
      "near": 0.5,
      "if_storm": false
+    },
+    {
+     "t": 7.75,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "behind",
+     "db": -4
+    },
+    {
+     "t": 8.1,
+     "do": "react",
+     "s": 1.6
     }
    ],
    "intensity": [

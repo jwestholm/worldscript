@@ -166,6 +166,8 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 33. [gjort 25/12] Pannan: medan glöden andas kryper sotiga fingrar ut över kanten på eldstaden, i små ryck,
     ligger kvar i motljuset och rycks in med en smäll (hatch_hand på pannan, handen från motorns haunt_traces).
     Asfalten nära har grus, sprickor och tjärlagningar.
+34. [gjort 25/12] Finalen ute: blixt, någon står i dörren. Mörkt. Nästa blixt: den står ute på gården, halvvägs
+    fram. Sista blixten: tomt, och något andas alldeles bakom en. Slutskylten kommer först efter det.
 
 ## Motor-todo (inte bara Säter)
 
