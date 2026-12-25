@@ -1,0 +1,14 @@
+{"catalog": 1, "id": "billboard", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Reklamskylt vid vägen: en tavla på stolpar med rubrik, undertext och ett enkelt motiv ritat i shadern (gurka, sol, vågor, ränder, pil, prickar). Lampor på en arm lyser upp tavlan när det skymmer. Tavlans framsida vetter mot entitetens lokala +z.",
+ "tags": ["billboard", "advert", "sign", "road", "city", "text"],
+ "footprint_m": [12.0, 1.0],
+ "params": {
+  "text": {"type": "string", "default": "REKLAM", "doc": "rubriken"},
+  "sub": {"type": "string", "default": "", "doc": "undertext, mindre"},
+  "bg": {"type": "any", "default": [0.95, 0.85, 0.2], "doc": "bakgrund [r, g, b]"},
+  "fg": {"type": "any", "default": [0.1, 0.1, 0.12], "doc": "textfärg [r, g, b]"},
+  "accent": {"type": "any", "default": [0.85, 0.2, 0.15], "doc": "motivets färg [r, g, b]"},
+  "motif": {"type": "enum", "values": ["none", "cucumber", "sun", "waves", "stripes", "arrow", "dots", "tower"], "default": "none"},
+  "width_m": {"type": "num", "min": 2, "max": 30, "default": 12},
+  "height_m": {"type": "num", "min": 1, "max": 12, "default": 4},
+  "post_m": {"type": "num", "min": 0, "max": 20, "default": 5, "doc": "tavlans underkant över marken"}}}

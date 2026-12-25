@@ -113,6 +113,16 @@
    "type": "any",
    "default": [],
    "doc": "ytor utanför kartan [{pts: [[x, z], ...], c: \"countryside\" | \"water\"}]: omland som syns från hög höjd"
+  },
+  "props": {
+   "type": "any",
+   "default": [],
+   "doc": "fritt placerade saker [{id, kind, at: [x, z], y_m, face: [x, z] eller yaw_deg, variant, data}]: fågelflockar, reklamskyltar, ..."
+  },
+  "hot": {
+   "type": "any",
+   "default": [],
+   "doc": "[[x, z, radie, faktor], ...]: fler gående nära punkterna (torg, gågator)"
   }
  },
  "outputs": "rutor av <building_kind>/<road_kind>/<area_kind>/<water_kind>/<lamp_kind>, trädentiteter, en <traffic_kind>-entitet, specialhus och utplacerade saker; rutten <route> och ankarna <route>_start, _end, _center"

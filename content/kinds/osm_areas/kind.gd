@@ -25,8 +25,8 @@ const CLS := {"grass": [Color(0.3, 0.42, 0.18), 0, 0.03], "village_green": [Colo
 	"brownfield": [Color(0.44, 0.4, 0.32), 11, 0.012], "cemetery": [Color(0.28, 0.38, 0.17), 12, 0.022],
 	"allotments": [Color(0.3, 0.38, 0.17), 13, 0.022], "farmland": [Color(0.46, 0.44, 0.26), 13, 0.018],
 	"orchard": [Color(0.3, 0.4, 0.18), 1, 0.02], "plant_nursery": [Color(0.3, 0.4, 0.18), 13, 0.02],
-	"marina": [Color(0.4, 0.4, 0.38), 7, 0.02], "urban": [Color(0.62, 0.55, 0.47), 15, 0.006],
-	"countryside": [Color(0.4, 0.42, 0.24), 16, -0.05]}
+	"marina": [Color(0.4, 0.4, 0.38), 7, 0.02], "urban": [Color(0.5, 0.48, 0.46), 15, 0.006],
+	"countryside": [Color(0.4, 0.42, 0.24), 16, -0.05], "island": [Color(0.14, 0.22, 0.1), 2, 0.12]}
 
 
 func node(_e: Dictionary, p: Dictionary, _style: Object, _ctx: Object) -> Node3D:

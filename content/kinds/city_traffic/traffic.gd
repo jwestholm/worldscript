@@ -23,6 +23,7 @@ var _walk := {"e": PackedInt32Array(), "s": PackedFloat32Array(), "k": PackedFlo
 var _dog_of := PackedInt32Array() # gående som har hund
 var _mm_cars: MultiMesh
 var _mm_walk: MultiMesh
+var _hot: Array = []
 var _mm_dogs: MultiMesh
 
 
@@ -30,6 +31,7 @@ func setup(p: Dictionary, car_mesh: Mesh, person: Mesh, dog: Mesh, walker_shader
 	_rng.seed = seed_v
 	for r in p.get("roads", []):
 		_add_way(_cn, r[0], float(r[1]), int(r[2]) == 1, String(r[3]), int(r[4]), true)
+	_hot = p.get("hot", [])
 	for wv in p.get("walks", []):
 		_add_way(_wn, wv[0], float(wv[1]), false, "walk", 0, false)
 	_spawn(_cn, _cars, int(p["cars"]), true)
@@ -176,7 +178,13 @@ func _spawn(net: Dictionary, ag: Dictionary, n: int, car: bool) -> void:
 	var cumw := PackedFloat32Array()
 	var acc := 0.0
 	for e in ne:
-		acc += float(net["el"][e]) * float(net["ew"][e])
+		var wgt := float(net["el"][e]) * float(net["ew"][e])
+		if not car:
+			var mid: Vector3 = (net["pos"][net["ef"][e]] + net["pos"][net["et"][e]]) * 0.5
+			for h in _hot:
+				if Vector2(mid.x - float(h[0]), mid.z - float(h[1])).length() < float(h[2]):
+					wgt *= float(h[3])
+		acc += wgt
 		cumw.append(acc)
 	for i in n:
 		var r := _rng.randf() * acc

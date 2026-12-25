@@ -1,0 +1,10 @@
+{"catalog": 1, "id": "city_boats", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "En båt som går runt en bana på vattnet: motorbåt, segelbåt eller turbåt med soldäck. Skrovet guppar lite, kölvattnet är ett ljust V som bleknar bakåt. Banan ges i världens koordinater och går runt (sista punkten tillbaka till första).",
+ "tags": ["boat", "ship", "sail", "ferry", "water", "lake", "harbour", "city", "life"],
+ "footprint_m": [8.0, 3.0],
+ "params": {
+  "type": {"type": "enum", "values": ["motor", "sail", "tour"], "default": "motor"},
+  "path": {"type": "any", "default": [], "doc": "[[x, z], ...] i världens koordinater, en sluten slinga"},
+  "speed_mps": {"type": "num", "min": 0.5, "max": 20, "default": 6},
+  "color": {"type": "any", "default": [0.95, 0.95, 0.93], "doc": "skrovets färg [r, g, b]"},
+  "water_y": {"type": "num", "default": 0.05, "doc": "vattenytans höjd"}}}

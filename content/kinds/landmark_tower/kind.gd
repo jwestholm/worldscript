@@ -25,8 +25,14 @@ func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var cu: Color = _c(p["copper"])
 	var u := Vector3(ax.x, 0, ax.y)
 	var v := Vector3(-ax.y, 0, ax.x)
+	if float(p.get("side_m", 0.0)) > 0.0:
+		side = float(p["side_m"])
 	if String(p["style"]) == "campanile":
 		_campanile(st, u, v, side, top, wall, cu)
+	elif String(p["style"]) == "vasa":
+		_vasa(st, u, v, side, top, wall, cu)
+	elif String(p["style"]) == "boiler":
+		_boiler(st, u, v, side, top, wall)
 	else:
 		_cathedral(st, u, v, side, top, wall, cu)
 	var mesh := ArrayMesh.new()
@@ -167,3 +173,69 @@ func _campanile(st: SurfaceTool, u: Vector3, v: Vector3, side: float, top: float
 	# platt kopparhuv med utskjutande kant
 	_box(st, u, v, hu * 1.08, hv * 1.08, y1, y1 + 0.5, cu)
 	_spire(st, u, v, hu * 0.9, hu * 0.2, y1 + 0.5, top, 4, cu)
+
+
+## Hörntorn i jugend ("vasatorn"): putsat schakt med fönsterpar och listverk, en klockformad kopparhuv i tre
+## avsatser, lanternin och spira med kula.
+func _vasa(st: SurfaceTool, u: Vector3, v: Vector3, side: float, top: float, wall: Color, cu: Color) -> void:
+	var h := side * 0.5
+	var shaft := top * 0.58
+	_box(st, u, v, h, h, -0.5, shaft, wall)
+	var dark := Color(0.12, 0.13, 0.15)
+	var lime := wall.lightened(0.35)
+	for f in [[u, v], [-u, -v], [v, -u], [-v, u]]:
+		var n: Vector3 = f[0]
+		var t: Vector3 = f[1]
+		var fl := 4.0
+		var y := 4.5
+		while y < shaft - 2.5:
+			for k in [-1.0, 1.0]:
+				Geo.quad(st, n * (h + 0.04) + t * k * side * 0.2 + Vector3(0, y, 0), t * side * 0.11, Vector3(0, -1.1, 0), dark)
+			# ljus list under fönstren
+			Geo.quad(st, n * (h + 0.05) + Vector3(0, y - 1.35, 0), t * h, Vector3(0, -0.12, 0), lime)
+			y += fl
+	# kraftig taklist, sedan huven: tre avsatser som smalnar (klockform), lanternin med öppningar, spira
+	_box(st, u, v, h * 1.1, h * 1.1, shaft, shaft + 0.9, lime)
+	var y0 := shaft + 0.9
+	var r := h * 1.02
+	var steps := [[0.0, 0.22, 1.0, 0.86], [0.22, 0.4, 0.86, 0.55], [0.4, 0.52, 0.55, 0.62]]
+	var hood := (top - y0) * 0.55
+	for sp in steps:
+		_spire(st, u, v, r * float(sp[2]), r * float(sp[3]), y0 + hood * float(sp[0]) / 0.52, y0 + hood * float(sp[1]) / 0.52, 8, cu)
+	var y1 := y0 + hood
+	_box(st, u, v, r * 0.42, r * 0.42, y1, y1 + side * 0.4, cu.darkened(0.05))
+	_box(st, u, v, r * 0.3, r * 0.44, y1 + side * 0.08, y1 + side * 0.32, dark, false)
+	_box(st, u, v, r * 0.44, r * 0.3, y1 + side * 0.08, y1 + side * 0.32, dark, false)
+	var y2 := y1 + side * 0.4
+	_spire(st, u, v, r * 0.5, r * 0.08, y2, top - 1.0, 8, cu)
+	var gold := Color(0.86, 0.68, 0.26)
+	_spire(st, u, v, 0.0, 0.35, top - 1.1, top - 0.75, 8, gold)
+	_spire(st, u, v, 0.35, 0.0, top - 0.75, top - 0.4, 8, gold)
+	_box(st, u, v, 0.04, 0.04, top - 0.4, top, gold)
+
+
+## Pannhus (kraftverk): högt tegelhus med lisener, höga rundbågade fönsterband och platt tak med kant.
+func _boiler(st: SurfaceTool, u: Vector3, v: Vector3, side: float, top: float, wall: Color) -> void:
+	var hu := side * 0.5
+	var hv := side * 0.36
+	_box(st, u, v, hu, hv, -0.5, top, wall)
+	var dark := Color(0.1, 0.11, 0.12)
+	for f in [[u, v, hu, hv], [-u, -v, hu, hv], [v, -u, hv, hu], [-v, u, hv, hu]]:
+		var n: Vector3 = f[0]
+		var t: Vector3 = f[1]
+		var off: float = f[2]
+		var wid: float = f[3]
+		var nw := maxi(2, int(wid * 2.0 / 4.0))
+		for k in nw:
+			var x := -wid + wid * 2.0 * (float(k) + 0.5) / float(nw)
+			# högt fönster med rundbåge (en åttahörning i toppen)
+			var w2 := wid / float(nw) * 0.55
+			Geo.quad(st, n * (off + 0.04) + t * x + Vector3(0, top * 0.5, 0), t * w2, Vector3(0, -top * 0.36, 0), dark)
+			for i in 6:
+				var a0 := PI * float(i) / 6.0
+				var a1 := PI * float(i + 1) / 6.0
+				var c := n * (off + 0.04) + t * x + Vector3(0, top * 0.86, 0)
+				Geo.tri(st, c, c + (t * cos(a0) + Vector3.UP * sin(a0)) * w2, c + (t * cos(a1) + Vector3.UP * sin(a1)) * w2, n, dark)
+			# lisen mellan fönstren
+			Geo.quad(st, n * (off + 0.12) + t * (x + wid / float(nw)) + Vector3(0, top * 0.5, 0), t * 0.35, Vector3(0, -top * 0.5, 0), wall.darkened(0.12))
+	_box(st, u, v, hu * 1.04, hv * 1.06, top, top + 0.7, wall.darkened(0.2))

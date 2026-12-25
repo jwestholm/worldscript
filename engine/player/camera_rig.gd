@@ -807,11 +807,14 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 			return _blend(prev, drive_cam(seg, u, dp, ctx), smoothstep(0.0, float(seg.get("blend", 0.0)) + 0.0001, u) if not seg.get("cut", false) else 1.0)
 		"shot":
 			# fast kameraåkning: från [[pos], [titta på]] till [[pos], [titta på]], mjukt i båda ändar
+			var e := smoothstep(0.0, 1.0, u) if seg.get("ease", true) else u
+			if seg.has("keys"):
+				# drönarbana: mjuk kurva (Catmull-Rom) genom [[pos], [titta på]]-nycklar, jämn fart längs banan
+				return _keys_pose(seg["keys"], e)
 			var fa: Array = seg.get("from", [])
 			var ta: Array = seg.get("to", fa)
 			if fa.size() < 2:
 				return prev
-			var e := smoothstep(0.0, 1.0, u) if seg.get("ease", true) else u
 			var p0 := _v3(fa[0])
 			var l0 := _v3(fa[1])
 			return [p0.lerp(_v3(ta[0]), e), l0.lerp(_v3(ta[1]), e)]
@@ -838,7 +841,10 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 			var s: float = ctx.size
 			var center := Vector3(s * 0.5, ctx.height(s * 0.5, s * 0.5), s * 0.5)
 			var rad := s * float(seg.get("radius_factor", 0.62))
-			if seg.has("around"):
+			if seg.has("center"):
+				center = _v3(seg["center"])
+				rad = float(seg.get("radius_m", 18.0))
+			elif seg.has("around"):
 				# kretsa runt det en namngiven vy tittar på
 				var av := _find_view(demo, seg["around"])
 				var ap := view_pose(av, ctx, layout, actors, demo) if not av.is_empty() else []
@@ -850,6 +856,39 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 			var op := [center + Vector3(sin(ang) * rad, float(seg.get("height", 42.0)), cos(ang) * rad), center]
 			return _blend(prev, op, smoothstep(0.0, 0.3, u))
 	return prev
+
+
+## Läge längs en nyckelbana vid e (0..1): Catmull-Rom genom positionerna och blickpunkterna, parametriserad efter
+## kordornas längd så att farten blir jämn.
+static func _keys_pose(keys: Array, e: float) -> Array:
+	var n := keys.size()
+	if n == 0:
+		return []
+	if n == 1:
+		return [_v3(keys[0][0]), _v3(keys[0][1])]
+	var cum := [0.0]
+	for i in range(1, n):
+		var d := _v3(keys[i][0]).distance_to(_v3(keys[i - 1][0])) + 0.1 * _v3(keys[i][1]).distance_to(_v3(keys[i - 1][1]))
+		cum.append(float(cum[i - 1]) + maxf(d, 0.01))
+	var target := e * float(cum[n - 1])
+	var i := 1
+	while i < n - 1 and float(cum[i]) < target:
+		i += 1
+	var t := clampf((target - float(cum[i - 1])) / maxf(float(cum[i]) - float(cum[i - 1]), 1e-6), 0.0, 1.0)
+	var out := []
+	for k in 2:
+		var p0 := _v3(keys[maxi(i - 2, 0)][k])
+		var p1 := _v3(keys[i - 1][k])
+		var p2 := _v3(keys[i][k])
+		var p3 := _v3(keys[mini(i + 1, n - 1)][k])
+		if i - 2 < 0:
+			p0 = p1 - (p2 - p1)
+		if i + 1 > n - 1:
+			p3 = p2 + (p2 - p1)
+		var t2 := t * t
+		var t3 := t2 * t
+		out.append(0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3))
+	return out
 
 
 ## Blicken under ett stopp (w = andel av stoppet inklusive in- och utbromsning).

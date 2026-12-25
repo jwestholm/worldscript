@@ -12,6 +12,7 @@ const Polyline = preload("res://engine/world/polyline.gd")
 const CAR := ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link",
 	"tertiary", "tertiary_link", "residential", "unclassified", "living_street"]
 const WALK := ["footway", "pedestrian", "path", "cycleway", "living_street", "steps"]
+const SIDEWALK := ["residential", "tertiary", "secondary", "primary", "unclassified", "service"]
 const LANDUSE := ["residential", "commercial", "retail", "industrial", "education", "school", "university", "hospital",
 	"religious", "garages", "railway", "construction", "brownfield", "greenfield", "farmland"]
 
@@ -178,12 +179,26 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 				cars.append([_flat(r["pts"]), float(r["w"]), 1 if r.has("ow") else 0, c, int(r.get("ly", 0)) if r.has("br") else 0])
 			if c in WALK:
 				walks.append([_flat(r["pts"]), float(r["w"])])
+			elif c in SIDEWALK and urad > 0.0 and _centroid(r["pts"]).distance_to(uc) < urad * 1.3:
+				# trottoarer i innerstaden: på båda sidor om gatan
+				for sd in [-1.0, 1.0]:
+					walks.append([_flat(_offset(r["pts"], sd * (float(r["w"]) * 0.5 + 1.2))), 2.0])
 		var lots: Array = []
 		for a in d.get("areas", []):
-			if String(a["c"]) == "parking":
+			var ac := String(a["c"])
+			if ac == "parking":
 				lots.append(_flat(a["pts"]))
+			elif ac in ["square", "pedestrian"]:
+				# torg: runt kanten och tvärs över
+				var ap: Array = a["pts"]
+				var ring: Array = ap.duplicate()
+				ring.append(ap[0])
+				walks.append([_flat(ring), 3.0])
+				var nn := ap.size()
+				for k in mini(3, nn / 2):
+					walks.append([_flat([ap[k * nn / 6], ap[(k * nn / 6 + nn / 2) % nn]]), 3.0])
 		out.append(Layout.entity("trafik", String(p["traffic_kind"]), 0, 0.0, 0.0, 0.0, 0.0, 1.0,
-			{"roads": cars, "walks": walks, "lots": lots, "cars": int(p["cars"]), "walkers": int(p["walkers"]), "parked": int(p["parked"])}))
+			{"roads": cars, "walks": walks, "lots": lots, "cars": int(p["cars"]), "walkers": int(p["walkers"]), "parked": int(p["parked"]), "hot": p.get("hot", [])}))
 	# saker längs körvägen (en parkerad bil vid starten ...): vänd längs vägen, åt sidan side_m (höger = +)
 	if line != null:
 		var L: float = line.length
@@ -199,6 +214,19 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			pt += right * float(it.get("side_m", 0.0))
 			out.append(Layout.entity(String(it["id"]), String(it["kind"]), int(it.get("variant", 0)), pt.x, ctx.height(pt.x, pt.y), pt.y,
 				atan2(tg.x, tg.y), 1.0, (it.get("data", {}) as Dictionary).duplicate(true)))
+	# fritt placerade saker: {id, kind, at: [x, z], y_m (över marken), face: [x, z] (framsidan, lokala +z, mot punkten)
+	# eller yaw_deg, variant, data}
+	for it0 in p.get("props", []):
+		var it: Dictionary = it0
+		var at: Array = it["at"]
+		var px := float(at[0])
+		var pz := float(at[1])
+		var yaw := deg_to_rad(float(it.get("yaw_deg", 0.0)))
+		if it.has("face"):
+			var fc: Array = it["face"]
+			yaw = atan2(float(fc[0]) - px, float(fc[1]) - pz)
+		out.append(Layout.entity(String(it["id"]), String(it["kind"]), int(it.get("variant", 0)), px, ctx.height(px, pz) + float(it.get("y_m", 0.0)), pz,
+			yaw, 1.0, (it.get("data", {}) as Dictionary).duplicate(true)))
 	return out
 
 
@@ -209,6 +237,19 @@ static func _put(chunks: Dictionary, c: Vector2, cm: float, k: String, v: Varian
 	if not chunks[key].has(k):
 		chunks[key][k] = []
 	chunks[key][k].append(v)
+
+
+## Linjen förskjuten d meter åt höger (x öster, z söder), med medelnormal i hörnen.
+static func _offset(pts: Array, d: float) -> Array:
+	var out: Array = []
+	var n := pts.size()
+	for i in n:
+		var a := Vector2(float(pts[maxi(i - 1, 0)][0]), float(pts[maxi(i - 1, 0)][1]))
+		var b := Vector2(float(pts[mini(i + 1, n - 1)][0]), float(pts[mini(i + 1, n - 1)][1]))
+		var t := (b - a).normalized()
+		var q := Vector2(float(pts[i][0]), float(pts[i][1])) + Vector2(-t.y, t.x) * d
+		out.append([q.x, q.y])
+	return out
 
 
 static func _centroid(pts: Array) -> Vector2:

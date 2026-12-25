@@ -61,9 +61,9 @@
     "size": 72,
     "fade_s": 0.8,
     "pos": [
-     4500,
-     6,
-     700
+     4470,
+     40,
+     830
     ],
     "look_at": [
      4476,
@@ -73,42 +73,81 @@
    },
    {
     "do": "shot",
-    "s": 9,
+    "s": 13,
     "cut": true,
-    "from": [
+    "ease": true,
+    "keys": [
      [
-      4505,
-      5,
-      700
+      [
+       4484,
+       17,
+       778
+      ],
+      [
+       4476,
+       1.0,
+       737
+      ]
      ],
      [
-      4477,
-      1.2,
-      737
-     ]
-    ],
-    "to": [
-     [
-      4462,
-      62,
-      805
+      [
+       4481,
+       22,
+       745
+      ],
+      [
+       4474,
+       1,
+       712
+      ]
      ],
      [
-      4476,
-      0,
-      690
+      [
+       4470,
+       32,
+       712
+      ],
+      [
+       4440,
+       4,
+       650
+      ]
+     ],
+     [
+      [
+       4430,
+       60,
+       700
+      ],
+      [
+       3800,
+       20,
+       900
+      ]
+     ],
+     [
+      [
+       4400,
+       90,
+       760
+      ],
+      [
+       2500,
+       40,
+       1100
+      ]
      ]
     ],
     "captions": [
      {
       "at": 0.8,
-      "s": 4,
+      "s": 4.5,
       "text": "Brandthovda, östra Västerås."
      },
      {
-      "at": 5,
-      "s": 3.8,
-      "text": "En vit Volvo står parkerad på Lerkärlsgatan."
+      "at": 6,
+      "s": 5,
+      "text": "En vit Volvo väntar på Lerkärlsgatan."
      }
     ]
    },
@@ -118,25 +157,25 @@
     "entity": "volvon",
     "cam": "chase",
     "height": [
-     3.2,
-     14
+     16,
+     26
     ],
-    "behind_m": 11,
-    "lead_m": 12,
+    "behind_m": 26,
+    "lead_m": 20,
     "from_m": 4,
-    "to_m": 950,
+    "to_m": 1100,
     "ease": [
-     0.2,
+     0.25,
      0.0
     ],
     "side_m": 1.3,
     "s": 15,
     "cut": true,
-    "cam_smooth_m": 12,
+    "cam_smooth_m": 14,
     "captions": [
      {
       "at": 2,
-      "s": 4,
+      "s": 4.5,
       "text": "Fredag kväll. Destination: Stora torget."
      }
     ]
@@ -147,36 +186,31 @@
     "entity": "volvon",
     "cam": "top",
     "height": [
-     18,
-     95
+     30,
+     85
     ],
-    "tilt": 0.35,
-    "lead_m": 25,
-    "from_m": 950,
-    "to_m": 3650,
+    "tilt": 0.45,
+    "lead_m": 40,
+    "from_m": 1100,
+    "to_m": 2500,
     "ease": [
      0.0,
      0.0
     ],
     "side_m": 1.3,
-    "s": 30,
-    "blend": 0.25,
+    "s": 16,
+    "blend": 0.3,
     "cam_smooth_m": 40,
     "captions": [
      {
-      "at": 3,
+      "at": 2,
       "s": 4.5,
       "text": "E18 västerut. 5,7 kilometer från dörr till torg."
      },
      {
-      "at": 14,
-      "s": 4,
-      "text": "På riktigt tar det åtta minuter."
-     },
-     {
-      "at": 22,
-      "s": 4,
-      "text": "Det här är inte på riktigt."
+      "at": 9,
+      "s": 4.5,
+      "text": "Längs vägen: reklam för stadens stolthet."
      }
     ]
    },
@@ -186,21 +220,55 @@
     "entity": "volvon",
     "cam": "chase",
     "height": [
-     40,
-     16
+     12,
+     18
     ],
-    "behind_m": 24,
-    "lead_m": 20,
-    "from_m": 3650,
-    "to_m": 5650,
+    "behind_m": 34,
+    "lead_m": 30,
+    "from_m": 2500,
+    "to_m": 4100,
     "ease": [
      0.0,
-     0.35
+     0.0
     ],
     "side_m": 1.3,
-    "s": 24,
+    "s": 17,
     "blend": 0.3,
-    "cam_smooth_m": 20,
+    "cam_smooth_m": 24,
+    "captions": [
+     {
+      "at": 3,
+      "s": 4,
+      "text": "På riktigt tar det åtta minuter."
+     },
+     {
+      "at": 9,
+      "s": 4,
+      "text": "Det här är inte på riktigt."
+     }
+    ]
+   },
+   {
+    "do": "drive",
+    "route": "drive",
+    "entity": "volvon",
+    "cam": "top",
+    "height": [
+     75,
+     48
+    ],
+    "tilt": 0.7,
+    "lead_m": 45,
+    "from_m": 4100,
+    "to_m": 5652,
+    "ease": [
+     0.0,
+     0.4
+    ],
+    "side_m": 1.3,
+    "s": 18,
+    "blend": 0.3,
+    "cam_smooth_m": 30,
     "captions": [
      {
       "at": 2,
@@ -208,20 +276,93 @@
       "text": "Kopparbergsvägen. Ingen fartkamera i sikte."
      },
      {
-      "at": 15,
+      "at": 12,
       "s": 5,
-      "text": "Framme vid Stora torget."
+      "text": "Framme. Stora torget."
+     }
+    ]
+   },
+   {
+    "do": "shot",
+    "s": 14,
+    "cut": true,
+    "ease": true,
+    "keys": [
+     [
+      [
+       700,
+       9,
+       1548
+      ],
+      [
+       688,
+       10,
+       1460
+      ]
+     ],
+     [
+      [
+       708,
+       8,
+       1528
+      ],
+      [
+       688,
+       11,
+       1458
+      ]
+     ],
+     [
+      [
+       712,
+       10,
+       1508
+      ],
+      [
+       686,
+       13,
+       1455
+      ]
+     ],
+     [
+      [
+       700,
+       32,
+       1500
+      ],
+      [
+       600,
+       40,
+       1370
+      ]
+     ]
+    ],
+    "captions": [
+     {
+      "at": 1,
+      "s": 5.5,
+      "text": "Stora torget. Stadshotellet, ritat av Erik Hahr, 1907."
+     },
+     {
+      "at": 8,
+      "s": 4.5,
+      "text": "Duvorna har varit här längre."
      }
     ]
    },
    {
     "do": "orbit",
-    "around": "Domkyrkan",
-    "radius_m": 80,
-    "height": 22,
-    "start_deg": 120,
-    "sweep_deg": 150,
-    "s": 15,
+    "center": [
+     590,
+     62,
+     1365
+    ],
+    "radius_m": 105,
+    "height": -18,
+    "start_deg": 95,
+    "sweep_deg": 200,
+    "s": 18,
+    "cut": true,
     "captions": [
      {
       "at": 1,
@@ -229,202 +370,315 @@
       "text": "Domkyrkan. Spiran ritades av Nicodemus Tessin d.y. 1694."
      },
      {
-      "at": 8,
+      "at": 9,
       "s": 5,
-      "text": "91,8 meter upp till korset."
+      "text": "91,8 meter upp till korset. Kajorna bor i tornet."
      }
     ]
    },
    {
     "do": "shot",
-    "s": 9,
+    "s": 15,
     "cut": true,
-    "from": [
+    "ease": true,
+    "keys": [
      [
-      850,
-      22,
-      1430
+      [
+       760,
+       70,
+       1420
+      ],
+      [
+       1115,
+       50,
+       1520
+      ]
      ],
      [
-      686,
-      9,
-      1452
-     ]
-    ],
-    "to": [
-     [
-      812,
-      14,
-      1505
+      [
+       960,
+       60,
+       1470
+      ],
+      [
+       1118,
+       55,
+       1510
+      ]
      ],
      [
-      690,
-      9,
-      1450
+      [
+       1060,
+       45,
+       1560
+      ],
+      [
+       1118,
+       60,
+       1510
+      ]
+     ],
+     [
+      [
+       1180,
+       90,
+       1580
+      ],
+      [
+       1100,
+       85,
+       1500
+      ]
+     ],
+     [
+      [
+       1240,
+       130,
+       1560
+      ],
+      [
+       900,
+       30,
+       1700
+      ]
      ]
     ],
     "captions": [
      {
-      "at": 1,
-      "s": 6,
-      "text": "Stadshotellet vid Stora torget. Erik Hahr, jugend, 1907."
-     }
-    ]
-   },
-   {
-    "do": "shot",
-    "s": 11,
-    "cut": true,
-    "from": [
-     [
-      1200,
-      18,
-      1640
-     ],
-     [
-      1115,
-      30,
-      1536
-     ]
-    ],
-    "to": [
-     [
-      1215,
-      100,
-      1615
-     ],
-     [
-      1115,
-      78,
-      1536
-     ]
-    ],
-    "captions": [
-     {
-      "at": 1,
+      "at": 2,
       "s": 5,
       "text": "Skrapan: 25 våningar, 81 meter."
      },
      {
-      "at": 6.5,
-      "s": 4,
-      "text": "Skybar på våning 24."
+      "at": 9,
+      "s": 5,
+      "text": "Västerås högsta hus sedan 1960-talet."
      }
     ]
    },
    {
     "do": "shot",
-    "s": 15,
+    "s": 24,
     "cut": true,
-    "from": [
+    "ease": true,
+    "keys": [
      [
-      1010,
-      58,
-      1700
+      [
+       1050,
+       95,
+       1700
+      ],
+      [
+       911,
+       55,
+       1823
+      ]
      ],
      [
-      911,
-      45,
-      1823
-     ]
-    ],
-    "to": [
-     [
-      860,
-      26,
-      2105
+      [
+       1000,
+       80,
+       1800
+      ],
+      [
+       900,
+       45,
+       1830
+      ]
      ],
      [
-      800,
-      6,
-      2025
+      [
+       930,
+       60,
+       1890
+      ],
+      [
+       830,
+       10,
+       1940
+      ]
+     ],
+     [
+      [
+       850,
+       40,
+       1900
+      ],
+      [
+       800,
+       8,
+       1980
+      ]
+     ],
+     [
+      [
+       800,
+       30,
+       1930
+      ],
+      [
+       800,
+       5,
+       2040
+      ]
+     ],
+     [
+      [
+       830,
+       32,
+       2060
+      ],
+      [
+       900,
+       5,
+       2250
+      ]
+     ],
+     [
+      [
+       950,
+       40,
+       2250
+      ],
+      [
+       1150,
+       10,
+       2450
+      ]
      ]
     ],
     "captions": [
      {
       "at": 1,
       "s": 6,
-      "text": "Stadshustornet, 65 meter, med Sveriges största klockspel: 47 klockor."
+      "text": "Stadshustornet, 65 meter. 47 klockor spelar varje timme."
      },
      {
-      "at": 8,
-      "s": 6,
-      "text": "Svartån rinner genom stan, förbi Turbinhuset, ner mot slottet och Mälaren."
+      "at": 9,
+      "s": 5.5,
+      "text": "Svartån, förbi Turbinhuset och Västerås slott."
+     },
+     {
+      "at": 17,
+      "s": 5,
+      "text": "Ut mot Mälaren."
      }
     ]
    },
    {
     "do": "shot",
-    "s": 15,
+    "s": 18,
     "cut": true,
-    "from": [
+    "ease": true,
+    "keys": [
      [
-      950,
-      40,
-      2260
+      [
+       1080,
+       16,
+       2480
+      ],
+      [
+       1500,
+       10,
+       2300
+      ]
      ],
      [
-      1250,
-      12,
-      2420
-     ]
-    ],
-    "to": [
-     [
-      1750,
-      38,
-      2330
+      [
+       1400,
+       30,
+       2490
+      ],
+      [
+       1900,
+       15,
+       2150
+      ]
      ],
      [
-      2116,
-      18,
-      1953
+      [
+       1750,
+       34,
+       2290
+      ],
+      [
+       2116,
+       25,
+       1960
+      ]
+     ],
+     [
+      [
+       1950,
+       55,
+       2120
+      ],
+      [
+       2116,
+       30,
+       1953
+      ]
      ]
     ],
     "captions": [
      {
-      "at": 1.5,
-      "s": 6,
-      "text": "Mälaren."
+      "at": 2,
+      "s": 5,
+      "text": "Mälaren, Sveriges tredje största sjö."
      },
      {
-      "at": 7,
+      "at": 9,
       "s": 6,
-      "text": "Ångkraftverket: i dag Kokpunkten och Steam Hotel."
+      "text": "Ångkraftverket från 1917. I dag Kokpunkten och Steam Hotel."
      }
     ]
    },
    {
     "do": "shot",
-    "s": 13,
+    "s": 16,
     "cut": true,
-    "from": [
+    "ease": true,
+    "keys": [
      [
-      1650,
-      60,
-      2350
+      [
+       1650,
+       60,
+       2300
+      ],
+      [
+       1100,
+       30,
+       1600
+      ]
      ],
      [
-      1000,
-      20,
-      1600
-     ]
-    ],
-    "to": [
-     [
-      1550,
-      420,
-      3000
+      [
+       1500,
+       200,
+       2700
+      ],
+      [
+       1000,
+       20,
+       1550
+      ]
      ],
      [
-      950,
-      0,
-      1400
+      [
+       1400,
+       480,
+       3300
+      ],
+      [
+       950,
+       0,
+       1450
+      ]
      ]
     ],
     "captions": [
      {
-      "at": 3,
+      "at": 4,
       "s": 5,
       "text": "Gurkstaden. God natt."
      }
