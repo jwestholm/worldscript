@@ -85,7 +85,8 @@
    0.55,
    0.05
   ],
-  "haunt_rate": 0.7
+  "haunt_rate": 0.7,
+  "hud": false
  },
  "views": [
   {

@@ -110,6 +110,7 @@ func _ready() -> void:
 	quality_names = profs["order"]
 	quality = maxi(quality_names.find(profs["default"]), 0)
 	_parse_args()
+	_place_window()
 	# --quit-after N: avsluta efter N sekunder (verktyg och listor som annars går tills någon stänger fönstret)
 	var qa := OS.get_cmdline_user_args().find("--quit-after")
 	if qa >= 0 and qa + 1 < OS.get_cmdline_user_args().size():
@@ -965,8 +966,8 @@ func _apply_build(res: Dictionary) -> void:
 		weather.flashed.connect(haunt.on_flash)
 	build_ms = Time.get_ticks_msec() - int(res["t0"])
 	var ua2 := OS.get_cmdline_user_args()
-	if "--no-hud" in ua2:
-		hud_visible = false # rena bilder (filminspelning, skärmdumpar)
+	if "--no-hud" in ua2 or (first and not bool(demo.get("player", {}).get("hud", true)) and not "--hud" in ua2):
+		hud_visible = false # rena bilder (filminspelning, skärmdumpar, visning: demots player.hud = false; H visar)
 	var hv := ua2.find("--haunt-verify")
 	if first and hv >= 0 and hv + 1 < ua2.size():
 		hud_visible = false
@@ -1198,6 +1199,22 @@ func _loading_step(delta: float) -> void:
 	if a <= 0.0:
 		_loading.queue_free()
 		_loading = null
+
+
+## --window x,y,w,h: ett ramlöst fönster med klientytan exakt där (skrivbordets bildpunkter), t.ex. det område på en
+## projektor som träffar duken (skjutbanans kalibrerade fönster: 2144,86,800,600).
+func _place_window() -> void:
+	var ua := OS.get_cmdline_user_args()
+	var wi := ua.find("--window")
+	if wi < 0 or wi + 1 >= ua.size() or DisplayServer.get_name() == "headless":
+		return
+	var v := ua[wi + 1].split(",")
+	if v.size() != 4:
+		return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+	DisplayServer.window_set_size(Vector2i(int(v[2]), int(v[3])))
+	DisplayServer.window_set_position(Vector2i(int(v[0]), int(v[1])))
 
 
 func _process(delta: float) -> void:
