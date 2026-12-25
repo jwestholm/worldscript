@@ -1,0 +1,11 @@
+{
+ "catalog": 1,
+ "id": "sound.latch",
+ "type": "sound",
+ "summary": "Ett dörrtrycke som trycks ner eller släpps upp: ett kort, tunt metallklick från fallet i låset.",
+ "tags": ["door", "latch", "handle", "metal", "click"],
+ "recipe": "metal",
+ "synth": {"hz": 1650, "seconds": 0.28, "lp_hz": 7000},
+ "variants": 3,
+ "gain_db": -6
+}

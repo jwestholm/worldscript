@@ -140,6 +140,9 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     eldstadslucka på gångjärn, asklucka, manometer, säkerhetsventil, rökrör in i muren, framledning med trasig
     isolering, kolstybb på golvet. Pannan vaknar (haunt.boiler_wakes): tre slag inifrån, luckan glider upp
     (effekten hatch), och därinne glöder det fast den varit kall i femtio år. Blå celler i ljusare kritblått.
+26. [gjort 25/12 morgon] Någon provar dörren (haunt.handle_tried, steget handle): trycket på den stängda dörren
+    framför en går sakta ner, klick, upp igen, en gång till; sedan steg som går därifrån. Dörrens trycke är en egen
+    nod (Lever). Smutsränder under fönsterblecken. Turbilder tas nu på turtid (--shot-tour-t) och blir likadana.
 
 ## Motor-todo (inte bara Säter)
 

@@ -139,10 +139,13 @@ static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wea
 	# ett trycke per sida: långskylt mot bladet, hals ut, trycket pekar mot gångjärnet; cylinder under
 	var hx2 := dirx * (lw - 0.075)
 	var metal := Color(0.55, 0.55, 0.53)
+	# trycket (hals och spak, båda sidor) är en egen nod "Lever" med vridpunkten i halsen, så att det kan röra sig
+	var lv := Geo.begin()
+	var piv := Vector3(hx2, 1.07, 0.0)
 	for sz2 in [-1.0, 1.0]:
 		Geo.box(ls, Vector3(hx2, 1.0, sz2 * (th + 0.004)), Vector3(0.022, 0.12, 0.004), metal)
-		Geo.box(ls, Vector3(hx2, 1.07, sz2 * (th + 0.008 + 0.022)), Vector3(0.009, 0.009, 0.022), metal.darkened(0.1))
-		Geo.box(ls, Vector3(hx2 - dirx * 0.055, 1.07, sz2 * (th + 0.052)), Vector3(0.062, 0.008, 0.01), metal.darkened(0.05))
+		Geo.box(lv, Vector3(hx2, 1.07, sz2 * (th + 0.008 + 0.022)) - piv, Vector3(0.009, 0.009, 0.022), metal.darkened(0.1))
+		Geo.box(lv, Vector3(hx2 - dirx * 0.055, 1.07, sz2 * (th + 0.052)) - piv, Vector3(0.062, 0.008, 0.01), metal.darkened(0.05))
 		Geo.box(ls, Vector3(hx2, 0.93, sz2 * (th + 0.011)), Vector3(0.011, 0.011, 0.004), metal.darkened(0.3))
 	Geo.box(ls, Vector3(cx, 0.13, th + 0.002), Vector3(lw * 0.5 - 0.02, 0.12, 0.002), col.darkened(0.35))
 	var mesh := ArrayMesh.new()
@@ -157,6 +160,14 @@ static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wea
 		return m))
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
+	var lmesh := ArrayMesh.new()
+	Geo.commit(lv, lmesh, style.vc_mat("door_lever", 0.45))
+	var lever := MeshInstance3D.new()
+	lever.name = "Lever"
+	lever.mesh = lmesh
+	lever.position = piv
+	lever.set_meta("dirx", dirx)
+	mi.add_child(lever)
 	# ytan per dörrblad (door.gdshader): trä eller plåt, slitage, skador, var handtaget sitter
 	mi.set_instance_shader_parameter("seed", rs.rng(0.0, 100.0))
 	mi.set_instance_shader_parameter("steel", 1.0 if typ == "cell" and not wood_cell else 0.0)

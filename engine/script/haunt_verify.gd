@@ -58,8 +58,8 @@ func run(main_node: Node, haunt_dir: Node, world_ctx: Object, out_dir: String, o
 		var key_t: Array = []
 		for st in steps:
 			t_end = maxf(t_end, float(st.get("t", 0.0)) + float(st.get("s", 0.0)) * 0.5)
-			if st.get("do", "") in ["figure", "effect", "door", "torch", "strike", "shadow_pass", "ceiling_prints"]:
-				var lag := 0.6 if st.get("do", "") == "effect" else (float(st.get("s", 1.0)) * 0.5 if st.get("do", "") == "shadow_pass" else (3.5 if st.get("do", "") == "ceiling_prints" else 0.35))
+			if st.get("do", "") in ["figure", "effect", "door", "torch", "strike", "shadow_pass", "ceiling_prints", "handle"]:
+				var lag := 0.6 if st.get("do", "") == "effect" else (float(st.get("s", 1.0)) * 0.5 if st.get("do", "") == "shadow_pass" else (3.5 if st.get("do", "") == "ceiling_prints" else (float(st.get("down_s", 0.5)) + 0.25 if st.get("do", "") == "handle" else 0.35)))
 				key_t.append(float(st.get("t", 0.0)) + lag)
 		# bilder: strax efter start, strax efter de synliga stegen, och efteråt
 		var times := [0.25]

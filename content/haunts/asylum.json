@@ -1052,6 +1052,69 @@
    "where": "indoor"
   },
   {
+   "id": "haunt.handle_tried",
+   "summary": "Det blir tyst. Trycket på den stängda dörren framför en går sakta ner, klick, och släpps upp igen. En gång till, hårdare. Någon på andra sidan provar om det är låst. Sedan steg som går därifrån, och tystnad.",
+   "steps": [
+    {
+     "t": 0.0,
+     "do": "hush",
+     "s": 9.0,
+     "fade": 1.2
+    },
+    {
+     "t": 0.8,
+     "do": "handle",
+     "times": 2,
+     "depth": 0.6,
+     "down_s": 0.7,
+     "hold_s": 0.6,
+     "db": -6,
+     "sound": "sound.latch"
+    },
+    {
+     "t": 1.2,
+     "do": "react",
+     "s": 3.0
+    },
+    {
+     "t": 4.6,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "spot",
+     "db": -13
+    },
+    {
+     "t": 5.6,
+     "do": "sound",
+     "sound": "sound.far_steps",
+     "at": "spot",
+     "db": -16
+    }
+   ],
+   "target": {
+    "door": true,
+    "closed": true
+   },
+   "distance": [
+    1.2,
+    6.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.35,
+    1.0
+   ],
+   "cooldown_s": 400,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 1.2,
+   "tags": [
+    "asylum",
+    "door",
+    "unseen"
+   ]
+  },
+  {
    "id": "haunt.door_knock_three",
    "summary": "Tre långsamma knackningar på en dörr.",
    "steps": [

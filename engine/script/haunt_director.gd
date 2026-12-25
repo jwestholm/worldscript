@@ -39,6 +39,7 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   draped {at_y, width, length, s, sit_sound, gone_sound, db}: någon ligger under ett lakan på målet (en säng).
 ##     Tittar man bort sitter den upp under lakanet; tittar man bort igen är den borta och lakanet ligger platt.
 ##   ceiling_prints {from_m, stop_m, stride_m, every, sound, db, tint, dry_after, dry_s}: handavtryck kryper i taket mot en
+##   handle {times, depth, down_s, hold_s, sound, db}: dörrens trycke (noden "Lever" i bladet) trycks ner och släpps
 ##   shadow_pass {s, width_m, min_m, max_m}: något som bara syns som skugga går genom lampans ljus mot väggen
 ##   cold {amount, s}: en köldknäpp, andedräkten syns i lampans ljus (spelarens rädsla har "cold")
 ##   reach {half_w, s, react_s, lit_deg, sound, db}: en hand ligger på golvet vid målets långsida (under en säng) och kryper
@@ -510,6 +511,8 @@ func _step(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 					var env2 := {"audio": audio, "rng": _rng, "ctx": ctx, "cam": cam, "manifest": (nd2 as Node).get_meta("haunt_manifest", {}), "hold_s": float(st.get("hold_s", 1.4))}
 					(nd2 as Node).set("busy", false)
 					nd2.haunt(st["name"], env2)
+		"handle":
+			_press_handle(st, tg)
 		"door":
 			if tg.has("door") and String(st.get("set", "")) != "":
 				# tyst och direkt: den som var öppen är stängd, den stängda står öppen (bara när man inte ser)
@@ -1305,3 +1308,41 @@ func _move_figures(delta: float, cam: Camera3D) -> void:
 			nd.queue_free()
 			f["dead"] = true
 	_figures = _figures.filter(func(f): return not f.get("dead", false))
+
+
+## Någon på andra sidan provar dörren: trycket (bladets nod "Lever", vridpunkt i halsen, metan dirx = åt vilket håll
+## bladet går från gångjärnet) trycks sakta ner, hålls, och släpps med ett klick, times gånger. Ingen dörr eller
+## inget trycke: steget avbryter händelsen.
+func _press_handle(st: Dictionary, tg: Dictionary) -> void:
+	if not tg.has("door") or player == null:
+		_abort = true
+		return
+	var d: Dictionary = ctx.structure.doors[int(tg["door"])]
+	var dn: Variant = player.get("door_nodes")
+	var hn: Node3D = (dn as Dictionary).get(d["id"]) if dn is Dictionary else null
+	var lever: Node3D = hn.find_child("Lever", true, false) as Node3D if hn else null
+	if lever == null:
+		_abort = true
+		return
+	var sgn := float(lever.get_meta("dirx", 1.0))
+	var depth := float(st.get("depth", 0.6))
+	var down_s := float(st.get("down_s", 0.5))
+	var hold_s := float(st.get("hold_s", 0.5))
+	var snd := String(st.get("sound", ""))
+	var db := float(st.get("db", -8.0))
+	var at := lever.global_position
+	_spot = at
+	var tw := lever.create_tween()
+	for k in int(st.get("times", 2)):
+		tw.tween_callback(func() -> void:
+			if audio and snd != "":
+				audio.play(snd, [at.x, at.y, at.z], db - 3.0))
+		tw.tween_property(lever, "rotation:z", sgn * depth * (0.85 + 0.15 * float(k % 2)), down_s).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(hold_s)
+		tw.tween_property(lever, "rotation:z", 0.0, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(func() -> void:
+			if audio and snd != "":
+				audio.play(snd, [at.x, at.y, at.z], db))
+		tw.tween_interval(_rng.randf_range(0.35, 0.8))
+	if hlog:
+		print("HAUNT trycket på %s vid %s" % [d["id"], at])
