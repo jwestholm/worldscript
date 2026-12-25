@@ -15,9 +15,12 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##   figure {path: window|cross|stairs_down|stand|outside_run|corner|charge, s, speed, chase?, keep_m?}
 ##   clear: alla figurer försvinner
 ##   figure {mirror_only: true}: syns bara i speglar och glas; {vanish_turn: true}: borta när man vänder sig om
+##     {no_glitch: true}: räknas inte som närvaro (lampan fladdrar inte av den: händelsen styr lampan själv)
 ##     {side_m: 0.8}: "behind" så långt åt sidan (över axeln); {cloud: 0..1}: hur mycket den ryker (1 = rök, 0 = tät form)
-##     mirror_only får ett svagt kallt ljus bakom sig (backlight [r,g,b,energi], [0,0,0,0] = av) så att den syns som siluett
+##     {backlight: [r,g,b,energi, avstånd bakom, räckvidd]}: ett svagt ljus bakom figuren så att den syns som siluett
+##     (mirror_only har det som standard, [0,0,0,0] = av)
 ##   figurvägen "behind": står bakom en, vänd mot en
+##   figurvägen "ahead": står rakt fram, ahead_m meter bort (eller där sikten tar slut), vänd mot en
 ##   debris {at: ahead|target, n}: puts faller från taket
 ##   strike {near, if_storm}: blixt via vädret (om det finns åska, eller alltid med if_storm: false)
 ##   react {s}                kameran (på tur) vänder sig snabbt mot händelsen och söker av med lampan
@@ -91,6 +94,7 @@ var _t := 0.0
 var _rng := RandomNumberGenerator.new()
 var _since := 0.0
 var _figure_script: Script = null
+var _ahead_m := 5.0 ## figurvägen "ahead": hur långt fram
 var _side_m := 0.55 ## figurvägen "behind": hur långt åt sidan (steget figure, side_m)
 var _forcing := false
 var force_target: Dictionary = {}
@@ -990,7 +994,7 @@ func figure_positions() -> Array:
 	var out: Array = []
 	for f in _figures:
 		var nd: Variant = f.get("node")
-		if nd != null and is_instance_valid(nd):
+		if nd != null and is_instance_valid(nd) and not f.get("no_glitch", false):
 			out.append((nd as Node3D).global_position)
 	return out
 
@@ -1007,6 +1011,7 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 		var cnt := int(presence_count.get(pres, 0))
 		_stand_d = lerpf(float(pd[0]), float(pd[1]), clampf(float(cnt) / maxf(float(pd[2]), 1.0), 0.0, 1.0))
 	_side_m = float(st.get("side_m", 0.55))
+	_ahead_m = float(st.get("ahead_m", 5.0))
 	var path := _figure_path(String(st.get("path", "cross")), tg, cam)
 	_stand_d = 0.0
 	if pres != "" and path.size() >= 2:
@@ -1018,28 +1023,34 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 		f.set("instant", true)
 	world_root.add_child(f)
 	f.global_position = path[0]
-	if bool(st.get("mirror_only", false)):
+	# vänd mot banans riktning redan från början (en figur som står still vänds annars aldrig: den stod i profil)
+	var face_dir: Vector3 = (path[1] as Vector3) - (path[0] as Vector3)
+	face_dir.y = 0.0
+	if face_dir.length() > 0.001:
+		f.look_at(f.global_position + face_dir.normalized(), Vector3.UP, true)
+	var mirror_only := bool(st.get("mirror_only", false))
+	if mirror_only:
 		Reflections.reflection_only(f) # syns bara i speglar och glas
 		f.set_meta("mirror_only", true)
-		if st.has("cloud") and f.get("_mat") != null:
-			(f.get("_mat") as ShaderMaterial).set_shader_parameter("cloud", float(st["cloud"]))
-		# svart mot svart syns inte i en sliten spegel: ett svagt kallt ljus bakom den lyser upp väggen,
-		# så att den står som en siluett (följer med figuren och försvinner med den)
-		var bl: Array = st.get("backlight", [0.55, 0.62, 0.7, 0.9])
-		if bl.size() >= 4 and float(bl[3]) > 0.0:
-			var away: Vector3 = path[0] - cam.global_position
-			away.y = 0.0
-			away = away.normalized()
-			var off := 0.75
-			while off > 0.2 and ctx.structure.blocked_line(Vector2(path[0].x, path[0].z), Vector2(path[0].x + away.x * (off + 0.2), path[0].z + away.z * (off + 0.2)), (path[0] as Vector3).y + 1.2, 0.05):
-				off -= 0.15
-			var lt := OmniLight3D.new()
-			lt.light_color = Color(bl[0], bl[1], bl[2])
-			lt.light_energy = float(bl[3])
-			lt.omni_range = 2.6
-			lt.omni_attenuation = 1.6
-			f.add_child(lt)
-			lt.global_position = (path[0] as Vector3) + away * off + Vector3(0, 1.55, 0)
+	if st.has("cloud") and f.get("_mat") != null:
+		(f.get("_mat") as ShaderMaterial).set_shader_parameter("cloud", float(st["cloud"]))
+	# svart mot svart syns inte (i en sliten spegel, i en mörk källare): ett svagt kallt ljus bakom den lyser
+	# upp väggen och golvet, så att den står som en siluett (följer med figuren och försvinner med den)
+	var bl: Array = st.get("backlight", [0.55, 0.62, 0.7, 0.9] if mirror_only else [])
+	if bl.size() >= 4 and float(bl[3]) > 0.0:
+		var away: Vector3 = path[0] - cam.global_position
+		away.y = 0.0
+		away = away.normalized()
+		var off := float(bl[4]) if bl.size() >= 5 else 0.75
+		while off > 0.2 and ctx.structure.blocked_line(Vector2(path[0].x, path[0].z), Vector2(path[0].x + away.x * (off + 0.2), path[0].z + away.z * (off + 0.2)), (path[0] as Vector3).y + 1.2, 0.05):
+			off -= 0.15
+		var lt := OmniLight3D.new()
+		lt.light_color = Color(bl[0], bl[1], bl[2])
+		lt.light_energy = float(bl[3])
+		lt.omni_range = float(bl[5]) if bl.size() >= 6 else 2.6
+		lt.omni_attenuation = 1.6
+		f.add_child(lt)
+		lt.global_position = (path[0] as Vector3) + away * off + Vector3(0, 1.55, 0)
 	var spd: float = st.get("speed", 3.5)
 	f.set_meta("speed", spd)
 	if f.has_method("set_running"):
@@ -1047,7 +1058,7 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 	if hlog:
 		print("HAUNT figur %s från %s till %s (kamera %s)" % [st.get("path", ""), path[0], path[-1], cam.global_position])
 	_figures.append({"node": f, "path": path, "i": 1, "life": float(st.get("s", 6.0)), "vanish": bool(st.get("vanish_seen", false)), "vanish_turn": bool(st.get("vanish_turn", false)),
-		"chase": bool(st.get("chase", false)), "crumbs": [], "keep": float(st.get("keep_m", 2.2)),
+		"chase": bool(st.get("chase", false)), "no_glitch": bool(st.get("no_glitch", false)), "crumbs": [], "keep": float(st.get("keep_m", 2.2)),
 		"step_sound": String(st.get("step_sound", "")), "step_db": float(st.get("step_db", -4.0)),
 		"creep": float(st.get("creep", 0.0)), "lean": float(st.get("lean", 0.0)),
 		"face_d": (path[0] as Vector3).distance_to(cam.global_position - Vector3(0, player.eye_height() if player else 1.65, 0)) if String(st.get("path", "")) == "face" else 0.0,
@@ -1113,6 +1124,16 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 			var mid := Vector3(lr.get_center().x, float(s["mid"]), lr.get_center().y)
 			var bot := _lane_pt(la, false)
 			return [top, _lane_pt(lb, false), mid, _lane_pt(la, true), bot, bot + (bot - _lane_pt(la, true)).normalized() * 2.0]
+		"ahead":
+			# rakt fram på avståndet d (steget figure, ahead_m), om sikten räcker dit; annars så långt den räcker
+			var dist := _visible_dist(eye, fwd, _ahead_m) + 0.1
+			if _ahead_m <= 2.5:
+				var qa: Vector3 = eye + fwd * (_ahead_m + 0.3)
+				dist = _ahead_m if not ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(qa.x, qa.z), eye.y, 0.2) else 0.0
+			if dist < 0.9:
+				return []
+			var p: Vector3 = feet + fwd * minf(_ahead_m, dist)
+			return [p, p - fwd * 0.01]
 		"face":
 			# rakt framför en, så nära att den fyller bilden (en enda bildruta): bara om det finns plats
 			for dd in [0.75, 0.95, 1.2]:

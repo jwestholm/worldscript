@@ -151,6 +151,10 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
     plastram, en där halva glaset fallit ur) i dagrum, kontor, hallar och korridorer. Den som står bakom en syns
     nu med huvudet vid ens axel. Spelarens egen spegelbild bär huva (inget blekt klot till ansikte), och silvret
     flagnar från kanterna i flikiga fläckar med nålhål i stället för rutor.
+29. [gjort 25/12] Källaren på riktigt: när lampan kommer tillbaka står någon längst bort i kulverten, mot fönstret.
+    Lampan blinkar och den står närmare, och närmare, och sedan rakt framför en (figurvägen "ahead", ett svagt
+    motljus bakom den så att den syns som siluett, no_glitch så att lampan inte dör av den). Rättat: figurer som
+    står still stod i profil (vändes aldrig mot en); nu vänds alla mot sin bana när de dyker upp.
 
 ## Motor-todo (inte bara Säter)
 
