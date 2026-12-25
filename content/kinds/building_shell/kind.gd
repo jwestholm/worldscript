@@ -336,8 +336,9 @@ func _side_attr(scheme_name: String, decay: float, burnt: bool, pc: Dictionary, 
 	var u := float(absi(hash([snappedf(mid.x, 0.1), snappedf(mid.y, 0.1), snappedf(float(pc["fy"]), 0.1), scheme_name, decay])) % 10007) / 10007.0
 	var share_intact := float(_variety.get("intact", 0.0))
 	var share_brick := float(_variety.get("brick", 0.0))
-	# trapphusets murade väggar är höga och syns länge i turen: de lottas aldrig som hela (de blir annars kala)
-	if u < share_intact and scheme_name != "stair":
+	# trapphusets murade väggar är höga och syns länge i turen, och fuktiga väggar (källaren) flagnar alltid:
+	# de lottas aldrig som hela (de blir annars kala)
+	if u < share_intact and scheme_name != "stair" and float(sc.get("damp", 0.0)) <= 0.0:
 		decay *= 0.12
 	elif u < share_intact + share_brick and mode == 0 and (pc["a"] as Vector2).distance_to(pc["b"]) > 2.2:
 		mode = MODES["brick"]
