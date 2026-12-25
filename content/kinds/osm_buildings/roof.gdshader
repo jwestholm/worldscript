@@ -32,8 +32,10 @@ void fragment() {
 		float f = fract(UV.x / 0.6);
 		float rib = smoothstep(0.0, 0.05, f) * smoothstep(0.12, 0.07, f);
 		c *= 0.88 + 0.1 * n + mix(0.25 * rib, 0.04, ff);
-		rough = 0.45;
-		metal = 0.45;
+		// ärgad koppar (grön) är matt; blank plåt glänser
+		float patina = smoothstep(1.02, 1.2, c.g / max(c.r, 0.01));
+		rough = mix(0.45, 0.78, patina);
+		metal = mix(0.45, 0.08, patina);
 	} else if (k < 0.78) {
 		// takpannor: rader 0,35 m, vågor längs raden
 		float row = fract(UV.y / 0.35);
