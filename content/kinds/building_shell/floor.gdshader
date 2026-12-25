@@ -52,7 +52,8 @@ void fragment() {
 			c *= 0.9 + 0.15 * fbm2(vec2(u, v) * 7.0 + th * 9.0);
 			float fog = 1.0 - smoothstep(0.0, 0.025, min(min(tf.x, 1.0 - tf.x), min(tf.y, 1.0 - tf.y)));
 			c = mix(c, c * 0.45, fog * 0.6);
-			extra_h -= fog * 0.1;
+			// reliefen ur en mjukare fog (en skarp kant ger glittrande normaler i släpljus)
+			extra_h -= (1.0 - smoothstep(0.0, 0.09, min(min(tf.x, 1.0 - tf.x), min(tf.y, 1.0 - tf.y)))) * 0.08;
 			float miss = step(0.94, th);
 			c = mix(c, vec3(0.07, 0.065, 0.06) * (0.8 + 0.4 * fbm2(vec2(u, v) * 12.0)), miss * 0.92);
 			rough = mix(0.5, 0.95, miss);
@@ -67,7 +68,7 @@ void fragment() {
 			float gap = 0.002 + 0.006 * smoothstep(0.4, 0.8, fbm2(vec2(u * 1.3, vid)));
 			float seam = 1.0 - smoothstep(gap, gap + 0.002, sd);
 			c = mix(c, vec3(0.08, 0.07, 0.06), seam * 0.85);
-			extra_h += (1.0 - smoothstep(0.0, 0.05, sd)) * smoothstep(0.55, 0.75, fbm2(vec2(u * 0.8, vid + 4.0))) * 0.5 - seam * 0.3;
+			extra_h += (1.0 - smoothstep(0.0, 0.05, sd)) * smoothstep(0.55, 0.75, fbm2(vec2(u * 0.8, vid + 4.0))) * 0.5 - (1.0 - smoothstep(0.0, 0.02, sd)) * 0.15;
 			rough = 0.42 + 0.12 * jas;
 			// blåsor: små kupoler där limmet släppt
 			vec2 bq = vec2(u, v) / 0.45;
