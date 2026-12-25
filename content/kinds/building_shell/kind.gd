@@ -14,6 +14,8 @@ const MARBLE_SHADER = preload("res://content/kinds/building_shell/marble.gdshade
 const FLOOR_MATS := {"concrete": 0, "linoleum": 1, "wood": 2, "tile": 3, "granite": 4}
 const MODES := {"paint": 0, "facade": 1, "tile": 2, "plain": 3, "brick": 4}
 
+var _occ_v := PackedVector3Array() # ockluderare: väggarnas mittplan och golvbjälklagen (skymmer det bakom)
+var _occ_i := PackedInt32Array()
 var _variety := {} # andel innerväggar som är hela ("intact") eller frilagt tegel ("brick")
 
 
@@ -65,6 +67,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	if spec.is_empty():
 		return root
 	var O := Vector3(e["x"], e["y"], e["z"])
+	_occ_v = PackedVector3Array()
+	_occ_i = PackedInt32Array()
 	for w0 in spec.get("windows", []):
 		(w0 as Dictionary).erase("intact")
 	var schemes := _colors(p["schemes"])
@@ -143,6 +147,10 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		var rr := Color(rect.position.x, rect.position.y, rect.end.x, rect.end.y)
 		for part in _subtract(rect, fholes):
 			_hquad(floors, part, y, true, fcol, rr, Vector2(y, y + h), Vector2(FLOOR_MATS.get(fm, 0), dust), O)
+			# bjälklaget skymmer våningen under (lite in från kanterna, så att det aldrig skymmer något som syns)
+			var pr: Rect2 = (part as Rect2).grow(-0.05)
+			if pr.size.x > 0.2 and pr.size.y > 0.2:
+				_occ_quad(Vector3(pr.position.x, y - 0.06, pr.position.y) - O, Vector3(pr.size.x, 0, 0), Vector3(0, 0, pr.size.y))
 		var ccol: Color = (sc.get("ceiling", Color(0.8, 0.79, 0.74)) as Color).srgb_to_linear()
 		ccol.a = clampf(float(r["decay"]) * 0.9, 0.0, 1.0)
 		var cu := Color(ccol.r, ccol.g, ccol.b, -100.0)
@@ -244,6 +252,14 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	root.add_child(mi)
+	# ockluderare (motorns ocklusionsgallring): det som står bakom väggar och bjälklag ritas inte
+	if not _occ_i.is_empty():
+		var occ := ArrayOccluder3D.new()
+		occ.set_arrays(_occ_v, _occ_i)
+		var oi := OccluderInstance3D.new()
+		oi.name = "Occluder"
+		oi.occluder = occ
+		root.add_child(oi)
 	var wear := float(bst.get("glass_wear", 0.6))
 	for pw in panes:
 		var wm := ArrayMesh.new()
@@ -332,6 +348,12 @@ func _wall_piece(m: Mesher, pc: Dictionary, O: Vector3, schemes: Dictionary, fac
 	var cap := [Color(0.78, 0.75, 0.68).srgb_to_linear(), Color(0.78, 0.75, 0.68, -100.0), inner[2], Vector2(MODES["plain"], inner[3].y)]
 	cap[0].a = (inner[0] as Color).a
 	var H := Vector3(0, y1 - y0, 0)
+	# mittplanet som ockluderare (krympt lite, så att det aldrig skymmer något som syns i en springa)
+	var e := 0.04
+	if hz and absf(b.x - a.x) > 0.3 and y1 - y0 > 0.3:
+		_occ_quad(Vector3(minf(a.x, b.x) + e, y0 + e, a.y) - O, Vector3(absf(b.x - a.x) - 2.0 * e, 0, 0), Vector3(0, y1 - y0 - 2.0 * e, 0))
+	elif not hz and absf(b.y - a.y) > 0.3 and y1 - y0 > 0.3:
+		_occ_quad(Vector3(a.x, y0 + e, minf(a.y, b.y) + e) - O, Vector3(0, 0, absf(b.y - a.y) - 2.0 * e), Vector3(0, y1 - y0 - 2.0 * e, 0))
 	if hz:
 		var x0 := minf(a.x, b.x)
 		var x1 := maxf(a.x, b.x)
@@ -358,6 +380,12 @@ func _wall_piece(m: Mesher, pc: Dictionary, O: Vector3, schemes: Dictionary, fac
 		m.quad(Vector3(xa, y0, z0) - O, Vector3(t, 0, 0), L2, cap[0], cap[1], cap[2], cap[3])
 		m.quad(Vector3(xa, y0, z0) - O, H, Vector3(t, 0, 0), inner[0], inner[1], inner[2], inner[3])  # -z
 		m.quad(Vector3(xa, y0, z1) - O, Vector3(t, 0, 0), H, inner[0], inner[1], inner[2], inner[3])  # +z
+
+
+func _occ_quad(p: Vector3, u: Vector3, v: Vector3) -> void:
+	var n := _occ_v.size()
+	_occ_v.append_array([p, p + u, p + u + v, p + v])
+	_occ_i.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
 
 
 ## Horisontell yta: up = golv (normal +y), annars tak (normal -y).

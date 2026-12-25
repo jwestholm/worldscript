@@ -975,7 +975,7 @@ func _process_main(delta: float) -> void:
 	Prof.begin("m.fog")
 	if ctx.get("structure") != null:
 		var fp := cam.position - Vector3(0, float(demo.get("player", {}).get("eye_m", 1.7)), 0)
-		var inside: bool = not ctx.structure.room_at(fp.x, fp.z, fp.y + 0.9).is_empty()
+		var inside: bool = not ctx.structure.room_near(fp.x, fp.z, fp.y + 0.9).is_empty()
 		if dust != null:
 			dust.visible = inside
 		_indoor_fog(inside, minf(delta, 0.1))

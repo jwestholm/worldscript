@@ -33,5 +33,6 @@ void light() {
 	// ånga sprider ljuset mest framåt, men lampan i handen lyser upp den också (bakåtspridning)
 	float fwd = max(dot(LIGHT, -VIEW), 0.0);
 	float phase = 0.7 + 1.8 * pow(fwd, 4.0);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * phase;
+	// nära lampan blir den annars kritvit: ånga är tunn, den sprider bara en del av ljuset
+	DIFFUSE_LIGHT += LIGHT_COLOR * min(ATTENUATION, 0.6) * phase * 0.45;
 }

@@ -177,6 +177,27 @@ func room_at(x: float, z: float, y: float) -> Dictionary:
 	return best
 
 
+## Som room_at, men en punkt i en dörröppning (i väggen mellan två rum) räknas till det närmaste rummet
+## inom slack meter: för "är man inne" (dimma, kyla, rädsla), inte för var saker står.
+func room_near(x: float, z: float, y: float, slack: float = 0.4) -> Dictionary:
+	var r0 := room_at(x, z, y)
+	if not r0.is_empty():
+		return r0
+	var best := {}
+	var bd := slack
+	var p := Vector2(x, z)
+	for r in rooms:
+		if y < float(r["y"]) - 0.7 or y >= float(r["y"]) + float(r["h"]) - 0.2:
+			continue
+		var rc: Rect2 = r["rect"]
+		var q := Vector2(clampf(x, rc.position.x, rc.end.x), clampf(z, rc.position.y, rc.end.y))
+		var d := q.distance_to(p)
+		if d < bd:
+			bd = d
+			best = r
+	return best
+
+
 func room(id: String) -> Dictionary:
 	for r in rooms:
 		if r["id"] == id:

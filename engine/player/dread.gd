@@ -122,7 +122,7 @@ func _process_body(delta: float) -> void:
 	var base := 0.0
 	if ctx != null and ctx.get("structure") != null:
 		var feet := cam.global_position - Vector3(0, 1.6, 0)
-		var room: Dictionary = ctx.structure.room_at(feet.x, feet.z, feet.y + 0.9)
+		var room: Dictionary = ctx.structure.room_near(feet.x, feet.z, feet.y + 0.9)
 		var cc: Dictionary = cfg.get("cold", {})
 		if room.is_empty():
 			base = float(cfg.get("outdoor", 0.0))
