@@ -186,6 +186,11 @@ strömbrytare tände hela huset. Brunnit flera gånger. Staketen runt huset rivs
 40. [gjort 25/12] Gestalten på nära håll: den såg ut som en skyltdocka (runda kapslar, ljuskant runt varje del).
     Nu framåtböjd med bred, sned skuldra och en tovig hårmassa över huvudet; inom ett par meter fräts kanten upp
     i fint brus och ljuskanten släcks, så att det bara blir ett svart, trasigt tomrum med en antydan om huvud.
+41. [gjort 25/12] Ögon i mörkret (haunt.eyes_dark, steget eyes, engine eye_glint.gdshader): längst bort där lampan
+    nätt och jämnt når lyser två ögon tillbaka (reflexen håller sig till ett par bildpunkter även på 10 m, så att
+    de är två), på ett nästan osynligt, rykande mörkt huvud. De blinkar; lyser man rakt på dem en stund är de borta
+    och något springer barfota bort, sedan andas något bakom en. Möbler i vägen flyttar dem närmare (objects_on_line).
+    I turen i den långa korridoren på bottenvåningen (~350 s).
 
 ## Motor-todo (inte bara Säter)
 

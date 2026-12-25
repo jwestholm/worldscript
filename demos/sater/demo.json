@@ -739,7 +739,13 @@
     "speed_mps": 0.85,
     "ahead_m": 2.2,
     "look_drop": 0.96,
-    "hold": 1
+    "hold": 1,
+    "haunt": [
+     {
+      "id": "haunt.eyes_dark",
+      "t": -31.5
+     }
+    ]
    },
    {
     "do": "rooms",

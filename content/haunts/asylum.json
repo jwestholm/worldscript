@@ -1565,6 +1565,75 @@
    ]
   },
   {
+   "id": "haunt.eyes_dark",
+   "summary": "Lampan fladdrar till. Längst bort i mörkret, där ljuset nätt och jämnt når, lyser två ögon tillbaka i huvudhöjd, lite på sned. De blinkar. När man lyser rakt på dem blinkar de en sista gång och är borta, och något springer barfota bort. Sedan andas något tätt bakom en.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 11,
+     "fade": 1.2
+    },
+    {
+     "t": 0.3,
+     "do": "torch",
+     "mode": "flicker",
+     "s": 0.5
+    },
+    {
+     "t": 0.9,
+     "do": "eyes",
+     "ahead_m": 11.0,
+     "min_m": 4.5,
+     "h": 1.58,
+     "s": 7.0,
+     "blinks": [
+      1.3,
+      3.2
+     ],
+     "seen_s": 1.6,
+     "sound": "sound.footsteps_run",
+     "db": -12
+    },
+    {
+     "t": 1.5,
+     "do": "react",
+     "at": "spot",
+     "s": 3.2
+    },
+    {
+     "t": 5.6,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "behind",
+     "db": -7
+    },
+    {
+     "t": 5.7,
+     "do": "react",
+     "s": 1.8
+    },
+    {
+     "t": 5.9,
+     "do": "cold",
+     "amount": 0.7,
+     "s": 12
+    }
+   ],
+   "where": "indoor",
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 400,
+   "max_per_run": 1,
+   "weight": 0.7,
+   "tags": [
+    "asylum",
+    "dark"
+   ]
+  },
+  {
    "id": "haunt.figure_outside_run",
    "summary": "Någon springer mellan träden.",
    "steps": [

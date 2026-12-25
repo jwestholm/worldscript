@@ -8,6 +8,7 @@ const UNDER_DOOR = preload("res://engine/presentation/shaders/under_door.gdshade
 const SHEET = preload("res://engine/presentation/shaders/sheet.gdshader")
 const FOOTPRINT = preload("res://engine/presentation/shaders/footprint.gdshader")
 const HANDPRINT = preload("res://engine/presentation/shaders/handprint.gdshader")
+const EYE_GLINT = preload("res://engine/presentation/shaders/eye_glint.gdshader")
 const Geo = preload("res://engine/presentation/geo.gd")
 const Rng = preload("res://engine/core/rng.gd")
 
@@ -19,6 +20,7 @@ var _crawls: Array = [] ## något som kravlar inuti väggen bredvid en: {left, s
 var _drapes: Array = [] # kroppar under lakan (draped): {mi, phase, seen_s, unseen_s, left, ...}
 var _shadows: Array = [] # skuggor som går genom lampans ljus (shadow_pass): {node, a, b, t, s}
 var _grips: Array = [] # fingrar runt en dörrkant (door_fingers): {mi, a, b, t, out_s, hold, back_s}
+var _eyes: Array = [] # ögon i mörkret (eyes): {node, mats, t, s, blinks, seen, seen_s, gone, sound, db}
 var _reaches: Array = [] # händer under sängar (reach): {mi, out, in, phase, seen_s, left, k, ...}
 var _chain: Array = [] # lampor som slår till i tur och ordning (chain)
 var _wet: Array = [] ## våta fotspår som torkar: [material, ålder, börjar torka, torkar på, nod]
@@ -43,6 +45,8 @@ func tick(delta: float, cam: Camera3D) -> void:
 		_reach_step(delta, cam)
 	if not _grips.is_empty():
 		_grip_step(delta)
+	if not _eyes.is_empty():
+		_eyes_step(delta, cam)
 	if not _shadows.is_empty():
 		_shadow_step(delta)
 
@@ -853,6 +857,175 @@ func _grip_step(delta: float) -> void:
 				continue
 		keep.append(g)
 	_grips = keep
+
+
+## Ögon i mörkret (steget eyes): längst bort i blickens riktning (ahead_m, eller där sikten tar slut) står något
+## i huvudhöjd (h över golvet) som bara syns som två ögon som kastar tillbaka ficklampans ljus. De lyser bara när
+## lampan träffar dem; de blinkar vid tiderna blinks. Har man lyst rakt på dem i seen_s s blinkar de en sista gång
+## och är borta (ljudet sound där de var). Annars släcks de efter s s. Sätter platsen "spot".
+func eyes(st: Dictionary, cam: Camera3D) -> void:
+	if dr.world_root == null:
+		dr._abort = true
+		return
+	var eye := cam.global_position
+	var fwd := -cam.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.1:
+		dr._abort = true
+		return
+	fwd = fwd.normalized()
+	var want := float(st.get("ahead_m", 9.0))
+	var d := 0.6
+	while d < want:
+		if dr.ctx.structure.sight_blocked(eye, eye + fwd * (d + 0.4)):
+			break
+		d += 0.2
+	if d < float(st.get("min_m", 3.5)):
+		if dr.hlog:
+			print("HAUNT ögon: bara %.1f m fritt framåt, avbryter" % d)
+		dr._abort = true
+		return
+	var floor_y: float = eye.y - (dr.player.eye_height() if dr.player and dr.player.has_method("eye_height") else 1.65)
+	var side := Vector3(-fwd.z, 0, fwd.x)
+	var rng: RandomNumberGenerator = dr._rng
+	d = maxf(d - 0.55, 0.6) # kroppen bakom ögonen ska rymmas framför väggen
+	var at := eye + fwd * d
+	at.y = floor_y + float(st.get("h", 1.58))
+	# lite åt sidan, men aldrig in i en sidovägg: kroppen (axlarna) ska ha fritt omkring sig
+	var off := rng.randf_range(-0.3, 0.3)
+	for k in 6:
+		var c := at + side * off
+		if not dr.ctx.structure.sight_blocked(c - side * 0.32, c + side * 0.32) and not dr.ctx.structure.sight_blocked(eye, c):
+			break
+		off *= -0.5 if k % 2 == 0 else 1.0
+		if k >= 3:
+			off = 0.0
+	at += side * off
+	# möbler (en panna, ett skåp) i vägen: närmare, tills sikten är fri (väggarna har vi redan kollat)
+	var hit := objects_on_line(eye, at)
+	while hit >= 0.0 and at.distance_to(eye) > float(st.get("min_m", 3.5)):
+		at = eye + (at - eye) * maxf(0.5, hit - 0.08)
+		hit = objects_on_line(eye, at)
+	if hit >= 0.0:
+		if dr.hlog:
+			print("HAUNT ögon: föremål i vägen, avbryter")
+		dr._abort = true
+		return
+	d = at.distance_to(eye)
+	var nd := Node3D.new()
+	dr.world_root.add_child(nd)
+	nd.global_position = at
+	var mats: Array = []
+	# lite snett: huvudet på sned (det ena ögat högre), avståndet som en människas
+	var tilt := rng.randf_range(-0.35, 0.35)
+	for sx in [-1.0, 1.0]:
+		var mi := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.07, 0.07)
+		mi.mesh = qm
+		var m := ShaderMaterial.new()
+		m.shader = EYE_GLINT
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nd.add_child(mi)
+		mi.global_position = at + side * sx * 0.032 + Vector3(0, sx * sin(tilt) * 0.032, 0)
+		mats.append(m)
+	# kroppen: en nästan osynlig, rykande mörk form bakom ögonen (body_cloud), så att de inte svävar mot en ljus vägg
+	var body: Node3D = null
+	if st.get("body", true) and dr._figure_script != null:
+		body = dr._figure_script.new()
+		dr.world_root.add_child(body)
+		# ögonen sitter på huvudets framsida: kroppen bakom (huvudet är framåtböjt och ~1.83 m upp på figuren)
+		var bp := at + fwd * 0.4
+		bp.y = at.y - 1.83
+		body.global_position = bp
+		body.look_at(bp - fwd, Vector3.UP, true)
+		var fm: Variant = body.get("_mat")
+		if fm != null:
+			(fm as ShaderMaterial).set_shader_parameter("cloud", float(st.get("body_cloud", 0.9)))
+			(fm as ShaderMaterial).set_shader_parameter("rim_k", 0.0)
+	_eyes.append({"node": nd, "body": body, "mats": mats, "t": 0.0, "s": float(st.get("s", 8.0)), "blinks": st.get("blinks", [1.6]),
+		"seen": 0.0, "seen_s": float(st.get("seen_s", 0.9)), "gone": -1.0, "sound": String(st.get("sound", "")), "db": float(st.get("db", -12.0)),
+		"lit": 0.0})
+	if String(st.get("sound", "")) != "":
+		dr.audio.require([String(st["sound"])])
+	dr._spot = at
+	if dr.hlog:
+		print("HAUNT ögon %.1f m bort vid %s" % [d, at])
+
+
+## Första föremålet (synlig geometri under världens Objects) som linjen a->b går igenom: andel 0..1 av vägen, eller -1.
+## Grovt (lådorna runt delarna), men räcker för att inte ställa något bakom en panna eller ett skåp.
+func objects_on_line(a: Vector3, b: Vector3) -> float:
+	var objs: Node = dr.world_root.get_node_or_null("Objects") if dr.world_root else null
+	if objs == null:
+		return -1.0
+	var best := 2.0
+	var lo := Vector3(minf(a.x, b.x), minf(a.y, b.y), minf(a.z, b.z)) - Vector3.ONE * 0.5
+	var hi := Vector3(maxf(a.x, b.x), maxf(a.y, b.y), maxf(a.z, b.z)) + Vector3.ONE * 0.5
+	var span := AABB(lo, hi - lo)
+	var stack: Array = [objs]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			if c is GeometryInstance3D and (c as GeometryInstance3D).is_visible_in_tree():
+				var gi := c as GeometryInstance3D
+				var bb: AABB = gi.global_transform * gi.get_aabb()
+				if bb.size.length() > 6.0 or not bb.intersects(span):
+					continue # golv, väggar och stora skal räknas inte (de har sin egen sikt)
+				var hp: Variant = bb.intersects_segment(a, b)
+				if hp != null:
+					best = minf(best, a.distance_to(hp as Vector3) / maxf(a.distance_to(b), 0.001))
+			if c.get_child_count() > 0:
+				stack.append(c)
+	return best if best <= 1.0 else -1.0
+
+
+func _eyes_step(delta: float, cam: Camera3D) -> void:
+	var torch: SpotLight3D = dr.player.get("torch") if dr.player else null
+	var keep: Array = []
+	for e in _eyes:
+		var nd: Node3D = e["node"]
+		if not is_instance_valid(nd):
+			continue
+		e["t"] = float(e["t"]) + delta
+		var t := float(e["t"])
+		var p := nd.global_position
+		# ficklampan: på, och ögonen inne i käglan (mjukt mot kanten); ingen lampa = inga ögon
+		var want := 0.0
+		if torch != null and torch.is_visible_in_tree() and torch.light_energy > 0.05:
+			var to := (p - torch.global_position)
+			var cosang := (-torch.global_transform.basis.z).dot(to.normalized())
+			var half := deg_to_rad(torch.spot_angle)
+			want = smoothstep(cos(half), cos(half * 0.45), cosang) * clampf(torch.light_energy / 1.5, 0.0, 1.0)
+		e["lit"] = lerpf(float(e["lit"]), want, minf(1.0, delta * 25.0))
+		# blinkar: snabbt ner, lite långsammare upp
+		var lid := 0.0
+		for b in e["blinks"]:
+			var bt := t - float(b)
+			if bt >= 0.0 and bt < 0.22:
+				lid = maxf(lid, 1.0 - absf(bt - 0.07) / (0.07 if bt < 0.07 else 0.15))
+		# sedd: man lyser rakt på dem en stund
+		var cf := -cam.global_transform.basis.z
+		if float(e["gone"]) < 0.0 and cf.dot((p - cam.global_position).normalized()) > 0.985 and float(e["lit"]) > 0.4:
+			e["seen"] = float(e["seen"]) + delta
+		if float(e["gone"]) < 0.0 and (float(e["seen"]) >= float(e["seen_s"]) or t >= float(e["s"])):
+			e["gone"] = t
+			if float(e["seen"]) >= float(e["seen_s"]) and String(e["sound"]) != "":
+				dr.audio.play(String(e["sound"]), [p.x, p.y, p.z], float(e["db"]))
+		if float(e["gone"]) >= 0.0:
+			var gt := t - float(e["gone"])
+			lid = maxf(lid, clampf(gt / 0.09, 0.0, 1.0))
+			if gt > 0.2:
+				nd.queue_free()
+				if is_instance_valid(e["body"]):
+					(e["body"] as Node).queue_free()
+				continue
+		for m in e["mats"]:
+			(m as ShaderMaterial).set_shader_parameter("lit", float(e["lit"]))
+			(m as ShaderMaterial).set_shader_parameter("lid", lid)
+		keep.append(e)
+	_eyes = keep
 
 
 ## En hand under sängen (steget reach): en blek, smal hand med underarmen in under sängen ligger på golvet vid
