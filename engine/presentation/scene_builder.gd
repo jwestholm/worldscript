@@ -140,7 +140,11 @@ static func with_lods(mesh: Mesh, count: int) -> Mesh:
 			for i in nv:
 				ix[i] = i
 			arr[Mesh.ARRAY_INDEX] = ix
-		im.add_surface(mesh.surface_get_primitive_type(si), arr, [], {}, mesh.surface_get_material(si), "", mesh.surface_get_format(si) & ~Mesh.ARRAY_FORMAT_INDEX & 0xFFFF0000)
+		# behåll egna kanalers format (CUSTOM0-3) och flaggorna, inte vilka fält som finns (det ger arr)
+		var keep := 0xFFFF0000
+		for ci in 4:
+			keep |= Mesh.ARRAY_FORMAT_CUSTOM_MASK << (Mesh.ARRAY_FORMAT_CUSTOM_BASE + ci * Mesh.ARRAY_FORMAT_CUSTOM_BITS)
+		im.add_surface(mesh.surface_get_primitive_type(si), arr, [], {}, mesh.surface_get_material(si), "", mesh.surface_get_format(si) & keep)
 	im.generate_lods(25.0, 60.0, [])
 	var out: ArrayMesh = im.get_mesh()
 	return out
