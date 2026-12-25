@@ -70,8 +70,8 @@ add('skrapan',{"do":"shot","s":15,"cut":True,"ease":True,"keys":[
   "captions":[{"at":2,"s":5,"text":"Skrapan: 25 våningar, 81 meter."},{"at":9,"s":5,"text":"Västerås högsta hus sedan 1960-talet."}]})
 # 5. Stadshustornet och längs Svartån ner till slottet och Mälaren
 add('svartån',{"do":"shot","s":24,"cut":True,"ease":True,"keys":[
-  K([1050,95,1700],[911,55,1823]),K([1000,80,1800],[900,45,1830]),K([930,60,1890],[830,10,1940]),K([850,40,1900],[800,8,1980]),K([800,30,1930],[800,5,2040]),K([830,32,2060],[900,5,2250]),K([950,40,2250],[1150,10,2450])],
-  "captions":[{"at":1,"s":6,"text":"Stadshustornet, 65 meter. 47 klockor spelar varje timme."},{"at":9,"s":5.5,"text":"Svartån, förbi Turbinhuset och Västerås slott."},{"at":17,"s":5,"text":"Ut mot Mälaren."}]})
+  K([1050,95,1700],[911,55,1823]),K([1000,80,1800],[900,45,1830]),K([930,60,1890],[830,10,1940]),K([850,40,1900],[800,8,1980]),K([800,30,1930],[800,5,2040]),K([860,26,2040],[925,5,2120]),K([915,22,2130],[950,4,2230]),K([945,20,2250],[968,3,2400]),K([968,18,2380],[1000,4,2600])],
+  "captions":[{"at":1,"s":6,"text":"Stadshustornet, 65 meter. 47 klockor spelar varje timme."},{"at":9,"s":5.5,"text":"Svartån, förbi Turbinhuset och Västerås slott."},{"at":17,"s":5,"text":"Svartån mynnar i Mälaren."}]})
 # 6. Lågt över vattnet bland måsarna, mot Ångkraftverket
 add('mälaren',{"do":"shot","s":24,"cut":True,"ease":True,"keys":[
   K([1250,16,2530],[1600,10,2350]),K([1450,24,2500],[1900,15,2200]),K([1800,30,2420],[2085,25,1920]),K([1990,28,2330],[2085,28,1915]),K([2040,40,2150],[2085,30,1910])],
