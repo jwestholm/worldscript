@@ -18,7 +18,7 @@ var _cn := {"pos": PackedVector3Array(), "out": [], "ef": PackedInt32Array(), "e
 var _wn := {"pos": PackedVector3Array(), "out": [], "ef": PackedInt32Array(), "et": PackedInt32Array(), "el": PackedFloat32Array(),
 	"ev": PackedFloat32Array(), "eo": PackedFloat32Array(), "ew": PackedFloat32Array(), "en": PackedFloat32Array()}
 # agenter: kant, sträcka, fartfaktor, sidled, visad position och vridning
-var _cars := {"e": PackedInt32Array(), "s": PackedFloat32Array(), "k": PackedFloat32Array(), "lane": PackedFloat32Array(), "p": PackedVector3Array(), "yaw": PackedFloat32Array()}
+var _cars := {"e": PackedInt32Array(), "s": PackedFloat32Array(), "k": PackedFloat32Array(), "lane": PackedFloat32Array(), "p": PackedVector3Array(), "yaw": PackedFloat32Array(), "v": PackedFloat32Array()}
 var _walk := {"e": PackedInt32Array(), "s": PackedFloat32Array(), "k": PackedFloat32Array(), "lane": PackedFloat32Array(), "p": PackedVector3Array(), "yaw": PackedFloat32Array()}
 var _dog_of := PackedInt32Array() # gående som har hund
 var _mm_cars: MultiMesh
@@ -90,8 +90,77 @@ func setup(p: Dictionary, car_mesh: Mesh, person: Mesh, dog: Mesh, walker_shader
 			mi.material_override = pair[1]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mi)
+	_cars["v"].resize(_cars["e"].size())
 	_step(_cars, _cn, 0.0, true)
 	_step(_walk, _wn, 0.0, false)
+
+
+## Bilarnas fart: var och en följer bilen framför i samma körfält (även en bit in på nästa sträcka) med ett
+## tidsavstånd, bromsar hårt och accelererar mjukt. Ingen kör igenom en annan bakifrån. V = fart (m/s).
+func _car_speeds(dt: float) -> PackedFloat32Array:
+	var E: PackedInt32Array = _cars["e"]
+	var S: PackedFloat32Array = _cars["s"]
+	var K: PackedFloat32Array = _cars["k"]
+	var LN: PackedFloat32Array = _cars["lane"]
+	var V: PackedFloat32Array = _cars["v"]
+	var ev: PackedFloat32Array = _cn["ev"]
+	var el: PackedFloat32Array = _cn["el"]
+	var en: PackedFloat32Array = _cn["en"]
+	var et: PackedInt32Array = _cn["et"]
+	var ef: PackedInt32Array = _cn["ef"]
+	var outs: Array = _cn["out"]
+	var n := E.size()
+	# bilar per (sträcka, körfält), sorterade längs sträckan; och den bakersta per sträcka (för den som kommer in)
+	var lanes := {}
+	var first := {}
+	for i in n:
+		var e := E[i]
+		var key := e * 16 + mini(int(LN[i] * en[e]), 15)
+		if not lanes.has(key):
+			lanes[key] = []
+		lanes[key].append(i)
+		if not first.has(e) or S[i] < S[first[e]]:
+			first[e] = i
+	var gap := PackedFloat32Array()
+	gap.resize(n)
+	gap.fill(1e6)
+	var lead_v := PackedFloat32Array()
+	lead_v.resize(n)
+	for key in lanes:
+		var l: Array = lanes[key]
+		l.sort_custom(func(a: int, b: int) -> bool: return S[a] < S[b])
+		for j in l.size():
+			var i: int = l[j]
+			if j + 1 < l.size():
+				var f: int = l[j + 1]
+				gap[i] = S[f] - S[i]
+				lead_v[i] = V[f]
+			else:
+				# sist på sträckan: närmaste bil i början av sträckorna efter (inte tillbaka)
+				var e := E[i]
+				var rest := el[e] - S[i]
+				if rest < 40.0:
+					for c: int in outs[et[e]]:
+						if et[c] == ef[e] or not first.has(c):
+							continue
+						var f: int = first[c]
+						var g := rest + S[f]
+						if g < gap[i]:
+							gap[i] = g
+							lead_v[i] = V[f]
+	for i in n:
+		var want := ev[E[i]] * K[i]
+		# säkert: 6 m mellan mittpunkterna plus 1,3 s, och inte fortare än man hinner stanna bakom
+		var free_gap := gap[i] - 6.0
+		var safe := maxf(0.0, free_gap / 1.3 + lead_v[i] * 0.3)
+		var target := minf(want, safe)
+		if dt == 0.0:
+			V[i] = target
+		elif target < V[i]:
+			V[i] = maxf(target, V[i] - 9.0 * dt) if free_gap > 1.0 else target
+		else:
+			V[i] = minf(target, V[i] + 2.5 * dt)
+	return V
 
 
 func _car_color() -> Color:
@@ -259,9 +328,10 @@ func _step(ag: Dictionary, net: Dictionary, dt: float, car: bool) -> void:
 	var mm: MultiMesh = _mm_cars if car else (_mm_bike if is_same(ag, _bike) else _mm_walk)
 	var snap := dt == 0.0
 	var follow := 1.0 - exp(-10.0 * dt)
+	var V := _car_speeds(dt) if car else PackedFloat32Array()
 	for i in n:
 		var e := E[i]
-		var s := S[i] + ev[e] * K[i] * dt
+		var s := S[i] + (V[i] if car else ev[e] * K[i]) * dt
 		var guard := 0
 		while s > el[e] and guard < 8:
 			guard += 1

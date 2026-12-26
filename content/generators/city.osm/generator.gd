@@ -100,9 +100,18 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 					_put(chunks, _centroid(pb["pts"]), cm, "b", pb)
 				continue
 		_put(chunks, c, cm, "b", b)
-	for r in d.get("roads", []):
+	var under := _pier_free(d.get("roads", []))
+	var rails := _rail_free(d.get("roads", []))
+	for r0 in d.get("roads", []):
+		var r: Dictionary = r0
 		if String(r["c"]) == "tree_row":
 			continue
+		if r.has("br") and under.has(int(r["id"])):
+			r = r.duplicate()
+			r["np"] = under[int(r["id"])]
+		if rails.has(int(r["id"])):
+			r = r.duplicate()
+			r["gr"] = rails[int(r["id"])]
 		_put(chunks, _centroid(r["pts"]), cm, "r", r)
 	# innerstaden: bostads- och handelskvarter nära centrum är stenlagda och asfalterade, inte gräs
 	var ur: Dictionary = p["urban"]
@@ -198,7 +207,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			var rr: Array = []
 			for r in ch["r"]:
 				var e := {"p": _local(r["pts"], o), "w": float(r["w"]), "c": String(r["c"]), "s": int(r["id"]) % 99991}
-				for k in ["br", "ly", "tu", "sf", "ow", "ln", "sv", "rb"]:
+				for k in ["br", "ly", "tu", "sf", "ow", "ln", "sv", "rb", "np", "gr"]:
 					if r.has(k):
 						e[k] = r[k]
 				rr.append(e)
@@ -413,6 +422,132 @@ static func _subdivide(b: Dictionary, sub: Dictionary, rng: Rng, trees: Array) -
 				if Geometry2D.is_point_in_polygon(q, sp):
 					trees.append([snappedf(q.x, 0.1), snappedf(q.y, 0.1), 2])
 					got += 1
+	return out
+
+
+## Var under varje bro det går en annan väg eller järnväg: {bro-id: [[s0, s1], ...]} (sträckor längs bron, m) där
+## inga pelare får stå (osm_roads ställer dem i stället på båda sidor om sträckan).
+static func _pier_free(roads: Array) -> Dictionary:
+	var cell := 24.0
+	var grid := {} # Vector2i -> [[a, b, halvbredd]]
+	for r in roads:
+		if r.has("br") or r.has("tu") or String(r["c"]) == "tree_row":
+			continue
+		var rp: Array = r["pts"]
+		var hw := float(r["w"]) * 0.5 + 1.5
+		for i in rp.size() - 1:
+			var a := Vector2(float(rp[i][0]), float(rp[i][1]))
+			var b := Vector2(float(rp[i + 1][0]), float(rp[i + 1][1]))
+			var lo := Vector2i(floori(minf(a.x, b.x) / cell), floori(minf(a.y, b.y) / cell))
+			var hi := Vector2i(floori(maxf(a.x, b.x) / cell), floori(maxf(a.y, b.y) / cell))
+			for gx in range(lo.x, hi.x + 1):
+				for gz in range(lo.y, hi.y + 1):
+					var k := Vector2i(gx, gz)
+					if not grid.has(k):
+						grid[k] = []
+					grid[k].append([a, b, hw])
+	var out := {}
+	for r in roads:
+		if not r.has("br"):
+			continue
+		var rp: Array = r["pts"]
+		var runs: Array = []
+		var s := 0.0
+		var run_s := -1.0
+		for i in rp.size() - 1:
+			var a := Vector2(float(rp[i][0]), float(rp[i][1]))
+			var b := Vector2(float(rp[i + 1][0]), float(rp[i + 1][1]))
+			var L := a.distance_to(b)
+			var steps := maxi(1, int(L / 1.5))
+			for k in steps:
+				var q := a.lerp(b, float(k) / float(steps))
+				var hit := false
+				for sg: Array in grid.get(Vector2i(floori(q.x / cell), floori(q.y / cell)), []):
+					if Geometry2D.get_closest_point_to_segment(q, sg[0], sg[1]).distance_to(q) < float(sg[2]):
+						hit = true
+						break
+				var sq := s + L * float(k) / float(steps)
+				if hit and run_s < 0.0:
+					run_s = sq
+				elif not hit and run_s >= 0.0:
+					runs.append([snappedf(run_s, 0.1), snappedf(sq, 0.1)])
+					run_s = -1.0
+			s += L
+		if run_s >= 0.0:
+			runs.append([snappedf(run_s, 0.1), snappedf(s, 0.1)])
+		if not runs.is_empty():
+			out[int(r["id"])] = runs
+	return out
+
+
+## Vägräcken: var längs motorvägar och riksvägar räcket (w/2 + 0,9 m ut åt vänster resp. höger) skulle stå på en
+## annan väg (påfarter, korsningar, en parallell körbana tätt intill). {id: [[vänster sträckor], [höger sträckor]]}.
+static func _rail_free(roads: Array) -> Dictionary:
+	var cell := 24.0
+	var grid := {}
+	for ri in roads.size():
+		var r: Dictionary = roads[ri]
+		if not String(r["c"]) in CAR or r.has("tu"):
+			continue
+		var rp: Array = r["pts"]
+		for i in rp.size() - 1:
+			var a := Vector2(float(rp[i][0]), float(rp[i][1]))
+			var b := Vector2(float(rp[i + 1][0]), float(rp[i + 1][1]))
+			var lo := Vector2i(floori(minf(a.x, b.x) / cell), floori(minf(a.y, b.y) / cell))
+			var hi := Vector2i(floori(maxf(a.x, b.x) / cell), floori(maxf(a.y, b.y) / cell))
+			for gx in range(lo.x, hi.x + 1):
+				for gz in range(lo.y, hi.y + 1):
+					var k := Vector2i(gx, gz)
+					if not grid.has(k):
+						grid[k] = []
+					grid[k].append([a, b, float(r["w"]) * 0.5 + 0.3, ri, r.has("br"), String(r["c"])])
+	var out := {}
+	for ri in roads.size():
+		var r: Dictionary = roads[ri]
+		if not String(r["c"]) in ["motorway", "motorway_link", "trunk", "trunk_link"] or r.has("br") or r.has("tu"):
+			continue
+		var rp: Array = r["pts"]
+		var off := float(r["w"]) * 0.5 + 0.9
+		var sides: Array = []
+		var any := false
+		for sd in [1.0, -1.0]:
+			var runs: Array = []
+			var s := 0.0
+			var run_s := -1.0
+			for i in rp.size() - 1:
+				var a := Vector2(float(rp[i][0]), float(rp[i][1]))
+				var b := Vector2(float(rp[i + 1][0]), float(rp[i + 1][1]))
+				var L := a.distance_to(b)
+				if L < 0.01:
+					continue
+				var t := (b - a) / L
+				var nrm: Vector2 = Vector2(-t.y, t.x) * float(sd)
+				var steps := maxi(1, int(L / 2.0))
+				for k in steps + 1:
+					var q: Vector2 = a.lerp(b, float(k) / float(steps)) + nrm * off
+					var hit := false
+					for sg: Array in grid.get(Vector2i(floori(q.x / cell), floori(q.y / cell)), []):
+						if int(sg[3]) == ri or bool(sg[4]):
+							continue
+						# den andra körbanan av samma väg (parallell, samma klass): där står mitträcket ändå
+						if String(sg[5]) == String(r["c"]) and absf(((sg[1] as Vector2) - (sg[0] as Vector2)).normalized().dot(t)) > 0.9:
+							continue
+						if Geometry2D.get_closest_point_to_segment(q, sg[0], sg[1]).distance_to(q) < float(sg[2]):
+							hit = true
+							break
+					var sq := s + L * float(k) / float(steps)
+					if hit and run_s < 0.0:
+						run_s = sq - 2.0
+					elif not hit and run_s >= 0.0:
+						runs.append([snappedf(run_s, 0.1), snappedf(sq + 2.0, 0.1)])
+						run_s = -1.0
+				s += L
+			if run_s >= 0.0:
+				runs.append([snappedf(run_s, 0.1), snappedf(s + 2.0, 0.1)])
+			any = any or not runs.is_empty()
+			sides.append(runs)
+		if any:
+			out[int(r["id"])] = sides
 	return out
 
 

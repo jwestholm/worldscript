@@ -151,14 +151,93 @@ static func _road(st: SurfaceTool, solid: SurfaceTool, pts: PackedVector2Array, 
 		prev_l = l
 		prev_r = rr
 	if bh > 0.0:
-		_bridge(solid, lefts, rights, base, c == "rail")
+		_bridge(solid, lefts, rights, base, c == "rail", r.get("np", []))
+	elif not r.has("tu"):
+		if c in ["motorway", "motorway_link", "trunk", "trunk_link"]:
+			var gr: Array = r.get("gr", [[], []])
+			_guardrail(solid, lefts, rights, 0.9, gr[0])
+			_guardrail(solid, rights, lefts, 0.9, gr[1])
+		elif c in ["primary", "secondary", "tertiary", "residential", "unclassified", "primary_link", "secondary_link", "tertiary_link"]:
+			_curb(solid, lefts, rights)
+			_curb(solid, rights, lefts)
 	return n
 
 
+## Vägräcke (W-profil på stolpar var 4:e meter) längs kanten side, off m utåt (bort från other).
+static func _guardrail(st: SurfaceTool, side: Array, other: Array, off: float, skip: Array = []) -> void:
+	var steel := Color(0.55, 0.56, 0.57)
+	var post := Color(0.38, 0.39, 0.4)
+	var acc := 0.0
+	var along := 0.0
+	for i in range(1, side.size()):
+		var a: Vector3 = side[i - 1]
+		var b: Vector3 = side[i]
+		var cm0 := (a + (other[i - 1] as Vector3)) * 0.5
+		var cm1 := (b + (other[i] as Vector3)) * 0.5
+		var s_mid := along + Vector2(cm1.x - cm0.x, cm1.z - cm0.z).length() * 0.5
+		along += Vector2(cm1.x - cm0.x, cm1.z - cm0.z).length()
+		if _in_runs(s_mid, skip, 0.0):
+			continue
+		var oa := a - (other[i - 1] as Vector3)
+		var ob := b - (other[i] as Vector3)
+		oa.y = 0.0
+		ob.y = 0.0
+		if oa.length() < 0.01 or ob.length() < 0.01:
+			continue
+		var pa := a + oa.normalized() * off
+		var pb := b + ob.normalized() * off
+		var half := (pb - pa) * 0.5
+		if half.length() < 0.05:
+			continue
+		var mid := (pa + pb) * 0.5
+		var outv := (oa.normalized() + ob.normalized()).normalized()
+		# balken: två sidor (mot vägen ljus, baksidan mörkare) och en liten överkant
+		Geo.quad(st, mid + Vector3(0, 0.62, 0), half, Vector3(0, 0.16, 0), steel)
+		Geo.quad(st, mid + Vector3(0, 0.62, 0) + outv * 0.05, -half, Vector3(0, 0.16, 0), steel.darkened(0.25))
+		Geo.quad(st, mid + Vector3(0, 0.78, 0) + outv * 0.025, half, outv * 0.025, steel.lightened(0.1))
+		var L := pa.distance_to(pb)
+		var s := 4.0 - acc
+		while s < L:
+			var q := pa.lerp(pb, s / L) + outv * 0.12
+			var d := (pb - pa).normalized()
+			Geo.box(st, q + Vector3(0, 0.35, 0), Vector3(0.05, 0.35, 0.05), post, Basis(d.cross(Vector3.UP), Vector3.UP, d))
+			s += 4.0
+		acc = fmod(acc + L, 4.0)
+
+
+## Kantsten: 12 cm hög och 15 cm bred längs kanten side (bort från other).
+static func _curb(st: SurfaceTool, side: Array, other: Array) -> void:
+	var stone := Color(0.6, 0.59, 0.57)
+	for i in range(1, side.size()):
+		var a: Vector3 = side[i - 1]
+		var b: Vector3 = side[i]
+		var oa := a - (other[i - 1] as Vector3)
+		var ob := b - (other[i] as Vector3)
+		oa.y = 0.0
+		ob.y = 0.0
+		if oa.length() < 0.01 or ob.length() < 0.01:
+			continue
+		var na := oa.normalized()
+		var nb := ob.normalized()
+		var top := Vector3(0, 0.12, 0)
+		# framsidan mot gatan
+		Geo.tri(st, a, b, b + top, -(na + nb).normalized(), stone.darkened(0.15))
+		Geo.tri(st, a, b + top, a + top, -(na + nb).normalized(), stone.darkened(0.15))
+		# ovansidan
+		Geo.tri(st, a + top, b + top, b + top + nb * 0.15, Vector3.UP, stone)
+		Geo.tri(st, a + top, b + top + nb * 0.15, a + top + na * 0.15, Vector3.UP, stone)
+
+
 ## Brons kropp: kanter (räcke 0,9 m), undersida och pelare där den är högt upp.
-static func _bridge(st: SurfaceTool, lefts: Array, rights: Array, base: float, rail: bool) -> void:
+static func _bridge(st: SurfaceTool, lefts: Array, rights: Array, base: float, rail: bool, no_pier: Array = []) -> void:
 	var cc := Color(0.62, 0.61, 0.58)
 	var acc := 0.0
+	var along := 0.0
+	# brostöd på båda sidor om varje väg under bron (lite utanför sträckan)
+	var forced: Array = []
+	for iv in no_pier:
+		forced.append(float(iv[0]) - 1.2)
+		forced.append(float(iv[1]) + 1.2)
 	for i in range(1, lefts.size()):
 		for side in [lefts, rights]:
 			var a: Vector3 = side[i - 1]
@@ -177,10 +256,25 @@ static func _bridge(st: SurfaceTool, lefts: Array, rights: Array, base: float, r
 		var r1: Vector3 = rights[i]
 		Geo.tri(st, l0 - Vector3(0, 0.8, 0), r0 - Vector3(0, 0.8, 0), r1 - Vector3(0, 0.8, 0), Vector3.DOWN, cc.darkened(0.35))
 		Geo.tri(st, l0 - Vector3(0, 0.8, 0), r1 - Vector3(0, 0.8, 0), l1 - Vector3(0, 0.8, 0), Vector3.DOWN, cc.darkened(0.35))
-		acc += l0.distance_to(l1)
-		if acc > 18.0 and l1.y - base > 2.5:
+		var c0 := (l0 + r0) * 0.5
+		var c1 := (l1 + r1) * 0.5
+		var seg_l := Vector2(c1.x - c0.x, c1.z - c0.z).length()
+		var s0 := along
+		along += seg_l
+		acc += seg_l
+		# pelarplatser i segmentet: var 18:e meter (inte över en väg) och tvingade på båda sidor om vägar under
+		var spots: Array = []
+		for fs: float in forced:
+			if fs > s0 and fs <= along and not _in_runs(fs, no_pier, 0.0):
+				spots.append(fs)
+		if acc > 18.0 and not _in_runs(along, no_pier, 1.5):
+			spots.append(along)
 			acc = 0.0
-			var m := (l1 + r1) * 0.5
+		for sp: float in spots:
+			var t := clampf((sp - s0) / maxf(seg_l, 0.001), 0.0, 1.0)
+			var m := c0.lerp(c1, t)
+			if m.y - base <= 2.5:
+				continue
 			var hh := (m.y - 0.8) * 0.5
 			var dir := (l1 - r1)
 			dir.y = 0.0
@@ -190,6 +284,13 @@ static func _bridge(st: SurfaceTool, lefts: Array, rights: Array, base: float, r
 			for sg in [-1.0, 1.0]:
 				Geo.quad(st, Vector3(m.x, hh, m.z) + fw * 0.5 * sg, dir * wdt * 0.5 * sg, Vector3(0, hh, 0), cc.darkened(0.2))
 				Geo.quad(st, Vector3(m.x, hh, m.z) + dir * wdt * 0.5 * sg, -fw * 0.5 * sg, Vector3(0, hh, 0), cc.darkened(0.25))
+
+
+static func _in_runs(s: float, runs: Array, pad: float) -> bool:
+	for iv in runs:
+		if s > float(iv[0]) - pad and s < float(iv[1]) + pad:
+			return true
+	return false
 
 
 static func _barrier(st: SurfaceTool, pts: PackedVector2Array, c: String) -> void:
