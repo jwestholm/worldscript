@@ -3,7 +3,8 @@ extends RefCounted
 ## ("Pendant", vridpunkt i taket) som kan gunga; 3 står på ett bord (data.y_off sätts av möbleraren).
 ## 0 mässingskrona med tre armar, glasskärmar och orange pärlfransar; 1 glaspendel från femtiotalet (opalglas
 ## med mässingshatt, i sladd); 2 plafond: mässingsring med en frostad glasskål tätt under taket;
-## 3 liten mässingslampa med veckad tygskärm.
+## 3 liten mässingslampa med veckad tygskärm; 4 lampett på väggen (data.hang_y): väggplatta, svängd arm,
+## ljusmanschett och en liten veckad skärm, ryggen mot väggen (-z).
 ## Glödlamporna och skärmarna lyser varmt efter mörkret (style.dark, 0 = dag); 0-2 har ett varmt rumsljus
 ## (OmniLight3D utan skugga, ~5 m) som är släckt i dagsljus.
 
@@ -16,7 +17,7 @@ const WARM := Color(1.0, 0.76, 0.48)
 
 
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
-	var v := clampi(int(e.get("variant", 0)), 0, 3)
+	var v := clampi(int(e.get("variant", 0)), 0, 4)
 	var cond := snappedf(clampf(float(p.get("condition", 0.5)), 0.0, 1.0), 0.1)
 	var dk := float(style.get("dark")) if style != null and style.get("dark") != null else 0.0
 	if bool(p.get("lit", false)):
@@ -28,6 +29,23 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		root.add_child(mi)
+		return root
+	if v == 4:
+		var hy := float(p.get("hang_y", 1.75))
+		var smi := MeshInstance3D.new()
+		smi.mesh = mesh
+		smi.position = Vector3(0, hy, 0)
+		root.add_child(smi)
+		var sl := OmniLight3D.new()
+		sl.name = "Light"
+		sl.light_color = WARM
+		sl.omni_range = 2.6
+		sl.omni_attenuation = 1.6
+		sl.shadow_enabled = false
+		sl.light_energy = 0.45 * glow
+		sl.visible = glow > 0.0
+		sl.position = Vector3(0, hy + 0.12, 0.2)
+		root.add_child(sl)
 		return root
 	var h := float(p.get("ceiling_h", 2.6))
 	var body_drop: float = [0.62, 0.55, 0.0][v]
@@ -215,6 +233,45 @@ static func _build(v: int, cond: float, glow: float, style: Object) -> ArrayMesh
 				m.emission = Color(1.0, 0.72, 0.42)
 				m.emission_energy_multiplier = 0.01 + glow * 1.6
 				# ljuset lyser igenom tyget
+				m.backlight_enabled = true
+				m.backlight = Color(0.6, 0.45, 0.3)
+				return m)
+			mats["bulb"] = _glass_mat(style, "bulb", Color(0.98, 0.95, 0.85), Color(1.0, 0.82, 0.55), glow * 1.5)
+		4:
+			var shade4 := parts.get_st("shade")
+			var bulb4 := parts.get_st("bulb")
+			# väggplatta (oval med list), svängd arm ut från väggen och upp, ljusmanschett, liten veckad skärm
+			Geo.box(br, Vector3(0, -0.02, 0.006), Vector3(0.035, 0.07, 0.006), w)
+			PG.blob(br, Vector3(0, -0.02, 0.016), 0.014, w)
+			var arm: Array = []
+			for k in 9:
+				var t := float(k) / 8.0
+				arm.append(Vector3(0, -0.04 + 0.06 * t * t, 0.016 + 0.15 * sin(t * PI * 0.5)))
+			for k in arm.size() - 1:
+				Geo.cylinder(br, arm[k], arm[k + 1], 0.0055, 6, w, false)
+			var tip: Vector3 = arm[-1]
+			PG.lathe(br, [[0.0, 0.0], [0.0, 0.012], [0.008, 0.03], [0.014, 0.032], [0.02, 0.018], [0.05, 0.01], [0.055, 0.0]], w, tip.x, tip.z, 14)
+			PG.lathe(bulb4, [[0.05, 0.009], [0.07, 0.014], [0.09, 0.012], [0.105, 0.0]], w, tip.x, tip.z, 10)
+			var n4 := 32
+			for k in n4:
+				var a0 := TAU * float(k) / float(n4)
+				var a1 := TAU * float(k + 1) / float(n4)
+				var rb0 := 0.065 * (1.0 + 0.05 * float(k % 2))
+				var rb1 := 0.065 * (1.0 + 0.05 * float((k + 1) % 2))
+				var rt0 := 0.035 * (1.0 + 0.06 * float(k % 2))
+				var rt1 := 0.035 * (1.0 + 0.06 * float((k + 1) % 2))
+				var c4 := Vector3(tip.x, 0.0, tip.z)
+				var cream4 := Color(0.62, 0.16, 0.1) # röd sidenskärm som i salen
+				Geo.face4(shade4, c4 + Vector3(cos(a0) * rb0, 0.04, sin(a0) * rb0), c4 + Vector3(cos(a1) * rb1, 0.04, sin(a1) * rb1),
+					c4 + Vector3(cos(a1) * rt1, 0.12, sin(a1) * rt1), c4 + Vector3(cos(a0) * rt0, 0.12, sin(a0) * rt0), c4 + Vector3(0, 0.08, 0), cream4)
+			mats["shade"] = style.cached("old_lamp_shade:%.2f" % glow, func() -> StandardMaterial3D:
+				var m := StandardMaterial3D.new()
+				m.vertex_color_use_as_albedo = true
+				m.roughness = 0.9
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+				m.emission_enabled = true
+				m.emission = Color(1.0, 0.72, 0.42)
+				m.emission_energy_multiplier = 0.01 + glow * 1.6
 				m.backlight_enabled = true
 				m.backlight = Color(0.6, 0.45, 0.3)
 				return m)

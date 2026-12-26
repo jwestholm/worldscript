@@ -4,17 +4,68 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Gamla lampor i prästgården: mässingskrona med tre armar, bärnstensgula glasskärmar och orange pärlfransar (0), glaspendel av opalglas från femtiotalet (1), plafond med frostad glasskål (2), liten mässingslampa med veckad tygskärm att ställa på ett bord (3). Lyser varmt när det är mörkt; taklamporna har ett eget rumsljus och kan gunga och blinka till.",
- "tags": ["lamp", "light", "ceiling", "pendant", "chandelier", "interior", "vicarage", "period", "haunt"],
- "footprint_m": [0.6, 0.6],
+ "summary": "Gamla lampor i prästgården: mässingskrona med tre armar, bärnstensgula glasskärmar och orange pärlfransar (0), glaspendel av opalglas från femtiotalet (1), plafond med frostad glasskål (2), liten mässingslampa med veckad tygskärm att ställa på ett bord (3), lampett på väggen med svängd mässingsarm och röd veckad skärm (4). Lyser varmt när det är mörkt; taklamporna har ett eget rumsljus och kan gunga och blinka till.",
+ "tags": [
+  "lamp",
+  "light",
+  "ceiling",
+  "pendant",
+  "chandelier",
+  "interior",
+  "vicarage",
+  "period",
+  "haunt",
+  "sconce"
+ ],
+ "footprint_m": [
+  0.6,
+  0.6
+ ],
  "solid": false,
  "height_m": 0.8,
- "variants": 4,
+ "variants": 5,
  "params": {
-  "ceiling_h": {"type": "num", "min": 2.0, "max": 6.0, "default": 2.6, "doc": "rumshöjden (taklamporna 0-2; sätts av möbleraren)"},
-  "lit": {"type": "bool", "default": false, "doc": "tänd även i dagsljus (annars lyser den efter mörkret, style.dark)"},
-  "condition": {"type": "num", "min": 0, "max": 1, "default": 0.5, "doc": "slitage: ärgad mässing"}
+  "ceiling_h": {
+   "type": "num",
+   "min": 2.0,
+   "max": 6.0,
+   "default": 2.6,
+   "doc": "rumshöjden (taklamporna 0-2; sätts av möbleraren)"
+  },
+  "lit": {
+   "type": "bool",
+   "default": false,
+   "doc": "tänd även i dagsljus (annars lyser den efter mörkret, style.dark)"
+  },
+  "condition": {
+   "type": "num",
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "doc": "slitage: ärgad mässing"
+  },
+  "hang_y": {
+   "type": "num",
+   "min": 0.8,
+   "max": 2.4,
+   "default": 1.75,
+   "doc": "lampettens (4) höjd över golvet"
+  }
  },
- "haunt": ["swing", "flicker"],
- "haunt_at": {"flicker": [0.0, -0.6, 0.0], "swing": [0.0, -0.6, 0.0]}
+ "haunt": [
+  "swing",
+  "flicker"
+ ],
+ "haunt_at": {
+  "flicker": [
+   0.0,
+   -0.6,
+   0.0
+  ],
+  "swing": [
+   0.0,
+   -0.6,
+   0.0
+  ]
+ }
 }

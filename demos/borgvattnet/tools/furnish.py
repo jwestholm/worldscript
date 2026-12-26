@@ -79,15 +79,18 @@ rooms = {
              K("hearth", at=[0.955, 0.8], rot=-90, variant=0, data={"glaze": [0.4, 0.41, 0.41]}),
              K("rocking_chair", at=[0.9, 0.64], rot=-120, variant=0, data={"wood": [0.04, 0.035, 0.03], "cushion": [0.55, 0.12, 0.12]}),
              K("rug", at=[0.89, 0.64], rot=90, variant=3, data={"w": 1.2, "d": 0.8, "color": [0.42, 0.5, 0.44]}),
-             pic(2, [0.97, 0.64], -90, 1.75),
+             pic(2, [0.97, 0.7], -90, 1.75),
              # öppna spisen med spegeln och målningen (kvinna i blått) på östra väggen
              K("hearth", at=[0.04, 0.6], rot=90, variant=1), deco(4, [0.03, 0.6], 90, hang=1.85),
              K("old_cabinet", at=[0.05, 0.22], rot=90, variant=1),
              K("old_cabinet", at=[0.955, 0.2], rot=-90, variant=3),
              # porträttet mellan fönstren
              pic(1, [0.5, 0.02], 0, 1.7),
+             K("old_lamp", at=[0.43, 0.02], rot=0, variant=4, data={"hang_y": 1.62}), K("old_lamp", at=[0.57, 0.02], rot=0, variant=4, data={"hang_y": 1.62}),
              lamp(0), RAD, curt(2, [0.62, 0.72, 0.85])]
- + [deco(6, [0.975, 0.38 + 0.06 * i], -90, hang=1.5 + 0.34 * r) for i in range(5) for r in range(2)],
+ + [deco(6, [0.975, v], -90, hang=h) for v, h in  # tallrikarna oregelbundet runt en liten tavla, som på fotot
+    [(0.39, 1.97), (0.45, 2.04), (0.52, 2.02), (0.575, 1.93), (0.37, 1.62), (0.595, 1.6), (0.385, 1.27), (0.45, 1.2), (0.515, 1.22), (0.575, 1.3)]]
+ + [pic(2, [0.975, 0.48], -90, 1.6)],
  "n_matsal": [  # Arbetsrummet: skrivbord vid fönstret (Lindgren lyftes ur skrivbordsstolen), bokskåp, soffa
               K("old_table", at=[0.5, 0.9], rot=180, variant=3),
               K("old_chair", at=[0.5, 0.78], rot=0, variant=0),
