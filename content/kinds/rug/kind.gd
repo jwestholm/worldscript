@@ -3,11 +3,11 @@ extends RefCounted
 
 const Geo = preload("res://engine/presentation/geo.gd")
 const RUG = preload("res://content/kinds/rug/rug.gdshader")
-const BASE := [Color(0.38, 0.08, 0.07), Color(0.55, 0.22, 0.2), Color(0.75, 0.72, 0.62)]
+const BASE := [Color(0.38, 0.08, 0.07), Color(0.55, 0.22, 0.2), Color(0.75, 0.72, 0.62), Color(0.5, 0.52, 0.52)]
 
 
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
-	var v := clampi(int(e.get("variant", 0)), 0, 2)
+	var v := clampi(int(e.get("variant", 0)), 0, 3)
 	var w := float(p.get("w", 2.0))
 	var d := float(p.get("d", 1.4))
 	var base: Color = BASE[v]
@@ -17,7 +17,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var lc := base.srgb_to_linear()
-	lc.a = float(v) / 4.0
+	lc.a = float(v) / 4.0 # (3 -> 0.75: rölakan)
 	var y := 0.006 if v != 1 else 0.009
 	var corners: Array = [[-w * 0.5, -d * 0.5, 0.0, 0.0], [w * 0.5, -d * 0.5, 1.0, 0.0], [w * 0.5, d * 0.5, 1.0, 1.0], [-w * 0.5, d * 0.5, 0.0, 1.0]]
 	for idx: int in [0, 1, 2, 0, 2, 3]:

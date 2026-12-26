@@ -6,7 +6,8 @@ extends RefCounted
 ##   2: matbord i mahogny, 1,6 x 0,9 m, svarvade ben och profilerad sarg.
 ##   3: skrivbord med två lådhurtsar och mittlåda, grön skrivunderlägg, mässingslampa, bläckhorn.
 ##   4: nattduksbord med låda, skåplucka och en liten bordslampa med veckad tygskärm.
-## data.cloth = dukens färg i variant 0 ([r, g, b] eller "#rrggbb").
+## data.cloth = dukens färg i variant 0 ([r, g, b] eller "#rrggbb"); i variant 2 (matbordet) läggs en duk med
+## spetsduk på bara om cloth är satt.
 const Prop = preload("res://content/kinds/_shared/prop.gd")
 const Geo = preload("res://engine/presentation/geo.gd")
 const F = preload("res://content/kinds/_shared/furn.gd")
@@ -15,11 +16,14 @@ const F = preload("res://content/kinds/_shared/furn.gd")
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var v := clampi(int(e.get("variant", 0)), 0, 4)
 	var cloth := F.color_param(p.get("cloth", []), Color(0.9, 0.55, 0.6))
-	var key := "old_table:%d:%s" % [v, cloth.to_html(false) if v == 0 else ""]
-	return Prop.instance_aged(e, style, key, func() -> ArrayMesh: return _build(v, cloth, style))
+	# matbordet (2) får duk bara om data.cloth är satt
+	var cl_v: Variant = p.get("cloth", [])
+	var clothed := v == 0 or (v == 2 and ((cl_v is Array and (cl_v as Array).size() >= 3) or (cl_v is String and String(cl_v) != "")))
+	var key := "old_table:%d:%s" % [v, cloth.to_html(false) if clothed else ""]
+	return Prop.instance_aged(e, style, key, func() -> ArrayMesh: return _build(v, cloth, style, clothed))
 
 
-static func _build(v: int, cloth: Color, style: Object) -> ArrayMesh:
+static func _build(v: int, cloth: Color, style: Object, clothed: bool = false) -> ArrayMesh:
 	var S := F.surfaces()
 	match v:
 		0:
@@ -28,6 +32,8 @@ static func _build(v: int, cloth: Color, style: Object) -> ArrayMesh:
 			_oval_lion(S)
 		2:
 			_dining(S)
+			if clothed:
+				_dining_cloth(S, cloth)
 		3:
 			_desk(S)
 		4:
@@ -218,6 +224,47 @@ static func _dining(S: Dictionary) -> void:
 				Vector2(0.25, 0.032), Vector2(0.4, 0.046), Vector2(0.5, 0.05), Vector2(0.58, 0.042), Vector2(0.66, 0.03), Vector2(0.72, 0.035),
 				Vector2(0.75, 0.044), Vector2(0.78, 0.033), Vector2(0.84, 0.036), Vector2(0.86, 0.042), Vector2(0.88, 0.035), Vector2(1, 0.035)], wood, 16)
 			Geo.box(wd, b + Vector3(0, top - 0.085, 0), Vector3(0.036, 0.05, 0.036), wood)
+
+
+## Duk över matbordet (Stora salen: rödviolett): skivan täckt, kanterna hänger ned 18 cm och veckar sig lite,
+## en vit spetsduk mitt på.
+static func _dining_cloth(S: Dictionary, col: Color) -> void:
+	var st: SurfaceTool = S["cloth"]
+	var hw := 0.8 + 0.012
+	var hd := 0.45 + 0.012
+	var top := 0.755 + 0.002
+	var drop := 0.18
+	Geo.box(st, Vector3(0, top, 0), Vector3(hw, 0.002, hd), col)
+	# hängande kanter: veck som en sinus längs kanten, lite utåt nedtill
+	var n := 40
+	for side in 4:
+		var along_x := side < 2
+		var sg := 1.0 if side % 2 == 0 else -1.0
+		var L := hw if along_x else hd
+		for i in n:
+			var t0 := -1.0 + 2.0 * float(i) / float(n)
+			var t1 := -1.0 + 2.0 * float(i + 1) / float(n)
+			var w0 := 0.012 * sin(t0 * L * 22.0)
+			var w1 := 0.012 * sin(t1 * L * 22.0)
+			var a: Vector3
+			var b: Vector3
+			var c: Vector3
+			var d: Vector3
+			if along_x:
+				a = Vector3(t0 * hw, top, sg * hd)
+				b = Vector3(t1 * hw, top, sg * hd)
+				c = Vector3(t1 * hw * 1.01, top - drop, sg * (hd + 0.02 + w1))
+				d = Vector3(t0 * hw * 1.01, top - drop, sg * (hd + 0.02 + w0))
+			else:
+				a = Vector3(sg * hw, top, t0 * hd)
+				b = Vector3(sg * hw, top, t1 * hd)
+				c = Vector3(sg * (hw + 0.02 + w1), top - drop, t1 * hd * 1.01)
+				d = Vector3(sg * (hw + 0.02 + w0), top - drop, t0 * hd * 1.01)
+			var shade := col.darkened(0.12 + 0.12 * (0.5 + 0.5 * sin(t0 * L * 22.0)))
+			Geo.face4(st, a, b, c, d, Vector3(0, top - drop * 0.5, 0), shade)
+			Geo.face4(st, a, b, c, d, Vector3(0, top - drop * 0.5, 0) + (a - Vector3(0, top, 0)) * 3.0, shade.darkened(0.3))
+	# spetsduken mitt på: oval, vit, med en rad hål (mörka prickar) runt kanten
+	F.oval(st, Vector3(0, top + 0.002, 0), 0.24, 0.16, [Vector2(0.0, 0.0), Vector2(0.0015, 0.0), Vector2(0.0015, 0.158)], Color(0.9, 0.88, 0.82), 40)
 
 
 ## Skrivbord med lådhurtsar, mittlåda, skrivunderlägg, mässingslampa och bläckhorn.

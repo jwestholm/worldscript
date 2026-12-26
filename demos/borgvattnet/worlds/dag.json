@@ -3016,9 +3016,10 @@
        "kind": "wall_decor",
        "variants": 1,
        "at": [
-        0.5,
-        0.04
+        0.03,
+        0.18
        ],
+       "rot_deg": 90,
        "variant": 0,
        "data": {
         "hang_y": 1.6
@@ -3028,14 +3029,14 @@
        "kind": "picture",
        "variants": 1,
        "at": [
-        0.97,
-        0.5
+        0.3,
+        0.97
        ],
-       "rot_deg": -90,
+       "rot_deg": 180,
        "variant": 1,
        "data": {
         "subject": 1,
-        "hang_y": 1.75,
+        "hang_y": 1.7,
         "tilt_deg": 0.01,
         "dust": 0.1
        }
@@ -3044,13 +3045,13 @@
        "kind": "wall_decor",
        "variants": 1,
        "at": [
-        0.03,
-        0.2
+        0.62,
+        0.97
        ],
-       "rot_deg": 90,
+       "rot_deg": 180,
        "variant": 1,
        "data": {
-        "hang_y": 1.75
+        "hang_y": 1.8
        }
       },
       {
@@ -3392,61 +3393,66 @@
        "kind": "old_table",
        "variants": 1,
        "at": [
-        0.4,
+        0.45,
         0.45
        ],
-       "variant": 2
+       "variant": 2,
+       "data": {
+        "cloth": [
+         0.5,
+         0.2,
+         0.34
+        ]
+       }
       },
       {
        "kind": "old_table",
        "variants": 1,
        "at": [
-        0.6,
-        0.45
+        0.76,
+        0.3
        ],
-       "variant": 2
+       "rot_deg": 90,
+       "variant": 2,
+       "data": {
+        "cloth": [
+         0.9,
+         0.88,
+         0.82
+        ]
+       }
       },
       {
        "kind": "old_chair",
        "variants": 1,
        "at": [
         [
-         0.33,
+         0.4,
          0.33
         ],
         [
-         0.48,
+         0.5,
          0.33
         ],
         [
-         0.63,
-         0.33
-        ],
-        [
-         0.33,
+         0.4,
          0.57
         ],
         [
-         0.48,
-         0.57
-        ],
-        [
-         0.63,
+         0.5,
          0.57
         ]
        ],
        "rot_deg": [
         0,
         0,
-        0,
-        180,
         180,
         180
        ],
        "variant": 1,
        "count": [
-        6,
-        6
+        4,
+        4
        ]
       },
       {
@@ -3454,11 +3460,11 @@
        "variants": 1,
        "at": [
         [
-         0.25,
+         0.33,
          0.45
         ],
         [
-         0.75,
+         0.57,
          0.45
         ]
        ],
@@ -3473,21 +3479,44 @@
        ]
       },
       {
+       "kind": "old_chair",
+       "variants": 1,
+       "at": [
+        [
+         0.69,
+         0.22
+        ],
+        [
+         0.69,
+         0.38
+        ],
+        [
+         0.83,
+         0.22
+        ]
+       ],
+       "rot_deg": [
+        90,
+        90,
+        -90
+       ],
+       "variant": 1,
+       "count": [
+        3,
+        3
+       ]
+      },
+      {
        "kind": "rug",
        "variants": 1,
        "at": [
-        0.5,
+        0.45,
         0.45
        ],
-       "variant": 1,
+       "variant": 3,
        "data": {
-        "w": 4.6,
-        "d": 2.8,
-        "color": [
-         0.42,
-         0.47,
-         0.52
-        ]
+        "w": 3.6,
+        "d": 2.6
        }
       },
       {
@@ -3537,14 +3566,14 @@
         0.64
        ],
        "rot_deg": 90,
-       "variant": 1,
+       "variant": 3,
        "data": {
-        "w": 1.1,
-        "d": 0.7,
+        "w": 1.2,
+        "d": 0.8,
         "color": [
-         0.45,
-         0.52,
-         0.46
+         0.42,
+         0.5,
+         0.44
         ]
        }
       },
@@ -3798,8 +3827,8 @@
        "kind": "document",
        "variants": 1,
        "at": [
-        0.42,
-        0.45
+        0.47,
+        0.42
        ],
        "rot_deg": 10,
        "variant": 1,
@@ -3808,7 +3837,7 @@
         "kicker": "Tidningsurklipp, sommaren 1947",
         "sub": "Biskopen vill ha prästgården i Borgvattnet undersökt",
         "text": "Spökhistorierna från prästgården i Borgvattnet har nu nått domkapitlet. Kyrkoherde Erik Lindgren har för församlingsborna berättat att han vid flera tillfällen kastats ur gungstolen i salen, och att han om nätterna hör hur tunga möbler släpas fram och tillbaka på övervåningen, där ingen bor.\n\nBiskopen vill att saken undersöks på ett vetenskapligt sätt innan man drar några slutsatser.\n\nEn slagruteman som besökt gården menar att stolens rörelser har en naturlig förklaring: under huset ska det gå starka vattenådror. Ortsborna är inte övertygade. Prästgården har haft rykte om sig sedan länge.",
-        "table_h": 0.758,
+        "table_h": 0.762,
         "foot": "Fri återgivning efter tidningsreferat från 1947."
        }
       }

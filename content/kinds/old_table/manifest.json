@@ -11,7 +11,7 @@
  "height_m": 0.8,
  "variants": 5,
  "params": {
-  "cloth": {"type": "any", "default": [], "doc": "dukens färg i variant 0, [r, g, b] (0..1) eller \"#rrggbb\"; tomt = gammelrosa"}
+  "cloth": {"type": "any", "default": [], "doc": "dukens färg i variant 0, [r, g, b] (0..1) eller \"#rrggbb\"; tomt = gammelrosa. I variant 2 (matbordet) ger en färg en duk med spetsduk, tomt = bart bord"}
  },
  "haunt": ["shift", "rattle"],
  "haunt_at": {"rattle": [0, 0.78, 0]}
