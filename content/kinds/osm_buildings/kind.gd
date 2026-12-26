@@ -264,7 +264,7 @@ func _building(b: Dictionary, walls: SurfaceTool, roofs: SurfaceTool) -> int:
 	if roof != "flat" and not b.has("rh") and not low:
 		eave = maxf(h - rise * 0.5, h * 0.6) # höjden i datan är till nocken: takfoten lite lägre
 	var fh := (eave - maxf(y0, 0.0)) / float(lv)
-	if roof != "flat":
+	if roof == "skel" or (roof != "flat" and pts.size() > 4):
 		# lutande tak: väggarnas krön följer takytan längs hela kanten, inte bara i hörnen (annars sågtänder där
 		# grundplanen viker in från ramen)
 		var dp := PackedVector2Array()
@@ -513,7 +513,7 @@ func _roof(b: Dictionary, st_r: SurfaceTool, pts: PackedVector2Array, holes: Arr
 ## (nocken, binärsökt). cap: djupet där taket planar ut (höjden är nådd).
 static func _skel_points(pts: PackedVector2Array, holes: Array, cap: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	var stp := clampf(cap / 4.0, 0.6, 2.0)
+	var stp := maxf(cap / 2.0, 1.5) # takytorna är plana: en mellanring räcker för valv och vinklar
 	# takfoten tätad som ringarna (annars solfjädrar från hörnen: sågtänder längs takfoten)
 	for r in [pts] + holes:
 		var tmp := PackedVector2Array()
@@ -536,7 +536,7 @@ static func _skel_points(pts: PackedVector2Array, holes: Array, cap: float) -> P
 	# nocken: djupet där formen försvinner, mellan last och last + stp
 	var lo := last
 	var hi := last + stp
-	for it in 6:
+	for it in 3:
 		var mid := (lo + hi) * 0.5
 		if _shrunk(pts, holes, mid).is_empty():
 			hi = mid

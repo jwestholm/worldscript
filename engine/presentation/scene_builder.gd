@@ -19,9 +19,12 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 	# tid per steg och per kind (ms), för --build-profile
 	var ms := {}
 	var t0 := Time.get_ticks_usec()
-	root.add_child(TerrainBuilder.build(ctx, style, float(ctx.doc.get("ground_step_m", 1.0))))
-	ms["terrain"] = (Time.get_ticks_usec() - t0) / 1000
-	t0 = Time.get_ticks_usec()
+	# marken byggs i en egen tråd medan entiteterna byggs
+	var terr: Array = [null, 0]
+	var terr_task := WorkerThreadPool.add_task(func() -> void:
+		var tt := Time.get_ticks_usec()
+		terr[0] = TerrainBuilder.build(ctx, style, float(ctx.doc.get("ground_step_m", 1.0)))
+		terr[1] = (Time.get_ticks_usec() - tt) / 1000)
 	var objects := Node3D.new()
 	objects.name = "Objects"
 	root.add_child(objects)
@@ -67,6 +70,11 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 					else:
 						objects.add_child(nd)
 					stats["nodes"] += 1
+	WorkerThreadPool.wait_for_task_completion(terr_task)
+	root.add_child(terr[0])
+	root.move_child(terr[0], 0)
+	ms["terrain"] = int(terr[1])
+	t0 = Time.get_ticks_usec()
 	# inget genom väggar: föremål vars geometri går in i en vägg flyttas ut (kinds med "wall_fit": false hoppas över)
 	var no_fit: Array = []
 	for kid in kinds:

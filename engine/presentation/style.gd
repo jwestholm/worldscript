@@ -32,6 +32,7 @@ var quality := ""
 var seed := 0
 var ground: Object = null # markrutnät (ground_grid.gd), sätts av terrängbygget
 var _mats := {}
+var _mats_lock := Mutex.new()
 var _tex := {}
 
 
@@ -134,10 +135,14 @@ func mesh_seed(kind: String, variant: int) -> int:
 
 # ---------- material ----------
 
+## Trådsäkert (marken byggs i en egen tråd samtidigt som entiteterna); Godots Mutex är rekursiv.
 func cached(key: String, make_fn: Callable) -> Variant:
+	_mats_lock.lock()
 	if not _mats.has(key):
 		_mats[key] = make_fn.call()
-	return _mats[key]
+	var v: Variant = _mats[key]
+	_mats_lock.unlock()
+	return v
 
 
 func tree_mat() -> ShaderMaterial:
