@@ -13,10 +13,11 @@ const ROOF_SHADER = preload("res://content/kinds/building_shell/roof.gdshader")
 const MARBLE_SHADER = preload("res://content/kinds/building_shell/marble.gdshader")
 const FLOOR_MATS := {"concrete": 0, "linoleum": 1, "wood": 2, "tile": 3, "granite": 4}
 const SILL_STREAK = preload("res://content/kinds/building_shell/sill_streak.gdshader")
-const MODES := {"paint": 0, "facade": 1, "tile": 2, "plain": 3, "brick": 4}
+const MODES := {"paint": 0, "facade": 1, "tile": 2, "plain": 3, "brick": 4, "wallpaper": 5, "beadboard": 6, "boards": 7, "board_ceiling": 8}
 
 var _occ_v := PackedVector3Array() # ockluderare: väggarnas mittplan och golvbjälklagen (skymmer det bakom)
 var _occ_i := PackedInt32Array()
+var _bst := {} # byggnadens stilval (facade_mode, roof_mat ...)
 var _variety := {} # andel innerväggar som är hela ("intact") eller frilagt tegel ("brick")
 
 
@@ -74,6 +75,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		(w0 as Dictionary).erase("intact")
 	var schemes := _colors(p["schemes"])
 	var bst: Dictionary = spec.get("style", {})
+	_bst = bst
 	if bst.has("wall_variety"):
 		_variety = bst["wall_variety"]
 	var rs := Geo.stream(hash(e["id"]))
@@ -164,8 +166,9 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 			for part in ceil_parts:
 				_vault(walls, part, y + h, ccol, cu, Vector2(y, y + h), Vector2(MODES["plain"], soot), O)
 		else:
+			var cmode := float(MODES["board_ceiling"]) if String(sc.get("ceiling_mode", "")) == "boards" else float(MODES["plain"])
 			for part in ceil_parts:
-				_hquad(walls, part, y + h, false, ccol, cu, Vector2(y, y + h), Vector2(MODES["plain"], soot), O)
+				_hquad(walls, part, y + h, false, ccol, cu, Vector2(y, y + h), Vector2(cmode, soot), O)
 			if ceil_kind == "dropped":
 				_dropped(trim, dark, rect, y + h - 0.5, choles, rs, O)
 		# vindsbjälklag ovanpå översta våningen (syns genom takhålen)
@@ -206,7 +209,11 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	for blk in roof.get("blocks", []):
 		var br: Array = blk["rect"]
 		var rr := Rect2(float(br[0]) + origin.x, float(br[1]) + origin.y, float(br[2]) - float(br[0]), float(br[3]) - float(br[1])).grow(0.55)
-		_hip_roof(roofm, roof_n, trim, dark, rr, eave_y, float(blk.get("pitch", 0.85)), roof_holes, tile_col, rs, O)
+		var ridge := String(blk.get("ridge", "")) # "x" eller "z": sadeltak med nocken längs axeln; tomt = valmat
+		_hip_roof(roofm, roof_n, trim, dark, rr, eave_y, float(blk.get("pitch", 0.85)), roof_holes, tile_col, rs, O, ridge)
+		if ridge != "":
+			var inner := Rect2(float(br[0]) + origin.x, float(br[1]) + origin.y, float(br[2]) - float(br[0]), float(br[3]) - float(br[1]))
+			_gable_ends(walls, inner, rr, eave_y, float(blk.get("pitch", 0.85)), ridge, facade, O, blk.get("ends", ["-", "+"]))
 	for gb in roof.get("gables", []):
 		_gable(walls, dark, gb, O, origin, eave_y, facade, rs)
 	for ch in roof.get("chimneys", []):
@@ -242,9 +249,11 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	if roof_n[0] > 0:
 		roofm.index()
 		roofm.commit(mesh)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, style.cached("bshell_roof", func() -> ShaderMaterial:
+		var rmat := String(roof.get("material", ""))
+		mesh.surface_set_material(mesh.get_surface_count() - 1, style.cached("bshell_roof_" + rmat, func() -> ShaderMaterial:
 			var m := ShaderMaterial.new()
 			m.shader = ROOF_SHADER
+			m.set_shader_parameter("metal", 1.0 if rmat == "metal" else 0.0)
 			return m))
 	Geo.commit(glass, mesh, style.cached("bshell_glass", func() -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
@@ -327,10 +336,18 @@ func _side_attr(scheme_name: String, decay: float, burnt: bool, pc: Dictionary, 
 		lo.a = d
 		var up: Color = (facade["upper"] as Color).srgb_to_linear()
 		up.a = g - 0.05
+		if String(_bst.get("facade_mode", "")) == "boards":
+			# trähus: stående lockpanel i fasadens färg (COLOR.rgb), utan granitsockel
+			var wc: Color = (facade["upper"] as Color).srgb_to_linear()
+			wc.a = 0.0
+			var wu := Color(wc.r, wc.g, wc.b, g - 5.0)
+			return [wc, wu, Vector2(g - 0.6, eave_y), Vector2(MODES["boards"], 0.0)]
 		return [lo, up, Vector2(g - 1.5, eave_y), Vector2(MODES["facade"], 0.4 if burnt else 0.0)]
 	var sc: Dictionary = schemes.get(scheme_name, schemes["room"])
 	var lo2: Color = (sc["lower"] as Color).srgb_to_linear()
-	var mode: int = MODES.get(sc.get("mode", "paint"), 0)
+	var mode: float = float(MODES.get(sc.get("mode", "paint"), 0))
+	if mode == float(MODES["wallpaper"]):
+		mode += clampf(float(sc.get("pattern", 0)), 0.0, 9.0) * 0.1
 	# variation per vägg och sida: vissa väggar är hela (nymålade en gång), vissa har tappat putsen och visar teglet
 	var mid: Vector2 = ((pc["a"] as Vector2) + (pc["b"] as Vector2)) * 0.5
 	var u := float(absi(hash([snappedf(mid.x, 0.1), snappedf(mid.y, 0.1), snappedf(float(pc["fy"]), 0.1), scheme_name, decay])) % 10007) / 10007.0
@@ -340,11 +357,20 @@ func _side_attr(scheme_name: String, decay: float, burnt: bool, pc: Dictionary, 
 	# de lottas aldrig som hela (de blir annars kala)
 	if u < share_intact and scheme_name != "stair" and float(sc.get("damp", 0.0)) <= 0.0:
 		decay *= 0.25 # hel = nymålad en gång på 70-talet: lite flagor ändå
-	elif u < share_intact + share_brick and mode == 0 and (pc["a"] as Vector2).distance_to(pc["b"]) > 2.2:
-		mode = MODES["brick"]
+	elif u < share_intact + share_brick and mode == 0.0 and (pc["a"] as Vector2).distance_to(pc["b"]) > 2.2:
+		mode = float(MODES["brick"])
 	lo2.a = decay
 	var up2: Color = (sc["upper"] as Color).srgb_to_linear()
 	up2.a = float(pc["fy"]) + float(sc.get("dado", 1.4))
+	# tapet: "paper" är bottnen (CUSTOM0.rgb), "lower" figuren; dado 0 = tapet hela vägen ner
+	if mode >= 5.0 and mode < 6.0:
+		up2 = (sc.get("paper", sc["upper"]) as Color).srgb_to_linear()
+		up2.a = float(pc["fy"]) + float(sc.get("dado", 0.0))
+		lo2 = (sc["lower"] as Color).srgb_to_linear()
+		lo2.a = decay
+		if float(sc.get("dado", 0.0)) > 0.0:
+			lo2 = (sc.get("dado_color", sc["lower"]) as Color).srgb_to_linear()
+			lo2.a = decay
 	# UV2.y = sot (0 eller 1) + 2 * fukt i tiondelar (schemats "damp" 0..1: källarväggar som suger upp vatten)
 	var damp := roundi(clampf(float(sc.get("damp", 0.0)), 0.0, 1.0) * 10.0)
 	return [lo2, up2, Vector2(pc["fy"], pc["cy"]), Vector2(mode, (1.0 if burnt else 0.0) + 2.0 * float(damp))]
@@ -731,12 +757,29 @@ func _stairs(trim: SurfaceTool, stone: SurfaceTool, walls_m: Mesher, schemes: Di
 		var bs := Basis(Vector3(dirv.x, 0, dirv.y), Vector3.UP, Vector3(dirv.x, 0, dirv.y).cross(Vector3.UP))
 		if absf(ya2 - float(s["y1"])) < 0.05:
 			# räcke runt trapphålet
-			var iron := Color(0.12, 0.12, 0.12)
-			Geo.box(trim, Vector3(mid.x, yb2, mid.y) - O, Vector3(half_len, 0.03, 0.03), Color(0.3, 0.2, 0.12), bs)
-			var nb := int(half_len * 2.0 / 0.14)
-			for i in nb + 1:
-				var p := a.lerp(b, float(i) / maxf(nb, 1))
-				Geo.box(trim, Vector3(p.x, (ya2 + yb2) * 0.5, p.y) - O, Vector3(0.009, (yb2 - ya2) * 0.5, 0.009), iron)
+			if String(_bst.get("stair_style", "")) == "wood":
+				# trähus: vitmålat räcke med svarvade balusterdockor (tjockare mitt på), grova stolpar i hörnen
+				var wc := Color(0.86, 0.84, 0.76)
+				var hh2 := (yb2 - ya2) * 0.5
+				Geo.box(trim, Vector3(mid.x, yb2, mid.y) - O, Vector3(half_len + 0.04, 0.035, 0.045), wc.darkened(0.05), bs)
+				Geo.box(trim, Vector3(mid.x, ya2 + 0.06, mid.y) - O, Vector3(half_len, 0.03, 0.035), wc.darkened(0.1), bs)
+				var nb2 := int(half_len * 2.0 / 0.13)
+				for i in nb2 + 1:
+					var q := a.lerp(b, float(i) / maxf(nb2, 1))
+					var qc := Vector3(q.x, ya2 + hh2, q.y) - O
+					Geo.box(trim, qc, Vector3(0.016, hh2, 0.016), wc, bs)
+					Geo.box(trim, qc + Vector3(0, -hh2 * 0.25, 0), Vector3(0.026, hh2 * 0.28, 0.026), wc, bs)
+					Geo.box(trim, qc + Vector3(0, hh2 * 0.45, 0), Vector3(0.022, 0.03, 0.022), wc.darkened(0.08), bs)
+				for q2 in [a, b]:
+					Geo.box(trim, Vector3(q2.x, ya2 + hh2 + 0.06, q2.y) - O, Vector3(0.06, hh2 + 0.06, 0.06), wc, bs)
+					Geo.box(trim, Vector3(q2.x, yb2 + 0.14, q2.y) - O, Vector3(0.075, 0.03, 0.075), wc.darkened(0.06), bs)
+			else:
+				var iron := Color(0.12, 0.12, 0.12)
+				Geo.box(trim, Vector3(mid.x, yb2, mid.y) - O, Vector3(half_len, 0.03, 0.03), Color(0.3, 0.2, 0.12), bs)
+				var nb := int(half_len * 2.0 / 0.14)
+				for i in nb + 1:
+					var p := a.lerp(b, float(i) / maxf(nb, 1))
+					Geo.box(trim, Vector3(p.x, (ya2 + yb2) * 0.5, p.y) - O, Vector3(0.009, (yb2 - ya2) * 0.5, 0.009), iron)
 		else:
 			# murade väggar: mellanväggen och trappans sidor (även under lopp B, så man inte ser in under trappan)
 			# samma väggshader som rummen (trapphusets schema): bröstning, flagnande puts, smuts
@@ -1002,7 +1045,7 @@ static func _roof_quad(st: SurfaceTool, cnt: Array, p0: Vector3, p1: Vector3, p2
 
 ## Valmat tak som höjdfält: h = takfot + lutning * min(avstånd till långsida, avstånd till gavel).
 func _hip_roof(st: SurfaceTool, cnt: Array, trim: SurfaceTool, dark: SurfaceTool, r: Rect2, eave_y: float, pitch: float,
-		holes: Array, tile: Color, rs: Rng.Stream, O: Vector3) -> void:
+		holes: Array, tile: Color, rs: Rng.Stream, O: Vector3, ridge: String = "") -> void:
 	var cell := 0.5
 	var nx := maxi(2, int(r.size.x / cell))
 	var nz := maxi(2, int(r.size.y / cell))
@@ -1028,7 +1071,20 @@ func _hip_roof(st: SurfaceTool, cnt: Array, trim: SurfaceTool, dark: SurfaceTool
 	var y0 := eave_y - 0.35
 	var y1 := y0 + pitch * hd
 	var faces: Array = []
-	if r.size.x >= r.size.y:
+	if ridge == "x":
+		# sadeltak: två takfall längs x, nocken mitt över hela längden (gavlarna ritas av _gable_ends)
+		var hz := r.size.y * 0.5
+		var yr := y0 + pitch * hz
+		var zm := (z0 + z1) * 0.5
+		faces.append([Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, yr, zm), Vector3(x0, yr, zm)])
+		faces.append([Vector3(x1, y0, z1), Vector3(x0, y0, z1), Vector3(x0, yr, zm), Vector3(x1, yr, zm)])
+	elif ridge == "z":
+		var hx := r.size.x * 0.5
+		var yr2 := y0 + pitch * hx
+		var xm := (x0 + x1) * 0.5
+		faces.append([Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(xm, yr2, z1), Vector3(xm, yr2, z0)])
+		faces.append([Vector3(x0, y0, z1), Vector3(x0, y0, z0), Vector3(xm, yr2, z0), Vector3(xm, yr2, z1)])
+	elif r.size.x >= r.size.y:
 		var zc := (z0 + z1) * 0.5
 		faces.append([Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1 - hd, y1, zc), Vector3(x0 + hd, y1, zc)])
 		faces.append([Vector3(x1, y0, z1), Vector3(x0, y0, z1), Vector3(x0 + hd, y1, zc), Vector3(x1 - hd, y1, zc)])
@@ -1122,6 +1178,46 @@ func _hip_roof(st: SurfaceTool, cnt: Array, trim: SurfaceTool, dark: SurfaceTool
 			var side_v := dirv.cross(Vector3.UP).normalized()
 			var bs := Basis(side_v, dirv.cross(side_v).normalized(), dirv)
 			Geo.box(dark, mid - O, Vector3(0.05, 0.09, c0.distance_to(c1) * 0.5), Color(0.06, 0.05, 0.04), bs)
+
+
+## Gavelspetsar under ett sadeltak: trianglar i fasadens material från takfoten upp till nocken, i båda ändar
+## ("ends": "-" och/eller "+" längs nockens axel), plus vindskivor längs takkanten och ett litet vindsfönster.
+## inner = huset (väggarnas linje), rr = taket med utsprång.
+func _gable_ends(m: Mesher, inner: Rect2, rr: Rect2, eave_y: float, pitch: float, ridge: String, facade: Dictionary, O: Vector3, ends: Array) -> void:
+	var attr := _side_attr("exterior", 0.0, false, {"a": Vector2.ZERO, "b": Vector2.ONE, "fy": 0.0, "cy": 0.0, "horizontal": true}, {}, facade, 0.0, [], Vector2.ZERO, eave_y - 6.0, eave_y + 8.0, 0.0)
+	var col: Color = attr[0]
+	var cu: Color = attr[1]
+	var uv: Vector2 = attr[2]
+	var uv2: Vector2 = attr[3]
+	var y0 := eave_y - 0.35
+	var half := (inner.size.y if ridge == "x" else inner.size.x) * 0.5
+	var hr := (rr.size.y if ridge == "x" else rr.size.x) * 0.5
+	var trim_c: Color = Color(0.86, 0.85, 0.8).srgb_to_linear()
+	for e in ends:
+		var sgn := -1.0 if String(e) == "-" else 1.0
+		if ridge == "x":
+			var x := (inner.position.x if sgn < 0.0 else inner.end.x)
+			var zm := inner.get_center().y
+			var a := Vector3(x, eave_y - 0.6, inner.position.y) - O
+			var b := Vector3(x, eave_y - 0.6, inner.end.y) - O
+			var c := Vector3(x, y0 + pitch * half + 0.3, zm) - O
+			# under takfoten är väggen redan ritad: bandet mellan väggtoppen och takfoten först
+			var nrm := Vector3(sgn, 0, 0)
+			if sgn > 0.0:
+				m.tri(a, c, b, nrm, col, cu, uv, uv2)
+			else:
+				m.tri(a, b, c, nrm, col, cu, uv, uv2)
+		else:
+			var z := (inner.position.y if sgn < 0.0 else inner.end.y)
+			var xm := inner.get_center().x
+			var a2 := Vector3(inner.position.x, eave_y - 0.6, z) - O
+			var b2 := Vector3(inner.end.x, eave_y - 0.6, z) - O
+			var c2 := Vector3(xm, y0 + pitch * half + 0.3, z) - O
+			var nrm2 := Vector3(0, 0, sgn)
+			if sgn > 0.0:
+				m.tri(a2, b2, c2, nrm2, col, cu, uv, uv2)
+			else:
+				m.tri(a2, c2, b2, nrm2, col, cu, uv, uv2)
 
 
 ## Svängd jugendgavel ovanför takfoten med en oval glugg.

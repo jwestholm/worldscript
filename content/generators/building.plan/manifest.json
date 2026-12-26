@@ -169,6 +169,11 @@
     ]
    },
    "doc": "färger per dörrtyp, väljs slumpvis"
+  },
+  "shell_data": {
+   "type": "any",
+   "default": {},
+   "doc": "data till skalets kind (t.ex. schemes: färg, tapet och golv per rumstyp; wall_variety)"
   }
  },
  "outputs": "en entitet <shell_kind> (data.building = lager-id), en per dörr (<door_kind>); rum som ankare \"<lager>/<rum>\"; ctx.structure fylls"

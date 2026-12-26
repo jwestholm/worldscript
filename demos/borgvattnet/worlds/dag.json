@@ -8,27 +8,1073 @@
  "cell_size_m": 128,
  "ground_step_m": 3,
  "decor": false,
- "environment": "nordic_forest",
+ "environment": "park",
  "season": "summer",
  "time_of_day": "day",
  "mood": "day_visit",
- "wind": {"strength": 0.3},
- "atmosphere": {"fog_density": 0.0004, "glow": 0.3},
+ "wind": {
+  "strength": 0.3
+ },
+ "atmosphere": {
+  "fog_density": 0.0004,
+  "glow": 0.3
+ },
  "vis_scale": 3.0,
  "layers": [
-  {"use": "terrain.dem", "id": "mark", "params": {
-   "data": "res://demos/borgvattnet/data/dem.json",
-   "zero_at": [1594.8, 951.1],
-   "detail_m": 0.25,
-   "pads": [[1594.8, 951.1, 14, 14], [1617.7, 938.5, 9, 8], [1587.8, 924.9, 8, 8]]
-  }},
-  {"use": "city.osm", "id": "by", "params": {
-   "file": "res://demos/borgvattnet/data/borgvattnet.json",
-   "chunk_m": 200,
-   "route": "drive",
-   "drape": true,
-   "lamp_kind": "",
-   "special": {"1544789653": ""}
-  }}
+  {
+   "use": "terrain.dem",
+   "id": "mark",
+   "params": {
+    "data": "res://demos/borgvattnet/data/dem.json",
+    "zero_at": [
+     1594.8,
+     951.1
+    ],
+    "detail_m": 0.25,
+    "pads": [
+     [
+      1594.8,
+      951.1,
+      14,
+      14
+     ],
+     [
+      1617.7,
+      938.5,
+      9,
+      8
+     ],
+     [
+      1587.8,
+      924.9,
+      8,
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "use": "building.plan",
+   "id": "huset",
+   "params": {
+    "origin": [
+     1586.3,
+     945.3
+    ],
+    "plinth_m": 0.6,
+    "floors": [
+     {
+      "id": "1",
+      "y": 0,
+      "h": 2.9
+     },
+     {
+      "id": "2",
+      "y": 3.15,
+      "h": 2.55
+     }
+    ],
+    "wall_t": 0.14,
+    "ext_t": 0.3,
+    "rooms": [
+     {
+      "id": "n_hall",
+      "floor": "1",
+      "rect": [
+       7.0,
+       6.0,
+       10.0,
+       11.6
+      ],
+      "type": "hall",
+      "scheme": "hall",
+      "name": "Hallen",
+      "decay": 0.0
+     },
+     {
+      "id": "n_trapphall",
+      "floor": "1",
+      "rect": [
+       7.0,
+       0,
+       10.0,
+       6.0
+      ],
+      "type": "stair",
+      "scheme": "hall",
+      "name": "Trapphallen",
+      "windows": "none",
+      "decay": 0.0
+     },
+     {
+      "id": "n_exp",
+      "floor": "1",
+      "rect": [
+       0,
+       5.6,
+       7.0,
+       11.6
+      ],
+      "type": "office",
+      "scheme": "expeditionen",
+      "name": "Expeditionen",
+      "decay": 0.0
+     },
+     {
+      "id": "n_kammaren",
+      "floor": "1",
+      "rect": [
+       0,
+       0,
+       3.5,
+       5.6
+      ],
+      "type": "bedroom",
+      "scheme": "kammaren",
+      "name": "Kammaren",
+      "decay": 0.0
+     },
+     {
+      "id": "n_rosa",
+      "floor": "1",
+      "rect": [
+       3.5,
+       0,
+       7.0,
+       5.6
+      ],
+      "type": "bedroom",
+      "scheme": "rosa",
+      "name": "Rosa rummet",
+      "decay": 0.0
+     },
+     {
+      "id": "n_salen",
+      "floor": "1",
+      "rect": [
+       10.0,
+       5.0,
+       17.0,
+       11.6
+      ],
+      "type": "salon",
+      "scheme": "salen",
+      "name": "Stora salen",
+      "decay": 0.0
+     },
+     {
+      "id": "n_matsal",
+      "floor": "1",
+      "rect": [
+       10.0,
+       0,
+       14.5,
+       5.0
+      ],
+      "type": "dining",
+      "scheme": "matsal",
+      "name": "Matsalen",
+      "decay": 0.0
+     },
+     {
+      "id": "n_kok",
+      "floor": "1",
+      "rect": [
+       14.5,
+       0,
+       17.0,
+       5.0
+      ],
+      "type": "kitchen",
+      "scheme": "kok",
+      "name": "Köket",
+      "decay": 0.0
+     },
+     {
+      "id": "o_allrum",
+      "floor": "2",
+      "rect": [
+       6.0,
+       0,
+       11.0,
+       11.6
+      ],
+      "type": "hall",
+      "scheme": "allrum",
+      "name": "Allrummet",
+      "windows": "auto",
+      "decay": 0.0
+     },
+     {
+      "id": "o_grat",
+      "floor": "2",
+      "rect": [
+       0,
+       7.4,
+       6.0,
+       11.6
+      ],
+      "type": "bedroom",
+      "scheme": "graterskorna",
+      "name": "Gråterskornas rum",
+      "decay": 0.0
+     },
+     {
+      "id": "o_kammare",
+      "floor": "2",
+      "rect": [
+       0,
+       3.6,
+       6.0,
+       7.4
+      ],
+      "type": "bedroom",
+      "scheme": "kammare_uppe",
+      "name": "Lilla kammaren",
+      "decay": 0.0
+     },
+     {
+      "id": "o_forrad",
+      "floor": "2",
+      "rect": [
+       0,
+       0,
+       6.0,
+       3.6
+      ],
+      "type": "storage",
+      "scheme": "forrad",
+      "name": "Förrådet",
+      "decay": 0.0
+     },
+     {
+      "id": "o_bla",
+      "floor": "2",
+      "rect": [
+       11.0,
+       7.4,
+       17.0,
+       11.6
+      ],
+      "type": "bedroom",
+      "scheme": "bla",
+      "name": "Blå rummet",
+      "decay": 0.0
+     },
+     {
+      "id": "o_linne",
+      "floor": "2",
+      "rect": [
+       11.0,
+       3.6,
+       17.0,
+       7.4
+      ],
+      "type": "storage",
+      "scheme": "forrad",
+      "name": "Linneförrådet",
+      "decay": 0.0
+     },
+     {
+      "id": "o_gula",
+      "floor": "2",
+      "rect": [
+       11.0,
+       0,
+       17.0,
+       3.6
+      ],
+      "type": "bedroom",
+      "scheme": "gula",
+      "name": "Gula rummet",
+      "decay": 0.0
+     }
+    ],
+    "doors": [
+     {
+      "floor": "1",
+      "at": [
+       7.0,
+       8.6
+      ],
+      "w": 0.9,
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       10.0,
+       8.6
+      ],
+      "w": 1.6,
+      "type": "double",
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       8.5,
+       6.0
+      ],
+      "w": 1.2,
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       7.0,
+       2.8
+      ],
+      "w": 0.85,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       3.5,
+       2.8
+      ],
+      "w": 0.8,
+      "state": "shut"
+     },
+     {
+      "floor": "1",
+      "at": [
+       1.8,
+       5.6
+      ],
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       12.2,
+       5.0
+      ],
+      "w": 1.6,
+      "type": "double",
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       14.5,
+       2.5
+      ],
+      "w": 0.8,
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       10.0,
+       2.5
+      ],
+      "w": 0.85,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       6.0,
+       9.5
+      ],
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       6.0,
+       5.5
+      ],
+      "w": 0.8,
+      "state": "shut"
+     },
+     {
+      "floor": "2",
+      "at": [
+       6.0,
+       1.8
+      ],
+      "w": 0.8,
+      "state": "shut"
+     },
+     {
+      "floor": "2",
+      "at": [
+       11.0,
+       9.5
+      ],
+      "w": 0.8,
+      "state": "ajar"
+     },
+     {
+      "floor": "2",
+      "at": [
+       11.0,
+       5.5
+      ],
+      "w": 0.8,
+      "state": "shut"
+     },
+     {
+      "floor": "2",
+      "at": [
+       11.0,
+       1.8
+      ],
+      "w": 0.8,
+      "state": "ajar"
+     }
+    ],
+    "stairs": [
+     {
+      "id": "trappan",
+      "from": "1",
+      "to": "2",
+      "rect": [
+       7.25,
+       0.3,
+       9.75,
+       4.8
+      ],
+      "entry": "+z"
+     }
+    ],
+    "entrances": [
+     {
+      "at": [
+       8.5,
+       11.6
+      ],
+      "side": "+z",
+      "w": 1.2
+     }
+    ],
+    "roof": {
+     "color": [
+      0.6,
+      0.64,
+      0.62
+     ],
+     "material": "metal",
+     "blocks": [
+      {
+       "rect": [
+        0,
+        0,
+        17,
+        11.6
+       ],
+       "pitch": 0.78,
+       "ridge": "x"
+      },
+      {
+       "rect": [
+        6.4,
+        6.4,
+        10.6,
+        11.6
+       ],
+       "pitch": 1.0,
+       "ridge": "z",
+       "ends": [
+        "+"
+       ]
+      }
+     ],
+     "chimneys": [
+      [
+       5.2,
+       5.8,
+       0.6,
+       0.6,
+       1.6
+      ],
+      [
+       12.0,
+       5.8,
+       0.6,
+       0.6,
+       1.6
+      ]
+     ]
+    },
+    "shell_data": {
+     "schemes": {
+      "exterior": {
+       "lower": [
+        0.6,
+        0.58,
+        0.54
+       ],
+       "upper": [
+        0.6,
+        0.58,
+        0.54
+       ],
+       "dado": 0,
+       "mode": "paint",
+       "floor": "wood",
+       "floor_color": [
+        0.4,
+        0.3,
+        0.2
+       ],
+       "ceiling": [
+        0.85,
+        0.84,
+        0.8
+       ]
+      },
+      "hall": {
+       "lower": [
+        0.62,
+        0.64,
+        0.58
+       ],
+       "upper": [
+        0.86,
+        0.84,
+        0.76
+       ],
+       "paper": [
+        0.86,
+        0.84,
+        0.76
+       ],
+       "dado": 1.0,
+       "mode": "beadboard",
+       "floor": "wood",
+       "floor_color": [
+        0.36,
+        0.26,
+        0.17
+       ],
+       "ceiling": [
+        0.9,
+        0.89,
+        0.85
+       ],
+       "ceiling_mode": "boards"
+      },
+      "expeditionen": {
+       "mode": "wallpaper",
+       "pattern": 0,
+       "lower": [
+        0.62,
+        0.55,
+        0.46
+       ],
+       "paper": [
+        0.88,
+        0.85,
+        0.76
+       ],
+       "upper": [
+        0.88,
+        0.85,
+        0.76
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.4,
+        0.29,
+        0.19
+       ],
+       "ceiling": [
+        0.92,
+        0.91,
+        0.87
+       ],
+       "ceiling_mode": "boards"
+      },
+      "kammaren": {
+       "mode": "wallpaper",
+       "pattern": 4,
+       "lower": [
+        0.55,
+        0.5,
+        0.42
+       ],
+       "paper": [
+        0.82,
+        0.78,
+        0.68
+       ],
+       "upper": [
+        0.82,
+        0.78,
+        0.68
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.38,
+        0.28,
+        0.18
+       ],
+       "ceiling": [
+        0.9,
+        0.89,
+        0.85
+       ],
+       "ceiling_mode": "boards"
+      },
+      "rosa": {
+       "mode": "beadboard",
+       "lower": [
+        0.55,
+        0.6,
+        0.55
+       ],
+       "upper": [
+        0.6,
+        0.66,
+        0.6
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.38,
+        0.28,
+        0.18
+       ],
+       "ceiling": [
+        0.93,
+        0.92,
+        0.88
+       ],
+       "ceiling_mode": "boards"
+      },
+      "salen": {
+       "mode": "wallpaper",
+       "pattern": 5,
+       "lower": [
+        0.72,
+        0.68,
+        0.56
+       ],
+       "paper": [
+        0.9,
+        0.87,
+        0.78
+       ],
+       "upper": [
+        0.9,
+        0.87,
+        0.78
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.3,
+        0.21,
+        0.14
+       ],
+       "ceiling": [
+        0.93,
+        0.92,
+        0.88
+       ],
+       "ceiling_mode": "boards"
+      },
+      "matsal": {
+       "mode": "wallpaper",
+       "pattern": 0,
+       "lower": [
+        0.7,
+        0.66,
+        0.55
+       ],
+       "paper": [
+        0.89,
+        0.86,
+        0.77
+       ],
+       "upper": [
+        0.89,
+        0.86,
+        0.77
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.3,
+        0.21,
+        0.14
+       ],
+       "ceiling": [
+        0.93,
+        0.92,
+        0.88
+       ],
+       "ceiling_mode": "boards"
+      },
+      "kok": {
+       "mode": "beadboard",
+       "lower": [
+        0.85,
+        0.83,
+        0.75
+       ],
+       "upper": [
+        0.85,
+        0.83,
+        0.75
+       ],
+       "dado": 0,
+       "floor": "linoleum",
+       "floor_color": [
+        0.5,
+        0.44,
+        0.36
+       ],
+       "ceiling": [
+        0.92,
+        0.91,
+        0.87
+       ],
+       "ceiling_mode": "boards"
+      },
+      "allrum": {
+       "mode": "beadboard",
+       "lower": [
+        0.62,
+        0.7,
+        0.74
+       ],
+       "upper": [
+        0.66,
+        0.74,
+        0.78
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.62,
+        0.5,
+        0.34
+       ],
+       "ceiling": [
+        0.93,
+        0.93,
+        0.9
+       ],
+       "ceiling_mode": "boards"
+      },
+      "graterskorna": {
+       "mode": "wallpaper",
+       "pattern": 3,
+       "lower": [
+        0.62,
+        0.48,
+        0.24
+       ],
+       "paper": [
+        0.86,
+        0.72,
+        0.46
+       ],
+       "upper": [
+        0.86,
+        0.72,
+        0.46
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.55,
+        0.42,
+        0.27
+       ],
+       "ceiling": [
+        0.92,
+        0.9,
+        0.84
+       ],
+       "ceiling_mode": "boards"
+      },
+      "kammare_uppe": {
+       "mode": "wallpaper",
+       "pattern": 2,
+       "lower": [
+        0.6,
+        0.62,
+        0.66
+       ],
+       "paper": [
+        0.86,
+        0.86,
+        0.84
+       ],
+       "upper": [
+        0.86,
+        0.86,
+        0.84
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.55,
+        0.42,
+        0.27
+       ],
+       "ceiling": [
+        0.92,
+        0.9,
+        0.84
+       ],
+       "ceiling_mode": "boards"
+      },
+      "forrad": {
+       "mode": "beadboard",
+       "lower": [
+        0.7,
+        0.66,
+        0.58
+       ],
+       "upper": [
+        0.7,
+        0.66,
+        0.58
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.5,
+        0.4,
+        0.28
+       ],
+       "ceiling": [
+        0.8,
+        0.76,
+        0.68
+       ],
+       "ceiling_mode": "boards"
+      },
+      "bla": {
+       "mode": "wallpaper",
+       "pattern": 0,
+       "lower": [
+        0.5,
+        0.6,
+        0.72
+       ],
+       "paper": [
+        0.9,
+        0.9,
+        0.87
+       ],
+       "upper": [
+        0.9,
+        0.9,
+        0.87
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.55,
+        0.42,
+        0.27
+       ],
+       "ceiling": [
+        0.92,
+        0.92,
+        0.9
+       ],
+       "ceiling_mode": "boards"
+      },
+      "gula": {
+       "mode": "wallpaper",
+       "pattern": 1,
+       "lower": [
+        0.55,
+        0.4,
+        0.2
+       ],
+       "paper": [
+        0.86,
+        0.74,
+        0.42
+       ],
+       "upper": [
+        0.86,
+        0.74,
+        0.42
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.55,
+        0.42,
+        0.27
+       ],
+       "ceiling": [
+        0.9,
+        0.88,
+        0.82
+       ],
+       "ceiling_mode": "boards"
+      },
+      "room": {
+       "lower": [
+        0.8,
+        0.78,
+        0.7
+       ],
+       "upper": [
+        0.86,
+        0.84,
+        0.76
+       ],
+       "dado": 1.0,
+       "mode": "paint",
+       "floor": "wood",
+       "floor_color": [
+        0.45,
+        0.34,
+        0.22
+       ],
+       "ceiling": [
+        0.9,
+        0.89,
+        0.85
+       ]
+      },
+      "stair": {
+       "lower": [
+        0.62,
+        0.64,
+        0.58
+       ],
+       "upper": [
+        0.86,
+        0.84,
+        0.76
+       ],
+       "dado": 1.0,
+       "mode": "beadboard",
+       "floor": "wood",
+       "floor_color": [
+        0.36,
+        0.26,
+        0.17
+       ],
+       "ceiling": [
+        0.9,
+        0.89,
+        0.85
+       ]
+      }
+     },
+     "wall_variety": {
+      "intact": 1.0,
+      "brick": 0.0
+     }
+    },
+    "style": {
+     "facade_mode": "boards",
+     "facade_decay": 0.0,
+     "bars": false,
+     "broken_glass": 0.0,
+     "glass_wear": 0.1,
+     "cell_shutters": 0.0,
+     "interior_ambient": 0.45,
+     "window_fill": 2.2,
+     "room_ambient": 0.55,
+     "probe_reflect": 0.25,
+     "stair_style": "wood",
+     "interior_ambient_color": [
+      0.95,
+      0.88,
+      0.78
+     ],
+     "window_light_color": [
+      1.0,
+      0.95,
+      0.86
+     ]
+    },
+    "door_wear": {
+     "fallen": 0.0,
+     "hanging": 0.0,
+     "gone": 0.0
+    },
+    "door_paint": {
+     "plain": [
+      [
+       0.9,
+       0.89,
+       0.84
+      ],
+      [
+       0.88,
+       0.87,
+       0.82
+      ]
+     ],
+     "double": [
+      [
+       0.9,
+       0.89,
+       0.84
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "use": "city.osm",
+   "id": "by",
+   "params": {
+    "file": "res://demos/borgvattnet/data/borgvattnet.json",
+    "chunk_m": 200,
+    "route": "drive",
+    "drape": true,
+    "lamp_kind": "",
+    "special": {
+     "1544789653": ""
+    },
+    "tree_clear": [
+     [
+      1600,
+      945,
+      62
+     ],
+     [
+      1470,
+      890,
+      45
+     ],
+     [
+      1460,
+      705,
+      35
+     ]
+    ],
+    "patch": {
+     "1544789654": {
+      "lv": 1,
+      "h": 3.4,
+      "roof": "gabled",
+      "col": "8a2a1e",
+      "rcol": "4a4a48",
+      "style": 0
+     },
+     "1544789656": {
+      "lv": 1,
+      "h": 4.2,
+      "roof": "gabled",
+      "col": "6e5a48",
+      "rcol": "5a5c58",
+      "style": 0
+     }
+    }
+   }
+  }
  ]
 }

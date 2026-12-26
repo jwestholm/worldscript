@@ -306,9 +306,17 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 		ctx.ground_tints.append(tint)
 	var tk: Array = p["tree_kinds"]
 	var ti := 0
+	var clear: Array = p.get("tree_clear", [])
 	for t in gen.get("trees", []) + court_trees:
 		var x := float(t[0])
 		var z := float(t[1])
+		var cleared := false
+		for cl: Array in clear:
+			if Vector2(x - float(cl[0]), z - float(cl[1])).length() < float(cl[2]):
+				cleared = true
+				break
+		if cleared:
+			continue
 		var sp := int(t[2])
 		var kind := String(tk[2])
 		if sp == 1:

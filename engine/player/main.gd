@@ -105,6 +105,7 @@ var _flicker_left := 0.0
 var door_nodes := {} # dörrbladets id -> Hinge-nod
 var dust: GPUParticles3D = null # svävande damm, bara inomhus
 var torch: SpotLight3D = null # ficklampan (demo.player.flashlight), L tänder/släcker
+var _quality_cli := false # --quality gavs (annars gäller demots player.quality)
 var mood_override := "" # stämning (katalogtypen mood) vald i spelet eller med --mood
 var mood: Dictionary = {} # stämningen som gäller för den byggda världen
 var base_player: Dictionary = {} # demots player före stämningens överskrivningar
@@ -188,6 +189,7 @@ func _parse_args() -> void:
 				i += 1
 			"--quality":
 				quality = clampi(int(v), 0, quality_names.size() - 1)
+				_quality_cli = true
 				i += 1
 			"--shot":
 				cli["shot"] = v
@@ -224,6 +226,10 @@ func _load_demo() -> bool:
 		return false
 	demo = j.data
 	base_player = (demo.get("player", {}) as Dictionary).duplicate(true)
+	# demots förvalda kvalitet (t.ex. "Ultra" för ett litet, detaljerat demo); --quality går före
+	var dq := quality_names.find(String(base_player.get("quality", "")))
+	if dq >= 0 and not _quality_cli:
+		quality = dq
 	if world_path == "":
 		world_path = demo_path.get_base_dir().path_join(demo["worlds_dir"]).path_join(demo["start_world"])
 	return true

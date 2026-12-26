@@ -154,7 +154,9 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		if float(r["y"]) < terrain_y - 0.3:
 			st.add_hole((r["rect"] as Rect2).grow(float(p["ext_t"])))
 	st.buildings[lid] = spec
-	var out: Array = [Layout.entity("shell", p["shell_kind"], 0, cw.x, g, cw.y, 0.0, 1.0, {"building": lid})]
+	var sdata: Dictionary = (p.get("shell_data", {}) as Dictionary).duplicate(true)
+	sdata["building"] = lid
+	var out: Array = [Layout.entity("shell", p["shell_kind"], 0, cw.x, g, cw.y, 0.0, 1.0, sdata)]
 	var wear: Dictionary = p["door_wear"]
 	var palettes: Dictionary = p["door_paint"]
 	for i in spec["doors"].size():

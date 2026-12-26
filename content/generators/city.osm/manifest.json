@@ -155,6 +155,11 @@
    "default": {},
    "doc": "möblera torg (plaza.gd): {areas: [klasser], min_area, feature_area, fountain, market_area, market, cafes, cafe_kind, cafe_colors, trees, lamp_sort}; {} = av"
   },
+  "tree_clear": {
+   "type": "any",
+   "default": [],
+   "doc": "[[x, z, radie], ...]: inga träd inom cirklarna (gårdsplaner, öppna gräsmattor)"
+  },
   "drape": {
    "type": "bool",
    "default": false,

@@ -3,9 +3,13 @@ shader_type spatial;
 // COLOR.rgb = nedre färg (bröstning), COLOR.a = förfall 0..1
 // CUSTOM0.rgb = övre färg, CUSTOM0.a = bröstningens höjd (världs-y)
 // UV = (golv-y, tak-y) för smuts nertill och fuktfläckar upptill
-// UV2.x = läge: 0 målad vägg med bröstning, 1 fasad (granit under CUSTOM0.a), 2 kakel nertill, 3 tak/puts, 4 frilagt tegel
+// UV2.x = läge: 0 målad vägg med bröstning, 1 fasad (granit under CUSTOM0.a), 2 kakel nertill, 3 tak/puts, 4 frilagt tegel,
+//   5.x tapet (mönster x/10: 0 blomstänk, 1 damast, 2 rand med blommor, 3 rankor, 4 rutmönster, 5 medaljong),
+//   6 pärlspont, 7 stående lockpanel (fasad, väderbiten), 8 brädtak. Trälägena: COLOR.rgb = mönster/färg,
+//   CUSTOM0.rgb = tapetens botten (eller färgen ovanför bröstningen när CUSTOM0.a > golvet)
 // UV2.y = sot (brand) 0..1 + 2 * fukt i tiondelar (0..10)
 #include "res://engine/presentation/shaders/noise.gdshaderinc"
+#include "res://engine/presentation/shaders/ws_mood.gdshaderinc"
 uniform vec3 under_paint : source_color = vec3(0.62, 0.70, 0.66);
 uniform vec3 plaster : source_color = vec3(0.74, 0.70, 0.62);
 uniform vec3 brick : source_color = vec3(0.52, 0.25, 0.17);
@@ -53,6 +57,70 @@ vec3 brick_col(vec2 p, out float mortar) {
 	vec3 mc = vec3(0.36, 0.35, 0.32) * (0.75 + 0.3 * fbm2(p * 18.0));
 	c = mix(c, mc, mortar);
 	return c;
+}
+
+// trä: längsgående ådring och kvistar (u = längs brädan, v = tvärs)
+float wood_grain(vec2 uv, float id) {
+	float g = fbm2(vec2(uv.x * 0.7 + id * 13.0, uv.y * 24.0 + id * 3.0));
+	float rings = sin((uv.y + g * 0.08) * 160.0 + id * 9.0) * 0.5 + 0.5;
+	float knot = smoothstep(0.035, 0.0, length((fract(uv * vec2(0.45, 1.0) + vec2(id * 0.37, 0.0)) - 0.5) * vec2(2.2, 9.0))) * step(0.6, hash12(vec2(id, floor(uv.x * 0.45))));
+	return clamp(g * 0.6 + rings * 0.25 - knot * 0.6, 0.0, 1.0);
+}
+
+// tapetmönster: 1 = figur, 0 = botten. q i meter längs väggen/uppåt.
+float paper_pattern(vec2 q, float pat) {
+	if (pat < 0.5) {
+		// blomstänk: små fyrbladiga blommor i förskjutet rutnät, med ett litet blad
+		vec2 c = q / vec2(0.11, 0.13);
+		c.x += step(1.0, mod(floor(c.y), 2.0)) * 0.5;
+		vec2 f = fract(c) - 0.5;
+		float a = atan(f.y, f.x);
+		float r = length(f);
+		float petal = smoothstep(0.02, 0.0, r - (0.13 + 0.06 * cos(a * 4.0)));
+		float leaf = smoothstep(0.02, 0.0, length((f - vec2(0.16, -0.16)) * vec2(1.0, 2.6)) - 0.06);
+		return max(petal, leaf * 0.7);
+	} else if (pat < 1.5) {
+		// damast: spegelvänd medaljong i diamantgaller, mjuka kanter (tryckt i två toner)
+		vec2 c = q / vec2(0.26, 0.36);
+		c.x += step(1.0, mod(floor(c.y), 2.0)) * 0.5;
+		vec2 f = abs(fract(c) - 0.5) * 2.0;
+		float body = smoothstep(0.08, 0.0, f.x * f.x * 1.6 + f.y * f.y * 0.9 - 0.42 + 0.1 * sin(f.y * 14.0) * f.x);
+		float hole = smoothstep(0.05, 0.0, length(f - vec2(0.0, 0.25)) - 0.1);
+		float curl = smoothstep(0.03, 0.0, abs(length(f - vec2(0.55, 0.62)) - 0.22)) * step(f.y, 0.85);
+		return clamp(body - hole * 0.8 + curl * 0.8, 0.0, 1.0);
+	} else if (pat < 2.5) {
+		// rand: smala ränder med små blommor i varannan
+		float u = fract(q.x / 0.18);
+		float stripe = smoothstep(0.01, 0.0, abs(u - 0.5) - 0.035);
+		vec2 f = vec2(fract(q.x / 0.18) - 0.0, fract(q.y / 0.14)) - vec2(0.0, 0.5);
+		float fl = smoothstep(0.015, 0.0, length(vec2(f.x < 0.5 ? f.x : f.x - 1.0, f.y) * vec2(1.4, 1.0)) - 0.05);
+		return max(stripe, fl);
+	} else if (pat < 3.5) {
+		// rankor: slingrande stjälkar uppåt med blad och blommor
+		float col = floor(q.x / 0.22);
+		float x = q.x - (col + 0.5) * 0.22 - 0.05 * sin(q.y * 9.0 + col * 2.0);
+		float stem = smoothstep(0.008, 0.0, abs(x) - 0.006);
+		vec2 lq = vec2(x, fract(q.y / 0.12) - 0.5);
+		float side = sign(sin(floor(q.y / 0.12) * 3.1 + col));
+		float leaf = smoothstep(0.01, 0.0, length((lq - vec2(0.035 * side, 0.0)) * vec2(1.0, 2.2)) - 0.03);
+		float bloom = smoothstep(0.01, 0.0, length(vec2(x + 0.06 * side, fract(q.y / 0.36 + col * 0.3) - 0.5)) - 0.035) * 0.9;
+		return max(max(stem, leaf), bloom);
+	} else if (pat < 4.5) {
+		// rutmönster: små romber med en prick
+		vec2 c = q / 0.06;
+		vec2 f = abs(fract(vec2(c.x + c.y, c.x - c.y) * 0.5) - 0.5);
+		float line = smoothstep(0.03, 0.0, min(f.x, f.y) - 0.02);
+		float dotp = smoothstep(0.02, 0.0, length(fract(c) - 0.5) - 0.08);
+		return max(line * 0.7, dotp);
+	}
+	// medaljong: stora ovala ramar med en blomkorg, mellan dem små stjärnor
+	vec2 c = q / vec2(0.3, 0.42);
+	c.x += step(1.0, mod(floor(c.y), 2.0)) * 0.5;
+	vec2 f = (fract(c) - 0.5) * vec2(1.0, 0.75);
+	float ring = smoothstep(0.012, 0.0, abs(length(f) - 0.26) - 0.012);
+	float inner = smoothstep(0.02, 0.0, length(f * vec2(1.0, 1.4) + vec2(0.0, 0.03)) - 0.09);
+	float star = smoothstep(0.02, 0.0, length(fract(c + 0.5) - 0.5) - 0.03);
+	return max(max(ring, inner * 0.85), star * 0.7);
 }
 
 void fragment() {
@@ -114,6 +182,76 @@ void fragment() {
 		rough = mix(mix(0.18, 0.9, max(grout, chip)), 0.95, gone);
 		// skeva plattor: små lutningar som får glansen att hoppa mellan plattorna
 		bump = (th - 0.5) * 0.04 * (t.x - 0.5) + (th2 - 0.5) * 0.04 * (t.y - 0.5) - grout * 0.05 - gone * 0.08 - chip * 0.03;
+	}
+	// trähusens ytor: tapet, pärlspont, lockpanel, brädtak (förfall och stämning läggs på nedan som för alla)
+	float M = floor(mode + 0.001);
+	if (M > 4.5) {
+		float pat = floor(fract(mode) * 10.0 + 0.5);
+		bool dado_here = upper.a > floor_y + 0.05 && wpos.y < upper.a;
+		vec2 q = p - vec2(seed * 13.0, floor_y);
+		if (M < 5.5 && !dado_here) {
+			// tapet i våder (53 cm), med skarvar där mönstret inte riktigt möts
+			float strip = floor(q.x / 0.53);
+			vec2 pq = q + vec2(0.0, (hash12(vec2(strip, seed)) - 0.5) * 0.012);
+			float fig = paper_pattern(pq, pat);
+			vec3 ground = upper.rgb;
+			paint = mix(ground, COLOR.rgb, fig);
+			// trycket är ojämnt och papperet åldras: gulnar upptill, blekt i fläckar, skarven mörkare och lite lyft
+			paint *= 0.94 + 0.08 * fbm2(q * 2.0 + 3.0);
+			float seam = 1.0 - smoothstep(0.0, 0.003, abs(fract(q.x / 0.53) - 0.0) * 0.53);
+			paint *= 1.0 - seam * 0.25;
+			bump += seam * 0.15 + fig * 0.04;
+			rough = 0.82;
+		} else if (M < 6.5 || (M < 5.5 && dado_here)) {
+			// pärlspont: 9 cm stående bräder med en pärla och en fog
+			float u = q.x / 0.09;
+			float f = fract(u);
+			float groove = 1.0 - smoothstep(0.0, 0.05, min(f, 1.0 - f));
+			float bead = smoothstep(0.2, 0.0, abs(f - 0.12)) * 0.5;
+			vec3 col = dado_here ? COLOR.rgb : upper.rgb;
+			if (M > 5.5) {
+				col = dado_here ? COLOR.rgb : (upper.a > floor_y + 0.05 ? upper.rgb : COLOR.rgb);
+			}
+			paint = col * (0.96 + 0.06 * hash12(vec2(floor(u), seed))) * (1.0 - groove * 0.45);
+			paint *= 0.97 + 0.05 * wood_grain(vec2(q.y, f * 0.09), floor(u)); // ådringen anas under färgen
+			bump += bead - groove * 0.6;
+			rough = 0.55; // linoljefärg, halvblank
+		} else if (M < 7.5) {
+			// stående lockpanel: breda bräder (19 cm) med smala lock (5 cm) över skarvarna, omålad och silvergrå
+			float u = q.x / 0.24;
+			float f = fract(u);
+			float bid = floor(u);
+			float lock_d = abs(f - 0.0) < 0.5 ? min(f, 1.0 - f) * 0.24 : 0.0;
+			float on_lock = 1.0 - smoothstep(0.022, 0.028, lock_d);
+			float gr = wood_grain(vec2(q.y, f * 0.24), bid + on_lock * 50.0);
+			vec3 base = COLOR.rgb * (0.86 + 0.22 * hash12(vec2(bid, seed + on_lock)));
+			// väderbitet: grått och silvrigt där solen och regnet tar, mörkt brunt i skydd under takfoten och nertill,
+			// fårad yta med mörka sprickor längs ådringen, lav i fläckar nedtill
+			float shelter = smoothstep(1.2, 0.0, below_ceil);
+			vec3 dark_wood = vec3(0.26, 0.2, 0.15);
+			paint = mix(base, base * vec3(0.78, 0.74, 0.7), gr * 0.5);
+			paint = mix(paint, dark_wood, shelter * 0.55);
+			paint = mix(paint, dark_wood * 0.8, smoothstep(0.7, 0.0, above) * 0.45);
+			float check = smoothstep(0.82, 0.92, fbm2(vec2(q.x * 60.0, q.y * 2.0) + bid)) * (1.0 - on_lock);
+			paint *= 1.0 - check * 0.35;
+			float lichen = smoothstep(0.66, 0.8, fbm4(q * 1.6 + 5.0)) * smoothstep(1.6, 0.2, above);
+			paint = mix(paint, vec3(0.5, 0.55, 0.42), lichen * 0.35);
+			// locket kastar en skugglinje på brädan bredvid
+			float shadow = smoothstep(0.035, 0.026, lock_d) * (1.0 - on_lock);
+			paint *= 1.0 - shadow * 0.35;
+			bump += on_lock * 0.9 + gr * 0.15 - check * 0.3;
+			rough = 0.9;
+			decay = 0.0;
+		} else {
+			// brädtak: 12 cm bräder med fog, vitmålat
+			vec2 tq = abs(wnrm.y) > 0.5 ? wpos.xz : q;
+			float u = tq.x / 0.12;
+			float f = fract(u);
+			float joint = 1.0 - smoothstep(0.0, 0.04, min(f, 1.0 - f));
+			paint = upper.rgb * (0.97 + 0.05 * hash12(vec2(floor(u), seed))) * (1.0 - joint * 0.35);
+			bump -= joint * 0.5;
+			rough = 0.6;
+		}
 	}
 	// bröstningslist
 	if (mode < 0.5 && abs(wpos.y - upper.a) < 0.025) {
@@ -189,7 +327,7 @@ void fragment() {
 		c += vec3(0.12) * max(lift, 0.0) * step(0.02, decay) * step(mode, 2.5) * (1.0 - far_k);
 	}
 	// frilagt tegel: putsen har fallit, rester av puts och färg upptill och i fläckar
-	if (mode > 3.5) {
+	if (mode > 3.5 && mode < 4.5) {
 		float mortar2;
 		vec3 bc2 = brick_col(p, mortar2);
 		// stora, oregelbundna hål i putsen, mest nertill och mitt på väggen; brusten putskant runt
@@ -203,7 +341,7 @@ void fragment() {
 	}
 	// den hela färgen är inte jämn: fläckig ton (blekt, smutsig, lagad med annan burk), hårfina sprickor i
 	// putsen under färgen (slingrande, i klungor) och penseldrag som syns i strykljus
-	if (mode < 0.5 || mode > 3.5 || (mode > 0.5 && mode < 1.5)) {
+	if (mode < 0.5 || (mode > 3.5 && mode < 4.5) || (mode > 0.5 && mode < 1.5)) {
 		float fac = (mode > 0.5 && mode < 1.5) ? 0.5 : 1.0;
 		float intact = 1.0 - l1;
 		c *= 1.0 + fac * ((fbm2(p * 0.9 + 40.0) - 0.5) * 0.26 + (fbm2(p * 4.5 + 41.0) - 0.5) * 0.1);
@@ -272,7 +410,7 @@ void fragment() {
 	}
 	// inomhus: mörkare upptill vid taket (damm och sot från årtionden av lampor och rök, spindelväv i
 	// hörnet), och skrapmärken i möbelhöjd där sängar, stolar och vagnar har nött mot väggen
-	if (mode < 0.5 || mode > 3.5) {
+	if (mode < 0.5 || (mode > 3.5 && mode < 7.0)) {
 		float top = 1.0 - smoothstep(0.0, 0.45 + 0.3 * fbm2(p * 1.4 + 3.0), below_ceil);
 		c *= 1.0 - top * (0.18 + 0.2 * decay);
 		float sh = 0.42 + 0.35 * fbm2(vec2(p.x * 0.25, 7.0));
@@ -342,6 +480,7 @@ void fragment() {
 	c = mix(c, vec3(0.03, 0.028, 0.025), clamp(s, 0.0, 1.0));
 	// innertak: mörkare än väggarna (ljuset kommer från sidan, taket ligger i skugga och har sot och damm)
 	c *= 1.0 - 0.42 * smoothstep(0.3, 0.8, -wnrm.y);
+	c = mood_surface(c, wpos, rough);
 	ALBEDO = c;
 	ROUGHNESS = rough;
 	SPECULAR = 0.25;

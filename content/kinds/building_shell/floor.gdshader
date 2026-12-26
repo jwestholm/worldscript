@@ -1,6 +1,7 @@
 shader_type spatial;
 // Golv: COLOR.rgb = grundfärg, COLOR.a = 1 - fukt (mer stående vatten), UV2.x = material (0 betong, 1 linoleum, 2 trä, 3 klinker, 4 granit), UV2.y = skräp/damm 0..1
 #include "res://engine/presentation/shaders/noise.gdshaderinc"
+#include "res://engine/presentation/shaders/ws_mood.gdshaderinc"
 varying vec3 wpos;
 varying vec2 info;
 varying vec4 room; // rummets rektangel i världen (x0, z0, x1, z1), eller 0
@@ -157,9 +158,11 @@ void fragment() {
 	// fuktiga golv (källaren): fler och större pölar, och vatten som står längs väggarna där golvet sjunkit
 	float fdamp = 1.0 - COLOR.a;
 	float wn = fbm4(p * 0.22 + 70.0) + 0.04 * gnoise(p * 3.0) + fdamp * (0.07 + 0.05 * (1.0 - smoothstep(0.1, 0.7, wall_d)));
-	float damp = smoothstep(0.56, 0.64, wn);
-	float pool = smoothstep(0.645, 0.65, wn);
-	float rim = smoothstep(0.635, 0.645, wn) - pool;
+	// bara i förfallna eller fuktiga rum (ett välskött golv har inga pölar); stämningens väta lägger till
+	float wetk = clamp(dust * 2.5 + fdamp * 2.0 + ws_wet, 0.0, 1.0);
+	float damp = smoothstep(0.56, 0.64, wn) * wetk;
+	float pool = smoothstep(0.645, 0.65, wn) * wetk;
+	float rim = (smoothstep(0.635, 0.645, wn) - smoothstep(0.645, 0.65, wn)) * wetk;
 	c *= 1.0 - damp * 0.4;
 	c = mix(c, c * vec3(0.7, 0.66, 0.6), rim * 0.8);
 	c = mix(c, c * 0.45, pool);
@@ -172,6 +175,7 @@ void fragment() {
 	vec2 dh = vec2(dFdx(hgt), dFdy(hgt)) * (m < 0.5 ? 1.6 : 0.8) * (1.0 - pool) * near_k;
 	NORMAL_MAP = vec3(0.5 - dh.x, 0.5 + dh.y, 1.0); // xy runt 0.5 = plant (normaliseras inte: det lutar normalen)
 	NORMAL_MAP_DEPTH = 1.0;
+	c = mood_surface(c, wpos, rough);
 	ALBEDO = c;
 	ROUGHNESS = rough;
 	SPECULAR = mix(0.35, 0.5, pool);
