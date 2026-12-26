@@ -17,13 +17,15 @@
  },
  "atmosphere": {
   "fog_density": 0.0002,
-  "exposure": 1.1,
+  "exposure": 1.0,
   "ambient": 0.6,
   "grade": {
    "contrast": 1.1,
    "saturation": 1.12,
    "brightness": 1.02
   },
+  "glow": 0.45,
+  "glow_threshold": 1.5,
   "ssao_radius": 3.0,
   "ssao_intensity": 2.2
  },
@@ -8221,7 +8223,7 @@
      "facades": ["c9ad7a", "c08c6a", "d2c8ae", "cdb980", "b9b4aa", "b07a58", "cfab94", "d6d0c4", "a8987e", "c4a06c", "b8a890", "bfae88"],
      "bricks": ["7e3a28", "8a4430", "6e3424", "945038", "a0644a", "7a4a38"],
      "brick": 0.35,
-     "roofs": ["b5603a", "a85432", "c06a3e", "9c4c2e", "b86a44", "3a3a3c", "2c2c2e", "b5603a", "a85432", "6f9a85"]
+     "roofs": ["9a6a52", "a8745a", "8e5e48", "b07a5e", "a06a50", "94644c", "3a3a3c", "2c2c2e", "46464a", "9a6a52", "6f9a85"]
     },
     "districts": [
      {

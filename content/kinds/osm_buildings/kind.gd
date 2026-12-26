@@ -163,7 +163,7 @@ static func _style(b: Dictionary) -> Array:
 	elif mat == "glass" or (t == "office" and lv >= 6) or (lv >= 10 and r < 0.4):
 		st = 4
 		pal = PAL_GLASS
-	elif t in ["industrial", "warehouse", "sports_hall", "garages", "garage", "storage_tank", "service", "roof", "carport"] or (t == "retail" and lv <= 2):
+	elif t in ["industrial", "warehouse", "sports_hall", "garages", "garage", "storage_tank", "service", "roof", "carport"] or (t == "retail" and lv <= 2 and not b.has("ci")):
 		st = 3
 		pal = PAL_IND
 	elif b.has("lo"):
@@ -192,7 +192,11 @@ static func _style(b: Dictionary) -> Array:
 		pal = [PAL_CITY, PAL_BRICK, PAL_WOOD, PAL_IND, PAL_GLASS, PAL_BRICK, PAL_CONC][clampi(st, 0, 6)]
 	var c: Color = pal[int(_hash(s, 9) * pal.size()) % pal.size()]
 	c = _col(String(b.get("c", "")), c)
-	var shop := 1 if b.has("ci") and lv >= 3 and st in [0, 1] and _hash(s, 11) < 0.65 else 0
+	# riktig puts och sten reflekterar högst ungefär hälften: ljusare blir vitt i lågt solljus
+	var mxc := maxf(c.r, maxf(c.g, c.b))
+	if mxc > 0.74:
+		c = Color(c.r * 0.74 / mxc, c.g * 0.74 / mxc, c.b * 0.74 / mxc)
+	var shop := 1 if b.has("ci") and st in [0, 1] and ((lv >= 3 and _hash(s, 11) < 0.65) or t in ["retail", "commercial"]) else 0
 	return [st, c, shop]
 
 

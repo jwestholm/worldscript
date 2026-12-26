@@ -15,9 +15,9 @@ const CLS := {
 	"secondary": [Color(0.27, 0.27, 0.28), 0.4, 0.095], "secondary_link": [Color(0.27, 0.27, 0.28), 0.0, 0.093],
 	"tertiary": [Color(0.28, 0.28, 0.29), 0.2, 0.09], "tertiary_link": [Color(0.28, 0.28, 0.29), 0.0, 0.088],
 	"residential": [Color(0.3, 0.3, 0.31), 0.0, 0.085], "unclassified": [Color(0.3, 0.3, 0.31), 0.0, 0.085],
-	"living_street": [Color(0.42, 0.38, 0.34), 0.6, 0.083], "service": [Color(0.32, 0.32, 0.32), 0.0, 0.08],
-	"pedestrian": [Color(0.55, 0.5, 0.45), 0.6, 0.078], "cycleway": [Color(0.36, 0.33, 0.32), 0.0, 0.075],
-	"footway": [Color(0.5, 0.48, 0.44), 0.0, 0.072], "path": [Color(0.52, 0.46, 0.38), 1.0, 0.07],
+	"living_street": [Color(0.42, 0.41, 0.39), 0.6, 0.083], "service": [Color(0.32, 0.32, 0.32), 0.0, 0.08],
+	"pedestrian": [Color(0.53, 0.52, 0.5), 0.6, 0.078], "cycleway": [Color(0.36, 0.34, 0.34), 0.0, 0.075],
+	"footway": [Color(0.5, 0.5, 0.48), 0.0, 0.072], "path": [Color(0.52, 0.46, 0.38), 1.0, 0.07],
 	"steps": [Color(0.55, 0.53, 0.5), 0.6, 0.072], "track": [Color(0.5, 0.44, 0.36), 1.0, 0.068],
 	"bridleway": [Color(0.5, 0.44, 0.36), 1.0, 0.068], "rail": [Color(0.4, 0.38, 0.35), 0.8, 0.13],
 }
@@ -62,7 +62,7 @@ static func _road(st: SurfaceTool, solid: SurfaceTool, pts: PackedVector2Array, 
 	var kind := float(spec[1])
 	if String(r.get("sf", "")) == "stone":
 		kind = 0.6
-		col = Color(0.5, 0.46, 0.42)
+		col = Color(0.49, 0.48, 0.46)
 	elif String(r.get("sf", "")) == "gravel":
 		kind = 1.0
 		col = Color(0.52, 0.47, 0.4)

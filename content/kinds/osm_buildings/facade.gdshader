@@ -172,6 +172,18 @@ void fragment() {
 		mull = step(abs(mix(f.x, fg.x, near_f) - 0.5), 0.014) * win; // mittpost
 		mull = max(mull, step(abs(mix(f.y, fg.y, near_f) - mix(y0, y1, 0.68)), 0.012) * win * step(st, 0.5)); // tvärpost
 	}
+	// skyltfönster: mörka aluminiumprofiler (poster var 1,2–1,8 m, överljus), mörkare inre, varor och hyllor
+	float shop_prof = 0.0;
+	if (shop > 0.5 && ground > 0.5) {
+		float sp = 1.2 + 0.6 * h2(vec2(id.x, seed + 5.0));
+		float gx = UV.x + off.x * near_f;
+		float gy = fg.y;
+		shop_prof = max(step(fract(gx / sp), 0.05 / sp), step(abs(gy - 0.66), 0.018));
+		shop_prof = max(shop_prof, step(abs(gy - 0.13), 0.02));
+		shop_prof *= win * (1.0 - smoothstep(0.08, 0.25, px));
+		float shelf = step(0.5, fract(gy * 9.0)) * step(gy, 0.6) * step(0.2, gy);
+		glass = mix(glass * 0.55, glass * 0.55 + vec3(0.07, 0.05, 0.04) * h2(floor(vec2(gx * 2.0, gy * 9.0))), shelf * near_f);
+	}
 	// glaset skuggas av smygens överkant: mörkare upptill i rutan nära
 	glass *= mix(1.0, 0.55 + 0.45 * smoothstep(y1, y1 - 0.25, fg.y), near_f * step(0.001, depth_m));
 	// på avstånd: fönstren blir en jämn ton (andelen glas i rutnätet), inget flimmer
@@ -179,11 +191,14 @@ void fragment() {
 	float winv = mix(win * (1.0 - mull * (1.0 - smoothstep(0.005, 0.02, px))), cover, win_fade);
 	lit = mix(lit, share * 0.6, win_fade);
 	vec3 rv_col = (st < 1.5 ? base * 0.9 + vec3(0.08) : base) * rv_shade;
+	winv *= 1.0 - shop_prof;
+	wall = mix(wall, vec3(0.08, 0.085, 0.09), shop_prof);
 	ALBEDO = mix(mix(wall, glass, winv), rv_col, reveal);
-	ROUGHNESS = mix(0.88, st > 3.5 && st < 4.5 ? 0.08 : 0.32, winv); // inte spegelblankt: skärmreflexerna brusar på småglas
+	// glaset: blankt nog att solens blänk blir smal (0,32 gav en vit ruta när solen stod bakom kameran)
+	ROUGHNESS = mix(0.88, st > 3.5 && st < 4.5 ? 0.08 : 0.14, winv);
 	METALLIC = mix(st > 2.5 && st < 3.5 ? 0.35 : 0.0, 0.2, winv);
-	SPECULAR = mix(0.3, 0.8, winv);
-	float shop_glow = shop * ground * win * 0.9;
+	SPECULAR = mix(0.3, 0.55, winv);
+	float shop_glow = shop * ground * win * 0.9 * (0.18 + 0.82 * smoothstep(0.0, 0.6, world_dusk)); // butikerna lyser mest i skymningen
 	EMISSION = warm * strength * (lit * winv * (0.55 + 0.45 * h2(id + 4.0)) + shop_glow) * (1.0 - reveal);
 	ROUGHNESS = mix(ROUGHNESS, 0.9, reveal);
 	SPECULAR = mix(SPECULAR, 0.3, reveal);

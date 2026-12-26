@@ -81,7 +81,8 @@ static func apply(env: Environment, sun: DirectionalLight3D, style: Object) -> v
 		env.adjustment_saturation = float(cg.get("saturation", 1.0))
 		env.adjustment_brightness = float(cg.get("brightness", 1.0))
 	env.glow_enabled = true
-	env.glow_intensity = 0.25 + 0.5 * style.dark
+	env.glow_intensity = (0.25 + 0.5 * style.dark) * float(style.a("glow", 1.0))
+	env.glow_hdr_threshold = float(style.a("glow_threshold", 1.0))
 	env.volumetric_fog_enabled = bool(p["volumetric_fog"])
 	env.volumetric_fog_density = float(style.a("fog_density", 0.006)) * 0.8
 	env.volumetric_fog_albedo = style.a("fog_color")
@@ -129,7 +130,8 @@ static func blend(env: Environment, sun: DirectionalLight3D, a: Object, b: Objec
 	env.tonemap_exposure = lerpf(float(a.a("exposure", 1.1)), float(b.a("exposure", 1.1)), t)
 	env.fog_light_color = (a.a("fog_color") as Color).lerp(b.a("fog_color"), t)
 	env.fog_density = lerpf(float(a.a("fog_density", 0.006)), float(b.a("fog_density", 0.006)), t)
-	env.glow_intensity = 0.25 + 0.5 * lerpf(a.dark, b.dark, t)
+	env.glow_intensity = (0.25 + 0.5 * lerpf(a.dark, b.dark, t)) * lerpf(float(a.a("glow", 1.0)), float(b.a("glow", 1.0)), t)
+	env.glow_hdr_threshold = lerpf(float(a.a("glow_threshold", 1.0)), float(b.a("glow_threshold", 1.0)), t)
 	var ra := Vector3(-float(a.a("sun_elevation_deg", 34)), float(a.a("sun_azimuth_deg", 215)), 0)
 	var rb := Vector3(-float(b.a("sun_elevation_deg", 34)), float(b.a("sun_azimuth_deg", 215)), 0)
 	sun.rotation_degrees = ra.lerp(rb, t)

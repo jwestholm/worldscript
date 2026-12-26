@@ -62,11 +62,16 @@ void fragment() {
 		vec2 q = wp.xz / vec2(0.3, 0.15);
 		q.x += 0.5 * mod(floor(q.y), 2.0);
 		vec2 f = fract(q);
+		// stenarna tonar mot sitt medelvärde när de blir mindre än en pixel (annars moaré i bågar på håll)
+		float sfade = smoothstep(0.03, 0.09, length(fwidth(wp.xz)));
 		float j = max(step(0.9, f.x), step(0.85, f.y));
-		c *= 0.85 + 0.25 * fract(sin(dot(floor(q), vec2(12.9, 78.2))) * 437.5);
-		c = mix(c, c * 0.6, j);
-		// större mönster av ljusa och mörka stenar
-		c *= 0.92 + 0.12 * step(0.5, fract((floor(wp.x / 3.0) + floor(wp.z / 3.0)) * 0.5));
+		c *= mix(0.85 + 0.25 * fract(sin(dot(floor(q), vec2(12.9, 78.2))) * 437.5), 0.975, sfade);
+		c = mix(c, c * 0.6, mix(j, 0.24, sfade));
+		// granit: stenarna i lite olika varma och kalla grå, mjuka fläckar av slitage och fukt (inget rutnät: det
+		// blir jätteplattor på håll när de små stenarna smälter ihop)
+		float hs = mix(fract(sin(dot(floor(q), vec2(41.3, 17.9))) * 917.1), 0.5, sfade);
+		c *= mix(vec3(1.0), vec3(1.05, 1.0, 0.94), step(0.7, hs)) * mix(vec3(1.0), vec3(0.94, 0.97, 1.03), step(hs, 0.25));
+		c *= 0.9 + 0.16 * n;
 	} else if (k < 7.5) {
 		float pj = max(step(0.97, fract(wp.x / 2.0)), step(0.97, fract(wp.z / 2.0)));
 		c *= (0.9 + 0.12 * n) * (1.0 - 0.2 * pj);

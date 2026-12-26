@@ -16,7 +16,7 @@ const CLS := {"grass": [Color(0.3, 0.42, 0.18), 0, 0.03], "village_green": [Colo
 	"wetland": [Color(0.26, 0.3, 0.18), 2, 0.016], "heath": [Color(0.32, 0.32, 0.18), 2, 0.016],
 	"parking": [Color(0.28, 0.28, 0.29), 3, 0.05], "pitch": [Color(0.24, 0.44, 0.18), 4, 0.04],
 	"sports_centre": [Color(0.32, 0.36, 0.3), 9, 0.025], "playground": [Color(0.62, 0.5, 0.36), 5, 0.04],
-	"square": [Color(0.7, 0.6, 0.5), 6, 0.06], "pedestrian": [Color(0.7, 0.6, 0.5), 6, 0.06],
+	"square": [Color(0.56, 0.55, 0.52), 6, 0.06], "pedestrian": [Color(0.56, 0.55, 0.52), 6, 0.06],
 	"platform": [Color(0.62, 0.6, 0.57), 7, 0.5], "pier": [Color(0.5, 0.42, 0.34), 7, 0.4],
 	"sand": [Color(0.78, 0.7, 0.54), 8, 0.03], "beach": [Color(0.8, 0.72, 0.56), 8, 0.03],
 	"industrial": [Color(0.46, 0.45, 0.43), 9, 0.012], "commercial": [Color(0.42, 0.42, 0.41), 9, 0.01],
