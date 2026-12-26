@@ -29,6 +29,20 @@ func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 				_bench(st, c, fw, rt)
 			"fountain":
 				_fountain(st, c)
+			"stall":
+				_stall(st, c, fw, rt, int(w))
+			"planter":
+				_planter(st, c, fw, rt, int(absf(c.x * 7.0 + c.z * 3.0)))
+			"bike_rack":
+				_bike_rack(st, c, fw, rt)
+			"sculpture":
+				_sculpture(st, c, fw, rt)
+			"tree_grate":
+				_tree_grate(st, c, fw, rt)
+			"group":
+				_group(st, c, fw, rt, int(w), int(absf(c.x * 13.0 + c.z * 5.0)))
+			"sitters":
+				_sitters(st, c, fw, rt, int(w), int(absf(c.x * 11.0 + c.z * 7.0)))
 		n += 1
 	if n == 0:
 		return root
@@ -108,3 +122,138 @@ static func _fountain(st: SurfaceTool, c: Vector3) -> void:
 		Geo.tri(st, c + Vector3(0, 0.4, 0), c + d0 * 2.9 + Vector3(0, 0.4, 0), c + d1 * 2.9 + Vector3(0, 0.4, 0), Vector3.UP, water)
 	Geo.box(st, c + Vector3(0, 0.9, 0), Vector3(0.35, 0.6, 0.35), stone)
 	Geo.box(st, c + Vector3(0, 1.8, 0), Vector3(0.12, 0.4, 0.12), Color(0.85, 0.9, 0.95))
+
+
+## Torgstånd 3 x 2 m: disk mot fw, fyra stolpar, ett randigt tak som lutar bakåt; variant = takets färg.
+static func _stall(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vector3, v: int) -> void:
+	var B := Basis(rt, Vector3.UP, fw)
+	var cols := [Color(0.8, 0.16, 0.14), Color(0.15, 0.4, 0.22), Color(0.16, 0.3, 0.6), Color(0.9, 0.62, 0.12),
+		Color(0.55, 0.2, 0.42), Color(0.2, 0.5, 0.55)]
+	var cc: Color = cols[v % cols.size()]
+	var white := Color(0.93, 0.92, 0.88)
+	var wood := Color(0.45, 0.32, 0.2)
+	Geo.box(st, c + fw * 0.6 + Vector3(0, 0.45, 0), Vector3(1.45, 0.45, 0.35), wood, B)
+	# varor på disken: lådor i olika färger
+	for i in 6:
+		var u := -1.2 + float(i) * 0.48
+		var gc: Color = [Color(0.85, 0.3, 0.1), Color(0.3, 0.6, 0.15), Color(0.9, 0.8, 0.2), Color(0.6, 0.1, 0.15)][(i + v) % 4]
+		Geo.box(st, c + fw * 0.6 + rt * u + Vector3(0, 0.98, 0), Vector3(0.2, 0.08, 0.25), gc, B)
+	for sx in [-1.45, 1.45]:
+		for sz in [-0.95, 0.95]:
+			Geo.box(st, c + rt * sx + fw * sz + Vector3(0, 1.1, 0), Vector3(0.03, 1.1, 0.03), Color(0.3, 0.3, 0.3), B)
+	# taket i ränder (fem stycken), framkant 2,3 m och bakkant 2,0 m
+	for i in 6:
+		var u0 := -1.6 + float(i) * (3.2 / 6.0)
+		var u1 := u0 + 3.2 / 6.0
+		var col := cc if i % 2 == 0 else white
+		var f0 := c + rt * u0 + fw * 1.15 + Vector3(0, 2.3, 0)
+		var f1 := c + rt * u1 + fw * 1.15 + Vector3(0, 2.3, 0)
+		var b0 := c + rt * u0 - fw * 1.15 + Vector3(0, 2.0, 0)
+		var b1 := c + rt * u1 - fw * 1.15 + Vector3(0, 2.0, 0)
+		var n := (f1 - f0).cross(b0 - f0).normalized()
+		if n.y < 0.0:
+			n = -n
+		Geo.tri(st, f0, f1, b1, n, col)
+		Geo.tri(st, f0, b1, b0, n, col)
+		Geo.tri(st, f0, f1, b1, -n, col.darkened(0.3))
+		Geo.tri(st, f0, b1, b0, -n, col.darkened(0.3))
+		# kappa längs framkanten
+		Geo.quad(st, (f0 + f1) * 0.5 - Vector3(0, 0.15, 0), (f1 - f0) * 0.5, Vector3(0, 0.15, 0), col)
+
+
+## Blomlåda i granit 1,6 m med buskar och blommor (variant ur läget).
+static func _planter(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vector3, v: int) -> void:
+	var B := Basis(rt, Vector3.UP, fw)
+	Geo.box(st, c + Vector3(0, 0.25, 0), Vector3(0.8, 0.25, 0.8), Color(0.55, 0.54, 0.52), B)
+	var green := Color(0.2, 0.36, 0.14)
+	Geo.box(st, c + Vector3(0, 0.62, 0), Vector3(0.62, 0.18, 0.62), green, B)
+	Geo.box(st, c + Vector3(0, 0.85, 0), Vector3(0.4, 0.15, 0.4), green.lightened(0.1), B.rotated(Vector3.UP, 0.6))
+	var fl: Color = [Color(0.85, 0.15, 0.25), Color(0.95, 0.75, 0.15), Color(0.6, 0.3, 0.75), Color(0.95, 0.95, 0.9)][v % 4]
+	for i in 7:
+		var a := float(i) * 2.4 + float(v)
+		Geo.box(st, c + rt * cos(a) * 0.5 + fw * sin(a) * 0.5 + Vector3(0, 0.82, 0), Vector3(0.09, 0.06, 0.09), fl, B)
+
+
+## Cykelställ: fem bågar i rad längs fw.
+static func _bike_rack(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vector3) -> void:
+	var B := Basis(rt, Vector3.UP, fw)
+	var steel := Color(0.35, 0.36, 0.38)
+	for i in 5:
+		var q := c + fw * (float(i) - 2.0) * 0.8
+		for sx in [-0.3, 0.3]:
+			Geo.box(st, q + rt * sx + Vector3(0, 0.4, 0), Vector3(0.025, 0.4, 0.025), steel, B)
+		Geo.box(st, q + Vector3(0, 0.8, 0), Vector3(0.33, 0.025, 0.025), steel, B)
+
+
+## Skulptur: en granitsockel och en brons-figur av staplade, vridna block.
+static func _sculpture(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vector3) -> void:
+	var B := Basis(rt, Vector3.UP, fw)
+	Geo.box(st, c + Vector3(0, 0.6, 0), Vector3(0.9, 0.6, 0.9), Color(0.5, 0.49, 0.47), B)
+	var bronze := Color(0.28, 0.3, 0.22)
+	var y := 1.2
+	for i in 4:
+		var hh := 0.45 - float(i) * 0.05
+		var Bi := B.rotated(Vector3.UP, float(i) * 0.5)
+		Geo.box(st, c + rt * sin(float(i)) * 0.12 + Vector3(0, y + hh, 0), Vector3(0.32 - float(i) * 0.05, hh, 0.22), bronze, Bi)
+		y += hh * 2.0
+	Geo.box(st, c + Vector3(0, y + 0.18, 0), Vector3(0.14, 0.18, 0.14), bronze, B)
+
+
+## Trädgaller och en låg kantsten runt ett torgträd.
+static func _tree_grate(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vector3) -> void:
+	var B := Basis(rt, Vector3.UP, fw)
+	Geo.box(st, c + Vector3(0, 0.03, 0), Vector3(1.0, 0.03, 1.0), Color(0.12, 0.12, 0.12), B)
+	for s0 in [-1.0, 1.0]:
+		Geo.box(st, c + rt * s0 * 1.05 + Vector3(0, 0.07, 0), Vector3(0.08, 0.07, 1.13), Color(0.6, 0.59, 0.56), B)
+		Geo.box(st, c + fw * s0 * 1.05 + Vector3(0, 0.07, 0), Vector3(0.97, 0.07, 0.08), Color(0.6, 0.59, 0.56), B)
+
+
+const SHIRTS := [Color(0.75, 0.2, 0.18), Color(0.2, 0.3, 0.55), Color(0.9, 0.88, 0.82), Color(0.15, 0.15, 0.17),
+	Color(0.85, 0.7, 0.25), Color(0.3, 0.5, 0.35), Color(0.55, 0.35, 0.55), Color(0.4, 0.6, 0.75)]
+const PANTS := [Color(0.15, 0.17, 0.25), Color(0.2, 0.2, 0.2), Color(0.45, 0.4, 0.33), Color(0.3, 0.32, 0.4)]
+const SKIN := [Color(0.88, 0.7, 0.58), Color(0.78, 0.58, 0.45), Color(0.55, 0.38, 0.28), Color(0.92, 0.76, 0.64)]
+
+
+## En stående person (1,6–1,85 m) vänd mot fw.
+static func _person(st: SurfaceTool, c: Vector3, fw: Vector3, v: int) -> void:
+	var rt := Vector3(fw.z, 0, -fw.x)
+	var B := Basis(rt, Vector3.UP, fw)
+	var h := 1.6 + float(v % 5) * 0.06
+	var k := h / 1.75
+	var sh: Color = SHIRTS[v % SHIRTS.size()]
+	var pa: Color = PANTS[(v / 3) % PANTS.size()]
+	var sk: Color = SKIN[(v / 7) % SKIN.size()]
+	for sx in [-0.09, 0.09]:
+		Geo.box(st, c + rt * sx * k + Vector3(0, 0.44 * k, 0), Vector3(0.07, 0.44, 0.08) * k, pa, B)
+	Geo.box(st, c + Vector3(0, 1.17 * k, 0), Vector3(0.19, 0.3, 0.11) * k, sh, B)
+	for sx in [-0.25, 0.25]:
+		Geo.box(st, c + rt * sx * k + Vector3(0, 1.13 * k, 0), Vector3(0.05, 0.29, 0.055) * k, sh, B)
+	Geo.box(st, c + Vector3(0, 1.6 * k, 0), Vector3(0.095, 0.115, 0.105) * k, sk, B)
+	Geo.box(st, c + Vector3(0, 1.7 * k, -0.01), Vector3(0.1, 0.035, 0.11) * k, [Color(0.2, 0.14, 0.1), Color(0.55, 0.45, 0.3), Color(0.1, 0.1, 0.1)][v % 3], B)
+
+
+## En grupp på n personer i en ring som pratar (vända mot mitten).
+static func _group(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vector3, n: int, v: int) -> void:
+	n = maxi(n, 1)
+	for i in n:
+		var a := TAU * float(i) / float(n) + float(v % 7)
+		var off := (rt * cos(a) + fw * sin(a)) * (0.0 if n == 1 else 0.55)
+		var face := (-off).normalized() if n > 1 else fw
+		_person(st, c + off, face, v + i * 17)
+
+
+## Sittande på en bänk (n stycken längs fw, ryggen mot +rt som bänken).
+static func _sitters(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vector3, n: int, v: int) -> void:
+	var B := Basis(rt, Vector3.UP, fw)
+	for i in maxi(n, 1):
+		var u := (float(i) - float(n - 1) * 0.5) * 0.65
+		var q := c + fw * u
+		var w := v + i * 23
+		var sh: Color = SHIRTS[w % SHIRTS.size()]
+		var pa: Color = PANTS[(w / 3) % PANTS.size()]
+		var sk: Color = SKIN[(w / 7) % SKIN.size()]
+		Geo.box(st, q - rt * 0.12 + Vector3(0, 0.52, 0), Vector3(0.24, 0.07, 0.17), pa, B) # lår
+		Geo.box(st, q - rt * 0.34 + Vector3(0, 0.25, 0), Vector3(0.06, 0.25, 0.15), pa, B) # underben
+		Geo.box(st, q + rt * 0.08 + Vector3(0, 0.85, 0), Vector3(0.11, 0.28, 0.18), sh, B)
+		Geo.box(st, q + rt * 0.06 + Vector3(0, 1.27, 0), Vector3(0.1, 0.11, 0.095), sk, B)
+

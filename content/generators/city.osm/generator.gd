@@ -9,6 +9,7 @@ const Rng = preload("res://engine/core/rng.gd")
 const Layout = preload("res://engine/core/layout.gd")
 const Polyline = preload("res://engine/world/polyline.gd")
 const BlockSplit = preload("res://content/generators/city.osm/block_split.gd")
+const Plaza = preload("res://content/generators/city.osm/plaza.gd")
 
 const CAR := ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link",
 	"tertiary", "tertiary_link", "residential", "unclassified", "living_street"]
@@ -156,6 +157,10 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 				var pp: Array = pt["p"]
 				var ang := rng.f(700, int(float(pp[0]) * 10.0), int(float(pp[1]) * 10.0)) * TAU
 				_put(chunks, Vector2(float(pp[0]), float(pp[1])), cm, "f", [pk, float(pp[0]), float(pp[1]), ang, 0.0, 1.0])
+	var plaza_cafes: Array = []
+	var plz: Dictionary = p.get("plazas", {})
+	if not plz.is_empty() and String(p.get("furniture_kind", "")) != "":
+		plaza_cafes = _furnish_plazas(d, p, plz, rng, chunks, cm, gen, court_trees)
 	var keys := chunks.keys()
 	keys.sort()
 	for key in keys:
@@ -170,6 +175,11 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 				for k in [["low", "lo"], ["col", "c"], ["rcol", "rc"], ["mat", "m"], ["mh", "mh"], ["city", "ci"], ["sub", "su"], ["part", "pa"], ["rh", "rh"], ["sign", "sg"], ["style", "st"], ["roof_keep", "rk"], ["ax", "ax"], ["rt", "rt"]]:
 					if b.has(k[0]):
 						e[k[1]] = b[k[0]]
+				if b.has("rp"):
+					var rps: Array = []
+					for rq in b["rp"]:
+						rps.append(_local(rq, o))
+					e["rp"] = rps
 				if b.has("sign_at"):
 					e["sa"] = [float(b["sign_at"][0]) - o.x, float(b["sign_at"][1]) - o.y]
 				if b.has("signs"):
@@ -284,6 +294,15 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			pt += right * float(it.get("side_m", 0.0))
 			out.append(Layout.entity(String(it["id"]), String(it["kind"]), int(it.get("variant", 0)), pt.x, ctx.height(pt.x, pt.y), pt.y,
 				atan2(tg.x, tg.y), 1.0, (it.get("data", {}) as Dictionary).duplicate(true)))
+	for ci in plaza_cafes.size():
+		var cf: Dictionary = plaza_cafes[ci]
+		var at: Array = cf["at"]
+		var fc: Array = cf["face"]
+		var cx := float(at[0])
+		var cz := float(at[1])
+		var cols: Array = plz.get("cafe_colors", [[[0.85, 0.15, 0.12], [0.95, 0.93, 0.88]]])
+		out.append(Layout.entity("torgcafe%d" % ci, String(plz.get("cafe_kind", "cafe")), 0, cx, ctx.height(cx, cz), cz,
+			atan2(float(fc[0]) - cx, float(fc[1]) - cz), 1.0, {"length_m": float(cf["len"]), "colors": cols[ci % cols.size()]}))
 	# fritt placerade saker: {id, kind, at: [x, z], y_m (över marken), face: [x, z] (framsidan, lokala +z, mot punkten)
 	# eller yaw_deg, variant, data}
 	for it0 in p.get("props", []):
@@ -395,6 +414,86 @@ static func _subdivide(b: Dictionary, sub: Dictionary, rng: Rng, trees: Array) -
 					trees.append([snappedf(q.x, 0.1), snappedf(q.y, 0.1), 2])
 					got += 1
 	return out
+
+
+## Torg (square/pedestrian-ytor) möbleras av Plaza; upptaget är träd, handplacerade saker, gatumöbler, lyktor,
+## bilvägar och hus. Möbler och lyktor läggs i rutorna, träden i trees; uteserveringarna returneras som entiteter.
+static func _furnish_plazas(d: Dictionary, p: Dictionary, pz: Dictionary, rng: Object, chunks: Dictionary, cm: float,
+		gen: Dictionary, trees: Array) -> Array:
+	var cell := 4.0
+	var occ := {} # Vector2i -> [[Vector2, r]]
+	var mark := func(q: Vector2, r: float) -> void:
+		var k := Vector2i(floori(q.x / cell), floori(q.y / cell))
+		if not occ.has(k):
+			occ[k] = []
+		occ[k].append([q, r])
+	for t in gen.get("trees", []) + trees:
+		mark.call(Vector2(float(t[0]), float(t[1])), 2.0)
+	for l in gen.get("lamps", []):
+		mark.call(Vector2(float(l[0]), float(l[1])), 0.6)
+	for pt0 in d.get("points", []):
+		var pt: Dictionary = pt0
+		var pq: Variant = pt.get("p", pt.get("q", null))
+		if pq is Array:
+			mark.call(Vector2(float(pq[0]), float(pq[1])), 4.0 if String(pt["k"]) == "fountain" else 1.5)
+	for it0 in p.get("props", []):
+		var at: Array = (it0 as Dictionary)["at"]
+		var fp: Variant = (it0 as Dictionary).get("data", {}).get("length_m", 6.0)
+		mark.call(Vector2(float(at[0]), float(at[1])), float(fp) * 0.5 + 2.0)
+	var cafes: Array = []
+	var kinds: Array = pz.get("areas", ["square", "pedestrian"])
+	for a0 in d.get("areas", []):
+		var a: Dictionary = a0
+		if not String(a["c"]) in kinds:
+			continue
+		var pts: Array = a["pts"]
+		var bb := Rect2(Vector2(float(pts[0][0]), float(pts[0][1])), Vector2.ZERO)
+		for q in pts:
+			bb = bb.expand(Vector2(float(q[0]), float(q[1])))
+		var near := bb.grow(12.0)
+		var segs: Array = [] # [a, b, halvbredd]
+		for r in d.get("roads", []):
+			if not String(r["c"]) in CAR or r.has("br") or r.has("tu"):
+				continue
+			var rp: Array = r["pts"]
+			for i in rp.size() - 1:
+				var s0 := Vector2(float(rp[i][0]), float(rp[i][1]))
+				var s1 := Vector2(float(rp[i + 1][0]), float(rp[i + 1][1]))
+				if near.has_point(s0) or near.has_point(s1):
+					segs.append([s0, s1, float(r["w"]) * 0.5 + 1.0])
+		var houses: Array = []
+		for b in d.get("buildings", []):
+			var bc := _centroid(b["pts"])
+			if near.grow(60.0).has_point(bc):
+				var hp := PackedVector2Array()
+				for q in b["pts"]:
+					hp.append(Vector2(float(q[0]), float(q[1])))
+				houses.append(hp)
+		var blocked := func(q: Vector2, r: float) -> bool:
+			var k0 := Vector2i(floori(q.x / cell), floori(q.y / cell))
+			var reach := int(ceil((r + 4.0) / cell))
+			for dx in range(-reach, reach + 1):
+				for dz in range(-reach, reach + 1):
+					for o: Array in occ.get(k0 + Vector2i(dx, dz), []):
+						if (o[0] as Vector2).distance_to(q) < r + float(o[1]):
+							return true
+			for sg: Array in segs:
+				if Geometry2D.get_closest_point_to_segment(q, sg[0], sg[1]).distance_to(q) < float(sg[2]) + r:
+					return true
+			for hp: PackedVector2Array in houses:
+				if Geometry2D.is_point_in_polygon(q, hp):
+					return true
+			return false
+		var res := Plaza.furnish(pts, int(a.get("id", 0)) % 2147483647, rng, blocked, pz)
+		for f in res["f"]:
+			_put(chunks, Vector2(float(f[1]), float(f[2])), cm, "f", f)
+		for l in res["lamps"]:
+			_put(chunks, Vector2(float(l[0]), float(l[1])), cm, "l", l)
+		for t in res["trees"]:
+			trees.append(t)
+			mark.call(Vector2(float(t[0]), float(t[1])), 2.0)
+		cafes.append_array(res["cafes"])
+	return cafes
 
 
 ## Kanter (1/0 per kant) som är verklig strand: en punkt strax utanför kantens mitt ligger inte i någon vattenyta

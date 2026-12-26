@@ -150,6 +150,11 @@
    "default": 0,
    "doc": "vattenytor upp till så många m² (åar, kanaler, dammar) får en stenkaj längs stranden; 0 = ingen"
   },
+  "plazas": {
+   "type": "any",
+   "default": {},
+   "doc": "möblera torg (plaza.gd): {areas: [klasser], min_area, feature_area, fountain, market_area, market, cafes, cafe_kind, cafe_colors, trees, lamp_sort}; {} = av"
+  },
   "tree_scale": {
    "type": "any",
    "default": [0.75, 1.25],

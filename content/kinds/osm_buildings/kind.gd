@@ -177,6 +177,10 @@ static func _style(b: Dictionary) -> Array:
 	elif t in ["school", "hospital", "public", "university"]:
 		st = 1 if r < 0.6 else 0
 		pal = PAL_BRICK if st == 1 else PAL_CITY
+	elif b.has("ci") and t in ["retail", "commercial"] and absf(_area(_pts(b["p"]))) > 2500.0:
+		# stora varuhus och gallerior i stan: tegel (som 60-talets varuhus), inte ljus puts över ett helt kvarter
+		st = 1
+		pal = PAL_BRICK
 	elif b.has("ci"):
 		st = 0 if r < 0.72 else 1
 		pal = PAL_CITY if st == 0 else PAL_BRICK
@@ -479,6 +483,9 @@ func _roof(b: Dictionary, st_r: SurfaceTool, pts: PackedVector2Array, holes: Arr
 			var cc := Color(0.42, 0.2, 0.15, 0.0) if _hash(s, 86 + i) < 0.6 else Color(0.6, 0.58, 0.55, 0.0)
 			var chh := 1.1 + _hash(s, 88 + i) * 0.6
 			_box(st_r, Vector3(q.x, ry + chh * 0.5 - 0.3, q.y), Vector3(axc.x, 0, axc.y) * 0.9, Vector3(ayc.x, 0, ayc.y) * 0.6, chh * 0.5 + 0.3, cc)
+	if roof == "flat" and b.has("rp"):
+		for rq in b["rp"]:
+			_roof_parking(st_r, _pts(rq), eave, s)
 	if roof == "flat":
 		# takkant (en låg mur runt taket) och teknikrum/fläktar på större tak
 		var pc := rc.lightened(0.18)
@@ -496,7 +503,7 @@ func _roof(b: Dictionary, st_r: SurfaceTool, pts: PackedVector2Array, holes: Arr
 			Geo.quad(st_r, mid + Vector3(0, 0.25, 0) - nrm * 0.12, half, nrm * 0.12, pc.lightened(0.1))
 		var ar := absf(_area(pts))
 		# solpaneler på en del större platta tak: rader inne på taket, en bit från kanten
-		if ar > 220.0 and _hash(s, 27) < 0.07:
+		if ar > 220.0 and _hash(s, 27) < 0.07 and not b.has("rp"):
 			var axp: Vector2 = info[1]
 			var ctp: Vector2 = info[2]
 			var ayp := Vector2(-axp.y, axp.x)
@@ -605,3 +612,84 @@ static func _area(pts: PackedVector2Array) -> float:
 		var b := pts[(i + 1) % pts.size()]
 		s += a.x * b.y - b.x * a.y
 	return s * 0.5
+
+
+const CAR_COLS := [Color(0.85, 0.85, 0.86), Color(0.08, 0.08, 0.09), Color(0.45, 0.47, 0.5), Color(0.6, 0.1, 0.1),
+	Color(0.12, 0.2, 0.4), Color(0.7, 0.7, 0.72), Color(0.25, 0.27, 0.3), Color(0.9, 0.9, 0.88)]
+
+
+## Parkeringsdäck på taket (OSM parking=rooftop): asfalt, vita rutor 2,5 x 5 m i dubbelrader längs ytans längsta
+## kant, bilar på en del av platserna och lyktstolpar. pts i husets lokala koordinater.
+static func _roof_parking(st: SurfaceTool, pts: PackedVector2Array, y0: float, s: int) -> void:
+	if pts.size() < 3:
+		return
+	var y := y0 + 0.04
+	var tri := Geometry2D.triangulate_polygon(pts)
+	var asph := Color(0.2, 0.2, 0.21, 0.0)
+	for k in range(0, tri.size() - 2, 3):
+		var a := pts[tri[k]]
+		var b := pts[tri[k + 1]]
+		var c := pts[tri[k + 2]]
+		Geo.tri(st, Vector3(a.x, y, a.y), Vector3(b.x, y, b.y), Vector3(c.x, y, c.y), Vector3.UP, asph)
+	# huvudaxel = längsta kanten
+	var ax := Vector2.RIGHT
+	var bl := 0.0
+	for i in pts.size():
+		var d := pts[(i + 1) % pts.size()] - pts[i]
+		if d.length() > bl:
+			bl = d.length()
+			ax = d / bl
+	var ay := Vector2(-ax.y, ax.x)
+	var o := pts[0]
+	var umin := 1e9
+	var umax := -1e9
+	var vmin := 1e9
+	var vmax := -1e9
+	for q in pts:
+		umin = minf(umin, (q - o).dot(ax))
+		umax = maxf(umax, (q - o).dot(ax))
+		vmin = minf(vmin, (q - o).dot(ay))
+		vmax = maxf(vmax, (q - o).dot(ay))
+	var white := Color(0.85, 0.85, 0.82, 0.0)
+	var A := Vector3(ax.x, 0, ax.y)
+	var B := Vector3(ay.x, 0, ay.y)
+	# moduler tvärs axeln: rad (5 m) + rad (5 m) + körbana (6 m) = 16 m
+	var v := vmin + 1.0
+	var row := 0
+	while v + 5.0 <= vmax - 0.5:
+		var rv := v + 2.5
+		var u := umin + 1.5
+		var slot := 0
+		while u + 2.5 <= umax - 1.5:
+			var cq := o + ax * (u + 1.25) + ay * rv
+			if Geometry2D.is_point_in_polygon(cq + ax * 1.1 + ay * 2.3, pts) and Geometry2D.is_point_in_polygon(cq - ax * 1.1 - ay * 2.3, pts):
+				# skiljelinje vid rutans ena sida
+				var lq := o + ax * u + ay * rv
+				Geo.quad(st, Vector3(lq.x, y + 0.01, lq.y), B * 2.4, A * 0.06, white)
+				var hs := _hash(s * 31 + row * 101 + slot, 91)
+				if hs < 0.62:
+					var cc: Color = CAR_COLS[int(_hash(s * 17 + row * 7 + slot, 92) * CAR_COLS.size()) % CAR_COLS.size()]
+					cc.a = 0.0
+					var cp := Vector3(cq.x, y, cq.y)
+					_box(st, cp + Vector3(0, 0.38, 0), B * 4.3, A * 1.8, 0.36, cc)
+					var gl := Color(0.12, 0.14, 0.17, 0.0)
+					_box(st, cp + Vector3(0, 0.98, 0) - B * 0.15, B * 2.4, A * 1.64, 0.24, gl)
+					_box(st, cp + Vector3(0, 1.23, 0) - B * 0.15, B * 2.1, A * 1.6, 0.02, cc)
+			u += 2.5
+			slot += 1
+		# vartannat radpar har körbana efter sig
+		v += 5.0 if row % 2 == 0 else 11.0
+		row += 1
+	# lyktstolpar i ett 18 m-rutnät
+	var pole := Color(0.4, 0.41, 0.43, 0.0)
+	var pu := umin + 9.0
+	while pu < umax - 3.0:
+		var pv := vmin + 10.5
+		while pv < vmax - 3.0:
+			var pq := o + ax * pu + ay * pv
+			if Geometry2D.is_point_in_polygon(pq, pts):
+				_box(st, Vector3(pq.x, y + 3.0, pq.y), A * 0.16, B * 0.16, 3.0, pole)
+				_box(st, Vector3(pq.x, y + 6.0, pq.y), A * 1.0, B * 0.3, 0.08, pole)
+			pv += 18.0
+		pu += 18.0
+

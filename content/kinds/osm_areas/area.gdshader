@@ -72,6 +72,11 @@ void fragment() {
 		float hs = mix(fract(sin(dot(floor(q), vec2(41.3, 17.9))) * 917.1), 0.5, sfade);
 		c *= mix(vec3(1.0), vec3(1.05, 1.0, 0.94), step(0.7, hs)) * mix(vec3(1.0), vec3(0.94, 0.97, 1.03), step(hs, 0.25));
 		c *= 0.9 + 0.16 * n;
+		// band av mörk granit i ett 7 m-rutnät längs ytans axlar (torgmönster som syns på håll), kantutjämnade
+		vec2 gq = abs(fract(UV / 7.0) - 0.5) * 7.0;
+		vec2 gw = max(fwidth(UV), vec2(0.001));
+		vec2 gb = 1.0 - smoothstep(vec2(0.21) - gw, vec2(0.21) + gw, gq);
+		c = mix(c, c * vec3(0.62, 0.63, 0.66), max(gb.x, gb.y) * 0.6);
 	} else if (k < 7.5) {
 		float pj = max(step(0.97, fract(wp.x / 2.0)), step(0.97, fract(wp.z / 2.0)));
 		c *= (0.9 + 0.12 * n) * (1.0 - 0.2 * pj);

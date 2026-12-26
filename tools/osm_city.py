@@ -32,7 +32,7 @@ CAR_ROADS = {"motorway", "motorway_link", "trunk", "trunk_link", "primary", "pri
              "tertiary", "tertiary_link", "residential", "unclassified", "living_street", "service"}
 AREA_CLS = {"grass", "park", "meadow", "recreation_ground", "forest", "wood", "scrub", "water", "pitch", "playground",
             "village_green", "cemetery", "grassland", "garden", "beach", "sand", "allotments", "farmland", "orchard",
-            "parking", "pedestrian", "square", "railway", "construction", "brownfield", "industrial", "retail",
+            "parking", "roofpark", "pedestrian", "square", "railway", "construction", "brownfield", "industrial", "retail",
             "commercial", "residential", "marina", "sports_centre", "wetland", "heath", "flowerbed", "greenfield",
             "religious", "education", "school", "university", "hospital", "dog_park", "garages", "plant_nursery"}
 CSS = {"white": "ffffff", "lightyellow": "fff8d8", "yellow": "e8d060", "tan": "d2b48c", "salmon": "e09070",
@@ -299,6 +299,8 @@ def main():
             cls = "square"
         if cls == "parking" and t.get("parking") in ("multi-storey", "underground"):
             continue
+        if cls == "parking" and t.get("parking") == "rooftop":
+            cls = "roofpark"  # läggs på huset den ligger på (nedan), ritas inte på marken
         if cls not in AREA_CLS:
             continue
         rings = []
@@ -518,6 +520,14 @@ def main():
             it["pts"] = [[round(x, 2), round(z, 2)] for x, z in cp]
             kept.append(it)
     out_a[:] = kept
+
+    # takparkeringar: på det hus som deras mittpunkt ligger i (b["rp"] = ytan), annars bort
+    for it in [a for a in out_a if a["c"] == "roofpark"]:
+        c = centroid(it["pts"])
+        host = [b for b in out_b if not b.get("part") and inside(c, b["pts"])]
+        if host:
+            max(host, key=lambda b: abs(area_signed(b["pts"]))).setdefault("rp", []).append(it["pts"])
+    out_a[:] = [a for a in out_a if a["c"] != "roofpark"]
 
     # butiker och restauranger: namnet blir en skylt på närmaste hus (inom 25 m)
     bgrid = {}

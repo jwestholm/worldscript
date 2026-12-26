@@ -1,5 +1,34 @@
-{"catalog": 1, "id": "street_furniture", "type": "kind", "script": "kind.gd", "render": "node",
- "summary": "Gatumöbler i en ruta (generatorn city.osm): övergångsställen (vita zebraränder tvärs över gatan), trafikljus (stolpar på båda sidor med lampor), busshållplatser (kur i glas med tak och skylt, bänk), parkbänkar och fontäner. Lamporna i trafikljusen lyser.",
- "tags": ["street", "crossing", "zebra", "traffic_light", "bus_stop", "bench", "fountain", "city"],
- "footprint_m": [1.0, 1.0],
- "params": {"f": {"type": "any", "default": [], "doc": "[[sort, x, z, riktning (rad), vägbredd, sida], ...] i rutans koordinater"}}}
+{
+ "catalog": 1,
+ "id": "street_furniture",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Gatumöbler i en ruta (generatorn city.osm): övergångsställen (vita zebraränder tvärs över gatan), trafikljus (stolpar på båda sidor med lampor), busshållplatser (kur i glas med tak och skylt, bänk), parkbänkar och fontäner. Lamporna i trafikljusen lyser. På torg: torgstånd med randiga tak och varor, blomlådor i granit, cykelställ, skulpturer på sockel, trädgaller, sällskap som står och pratar och folk som sitter på bänkarna.",
+ "tags": [
+  "street",
+  "crossing",
+  "zebra",
+  "traffic_light",
+  "bus_stop",
+  "bench",
+  "fountain",
+  "city",
+  "market",
+  "stall",
+  "planter",
+  "sculpture",
+  "people"
+ ],
+ "footprint_m": [
+  1.0,
+  1.0
+ ],
+ "params": {
+  "f": {
+   "type": "any",
+   "default": [],
+   "doc": "[[sort, x, z, riktning (rad), vägbredd, sida], ...] i rutans koordinater"
+  }
+ }
+}
