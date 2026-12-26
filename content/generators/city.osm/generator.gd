@@ -102,6 +102,9 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 		_put(chunks, c, cm, "b", b)
 	var under := _pier_free(d.get("roads", []))
 	var rails := _rail_free(d.get("roads", []))
+	var junc := _junctions(d.get("roads", []))
+	var bends := _bridge_ends(d.get("roads", []))
+	var brails := _rail_free(d.get("roads", []), true)
 	for r0 in d.get("roads", []):
 		var r: Dictionary = r0
 		if String(r["c"]) == "tree_row":
@@ -109,6 +112,15 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 		if r.has("br") and under.has(int(r["id"])):
 			r = r.duplicate()
 			r["np"] = under[int(r["id"])]
+		if brails.has(int(r["id"])):
+			r = r.duplicate()
+			r["gr"] = brails[int(r["id"])]
+		if bends.has(int(r["id"])):
+			r = r.duplicate()
+			r["be"] = bends[int(r["id"])]
+		if junc.has(int(r["id"])):
+			r = r.duplicate()
+			r["jx"] = junc[int(r["id"])]
 		if rails.has(int(r["id"])):
 			r = r.duplicate()
 			r["gr"] = rails[int(r["id"])]
@@ -207,7 +219,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			var rr: Array = []
 			for r in ch["r"]:
 				var e := {"p": _local(r["pts"], o), "w": float(r["w"]), "c": String(r["c"]), "s": int(r["id"]) % 99991}
-				for k in ["br", "ly", "tu", "sf", "ow", "ln", "sv", "rb", "np", "gr"]:
+				for k in ["br", "ly", "tu", "sf", "ow", "ln", "sv", "rb", "np", "gr", "jx", "be"]:
 					if r.has(k):
 						e[k] = r[k]
 				rr.append(e)
@@ -263,7 +275,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			if r.has("tu"):
 				continue
 			if c in CAR:
-				cars.append([_flat(r["pts"]), float(r["w"]), 1 if r.has("ow") else 0, c, int(r.get("ly", 0)) if r.has("br") else 0])
+				cars.append([_flat(r["pts"]), float(r["w"]), 1 if r.has("ow") else 0, c, int(r.get("ly", 0)) if r.has("br") else 0, bends.get(int(r["id"]), [])])
 			if c in WALK:
 				walks.append([_flat(r["pts"]), float(r["w"])])
 			if c == "cycleway":
@@ -480,14 +492,143 @@ static func _pier_free(roads: Array) -> Dictionary:
 	return out
 
 
+## Broar i flera bitar (OSM delar en bro vid varje korsning och påfart): för varje brobit avståndet längs bronätet
+## från dess två ändar till närmaste fria broände, och hela brons längd: {id: [dA, dB, längd]}. Höjden blir då
+## sammanhängande över skarvarna, och ramperna hamnar bara i brons verkliga ändar (osm_roads och trafiken).
+static func _bridge_ends(roads: Array) -> Dictionary:
+	var key := func(q: Array) -> Vector2i: return Vector2i(roundi(float(q[0]) * 2.0), roundi(float(q[1]) * 2.0))
+	var pieces: Array = [] # [id, nyckel A, nyckel B, längd, lager]
+	var adj := {} # nyckel -> [[annan nyckel, längd]]
+	var count := {} # nyckel -> antal brobitar som slutar där
+	for r in roads:
+		if not r.has("br"):
+			continue
+		var rp: Array = r["pts"]
+		if rp.size() < 2:
+			continue
+		var L := 0.0
+		for i in range(1, rp.size()):
+			L += Vector2(float(rp[i][0]), float(rp[i][1])).distance_to(Vector2(float(rp[i - 1][0]), float(rp[i - 1][1])))
+		var ka: Vector2i = key.call(rp[0])
+		var kb: Vector2i = key.call(rp[-1])
+		pieces.append([int(r["id"]), ka, kb, L])
+		for k2 in [[ka, kb], [kb, ka]]:
+			if not adj.has(k2[0]):
+				adj[k2[0]] = []
+			adj[k2[0]].append([k2[1], L])
+		count[ka] = int(count.get(ka, 0)) + 1
+		count[kb] = int(count.get(kb, 0)) + 1
+	# fria ändar: noder med bara en brobit; avstånd till närmaste fri ände (Dijkstra, få noder)
+	var dist := {}
+	var todo: Array = []
+	for k in count:
+		if int(count[k]) == 1:
+			dist[k] = 0.0
+			todo.append(k)
+	while not todo.is_empty():
+		var bi := 0
+		for i in todo.size():
+			if float(dist[todo[i]]) < float(dist[todo[bi]]):
+				bi = i
+		var k: Vector2i = todo[bi]
+		todo.remove_at(bi)
+		for nb: Array in adj.get(k, []):
+			var nd := float(dist[k]) + float(nb[1])
+			if not dist.has(nb[0]) or nd < float(dist[nb[0]]):
+				dist[nb[0]] = nd
+				todo.append(nb[0])
+	# brons längd: summan av sammanhängande bitar (komponent)
+	var comp := {}
+	var comp_len := {}
+	var cid := 0
+	for k in adj:
+		if comp.has(k):
+			continue
+		var stack: Array = [k]
+		comp[k] = cid
+		while not stack.is_empty():
+			var c: Vector2i = stack.pop_back()
+			for nb: Array in adj[c]:
+				if not comp.has(nb[0]):
+					comp[nb[0]] = cid
+					stack.append(nb[0])
+		cid += 1
+	for pc: Array in pieces:
+		var ci: int = comp[pc[1]]
+		comp_len[ci] = float(comp_len.get(ci, 0.0)) + float(pc[3])
+	var out := {}
+	for pc: Array in pieces:
+		var ci: int = comp[pc[1]]
+		# en ring utan fria ändar: som en ensam bit
+		var da := float(dist.get(pc[1], 0.0))
+		var db := float(dist.get(pc[2], 0.0))
+		var total := float(comp_len[ci])
+		# två parallella bitar (en vägs två körbanor) räknas inte dubbelt: längsta vägen genom bron räcker
+		total = minf(total, maxf(float(pc[3]), da + db + float(pc[3])))
+		out[int(pc[0])] = [snappedf(da, 0.1), snappedf(db, 0.1), snappedf(total, 0.1)]
+	return out
+
+
+## Korsningar: punkter där tre eller fler vägändar (bilvägar) möts. Varje väg får sträckorna inom korsningen
+## ({id: [[s0, s1], ...]}, m längs vägen), där osm_roads inte målar några linjer (de går annars rakt över korsningen).
+static func _junctions(roads: Array) -> Dictionary:
+	var deg := {} # Vector2i -> [antal vägändar, största halvbredd]
+	for r in roads:
+		if not String(r["c"]) in CAR and String(r["c"]) != "service":
+			continue
+		if r.has("br") or r.has("tu"):
+			continue
+		var rp: Array = r["pts"]
+		for i in rp.size():
+			var k := Vector2i(roundi(float(rp[i][0]) * 2.0), roundi(float(rp[i][1]) * 2.0))
+			var e: Array = deg.get(k, [0, 0.0])
+			e[0] = int(e[0]) + (1 if i == 0 or i == rp.size() - 1 else 2)
+			e[1] = maxf(float(e[1]), float(r["w"]) * 0.5)
+			deg[k] = e
+	var out := {}
+	for r in roads:
+		if not String(r["c"]) in CAR or r.has("br") or r.has("tu"):
+			continue
+		var rp: Array = r["pts"]
+		var runs: Array = []
+		var s := 0.0
+		var L := 0.0
+		for i in range(1, rp.size()):
+			L += Vector2(float(rp[i][0]), float(rp[i][1])).distance_to(Vector2(float(rp[i - 1][0]), float(rp[i - 1][1])))
+		for i in rp.size():
+			if i > 0:
+				s += Vector2(float(rp[i][0]), float(rp[i][1])).distance_to(Vector2(float(rp[i - 1][0]), float(rp[i - 1][1])))
+			var k := Vector2i(roundi(float(rp[i][0]) * 2.0), roundi(float(rp[i][1]) * 2.0))
+			var e: Array = deg.get(k, [0, 0.0])
+			if int(e[0]) >= 3:
+				var rad := float(e[1]) * 1.2 + 3.0
+				runs.append([maxf(0.0, s - rad), minf(L, s + rad)])
+		if not runs.is_empty():
+			# sträckor som nästan möts (dubbla körbanor: en korsning med flera noder) slås ihop
+			var merged: Array = []
+			for rn: Array in runs:
+				if not merged.is_empty() and float(rn[0]) - float(merged[-1][1]) < 10.0:
+					merged[-1][1] = maxf(float(merged[-1][1]), float(rn[1]))
+				else:
+					merged.append([float(rn[0]), float(rn[1])])
+			for m: Array in merged:
+				m[0] = snappedf(float(m[0]), 0.1)
+				m[1] = snappedf(float(m[1]), 0.1)
+			out[int(r["id"])] = merged
+	return out
+
+
 ## Vägräcken: var längs motorvägar och riksvägar räcket (w/2 + 0,9 m ut åt vänster resp. höger) skulle stå på en
 ## annan väg (påfarter, korsningar, en parallell körbana tätt intill). {id: [[vänster sträckor], [höger sträckor]]}.
-static func _rail_free(roads: Array) -> Dictionary:
+static func _rail_free(roads: Array, bridges: bool = false) -> Dictionary:
 	var cell := 24.0
 	var grid := {}
 	for ri in roads.size():
 		var r: Dictionary = roads[ri]
-		if not String(r["c"]) in CAR or r.has("tu"):
+		if r.has("tu") or String(r["c"]) == "tree_row" or String(r["c"]).begins_with("b_"):
+			continue
+		# vägräcken: andra bilvägar på marken; broräcken: andra brobitar (alla slag)
+		if bridges != r.has("br") or (not bridges and not String(r["c"]) in CAR):
 			continue
 		var rp: Array = r["pts"]
 		for i in rp.size() - 1:
@@ -500,14 +641,18 @@ static func _rail_free(roads: Array) -> Dictionary:
 					var k := Vector2i(gx, gz)
 					if not grid.has(k):
 						grid[k] = []
-					grid[k].append([a, b, float(r["w"]) * 0.5 + 0.3, ri, r.has("br"), String(r["c"])])
+					grid[k].append([a, b, float(r["w"]) * 0.5 + 0.3, ri, false, String(r["c"])])
 	var out := {}
 	for ri in roads.size():
 		var r: Dictionary = roads[ri]
-		if not String(r["c"]) in ["motorway", "motorway_link", "trunk", "trunk_link"] or r.has("br") or r.has("tu"):
+		if r.has("tu"):
+			continue
+		if bridges and not r.has("br"):
+			continue
+		if not bridges and (not String(r["c"]) in ["motorway", "motorway_link", "trunk", "trunk_link"] or r.has("br")):
 			continue
 		var rp: Array = r["pts"]
-		var off := float(r["w"]) * 0.5 + 0.9
+		var off := float(r["w"]) * 0.5 + (0.3 if bridges else 0.9)
 		var sides: Array = []
 		var any := false
 		for sd in [1.0, -1.0]:
@@ -530,7 +675,7 @@ static func _rail_free(roads: Array) -> Dictionary:
 						if int(sg[3]) == ri or bool(sg[4]):
 							continue
 						# den andra körbanan av samma väg (parallell, samma klass): där står mitträcket ändå
-						if String(sg[5]) == String(r["c"]) and absf(((sg[1] as Vector2) - (sg[0] as Vector2)).normalized().dot(t)) > 0.9:
+						if not bridges and String(sg[5]) == String(r["c"]) and absf(((sg[1] as Vector2) - (sg[0] as Vector2)).normalized().dot(t)) > 0.9:
 							continue
 						if Geometry2D.get_closest_point_to_segment(q, sg[0], sg[1]).distance_to(q) < float(sg[2]):
 							hit = true

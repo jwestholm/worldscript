@@ -27,8 +27,8 @@ void fragment() {
 		// asfalt: lagningar och hjulspår
 		float patchy = smoothstep(0.62, 0.66, fbm2(wp.xz * 0.08 + 3.0));
 		c *= 1.0 - 0.1 * patchy;
-		float lanes = max(ln.x, 1.0);
-		if (kind > 0.1) {
+		float lanes = max(abs(ln.x), 1.0);
+		if (kind > 0.1 && ln.x > 0.0) { // negativt antal körfält = i en korsning: inga linjer
 			float dash = step(fract(UV.y / 12.0), 0.25);
 			if (kind < 0.3) {
 				paint = step(abs(x), 0.12 / w) * dash;
@@ -41,7 +41,7 @@ void fragment() {
 			}
 		}
 		float rut = 0.0;
-		float lanes2 = max(ln.x, 2.0);
+		float lanes2 = max(abs(ln.x), 2.0);
 		float lp = fract((x + 1.0) * 0.5 * lanes2);
 		rut = exp(-pow((abs(lp - 0.5) - 0.22) / 0.06, 2.0)) * 0.07;
 		c *= 1.0 - rut;

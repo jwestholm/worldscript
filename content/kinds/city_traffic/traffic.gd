@@ -38,7 +38,7 @@ var _idx_b := {}
 func setup(p: Dictionary, car_mesh: Mesh, person: Mesh, dog: Mesh, walker_shader: Shader, seed_v: int, bus_mesh: Mesh = null, bike_mesh: Mesh = null) -> void:
 	_rng.seed = seed_v
 	for r in p.get("roads", []):
-		_add_way(_cn, r[0], float(r[1]), int(r[2]) == 1, String(r[3]), int(r[4]), true)
+		_add_way(_cn, r[0], float(r[1]), int(r[2]) == 1, String(r[3]), int(r[4]), true, null, r[5] if (r as Array).size() > 5 else [])
 	_hot = p.get("hot", [])
 	for wv in p.get("walks", []):
 		_add_way(_wn, wv[0], float(wv[1]), false, "walk", 0, false)
@@ -199,7 +199,7 @@ var _idx_c := {}
 var _idx_w := {}
 
 
-func _add_way(net: Dictionary, flat: Array, w: float, oneway: bool, cls: String, bridge_layer: int, car: bool, idx_o: Variant = null) -> void:
+func _add_way(net: Dictionary, flat: Array, w: float, oneway: bool, cls: String, bridge_layer: int, car: bool, idx_o: Variant = null, be: Array = []) -> void:
 	var pts := PackedVector2Array()
 	for i in range(0, flat.size() - 1, 2):
 		pts.append(Vector2(float(flat[i]), float(flat[i + 1])))
@@ -212,9 +212,10 @@ func _add_way(net: Dictionary, flat: Array, w: float, oneway: bool, cls: String,
 		cum.append(cum[i - 1] + pts[i].distance_to(pts[i - 1]))
 	var L := cum[cum.size() - 1]
 	var bh := 0.0
+	var bl := float(be[2]) if be.size() == 3 else L
 	if bridge_layer != 0:
-		bh = 5.6 * maxf(1.0, float(bridge_layer)) if L >= 45.0 else 1.4
-	var ramp := minf(30.0, L * 0.35)
+		bh = 5.6 * maxf(1.0, float(bridge_layer)) if bl >= 45.0 else 1.4
+	var ramp := minf(30.0, bl * 0.35)
 	if bh > 0.0 and pts.size() < 12:
 		var np := PackedVector2Array()
 		var nc := PackedFloat32Array()
@@ -236,7 +237,8 @@ func _add_way(net: Dictionary, flat: Array, w: float, oneway: bool, cls: String,
 		var y := base
 		if bh > 0.0:
 			# en brosträcka med få punkter fick fler ovan; mitt på bron är man högt upp
-			y += bh * smoothstep(0.0, ramp, cum[i]) * smoothstep(0.0, ramp, L - cum[i])
+			var dd := minf(float(be[0]) + cum[i], float(be[1]) + L - cum[i]) if be.size() == 3 else minf(cum[i], L - cum[i])
+			y += bh * smoothstep(0.0, ramp, dd)
 		# mellanpunkter på en bro ska inte kopplas ihop med annat (bara ändarna)
 		var nid := _node(net, idx, pts[i], y) if (bh == 0.0 or i == 0 or i == pts.size() - 1) else _new_node(net, pts[i], y)
 		if prev >= 0 and nid != prev:

@@ -84,15 +84,17 @@ static func _road(st: SurfaceTool, solid: SurfaceTool, pts: PackedVector2Array, 
 		L += pts[i].distance_to(pts[i - 1])
 		cum.append(L)
 	var bh := 0.0
+	# be = [avstånd från början till brons fria ände, från slutet, brons hela längd] (en bro i flera bitar)
+	var be: Array = r.get("be", [0.0, 0.0, L])
+	var bl := float(be[2]) if be.size() == 3 else L
 	if r.has("br"):
-		bh = 5.6 * maxf(1.0, float(r.get("ly", 1))) if L >= 45.0 else 1.4
-	var ramp := minf(30.0, L * 0.35)
+		bh = 5.6 * maxf(1.0, float(r.get("ly", 1))) if bl >= 45.0 else 1.4
+	var ramp := minf(30.0, bl * 0.35)
 	var ys := PackedFloat32Array()
 	for i in pts.size():
-		var s := cum[i]
 		var y := base
 		if bh > 0.0:
-			y += bh * smoothstep(0.0, ramp, s) * smoothstep(0.0, ramp, L - s)
+			y += bh * _bridge_k(cum[i], L, be, ramp)
 		ys.append(y)
 	# en bro med ramper behöver fler punkter för att ramperna ska bli mjuka
 	if bh > 0.0 and pts.size() < 12:
@@ -106,9 +108,32 @@ static func _road(st: SurfaceTool, solid: SurfaceTool, pts: PackedVector2Array, 
 				j += 1
 			var t := (s - cum[j]) / maxf(cum[j + 1] - cum[j], 0.001)
 			np.append(pts[j].lerp(pts[j + 1], clampf(t, 0.0, 1.0)))
-			ny.append(base + bh * smoothstep(0.0, ramp, s) * smoothstep(0.0, ramp, L - s))
+			ny.append(base + bh * _bridge_k(s, L, be, ramp))
 		pts = np
 		ys = ny
+	# korsningar: brytpunkter i början och slutet av varje korsningssträcka (rutorna där målas utan linjer)
+	var jx: Array = r.get("jx", [])
+	if not jx.is_empty() and bh == 0.0:
+		var cuts: Array = []
+		for iv in jx:
+			cuts.append(float(iv[0]))
+			cuts.append(float(iv[1]))
+		var np2 := PackedVector2Array()
+		var ny2 := PackedFloat32Array()
+		var acc := 0.0
+		for i in pts.size():
+			if i > 0:
+				var seg := pts[i].distance_to(pts[i - 1])
+				for cs: float in cuts:
+					if cs > acc + 0.05 and cs < acc + seg - 0.05:
+						np2.append(pts[i - 1].lerp(pts[i], (cs - acc) / seg))
+						ny2.append(lerpf(ys[i - 1], ys[i], (cs - acc) / seg))
+				acc += seg
+			np2.append(pts[i])
+			ny2.append(ys[i])
+		# brytpunkterna måste ligga i ordning inom varje sträcka
+		pts = np2
+		ys = ny2
 	var along := 0.0
 	var prev_l := Vector3.ZERO
 	var prev_r := Vector3.ZERO
@@ -141,25 +166,31 @@ static func _road(st: SurfaceTool, solid: SurfaceTool, pts: PackedVector2Array, 
 			along += seg
 			var q := [prev_l, prev_r, rr, l]
 			var uv := [Vector2(-1, a0), Vector2(1, a0), Vector2(1, along), Vector2(-1, along)]
+			var in_j := false
+			for iv in jx:
+				if (a0 + along) * 0.5 > float(iv[0]) and (a0 + along) * 0.5 < float(iv[1]):
+					in_j = true
 			for kk in [0, 1, 2, 0, 2, 3]:
 				st.set_color(col)
 				st.set_normal(Vector3.UP)
 				st.set_uv(uv[kk])
-				st.set_uv2(Vector2(lanes, w * 2.0))
+				st.set_uv2(Vector2(-lanes if in_j else lanes, w * 2.0))
 				st.add_vertex(q[kk])
 			n += 1
 		prev_l = l
 		prev_r = rr
+	if bh == 0.0 and not jx.is_empty() and kind > 0.1 and kind < 0.5:
+		_stop_lines(solid, lefts, rights, jx, along, r.has("ow"))
 	if bh > 0.0:
-		_bridge(solid, lefts, rights, base, c == "rail", r.get("np", []))
+		_bridge(solid, lefts, rights, base, c == "rail", r.get("np", []), r.get("gr", [[], []]))
 	elif not r.has("tu"):
 		if c in ["motorway", "motorway_link", "trunk", "trunk_link"]:
 			var gr: Array = r.get("gr", [[], []])
 			_guardrail(solid, lefts, rights, 0.9, gr[0])
 			_guardrail(solid, rights, lefts, 0.9, gr[1])
 		elif c in ["primary", "secondary", "tertiary", "residential", "unclassified", "primary_link", "secondary_link", "tertiary_link"]:
-			_curb(solid, lefts, rights)
-			_curb(solid, rights, lefts)
+			_curb(solid, lefts, rights, jx)
+			_curb(solid, rights, lefts, jx)
 	return n
 
 
@@ -205,12 +236,58 @@ static func _guardrail(st: SurfaceTool, side: Array, other: Array, off: float, s
 		acc = fmod(acc + L, 4.0)
 
 
+## Stopplinjer: en vit tvärlinje (0,4 m) där vägen går in i en korsning, över körfälten in mot korsningen
+## (hela bredden på en enkelriktad väg, annars högra halvan i färdriktningen).
+static func _stop_lines(st: SurfaceTool, lefts: Array, rights: Array, jx: Array, total: float, oneway: bool) -> void:
+	var white := Color(0.88, 0.88, 0.86)
+	for iv in jx:
+		for end in [0, 1]:
+			var sl := float(iv[0]) - 0.6 if end == 0 else float(iv[1]) + 0.6
+			if sl < 2.0 or sl > total - 2.0:
+				continue
+			if oneway and end == 1:
+				continue # enkelriktat: bara på väg in (vägen går framåt)
+			# punkten längs vägen
+			var acc := 0.0
+			for i in range(1, lefts.size()):
+				var c0 := ((lefts[i - 1] as Vector3) + (rights[i - 1] as Vector3)) * 0.5
+				var c1 := ((lefts[i] as Vector3) + (rights[i] as Vector3)) * 0.5
+				var seg := Vector2(c1.x - c0.x, c1.z - c0.z).length()
+				if acc + seg >= sl:
+					var t := (sl - acc) / maxf(seg, 0.001)
+					var L := (lefts[i - 1] as Vector3).lerp(lefts[i], t)
+					var R := (rights[i - 1] as Vector3).lerp(rights[i], t)
+					var dir := (c1 - c0)
+					dir.y = 0.0
+					dir = dir.normalized() * 0.2
+					var a := R
+					var b := L
+					if not oneway:
+						# högra halvan i färdriktningen: på väg in (end 0) är det höger sida, på väg ut åt andra hållet vänster
+						var m := (L + R) * 0.5
+						a = R if end == 0 else L
+						b = m
+					var lift := Vector3(0, 0.012, 0)
+					Geo.quad(st, (a + b) * 0.5 + lift, (b - a) * 0.5, dir, white)
+					break
+				acc += seg
+
+
 ## Kantsten: 12 cm hög och 15 cm bred längs kanten side (bort från other).
-static func _curb(st: SurfaceTool, side: Array, other: Array) -> void:
+static func _curb(st: SurfaceTool, side: Array, other: Array, skip: Array = []) -> void:
 	var stone := Color(0.6, 0.59, 0.57)
+	var along := 0.0
 	for i in range(1, side.size()):
 		var a: Vector3 = side[i - 1]
 		var b: Vector3 = side[i]
+		var cm0 := (a + (other[i - 1] as Vector3)) * 0.5
+		var cm1 := (b + (other[i] as Vector3)) * 0.5
+		var seg := Vector2(cm1.x - cm0.x, cm1.z - cm0.z).length()
+		var s_mid := along + seg * 0.5
+		along += seg
+		# inte tvärs över korsningar (där möts gatorna; kantstenen följer i stället hörnen)
+		if _in_runs(s_mid, skip, 0.0):
+			continue
 		var oa := a - (other[i - 1] as Vector3)
 		var ob := b - (other[i] as Vector3)
 		oa.y = 0.0
@@ -228,8 +305,15 @@ static func _curb(st: SurfaceTool, side: Array, other: Array) -> void:
 		Geo.tri(st, a + top, b + top + nb * 0.15, a + top + na * 0.15, Vector3.UP, stone)
 
 
+## Brons höjd (0..1) vid sträckan s längs biten: ramper bara mot brons fria ändar (be: avstånden från bitens
+## början och slut till närmaste fria ände).
+static func _bridge_k(s: float, L: float, be: Array, ramp: float) -> float:
+	var d := minf(float(be[0]) + s, float(be[1]) + L - s) if be.size() == 3 else minf(s, L - s)
+	return smoothstep(0.0, ramp, d)
+
+
 ## Brons kropp: kanter (räcke 0,9 m), undersida och pelare där den är högt upp.
-static func _bridge(st: SurfaceTool, lefts: Array, rights: Array, base: float, rail: bool, no_pier: Array = []) -> void:
+static func _bridge(st: SurfaceTool, lefts: Array, rights: Array, base: float, rail: bool, no_pier: Array = [], no_rail: Array = [[], []]) -> void:
 	var cc := Color(0.62, 0.61, 0.58)
 	var acc := 0.0
 	var along := 0.0
@@ -238,8 +322,18 @@ static func _bridge(st: SurfaceTool, lefts: Array, rights: Array, base: float, r
 	for iv in no_pier:
 		forced.append(float(iv[0]) - 1.2)
 		forced.append(float(iv[1]) + 1.2)
+	var rail_s := 0.0
 	for i in range(1, lefts.size()):
-		for side in [lefts, rights]:
+		var rc0 := ((lefts[i - 1] as Vector3) + (rights[i - 1] as Vector3)) * 0.5
+		var rc1 := ((lefts[i] as Vector3) + (rights[i] as Vector3)) * 0.5
+		var rseg := Vector2(rc1.x - rc0.x, rc1.z - rc0.z).length()
+		var rmid := rail_s + rseg * 0.5
+		rail_s += rseg
+		for si in 2:
+			# inget räcke där sidan ligger an mot en annan brobit (körbanorna och gångbanan bredvid)
+			if _in_runs(rmid, no_rail[si], 0.0):
+				continue
+			var side: Array = lefts if si == 0 else rights
 			var a: Vector3 = side[i - 1]
 			var b: Vector3 = side[i]
 			var mid := (a + b) * 0.5
