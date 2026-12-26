@@ -59,6 +59,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 	for d in p["doors"]:
 		doors.append({"floor": d["floor"], "at": Vector2(float(d["at"][0]), float(d["at"][1])), "w": float(d.get("w", 0.9)),
 			"type": d.get("type", "plain"), "state": d.get("state", "ajar"), "ext": false})
+		if d.has("opens"):
+			doors[-1]["opens"] = String(d["opens"])
 		if d.has("locked"):
 			# låst och igenspikad: stängd, ett titthål med sprejat glas, varning på korridorsidan
 			doors[-1]["locked"] = d["locked"]
@@ -194,6 +196,12 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 				side = -1.0
 			elif t_neg == "corridor" and not t_pos in ["corridor", "stair", ""]:
 				side = 1.0
+		# planen bestämmer själv vart bladet öppnar ("opens": "+x" | "-x" | "+z" | "-z"), t.ex. en dörr nära ett
+		# hörn där bladet annars slår i väggen och inte kan öppnas alls
+		if d4.has("opens"):
+			var ov: Vector2 = {"+x": Vector2(1, 0), "-x": Vector2(-1, 0), "+z": Vector2(0, 1), "-z": Vector2(0, -1)}.get(String(d4["opens"]), Vector2.ZERO)
+			if ov != Vector2.ZERO:
+				side = 1.0 if ov.dot(Vector2(-sin(ang), -cos(ang))) > 0.0 else -1.0
 		var pal: Array = palettes.get(d4["type"], palettes.get("plain", [[0.8, 0.8, 0.76]]))
 		var paint: Array = pal[rng.pick(6, pal.size(), i)]
 		var wall_t: float = float(p["ext_t"]) if d4["ext"] else float(p["wall_t"])

@@ -263,6 +263,12 @@ func _init() -> void:
 	var onl: Vector2 = stl.push_out(Vector2(2, 0), 0.0, 0.3)
 	_ok(onl.distance_to(Vector2(2, 0)) < 0.5 and onl.distance_to(Vector2(2, 0)) > 0.3, "punkt på väggens linje knuffas bara ut lite (%.2f m)" % onl.distance_to(Vector2(2, 0)))
 	_ok(stl.find_path(Vector3(2, 0, -4000), Vector3(2, 0, 1), 0.3).is_empty(), "find_path vägrar orimligt stora områden")
+	# turens blick: ser genom öppet golv, inte genom väggen (möblernas tunna lådor räknas inte)
+	var CamR: GDScript = load("res://engine/player/camera_rig.gd")
+	stl.add_wall(Vector2(0, 3), Vector2(4, 3), 0.0, 0.8, 0.04, "låda")
+	_ok(CamR._sees(stl, Vector3(2, 1.6, -1), Vector3(2, 1.5, -3)) and not CamR._sees(stl, Vector3(2, 1.6, -1), Vector3(2, 1.5, 1)), "turens blick: fri sikt, vägg skymmer")
+	var pts_a: Array = [Vector3(0, 0, 0), Vector3(2, 0, 0)]
+	_ok((CamR._ahead_point(pts_a, [2.0], 2.0, 1.5, 1.0) as Vector3).distance_to(Vector3(2.5, 0, 0)) < 0.001, "punkten längre fram fortsätter rakt förbi vägens slut")
 	# dörröppningen till en cell går att passera
 	var door := Vector2(32.0 + 9.0 + 1.62, kr.position.y)
 	_ok(stc.push_out(door, ky, 0.3).distance_to(door) < 0.05, "en öppen celldörr går att gå igenom")

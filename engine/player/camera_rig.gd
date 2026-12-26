@@ -456,7 +456,7 @@ static func peek_info(ctx: Object, from_id: String, to_id: String) -> Dictionary
 		var d: Dictionary = docs[i]
 		if d["floor"] != a["floor"] or not (ra.has_point(d["at"]) and rb.has_point(d["at"])):
 			continue
-		var dp := _door_points(d, a, 0.95)
+		var dp := _door_points(ctx, d, a, 0.95)
 		var leaves: Array = []
 		var pre := String(from_id).get_base_dir() + "/door%d:" % i
 		for k in ctx.structure.doors.size():
@@ -507,14 +507,37 @@ static func _building_of(ctx: Object, r: Dictionary) -> Dictionary:
 	return ctx.structure.buildings.get(String(r["id"]).get_base_dir(), {})
 
 
-static func _door_points(d: Dictionary, a: Dictionary, off: float) -> Array:
+static func _door_points(ctx: Object, d: Dictionary, a: Dictionary, off: float) -> Array:
 	var at: Vector2 = d["at"]
 	var n := Vector2(0, 1) if d.get("horizontal", true) else Vector2(1, 0)
 	var ca: Vector2 = (a["rect"] as Rect2).get_center()
 	if (ca - at).dot(n) < 0.0:
 		n = -n
 	var y: float = d["y"]
+	at += _leaf_shift(ctx, d, n)
 	return [Vector3(at.x + n.x * off, y, at.y + n.y * off), Vector3(at.x - n.x * off, y, at.y - n.y * off)]
+
+
+## Ett dörrblad står snett i öppningen (hänger på ett gångjärn, eller kan inte öppnas helt för att det tar i
+## något): gå genom dörren på sidan bort från gångjärnet, så långt kroppen ryms, i stället för mitt i.
+static func _leaf_shift(ctx: Object, d: Dictionary, n: Vector2) -> Vector2:
+	if ctx == null or ctx.get("structure") == null:
+		return Vector2.ZERO
+	var t := Vector2(-n.y, n.x)
+	var at: Vector2 = d["at"]
+	var w := float(d.get("w", 0.9))
+	var sh := 0.0
+	for lf: Dictionary in ctx.structure.doors:
+		# bladets vinkel när man går igenom: fast blad där det hänger, annars helt öppet (ändläget kan vara
+		# mindre än 90° om bladet tar i något); vid ~90° ligger det mot väggen och står inte i vägen
+		var th_eff := float(lf["theta"]) if lf["fixed"] else float(lf["max"])
+		if absf(th_eff) > deg_to_rad(84.0) or absf(float(lf["y0"]) - float(d["y"])) > 0.5:
+			continue
+		var h: Vector2 = lf["hinge"]
+		if absf((h - at).dot(n)) > 0.3 or absf((h - at).dot(t)) > w * 0.5 + 0.15:
+			continue
+		sh -= signf((h - at).dot(t)) * clampf(w * 0.5 - 0.29, 0.0, 0.3)
+	return t * sh
 
 
 static func _transition(ctx: Object, a: Dictionary, b: Dictionary) -> Array:
@@ -530,7 +553,7 @@ static func _transition(ctx: Object, a: Dictionary, b: Dictionary) -> Array:
 		if best.is_empty():
 			push_warning("tur: ingen dörr mellan %s och %s" % [a["id"], b["id"]])
 			return []
-		return _door_points(best, a, 0.7)
+		return _door_points(ctx, best, a, 0.7)
 	# trappa mellan våningarna
 	for s in spec.get("stairs", []):
 		var sr: Rect2 = s["rect"]
@@ -579,7 +602,7 @@ static func _enter_from_outside(ctx: Object, r: Dictionary, from: Vector3) -> Ar
 				best = d
 	if best.is_empty():
 		return []
-	var dp := _door_points(best, r, 0.7)
+	var dp := _door_points(ctx, best, r, 0.7)
 	var outside: Vector3 = dp[1]
 	var n := (outside - (dp[0] as Vector3)).normalized()
 	var o2 := outside + n * 2.6
@@ -777,10 +800,25 @@ static func _seg_pose(seg: Dictionary, lt: float, dur: float, prev: Array, ctx: 
 					pause = walk_time(pzs, lt)
 					at_d = total * clampf(float(pause[0]) / walk_s, 0.0, 1.0)
 			var pos := _along(pts, lens, at_d)
-			var look := _along(pts, lens, minf(at_d + float(seg.get("ahead_m", 3.0)), total + 2.0))
-			if at_d + float(seg.get("ahead_m", 3.0)) > total:
-				var lastd: Vector3 = ((pts[-1] as Vector3) - (pts[-2] as Vector3)).normalized()
-				look = (pts[-1] as Vector3) + lastd * (at_d + float(seg.get("ahead_m", 3.0)) - total)
+			var ahead := float(seg.get("ahead_m", 3.0))
+			var look := _ahead_point(pts, lens, total, at_d, ahead)
+			# inomhus: blicken mot den punkt längst fram på vägen som syns (runt ett hörn, genom en dörr, i trappans
+			# U-sväng), inte in i väggen där punkten längre fram ligger bakom den; syns ingen: gångriktningen
+			if seg["do"] == "rooms" and ctx.get("structure") != null and not seg.get("stare", false):
+				var eye_v := pos + Vector3(0, eye, 0)
+				var lk_y := eye * float(seg.get("look_drop", 0.92))
+				if not _sees(ctx.structure, eye_v, look + Vector3(0, lk_y, 0)):
+					var found := false
+					for f: float in [0.8, 0.6, 0.45, 0.3]:
+						var c := _ahead_point(pts, lens, total, at_d, ahead * f)
+						if _sees(ctx.structure, eye_v, c + Vector3(0, lk_y, 0)):
+							look = pos + (c - pos).normalized() * ahead if (c - pos).length() > 0.05 else c
+							found = true
+							break
+					if not found:
+						var tg := _ahead_point(pts, lens, total, at_d, 0.25) - pos
+						if tg.length() > 0.01:
+							look = pos + tg.normalized() * ahead
 			# "glance": [[u0, u1], ...] blicken kastas bakåt över axeln (jagad)
 			for gw in seg.get("glance", []):
 				var g0: float = gw[0]
@@ -892,6 +930,26 @@ static func _keys_pose(keys: Array, e: float) -> Array:
 
 
 ## Blicken under ett stopp (w = andel av stoppet inklusive in- och utbromsning).
+## Punkten d meter längre fram på vägen (förbi slutet: rakt fram i sista sträckans riktning).
+static func _ahead_point(pts: Array, lens: Array, total: float, at_d: float, d: float) -> Vector3:
+	if at_d + d <= total:
+		return _along(pts, lens, at_d + d)
+	var lastd: Vector3 = ((pts[-1] as Vector3) - (pts[-2] as Vector3)).normalized()
+	return (pts[-1] as Vector3) + lastd * (at_d + d - total)
+
+
+## Ser ögat punkten b (ingen vägg emellan i ögonhöjd; möblernas lådor räknas inte)? Prov var 12:e cm.
+static func _sees(st: Object, a: Vector3, b: Vector3) -> bool:
+	var a2 := Vector2(a.x, a.z)
+	var b2 := Vector2(b.x, b.z)
+	var n := int(ceilf(a2.distance_to(b2) / 0.12))
+	for k in range(1, n):
+		var p := a2.lerp(b2, float(k) / n)
+		if st.push_out(p, a.y - 0.4, 0.02, 0.5, 0.08) != p:
+			return false
+	return true
+
+
 static func _pause_look(pp: Array, kind: String, w: float, side: float) -> Array:
 	var eye_p: Vector3 = pp[0]
 	var d: Vector3 = (pp[1] as Vector3) - eye_p

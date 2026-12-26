@@ -419,9 +419,25 @@ func _tour_collide(prev: Vector3, want: Vector3, dt: float, snap: bool) -> void:
 		var p0 := Vector2(prev.x, prev.z)
 		if _crosses_wall(p0, q, fy):
 			var pw: Vector2 = ctx.structure.push_out(Vector2(want.x, want.z), fy, TOUR_R)
-			q = pw if not _crosses_wall(p0, pw, fy) else p0
+			q = pw if not _crosses_wall(p0, pw, fy) else _tour_slide(p0, q, Vector2(want.x, want.z), fy)
 	_tour_base.x = q.x
 	_tour_base.z = q.y
+
+
+## Steget p0 -> q skär ett hörn (karmen) och rutten har redan svängt runt det: glid längs väggen mot rutten
+## (samma steglängd, vriden lite i taget) i stället för att stå still tills kroppen släpps med ett hopp.
+func _tour_slide(p0: Vector2, q: Vector2, goal: Vector2, fy: float) -> Vector2:
+	var step := clampf(p0.distance_to(q), 0.01, 0.12)
+	var to := goal - p0
+	if to.length() < 0.01:
+		return p0
+	to = to.normalized()
+	var d0 := p0.distance_to(goal)
+	for a: float in [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]:
+		var c: Vector2 = ctx.structure.push_out(p0 + to.rotated(a) * step, fy, TOUR_R)
+		if c.distance_to(goal) < d0 - 0.002 and not _crosses_wall(p0, c, fy):
+			return c
+	return p0
 
 
 const TOUR_R := 0.24
@@ -443,11 +459,29 @@ func _tour_open_ahead(q: Vector2, dir2: Vector2, fy: float, dt: float) -> void:
 			continue
 		var th: float = d["theta"]
 		var mx: float = d["max"]
-		# inte medan kameran står inom bladets svep (då skulle bladet slå i en); annars mjukt upp mot ändläget
-		if th < mx - 0.12 and q.distance_to(h) > float(d["w"]) + 0.3:
+		# inte medan kroppen står i det svep bladet har kvar till ändläget (då skulle bladet slå i en); annars
+		# mjukt upp mot ändläget. (Förr: inte inom bladets längd från gångjärnet alls; en dörr som öppnas mot en
+		# och som man närmar sig snett från gångjärnssidan stannade då på 76° tvärs över vägen.)
+		if th < mx - 0.12 and not _in_sweep(d, q, th, mx):
 			d["theta"] = move_toward(th, mx - 0.05, dt * 1.6 * (0.3 + 0.7 * sin(clampf((mx - th) / mx, 0.0, 1.0) * PI * 0.5)))
 			d["vel"] = 0.0
 			d["pushed"] = true
+
+
+## Står kroppen (radien TOUR_R + lite) i det område bladet sveper över mellan vinklarna th0 och th1?
+func _in_sweep(d: Dictionary, q: Vector2, th0: float, th1: float) -> bool:
+	var rel: Vector2 = q - (d["hinge"] as Vector2)
+	var dist := rel.length()
+	var r := TOUR_R + 0.06
+	if dist > float(d["w"]) + r:
+		return false
+	if dist < r:
+		return true
+	var u: Vector2 = d["u"]
+	var n: Vector2 = d["n"]
+	var phi := atan2(rel.dot(n), rel.dot(u))
+	var off := asin(clampf(r / dist, 0.0, 1.0))
+	return phi + off > minf(th0, th1) and phi - off < maxf(th0, th1)
 
 
 ## Går sträckan a-b genom en vägg (vid höjden y + 1 m)? Provar tätt, även korta steg.
@@ -2457,7 +2491,7 @@ func _tour_step(delta: float) -> void:
 	if "--door-log" in OS.get_cmdline_user_args() and int(tour_t * 4.0) != int((tour_t - delta) * 4.0):
 		for d in ctx.structure.doors:
 			if (d["hinge"] as Vector2).distance_to(Vector2(cam.position.x, cam.position.z)) < 2.0 and absf(float(d["y0"]) - (_tour_base.y - 1.7)) < 1.0:
-				print("DOORLOG t=%.2f %s theta=%.2f cam=(%.2f, %.2f) yaw=%.0f" % [tour_t, d["id"], float(d["theta"]), cam.position.x, cam.position.z, rad_to_deg(cam.rotation.y)])
+				print("DOORLOG t=%.2f %s theta=%.2f [%.2f..%.2f] cam=(%.2f, %.2f) yaw=%.0f" % [tour_t, d["id"], float(d["theta"]), float(d["min"]), float(d["max"]), cam.position.x, cam.position.z, rad_to_deg(cam.rotation.y)])
 	if "--pos-log" in OS.get_cmdline_user_args() and int(tour_t * 2.0) != int((tour_t - delta) * 2.0):
 		print("POS t=%.1f bas=(%.2f, %.2f) mål=(%.2f, %.2f)" % [tour_t, _tour_base.x, _tour_base.z, p.x, p.z])
 	var moved := Vector2(_tour_base.x - prev.x, _tour_base.z - prev.z).length()
