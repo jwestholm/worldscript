@@ -33,6 +33,8 @@ func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		_vasa(st, u, v, side, top, wall, cu)
 	elif String(p["style"]) == "boiler":
 		_boiler(st, u, v, side, top, wall)
+	elif String(p["style"]) == "hipped":
+		_hipped(st, u, v, side, top, wall, _c(p.get("roof", [0.24, 0.25, 0.27])))
 	else:
 		_cathedral(st, u, v, side, top, wall, cu)
 	var mesh := ArrayMesh.new()
@@ -273,3 +275,59 @@ func _boiler(st: SurfaceTool, u: Vector3, v: Vector3, side: float, top: float, w
 			# lisen mellan fönstren
 			Geo.quad(st, n * (off + 0.12) + t * (x + wid / float(nw)) + Vector3(0, top * 0.5, 0), t * 0.35, Vector3(0, -top * 0.5, 0), wall.darkened(0.12))
 	_box(st, u, v, hu * 1.04, hv * 1.06, top, top + 0.7, wall.darkened(0.2))
+
+
+## Jugendtorn med valmat skiffertak: kraftigt fyrkantigt schakt i puts, små fönsterpar på några våningar, en
+## gördellist och en rad små fönster under takfoten, brant pyramidtak med en gavelkupa mot varje håll och spets.
+func _hipped(st: SurfaceTool, u: Vector3, v: Vector3, side: float, top: float, wall: Color, slate: Color) -> void:
+	var h := side * 0.5
+	var shaft := top * 0.74
+	_box(st, u, v, h, h, -0.5, shaft, wall)
+	var dark := Color(0.1, 0.1, 0.12)
+	var band := wall.darkened(0.12)
+	for f in [[u, v], [-u, -v], [v, -u], [-v, u]]:
+		var n: Vector3 = f[0]
+		var t: Vector3 = f[1]
+		# fönsterpar var fjärde meter från 6 m, glesare uppåt
+		var y := 7.0
+		while y < shaft - 7.0:
+			for k in [-1.0, 1.0]:
+				Geo.quad(st, n * (h + 0.04) + t * k * side * 0.12 + Vector3(0, y, 0), t * side * 0.06, Vector3(0, -0.8, 0), dark)
+			y += 5.5
+		# gördellist en bit under toppen och en rad små fönster ovanför den
+		Geo.quad(st, n * (h + 0.12) + Vector3(0, shaft - 3.6, 0), t * (h + 0.12), Vector3(0, 0.22, 0), band)
+		var nw := 5
+		for k in nw:
+			var x := (float(k) - float(nw - 1) * 0.5) * side * 0.17
+			Geo.quad(st, n * (h + 0.04) + t * x + Vector3(0, shaft - 1.8, 0), t * side * 0.035, Vector3(0, -0.45, 0), dark)
+	# takfotslist
+	_box(st, u, v, h + 0.35, h + 0.35, shaft, shaft + 0.45, band)
+	# pyramidtaket
+	var y0 := shaft + 0.45
+	var peak := top - 1.2
+	_spire(st, u, v, h + 0.4, 0.25, y0, peak, 4, slate)
+	# gavelkupor: en på varje sida, en låg triangel med fönster och ett eget litet sadeltak
+	for f in [[u, v], [-u, -v], [v, -u], [-v, u]]:
+		var n: Vector3 = f[0]
+		var t: Vector3 = f[1]
+		var gw := side * 0.22
+		var gb := y0 + (peak - y0) * 0.12
+		var gt := gb + gw * 1.6
+		var inset := (h + 0.4) * (1.0 - (gb - y0) / (peak - y0)) - 0.05
+		var p0 := n * inset + t * gw + Vector3(0, gb, 0)
+		var p1 := n * inset - t * gw + Vector3(0, gb, 0)
+		var p2 := n * inset + Vector3(0, gt, 0)
+		Geo.tri(st, p0, p1, p2, n, wall)
+		Geo.quad(st, n * (inset + 0.03) + Vector3(0, gb + gw * 0.55, 0), t * gw * 0.28, Vector3(0, gw * 0.35, 0), dark)
+		var back := n * (inset - gw * 1.6) + Vector3(0, gt, 0)
+		for sg in [-1.0, 1.0]:
+			var e: Vector3 = n * inset + t * gw * float(sg) + Vector3(0, gb, 0)
+			var eb: Vector3 = e - n * gw * 0.9
+			var nn: Vector3 = (p2 - e).cross(back - e).normalized()
+			if nn.y < 0.0:
+				nn = -nn
+			Geo.tri(st, e, p2, back, nn, slate.lightened(0.05))
+			Geo.tri(st, e, back, eb, nn, slate.lightened(0.05))
+	# spets
+	_box(st, u, v, 0.08, 0.08, peak, top, Color(0.2, 0.2, 0.22))
+

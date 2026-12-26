@@ -103,12 +103,13 @@
       "style": 5
      },
      "94576506": {
-      "col": "8c7d6e",
-      "rcol": "3a3e44",
+      "col": "8a6a4c",
+      "rcol": "4a4d52",
       "roof": "hipped",
       "h": 17,
       "lv": 4,
       "style": 0,
+      "gables": 3,
       "sign": "STADSHOTELLET",
       "sign_at": [
        716,
@@ -1947,20 +1948,19 @@
        1524
       ],
       "data": {
-       "style": "vasa",
-       "top_m": 38,
-       "side_m": 7,
-       "wall": [
-        0.55,
-        0.49,
-        0.43
-       ],
-       "copper": [
-        0.36,
-        0.56,
-        0.47
-       ]
+       "style": "hipped",
+       "top_m": 40,
+       "side_m": 8.5,
+       "wall": [0.32, 0.23, 0.16],
+       "roof": [0.17, 0.18, 0.2]
       }
+     },
+     {
+      "id": "asea_strommen",
+      "kind": "street_furniture",
+      "at": [735, 1532],
+      "yaw_deg": 90,
+      "data": {"f": [["bronze_cyclists", 0, 0, 0, 0, 1]]}
      },
      {
       "id": "cafe_torget_n",

@@ -108,7 +108,7 @@
   "patch": {
    "type": "any",
    "default": {},
-   "doc": "OSM-id -> fält som skrivs över i huset: col, rcol, roof, h, lv, mat, style (fasadstil 0-6), sign (text), sign_at [x, z] (skylten på väggen mot punkten)"
+   "doc": "OSM-id -> fält som skrivs över i huset: col, rcol, roof, h, lv, mat, style (fasadstil 0-6), sign (text), sign_at [x, z] (skylten på väggen mot punkten), gables (antal jugendgavlar på fasaden mot sign_at)"
   },
   "urban": {
    "type": "any",

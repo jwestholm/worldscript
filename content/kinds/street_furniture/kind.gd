@@ -39,6 +39,8 @@ func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 				_sculpture(st, c, fw, rt)
 			"tree_grate":
 				_tree_grate(st, c, fw, rt)
+			"bronze_cyclists":
+				_bronze_cyclists(st, c, fw, rt)
 			"group":
 				_group(st, c, fw, rt, int(w), int(absf(c.x * 13.0 + c.z * 5.0)))
 			"sitters":
@@ -256,4 +258,31 @@ static func _sitters(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vector3, n: i
 		Geo.box(st, q - rt * 0.34 + Vector3(0, 0.25, 0), Vector3(0.06, 0.25, 0.15), pa, B) # underben
 		Geo.box(st, q + rt * 0.08 + Vector3(0, 0.85, 0), Vector3(0.11, 0.28, 0.18), sh, B)
 		Geo.box(st, q + rt * 0.06 + Vector3(0, 1.27, 0), Vector3(0.1, 0.11, 0.095), sk, B)
+
+
+## Skulptur: en rad cyklister i brons på en lång, låg granitsockel (längs fw), lite förskjutna i sidled.
+static func _bronze_cyclists(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vector3) -> void:
+	var B := Basis(rt, Vector3.UP, fw)
+	var granite := Color(0.36, 0.35, 0.34)
+	var br := Color(0.2, 0.19, 0.16)
+	Geo.box(st, c + Vector3(0, 0.35, 0), Vector3(1.0, 0.35, 7.0), granite, B)
+	Geo.box(st, c + Vector3(0, 0.72, 0), Vector3(1.05, 0.03, 7.05), granite.darkened(0.2), B)
+	for i in 8:
+		var q := c + fw * (-6.0 + float(i) * 1.7) + rt * (0.35 if i % 2 == 0 else -0.3) + Vector3(0, 0.75, 0)
+		# hjulen: åttkantiga ringar av tunna lådor
+		for wz in [-0.55, 0.55]:
+			var hc: Vector3 = q + fw * float(wz) + Vector3(0, 0.34, 0)
+			for k in 8:
+				var a := TAU * float(k) / 8.0
+				var p := hc + fw * cos(a) * 0.32 + Vector3(0, sin(a) * 0.32, 0)
+				Geo.box(st, p, Vector3(0.02, 0.03, 0.13), br, B.rotated(rt, a))
+		# ram, sadel och styre
+		Geo.box(st, q + Vector3(0, 0.6, 0), Vector3(0.025, 0.025, 0.5), br, B)
+		Geo.box(st, q + fw * -0.15 + Vector3(0, 0.5, 0), Vector3(0.025, 0.2, 0.025), br, B)
+		# cyklisten: ben, kropp lutad framåt, armar mot styret, huvud med keps
+		Geo.box(st, q + fw * -0.05 + Vector3(0, 0.55, 0), Vector3(0.16, 0.28, 0.1), br, B)
+		Geo.box(st, q + fw * -0.05 + Vector3(0, 1.08, 0), Vector3(0.2, 0.3, 0.13), br, B.rotated(rt, -0.35))
+		Geo.box(st, q + fw * 0.25 + Vector3(0, 1.0, 0), Vector3(0.24, 0.05, 0.22), br, B)
+		Geo.box(st, q + fw * 0.08 + Vector3(0, 1.5, 0), Vector3(0.1, 0.12, 0.11), br, B)
+		Geo.box(st, q + fw * 0.12 + Vector3(0, 1.62, 0), Vector3(0.11, 0.03, 0.15), br, B)
 

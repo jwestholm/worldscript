@@ -181,7 +181,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			var bl: Array = []
 			for b in ch["b"]:
 				var e := {"p": _local(b["pts"], o), "h": float(b["h"]), "lv": int(b["lv"]), "t": String(b["t"]), "r": String(b.get("roof", "flat")), "s": int(b["id"]) % 99991}
-				for k in [["low", "lo"], ["col", "c"], ["rcol", "rc"], ["mat", "m"], ["mh", "mh"], ["city", "ci"], ["sub", "su"], ["part", "pa"], ["rh", "rh"], ["sign", "sg"], ["style", "st"], ["roof_keep", "rk"], ["ax", "ax"], ["rt", "rt"]]:
+				for k in [["low", "lo"], ["col", "c"], ["rcol", "rc"], ["mat", "m"], ["mh", "mh"], ["city", "ci"], ["sub", "su"], ["part", "pa"], ["rh", "rh"], ["sign", "sg"], ["style", "st"], ["roof_keep", "rk"], ["ax", "ax"], ["rt", "rt"], ["gables", "gb"]]:
 					if b.has(k[0]):
 						e[k[1]] = b[k[0]]
 				if b.has("rp"):

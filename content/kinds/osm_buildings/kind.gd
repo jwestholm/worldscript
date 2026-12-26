@@ -483,6 +483,8 @@ func _roof(b: Dictionary, st_r: SurfaceTool, pts: PackedVector2Array, holes: Arr
 			var cc := Color(0.42, 0.2, 0.15, 0.0) if _hash(s, 86 + i) < 0.6 else Color(0.6, 0.58, 0.55, 0.0)
 			var chh := 1.1 + _hash(s, 88 + i) * 0.6
 			_box(st_r, Vector3(q.x, ry + chh * 0.5 - 0.3, q.y), Vector3(axc.x, 0, axc.y) * 0.9, Vector3(ayc.x, 0, ayc.y) * 0.6, chh * 0.5 + 0.3, cc)
+	if b.has("gb") and roof != "flat":
+		_gables(b, st_r, pts, info, rc)
 	if roof == "flat" and b.has("rp"):
 		for rq in b["rp"]:
 			_roof_parking(st_r, _pts(rq), eave, s)
@@ -692,4 +694,101 @@ static func _roof_parking(st: SurfaceTool, pts: PackedVector2Array, y0: float, s
 				_box(st, Vector3(pq.x, y + 6.0, pq.y), A * 1.0, B * 0.3, 0.08, pole)
 			pv += 18.0
 		pu += 18.0
+
+
+## Jugendgavlar (b.gb = antal) på fasaden mot b.sa (annars den längsta): murade gavlar som reser sig över takfoten
+## med svängd kontur (skuldror, S-kurva, krön), fönster i två rader och ett tvärtak in i huvudtaket.
+func _gables(b: Dictionary, st: SurfaceTool, _dense: PackedVector2Array, info: Array, rc: Color) -> void:
+	var eave: float = info[5]
+	# grundplanens egna hörn (väggarna är tätade för taket)
+	var pts := _pts(b["p"])
+	if _area(pts) < 0.0:
+		pts.reverse()
+	var n := int(b["gb"])
+	var best := -1
+	var bs := -1e9
+	var target := Vector2.ZERO
+	var has_t := b.has("sa")
+	if has_t:
+		target = Vector2(float(b["sa"][0]), float(b["sa"][1]))
+	for i in pts.size():
+		var a := pts[i]
+		var c := pts[(i + 1) % pts.size()]
+		var L := a.distance_to(c)
+		if L < 6.0:
+			continue
+		var d := (c - a) / L
+		var out := Vector2(d.y, -d.x)
+		var sc := L
+		if has_t:
+			sc = out.dot((target - (a + c) * 0.5).normalized()) * 100.0 + L * 0.2
+		if sc > bs:
+			bs = sc
+			best = i
+	if best < 0:
+		return
+	var a := pts[best]
+	var c := pts[(best + 1) % pts.size()]
+	var L := a.distance_to(c)
+	var d := (c - a) / L
+	var out2 := Vector2(d.y, -d.x)
+	var T := Vector3(d.x, 0, d.y)
+	var O := Vector3(out2.x, 0, out2.y)
+	var wc: Color = _style(b)[1]
+	wc.a = 0.0
+	var dark := Color(0.1, 0.1, 0.12, 0.0)
+	var trim := wc.lightened(0.25)
+	for k in n:
+		var w := minf(L / float(n) * 0.45, 8.5)
+		var gh := w * 1.05
+		var m2 := a + d * L * (float(k) + 0.5) / float(n)
+		var base := Vector3(m2.x, eave, m2.y) + O * 0.06
+		# kontur (x längs fasaden, y uppåt), från vänster fot medurs till höger fot
+		var outline := [[-0.5, 0.0], [-0.5, 0.42], [-0.44, 0.5], [-0.34, 0.6], [-0.3, 0.72], [-0.2, 0.82], [-0.12, 0.92],
+			[-0.12, 1.0], [0.12, 1.0], [0.12, 0.92], [0.2, 0.82], [0.3, 0.72], [0.34, 0.6], [0.44, 0.5], [0.5, 0.42], [0.5, 0.0]]
+		var poly := PackedVector2Array()
+		for q in outline:
+			poly.append(Vector2(float(q[0]) * w, float(q[1]) * gh))
+		var tri := Geometry2D.triangulate_polygon(poly)
+		for t in range(0, tri.size() - 2, 3):
+			var vs: Array = []
+			for kk in 3:
+				var q: Vector2 = poly[tri[t + kk]]
+				vs.append(base + T * q.x + Vector3(0, q.y, 0))
+			Geo.tri(st, vs[0], vs[1], vs[2], O, wc)
+			Geo.tri(st, vs[0], vs[1], vs[2], -O, wc.darkened(0.2))
+		# krönets list och tjocklek längs konturen
+		for i in poly.size() - 1:
+			var p0 := base + T * poly[i].x + Vector3(0, poly[i].y, 0)
+			var p1 := base + T * poly[i + 1].x + Vector3(0, poly[i + 1].y, 0)
+			var mid := (p0 + p1) * 0.5
+			var half := (p1 - p0) * 0.5
+			var nrm := half.cross(O).normalized()
+			if nrm.y < 0.0:
+				nrm = -nrm
+			Geo.quad(st, mid - O * 0.25, half, O * 0.3, trim)
+		# fönster: två rader (tre nere, två uppe) och ett runt överst
+		for row in [[0.12, 3, 0.16], [0.4, 2, 0.13]]:
+			var y := float(row[0]) * gh
+			var cnt := int(row[1])
+			for j in cnt:
+				var x := (float(j) - float(cnt - 1) * 0.5) * w * 0.24
+				Geo.quad(st, base + O * 0.1 + T * x + Vector3(0, y + gh * 0.1, 0), T * w * float(row[2]) * 0.5, Vector3(0, -gh * 0.09, 0), dark)
+		Geo.quad(st, base + O * 0.1 + Vector3(0, gh * 0.72, 0), T * w * 0.06, Vector3(0, -w * 0.06, 0), dark)
+		# tvärtak bakom gaveln: nock från krönet in mot mitten, ner till takfoten vid skuldrorna
+		var depth := minf(float(info[4]), gh * 1.4)
+		var top := base + Vector3(0, gh * 0.9, 0) - O * 0.3
+		var back := top - O * depth
+		var lft := base + T * (-0.5 * w) + Vector3(0, gh * 0.42, 0) - O * 0.3
+		var rgt := base + T * (0.5 * w) + Vector3(0, gh * 0.42, 0) - O * 0.3
+		var lb := lft - O * depth + Vector3(0, -gh * 0.2, 0)
+		var rb := rgt - O * depth + Vector3(0, -gh * 0.2, 0)
+		var rr := rc
+		rr.a = 0.0
+		for f in [[top, lft, lb, back], [top, back, rb, rgt]]:
+			var nn := ((f[1] as Vector3) - (f[0] as Vector3)).cross((f[2] as Vector3) - (f[0] as Vector3)).normalized()
+			if nn.y < 0.0:
+				nn = -nn
+			Geo.tri(st, f[0], f[1], f[2], nn, rr)
+			Geo.tri(st, f[0], f[2], f[3], nn, rr)
 
