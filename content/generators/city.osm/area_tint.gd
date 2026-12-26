@@ -15,6 +15,9 @@ const COLORS := {
 
 var polys: Array = [] # [PackedVector2Array, Color, mönster, riktning (Vector2)]
 var grid := {}
+## röjda gårdar [[x, z, radie], ...]: ingen skogsmark där, utan en klippt gräsmatta med fläckar av ljusare,
+## torrare gräs och klöver, som tonar ut mot kanten
+var clear: Array = []
 
 
 func add(pts: Array, cls: String) -> void:
@@ -53,6 +56,22 @@ func finish() -> void:
 
 
 func tint(x: float, z: float, c: Color) -> Color:
+	var lawn := 0.0
+	for cl: Array in clear:
+		var dd := Vector2(x - float(cl[0]), z - float(cl[1])).length()
+		lawn = maxf(lawn, 1.0 - smoothstep(float(cl[2]) * 0.75, float(cl[2]) * 1.1, dd))
+	var base := _tint_polys(x, z, c)
+	if lawn <= 0.0:
+		return base
+	var n1 := 0.5 + 0.25 * sin(x * 0.21 + cos(z * 0.17) * 2.0) + 0.25 * sin(z * 0.43 - x * 0.11)
+	var n2 := fposmod(sin(x * 1.37) * cos(z * 1.21) * 4.7, 1.0)
+	var lw := Color(0.28, 0.42, 0.14).lerp(Color(0.42, 0.47, 0.2), smoothstep(0.55, 0.9, n1) * 0.7)
+	lw = lw.lerp(Color(0.24, 0.36, 0.13), smoothstep(0.85, 0.95, n2) * 0.4)
+	lw.a = c.a
+	return base.lerp(lw, lawn * 0.85)
+
+
+func _tint_polys(x: float, z: float, c: Color) -> Color:
 	var k := Vector2i(int(floor(x / CELL)), int(floor(z / CELL)))
 	if not grid.has(k):
 		return c
@@ -84,4 +103,4 @@ static func _area(p: PackedVector2Array) -> float:
 
 ## Signatur för återanvändning av terrängen mellan byggen (samma ytor = samma markfärger).
 func sig() -> int:
-	return hash(polys)
+	return hash([polys, clear])

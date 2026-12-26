@@ -220,13 +220,41 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		var cx := float(ch[0]) + origin.x
 		var cz := float(ch[1]) + origin.y
 		var chh := float(ch[4])
-		Geo.box(trim, Vector3(cx, eave_y + chh * 0.5 + 0.5, cz) - O, Vector3(float(ch[2]) * 0.5, chh * 0.5 + 1.2, float(ch[3]) * 0.5), Color(0.50, 0.24, 0.16))
-		Geo.box(trim, Vector3(cx, eave_y + chh + 1.75, cz) - O, Vector3(float(ch[2]) * 0.5 + 0.06, 0.08, float(ch[3]) * 0.5 + 0.06), Color(0.42, 0.2, 0.14))
+		var chc := Color(0.50, 0.24, 0.16)
+		if roof.has("chimney_color"):
+			var cca: Array = roof["chimney_color"]
+			chc = Color(float(cca[0]), float(cca[1]), float(cca[2]))
+		Geo.box(trim, Vector3(cx, eave_y + chh * 0.5 + 0.5, cz) - O, Vector3(float(ch[2]) * 0.5, chh * 0.5 + 1.2, float(ch[3]) * 0.5), chc)
+		Geo.box(trim, Vector3(cx, eave_y + chh + 1.75, cz) - O, Vector3(float(ch[2]) * 0.5 + 0.06, 0.08, float(ch[3]) * 0.5 + 0.06), chc.darkened(0.25))
 	# runt huset: grusad stensockel/dropprand som täcker skarven mot terrängen
 	var out_r: Rect2 = spec["outline"]
 	var ty: float = spec["terrain_y"]
-	for part in _subtract(out_r.grow(1.8), [out_r.grow(0.1)]):
-		_hquad(floors, part, ty + 0.03, true, Color(0.30, 0.29, 0.27), Color(0, 0, 0, 0), Vector2(ty, ty + 3), Vector2(0, 0.7), O)
+	var apron := float(_bst.get("apron_m", 1.8))
+	if apron > 0.0:
+		for part in _subtract(out_r.grow(apron), [out_r.grow(0.1)]):
+			_hquad(floors, part, ty + 0.03, true, Color(0.30, 0.29, 0.27), Color(0, 0, 0, 0), Vector2(ty, ty + 3), Vector2(0, 0.7), O)
+	if String(_bst.get("foundation", "")) == "stone":
+		# gråstensgrund: huggna block i ett varv runt huset, från under marken upp till golvbjälklaget
+		var fh := float(_bst.get("foundation_h", 0.55))
+		var corners := [out_r.position, Vector2(out_r.end.x, out_r.position.y), out_r.end, Vector2(out_r.position.x, out_r.end.y)]
+		var fs := Geo.stream(int(style.seed) * 31 + 7)
+		for ci in 4:
+			var a0: Vector2 = corners[ci]
+			var a1: Vector2 = corners[(ci + 1) % 4]
+			var dl := a0.distance_to(a1)
+			var dv := (a1 - a0) / dl
+			var nv := Vector2(dv.y, -dv.x)
+			if nv.dot(out_r.get_center() - a0) > 0.0:
+				nv = -nv
+			var tpos := 0.0
+			while tpos < dl:
+				var bl := minf(fs.rng(0.5, 1.1), dl - tpos)
+				var hh := fh + fs.rng(-0.06, 0.04)
+				var cc := a0 + dv * (tpos + bl * 0.5) + nv * 0.2
+				var gc := Color(0.5, 0.5, 0.48).darkened(fs.rng(0.0, 0.3)).lerp(Color(0.48, 0.44, 0.38), fs.rng(0.0, 0.4))
+				var bb := Basis(Vector3(dv.x, 0, dv.y), Vector3.UP, Vector3(nv.x, 0, nv.y))
+				Geo.box(trim, Vector3(cc.x, ty + (hh - 0.4) * 0.5, cc.y) - O, Vector3(bl * 0.5 - 0.015, (hh + 0.4) * 0.5, 0.09 + fs.rng(0.0, 0.04)), gc, bb)
+				tpos += bl
 	# ---------- material ----------
 	var mesh := ArrayMesh.new()
 	walls.commit(mesh, style.cached("bshell_wall", func() -> ShaderMaterial:
@@ -539,7 +567,28 @@ func _window(trim: SurfaceTool, glass: SurfaceTool, w: Dictionary, O: Vector3, b
 	var hw := ww * 0.5
 	var hh := (y1 - y0) * 0.5
 	var frame := Color(0.82, 0.82, 0.78)
+	if _bst.has("sash_color"):
+		var sc0: Array = _bst["sash_color"]
+		frame = Color(float(sc0[0]), float(sc0[1]), float(sc0[2]))
 	var fc := c + outv * (t * 0.12)
+	# foder: utvändigt (vitmålat, med krön och fönsterbleck) och invändigt (t.ex. lackad furu), på väggens ytor
+	for side in [["casing_out", 1.0], ["casing_in", -1.0]]:
+		if not _bst.has(side[0]):
+			continue
+		var cc0: Array = _bst[side[0]]
+		var ccol := Color(float(cc0[0]), float(cc0[1]), float(cc0[2]))
+		var sd: float = side[1]
+		var oc := c + outv * sd * (t * 0.5 + 0.02)
+		var cw := 0.1
+		Geo.box(trim, oc + along * (hw + cw * 0.5), Vector3(cw * 0.5, hh + cw, 0.022), ccol, bs)
+		Geo.box(trim, oc - along * (hw + cw * 0.5), Vector3(cw * 0.5, hh + cw, 0.022), ccol, bs)
+		Geo.box(trim, oc + Vector3(0, hh + cw * 0.5, 0), Vector3(hw + cw, cw * 0.5, 0.022), ccol, bs)
+		if sd > 0.0:
+			Geo.box(trim, oc + outv * 0.03 + Vector3(0, hh + cw + 0.04, 0), Vector3(hw + cw + 0.05, 0.035, 0.05), ccol, bs) # krön
+			Geo.box(trim, oc + outv * 0.03 - Vector3(0, hh + 0.03, 0), Vector3(hw + cw * 0.5, 0.022, 0.06), Color(0.55, 0.57, 0.56), bs) # bleck
+		else:
+			Geo.box(trim, oc - outv * 0.05 - Vector3(0, hh + 0.03, 0), Vector3(hw + cw + 0.03, 0.022, 0.09), ccol, bs) # fönsterbänk
+			Geo.box(trim, oc - Vector3(0, hh + cw * 0.5 + 0.05, 0), Vector3(hw + cw, cw * 0.5, 0.022), ccol, bs)
 	# karm
 	Geo.box(trim, fc + along * (hw - 0.04), Vector3(0.04, hh, 0.05), frame, bs)
 	Geo.box(trim, fc - along * (hw - 0.04), Vector3(0.04, hh, 0.05), frame, bs)

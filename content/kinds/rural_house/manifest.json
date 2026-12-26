@@ -1,0 +1,13 @@
+{
+ "catalog": 1,
+ "id": "rural_house",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Svenskt landsbygdshus ur en grundplan: stående panel (falurött, vitt, gult, grått eller obehandlat), vita knutbrädor och foder, riktiga spröjsade fönster, sadeltak av falsad plåt, stengrund, skorsten, farstutrapp; ladugårdar och bodar med stora portar. Tända fönster när det är mörkt.",
+ "tags": ["building", "house", "rural", "village", "farm", "barn", "wood", "swedish", "human"],
+ "footprint_m": [8.0, 6.0],
+ "params": {
+  "b": {"type": "any", "default": [], "doc": "[{p: [x0, z0, x1, z1, ...] lokala meter, h, lv, t (OSM building), s (frö), c (färg hex), rc (takfärg hex), facade (red|white|yellow|grey|raw)}]"}
+ }
+}

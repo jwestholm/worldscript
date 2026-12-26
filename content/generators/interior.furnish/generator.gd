@@ -73,6 +73,10 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 			var hd := float(fp[1]) * 0.5
 			var cnt: Array = rule.get("count", [1, 1])
 			var n := int(cnt[0]) + int(rng.f(1, ri, k) * (int(cnt[1]) - int(cnt[0]) + 1))
+			# each_window: ett föremål vid varje fönster (gardiner, element), med fönstrets mått i data
+			var each_win: bool = String(rule.get("place", "")) == "each_window"
+			if each_win:
+				n = wins.size()
 			for i in n:
 				if rng.f(2 * 1009 + i, ri, k) > float(rule.get("chance", 1.0)):
 					continue
@@ -81,9 +85,17 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 				var pose: Array = []
 				var pl: String = rule.get("place", "floor")
 				var ok := false
-				for attempt in (1 if rule.has("at") else 8):
+				var win_data := {}
+				for attempt in (1 if rule.has("at") or each_win else 8):
 					var ci := i + attempt * 131
-					pose = _pose(pl, rect, hw, hd, wall_t, wins, rng, ri, k, ci, rule.get("along_wall", false))
+					if each_win:
+						var ew: Dictionary = wins[i]
+						var ewc: Vector2 = ew["c"]
+						var inw := Vector2(0, -float(ew["out"])) if ew["horizontal"] else Vector2(-float(ew["out"]), 0)
+						pose = [ewc + inw * (float(ew["t"]) * 0.5 + hd + 0.04), atan2(inw.x, inw.y)]
+						win_data = {"win_w": float(ew["w"]), "win_y0": float(ew["y0"]) - float(room["y"]), "win_y1": float(ew["y1"]) - float(room["y"])}
+					else:
+						pose = _pose(pl, rect, hw, hd, wall_t, wins, rng, ri, k, ci, rule.get("along_wall", false))
 					if rule.has("at"):
 						# fast plats i rummet: at = [u, v] (andel av rummet), rot_deg = vridning
 						var uv: Array = rule["at"][mini(i, (rule["at"] as Array).size() - 1)] if (rule["at"] as Array)[0] is Array else rule["at"]
@@ -93,7 +105,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 					if pose.is_empty():
 						continue
 					pos = pose[0]
-					if not pl.begins_with("ceiling") and pl != "window":
+					if not pl.begins_with("ceiling") and pl != "window" and not each_win:
 						# inget genom väggar: den vridna lådan hålls innanför väggarnas insida (även fasta platser)
 						pos = _inside(rect, pos, float(pose[1]), hw, hd, side_t)
 					ok = rect.grow(-0.05).has_point(pos)
@@ -110,7 +122,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 						for wn in wins:
 							if pos.distance_to(wn["c"]) < float(wn["w"]) * 0.5 + maxf(hw, hd) + 0.3:
 								ok = false
-					if fixed_at:
+					if fixed_at or each_win:
 						ok = true
 					elif keep > 0.0 and pl != "center" and not pl.begins_with("ceiling") and not rule.get("in_lane", false):
 						# avstånd till föremålets kant (ungefär: mitten minus halva smala sidan)
@@ -130,9 +142,9 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 								if Rect2(float(hr[0]) + org.x, float(hr[1]) + org.y, float(hr[2]) - float(hr[0]), float(hr[3]) - float(hr[1])).grow(0.3).has_point(pos):
 									ok = false
 					for q in placed:
-						if pos.distance_to(q[0]) < rad + float(q[1]) and not fixed_at:
+						if pos.distance_to(q[0]) < rad + float(q[1]) and not fixed_at and not each_win:
 							ok = false
-					if ok and not fixed_at and not pl.begins_with("ceiling") and passage > 0.0 and km.get("solid", false):
+					if ok and not fixed_at and not each_win and not pl.begins_with("ceiling") and passage > 0.0 and km.get("solid", false):
 						ok = _passage_ok(rect, _box(pos, float(pose[1]), hw, hd), boxes, passage + wall_t)
 					if ok:
 						break
@@ -143,6 +155,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 					boxes.append(_box(pos, float(pose[1]), hw, hd))
 				var data: Dictionary = (rule.get("data", {}) as Dictionary).duplicate(true)
 				data["room"] = room["id"]
+				data.merge(win_data)
 				# vary: {nyckel: [min, max] | [val, val, ...] | {val: vikt}}: varje föremål får sitt eget värde
 				var vary: Dictionary = rule.get("vary", {})
 				var vk := 0

@@ -87,3 +87,26 @@ nattduksbord med liten lampa, Mariaikon i ram, tavlor med kyrkmotiv, broderad ta
 **Skylten i huset.** Inramad text "Några av de beskrivna spökerierna i Prästgården" (1927 Hedlund och tvätten,
 1930 Tängdén, Lindgren och matsalsdörren, 1941 Inga Flodin och de gråtande kvinnorna i Gråterskornas rum,
 Erik Lindgren och gungstolen, 1975 trappan). Kan återges som läsbar skylt i hallen.
+
+## Webbreferenser (borgvattnet.eu m.fl., sammanställt dec 2026)
+Rum enligt operatören: **Bottenplan**: Expeditionen (40 m², västra kortsidan/framsida, 3 sängar; gräddvit tapet med
+blomkvistar, ljusgrå spegeldörr med överstycke, mässingskrona med tre kupor och orange pärlfransar, tvättkommod med
+marmorskiva, förgylld spegel, gjutjärnsradiator, bonader "Jag är A och O ...", mahognybord med fyra stolar, orientmatta),
+Kammaren (12 m², framsida; beige spräcklig tapet, mörkgrön vägg med krucifix, golvur, skrivbord med mässingslampa,
+bibelbord, daterad kista, glaspendel 50-tal, spetskappor, lackade furubågar), Rosa rummet (12 m², baksida väster;
+rosa/vitt pärlsponttak, gröngrå randig tapet, ceriseröda spetsgardiner, vit moraklocka, Mariaikon, virkat överkast,
+röd sammetsfåtölj; barnet ska ha grävts ner utanför fönstret), Stora salen (gungstolen enl. eng. källa), WC.
+**Vindsplan**: Gråterskornas rum (21 m², väster, utsikt mot byn; ockra tapet med mörka blad, breda omålade furuplank,
+smidessäng, ovalt bord med lejonfötter, RANDIG SOFFA vid fönstret där de tre kvinnorna satt (svart, lila, grå; den grå
+med röda ögon), hög spegel, tvättställ med kanna), Gula rummet (13 m², öster, SNEDTAK; brun/ockra damast, två sängar
+med rutiga överkast, korsstygn "Små små ord af kärlek ...", pinnstol; prästfrun Märta Hedlund låg här 1908),
+Blå rummet (14 m², öster; gråvit diagonalrutig tapet med spricka, blå spetsgardiner och chenilleöverkast,
+trampsymaskin Singer, blå fåtölj, PORTRÄTT AV EN POJKE; täcken dras av, barngråt), WC. Kök finns i Röda huset.
+Fönster: lackade furubågar inne, vita foder, mörkt blågröna bågar ute. Frontespis på BÅDA långsidorna (tiodelat
+spröjsfönster, sågtandad panelkant). Glasad farstukvist med valmat grönt plåttak, frostade sidoljus, trätrappa med
+räcke. Annex på ena gaveln: envåning, valmat plåttak, gul liggande panel, cafeentré. Gråstensgrund, två vita skorstenar,
+takstege på gaveln. Gården: grusslinga runt gräsö med cafebord, björk och gran. Röda huset: falurött, vita knutar,
+ljus plåt, trätrall med bänkar. Mittemot: mörkt rödbrunt timrat hus med rött plåttak.
+Kyrkan (1781-82, liggtimmer, vitputsad, västtorn med tjärad spånhuv och lanternin, röda rundbågiga ljudluckor) ligger
+1 km VSV i byn vid vägen, lanthandeln snett mittemot. Nya kyrkogården med gravkapell 100-170 m VNV om prästgården.
+Källor: borgvattnet.eu (boende, historik), Wikimedia Commons, sv.wikipedia Borgvattnets kyrka, svenskakyrkan.se.

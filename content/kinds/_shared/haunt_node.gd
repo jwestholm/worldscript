@@ -10,7 +10,7 @@ const HauntTraces = preload("res://engine/script/haunt_traces.gd")
 const MIRROR_CRACK = preload("res://content/kinds/_shared/mirror_crack.gdshader")
 
 ## Ljuden effekterna använder (händelseregissören ser till att de syntetiseras)
-const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.door_creak", "sound.door_hinge_metal", "sound.floor_creak", "sound.glass_crack", "sound.glass_squeak", "sound.light_hum", "sound.metal_clang", "sound.phone_ring", "sound.pipe_bang", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
+const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.door_creak", "sound.door_hinge_metal", "sound.floor_creak", "sound.glass_crack", "sound.glass_squeak", "sound.light_hum", "sound.metal_clang", "sound.phone_ring", "sound.pipe_bang", "sound.rock_creak", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
 
 var busy := false
 
@@ -35,6 +35,9 @@ func haunt(name: String, env: Dictionary) -> void:
 		"shift": _slide(env, "sound.bed_scrape", rng.randf_range(0.05, 0.12), rng.randf_range(-0.06, 0.06), 0.35)
 		"roll": _slide(env, "sound.wheel_squeak", rng.randf_range(0.5, 1.2), rng.randf_range(-0.25, 0.25), 2.6)
 		"topple": _topple(env, rng)
+		"sway": _sway(env, rng)
+		"rock": _rock(env, rng.randf_range(0.1, 0.16), 9, false)
+		"throw": _rock(env, 0.42, 4, true)
 		"rattle": _rattle(env, rng)
 		"ring": _ring(at, env, rng)
 		"knock": _sound(env, "sound.pipe_bang", at, -4.0)
@@ -359,6 +362,45 @@ func _topple(env: Dictionary, rng: RandomNumberGenerator) -> void:
 	tw.tween_property(self, "rotation:x", side * PI * 0.5, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(self, "position:y", position.y + 0.18, 0.32)
 	tw.tween_callback(func(): _sound(env, "sound.thud", Vector3(0, 0.2, 0), -3.0))
+
+
+## Gungar (gungstol, vagga): barnet "Rocker" sitter i medarnas krökningscentrum, så att en vridning kring x
+## låter medarna rulla på golvet. throw: först ett kraftigt kast framåt (den som sitter kastas av), sedan
+## dämpad gungning. Ett knarr i varje vändläge.
+func _rock(env: Dictionary, amp: float, cycles: int, throw: bool) -> void:
+	var r := get_node_or_null("Rocker") as Node3D
+	if r == null:
+		return
+	var period := 1.6
+	_done_after(period * cycles + 1.0)
+	var tw := create_tween()
+	if throw:
+		tw.tween_property(r, "rotation:x", -0.18, 0.5).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(func(): _sound(env, "sound.rock_creak", Vector3(0, 0.3, 0), -2.0))
+		tw.tween_property(r, "rotation:x", amp, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func(): _sound(env, "sound.thud", Vector3(0, 0.1, 0.5), -4.0))
+	for k in cycles:
+		var a := amp * pow(0.8, k + (1 if throw else 0))
+		tw.tween_property(r, "rotation:x", a, period * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_callback(func(): _sound(env, "sound.rock_creak", Vector3(0, 0.3, 0), -10.0 - 2.0 * k))
+		tw.tween_property(r, "rotation:x", -a * 0.8, period * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(r, "rotation:x", 0.0, period * 0.4).set_trans(Tween.TRANS_SINE)
+
+
+## Ett drag går genom rummet: gardinerna (första barnet) böljar in i rummet och lägger sig igen.
+func _sway(env: Dictionary, rng: RandomNumberGenerator) -> void:
+	if get_child_count() == 0:
+		return
+	var c := get_child(0) as Node3D
+	_done_after(5.0)
+	_sound(env, "sound.wind_soft", Vector3(0, 1.8, 0), -14.0)
+	var z0 := c.position.z
+	var tw := create_tween()
+	for k in 5:
+		var a := rng.randf_range(0.04, 0.09) * pow(0.75, k)
+		tw.tween_property(c, "position:z", z0 + a, 0.45).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(c, "position:z", z0 + a * 0.2, 0.5).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(c, "position:z", z0, 0.6)
 
 
 ## Skakar till (skåpet: något är där inne).

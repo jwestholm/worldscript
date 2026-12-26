@@ -1,0 +1,129 @@
+{
+ "schema_version": 3,
+ "world_id": "galleri",
+ "title": "Möbelgalleri",
+ "seed": "0x6a11",
+ "size_m": 40,
+ "margin_m": 20,
+ "environment": "park",
+ "season": "summer",
+ "time_of_day": "day",
+ "layers": [
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 0.0,
+    "detail_m": 0.0,
+    "edge_rise_m": 0
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "gungstol",
+   "params": {
+    "kind": "rocking_chair",
+    "at": [
+     [
+      8,
+      20,
+      20,
+      0
+     ],
+     [
+      10,
+      20,
+      -20,
+      1
+     ]
+    ],
+    "data": {}
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "orient",
+   "params": {
+    "kind": "rug",
+    "at": [
+     [
+      14,
+      20,
+      0,
+      0
+     ]
+    ],
+    "data": {
+     "w": 2.4,
+     "d": 1.6
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "trasmatta",
+   "params": {
+    "kind": "rug",
+    "at": [
+     [
+      14,
+      23,
+      0,
+      1
+     ]
+    ],
+    "data": {
+     "w": 2.2,
+     "d": 0.8
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "rund",
+   "params": {
+    "kind": "rug",
+    "at": [
+     [
+      17.5,
+      21.5,
+      0,
+      2
+     ]
+    ],
+    "data": {
+     "w": 1.4,
+     "d": 1.4
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "gardin",
+   "params": {
+    "kind": "curtains",
+    "at": [
+     [
+      22,
+      20,
+      0,
+      0
+     ],
+     [
+      25,
+      20,
+      0,
+      1
+     ],
+     [
+      28,
+      20,
+      0,
+      2
+     ]
+    ],
+    "data": {}
+   }
+  }
+ ]
+}

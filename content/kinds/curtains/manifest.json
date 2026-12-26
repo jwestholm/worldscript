@@ -1,0 +1,63 @@
+{
+ "catalog": 1,
+ "id": "curtains",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Gardiner vid ett fönster: två veckade längder på var sida (tyg eller spets) och en spetskappa upptill, på en stång. Fönstrets mått ur data (interior.furnish place each_window). Kan röra sig i ett drag (sway).",
+ "tags": [
+  "curtain",
+  "lace",
+  "textile",
+  "window",
+  "home",
+  "old"
+ ],
+ "footprint_m": [
+  1.6,
+  0.1
+ ],
+ "solid": false,
+ "wall_fit": false,
+ "height_m": 2.4,
+ "variants": 3,
+ "haunt": [
+  "sway"
+ ],
+ "params": {
+  "color": {
+   "type": "any",
+   "default": [
+    0.72,
+    0.16,
+    0.34
+   ],
+   "doc": "gardinernas färg (variant 0 cerise, 1 blå, 2 vit); [r,g,b] skriver över"
+  },
+  "win_w": {
+   "type": "num",
+   "default": 1.25,
+   "doc": "fönstrets bredd"
+  },
+  "win_y0": {
+   "type": "num",
+   "default": 0.95,
+   "doc": "fönstrets underkant över golvet"
+  },
+  "win_y1": {
+   "type": "num",
+   "default": 2.45,
+   "doc": "fönstrets överkant över golvet"
+  },
+  "drop": {
+   "type": "num",
+   "default": 0.0,
+   "doc": "längdernas underkant över golvet (0 = till fönsterbänken)"
+  },
+  "fabric": {
+   "type": "bool",
+   "default": false,
+   "doc": "täta tyglängder i stället för spets"
+  }
+ }
+}

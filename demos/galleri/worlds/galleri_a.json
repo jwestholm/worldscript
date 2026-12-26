@@ -1,0 +1,14 @@
+{
+ "schema_version": 3,
+ "world_id": "galleri_a",
+ "title": "Möbelgalleri",
+ "seed": "0x6a11",
+ "size_m": 40,
+ "margin_m": 20,
+ "environment": "park",
+ "season": "summer",
+ "time_of_day": "day",
+ "layers": [
+  {"use": "terrain.heightfield", "id": "terrain", "params": {"height_m": 0.0, "detail_m": 0.0, "edge_rise_m": 0}}
+ ]
+}

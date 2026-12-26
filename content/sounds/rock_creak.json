@@ -1,0 +1,11 @@
+{
+ "catalog": 1,
+ "id": "sound.rock_creak",
+ "type": "sound",
+ "summary": "Gungstolen knarrar i vändläget: torrt trä mot golvplankor.",
+ "tags": ["creak", "wood", "rocking", "chair", "spooky"],
+ "recipe": "creak",
+ "synth": {"seconds": 0.55, "rate_hz": 95, "res_hz": 640, "res2": 2.2, "mix2": 0.5},
+ "variants": 3,
+ "gain_db": -2
+}

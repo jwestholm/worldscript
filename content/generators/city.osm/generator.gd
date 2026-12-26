@@ -31,6 +31,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 	# drape: en by på berg: vägarna följer marken, varje hus står på sin egen höjd, markytorna målas på terrängen
 	var drape := bool(p.get("drape", false))
 	var tint := AreaTint.new()
+	tint.clear = p.get("tree_clear", [])
 	var special: Dictionary = p["special"]
 	var out: Array = []
 	# körvägen
@@ -243,7 +244,18 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 							e[hk] = moved
 					if e.has("sa"):
 						e["sa"] = [float(b["sign_at"][0]) - bc.x, float(b["sign_at"][1]) - bc.y]
-					out.append(Layout.entity("b%s_%d" % [tag, bl.size()], String(p["building_kind"]), 0, bc.x, gy, bc.y, 0.0, 1.0, {"b": [e]}))
+					var bkind := String(p["building_kind"])
+					if String(p.get("house_kind", "")) != "":
+						# landsbygdshus: egen kind (byggs ur grundplanens rektangel), väggar mot att gå igenom
+						bkind = String(p["house_kind"])
+						if b.has("facade"):
+							e["facade"] = b["facade"]
+						var bp: Array = b["pts"]
+						for qi in bp.size():
+							var qa: Array = bp[qi]
+							var qb: Array = bp[(qi + 1) % bp.size()]
+							ctx.structure.add_wall(Vector2(float(qa[0]), float(qa[1])), Vector2(float(qb[0]), float(qb[1])), gy - 1.0, gy + float(b["h"]) + 2.0, 0.3, "b" + tag)
+					out.append(Layout.entity("b%s_%d" % [tag, bl.size()], bkind, 0, bc.x, gy, bc.y, 0.0, 1.0, {"b": [e]}))
 					bl.append(null)
 					continue
 				bl.append(e)

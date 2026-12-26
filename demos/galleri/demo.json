@@ -1,0 +1,9 @@
+{
+ "demo": 1,
+ "title": "Möbelgalleri",
+ "summary": "Utvecklarvy: föremål och möbler på rad i dagsljus, för att granska nya kinds (en rad per kind, en plats per variant).",
+ "worlds_dir": "worlds",
+ "start_world": "galleri.json",
+ "player": {"eye_m": 1.6, "walk_mps": 2.0, "fly_mps": 6.0, "radius_m": 0.3, "quality": "High"},
+ "views": [{"name": "Galleriet", "pos": [10, 2.2, 22], "look_at": [10, 0.6, 14]}]
+}

@@ -51,7 +51,7 @@
   "at": {
    "type": "any",
    "default": [],
-   "doc": "fasta platser [[x, z, vridning°], ...]; då används inte count/near"
+   "doc": "fasta platser [[x, z, vridning°, variant?], ...]; då används inte count/near"
   }
  },
  "outputs": "entiteter kind=<kind> med data + hw/hd"

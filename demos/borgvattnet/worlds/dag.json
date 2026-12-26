@@ -483,6 +483,20 @@
        "ends": [
         "+"
        ]
+      },
+      {
+       "rect": [
+        6.4,
+        0.0,
+        10.6,
+        5.2
+       ],
+       "pitch": 1.0,
+       "ridge": "z",
+       "ends": [
+        "-"
+       ],
+       "id": "frontespis_bak"
       }
      ],
      "chimneys": [
@@ -500,6 +514,11 @@
        0.6,
        1.6
       ]
+     ],
+     "chimney_color": [
+      0.88,
+      0.87,
+      0.83
      ]
     },
     "shell_data": {
@@ -997,6 +1016,24 @@
       1.0,
       0.95,
       0.86
+     ],
+     "apron_m": 0.0,
+     "foundation": "stone",
+     "foundation_h": 0.6,
+     "sash_color": [
+      0.16,
+      0.27,
+      0.27
+     ],
+     "casing_out": [
+      0.9,
+      0.89,
+      0.84
+     ],
+     "casing_in": [
+      0.62,
+      0.42,
+      0.22
      ]
     },
     "door_wear": {
@@ -1060,20 +1097,29 @@
      "1544789654": {
       "lv": 1,
       "h": 3.4,
-      "roof": "gabled",
-      "col": "8a2a1e",
-      "rcol": "4a4a48",
-      "style": 0
+      "t": "house",
+      "facade": "red"
      },
      "1544789656": {
       "lv": 1,
-      "h": 4.2,
-      "roof": "gabled",
-      "col": "6e5a48",
-      "rcol": "5a5c58",
-      "style": 0
+      "h": 6.0,
+      "t": "barn",
+      "facade": "red"
+     },
+     "698575293": {
+      "lv": 2,
+      "h": 6.5,
+      "t": "house",
+      "facade": "yellow"
+     },
+     "698575292": {
+      "lv": 2,
+      "h": 6.5,
+      "t": "house",
+      "facade": "white"
      }
-    }
+    },
+    "house_kind": "rural_house"
    }
   }
  ]

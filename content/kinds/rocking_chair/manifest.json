@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "rocking_chair",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Gungstol av trä: svängda medar, pinnrygg med böjt krön, armstöd på svarvade stolpar, sits med dyna. Kan gunga av sig själv (rock), kasta av den som sitter (throw) eller gunga hela tiden (data rocking). Medarna rullar på golvet.",
+ "tags": ["chair", "rocking", "furniture", "wood", "old", "haunted", "home"],
+ "footprint_m": [0.62, 0.95],
+ "solid": true,
+ "height_m": 1.1,
+ "variants": 2,
+ "haunt": ["rock", "throw", "scrape"],
+ "params": {
+  "rocking": {"type": "num", "min": 0, "max": 0.3, "default": 0.0, "doc": "gungar hela tiden med denna utslagsvinkel (radianer); 0 = stilla"},
+  "wood": {"type": "any", "default": [], "doc": "träets färg [r, g, b]; tomt = efter variant (0 mörkbetsad, 1 vitmålad)"},
+  "cushion": {"type": "any", "default": [0.52, 0.16, 0.14], "doc": "dynans färg"}
+ }
+}
