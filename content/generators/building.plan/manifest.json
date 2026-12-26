@@ -46,7 +46,7 @@
   },
   "rooms": {
    "type": "any",
-   "doc": "[{id, floor, rect:[x0,z0,x1,z1], type, scheme?, ceiling?: flat|vault|dropped|none, windows?: auto|none|high, decay?, burnt?}]"
+   "doc": "[{id, floor, rect:[x0,z0,x1,z1], type, scheme?, ceiling?: flat|vault|dropped|none, windows?: auto|none|high, window_count? (antal fönster per yttervägg i stället för efter window_spacing_m), decay?, burnt?}]"
   },
   "doors": {
    "type": "any",

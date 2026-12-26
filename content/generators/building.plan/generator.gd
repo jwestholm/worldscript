@@ -40,7 +40,8 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 		var rr := {"id": r["id"], "floor": r["floor"], "rect": Rect2(float(a[0]), float(a[1]), float(a[2]) - float(a[0]), float(a[3]) - float(a[1])),
 			"type": r.get("type", "room"), "scheme": r.get("scheme", r.get("type", "room")), "ceiling": r.get("ceiling", "flat"),
 			"windows": r.get("windows", "auto"), "decay": float(r.get("decay", 0.5)), "burnt": bool(r.get("burnt", false)),
-			"name": r.get("name", r["id"]), "floor_mat": r.get("floor_mat", ""), "turn": turn}
+			"name": r.get("name", r["id"]), "floor_mat": r.get("floor_mat", ""), "turn": turn,
+			"window_count": int(r.get("window_count", 0))}
 		rooms.append(rr)
 	var outline := Rect2()
 	for i in rooms.size():
@@ -341,7 +342,7 @@ func _walls_for_floor(p: Dictionary, f: Dictionary, rooms: Array, doors: Array, 
 				if ext:
 					var room: Dictionary = rb if ra.is_empty() else ra
 					var outward := -1.0 if ra.is_empty() else 1.0
-					for wn in _windows(p, f, room, s0, s1, ops):
+					for wn in _windows(p, f, room, s0, s1, ops, hz):
 						ops.append(wn)
 						windows.append({"c": Vector2((wn["s0"] + wn["s1"]) * 0.5, c) if hz else Vector2(c, (wn["s0"] + wn["s1"]) * 0.5),
 							"w": wn["s1"] - wn["s0"], "y0": wn["y0"], "y1": wn["y1"], "horizontal": hz, "out": outward,
@@ -350,7 +351,7 @@ func _walls_for_floor(p: Dictionary, f: Dictionary, rooms: Array, doors: Array, 
 				_emit(pieces, hz, c, s0, s1, base, top, t, ra, rb, ops, k == 0, k == cuts.size() - 2, float(p["ext_t"]), y0)
 
 
-func _windows(p: Dictionary, f: Dictionary, room: Dictionary, s0: float, s1: float, ops: Array) -> Array:
+func _windows(p: Dictionary, f: Dictionary, room: Dictionary, s0: float, s1: float, ops: Array, hz := true) -> Array:
 	var mode: String = room["windows"]
 	if mode == "none":
 		return []
@@ -375,8 +376,24 @@ func _windows(p: Dictionary, f: Dictionary, room: Dictionary, s0: float, s1: flo
 	if L < ww + 0.6:
 		return []
 	var n := maxi(1, roundi(L / float(p["window_spacing_m"])))
+	var centers: Array = []
 	for i in n:
-		var cx := s0 + L * (i + 0.5) / n
+		centers.append(s0 + L * (i + 0.5) / n)
+	if int(room.get("window_count", 0)) > 0:
+		# window_count: så många fönster jämnt fördelade över rummets hela yttervägg (efter foton); väggen kan
+		# vara delad i bitar, varje bit tar de fönster som hamnar på den
+		var rc: Rect2 = room["rect"]
+		var a0: float = rc.position.x if hz else rc.position.y
+		var side: float = rc.size.x if hz else rc.size.y
+		var nc := int(room["window_count"])
+		centers.clear()
+		for i in nc:
+			var c0 := a0 + side * (float(i) + 0.5) / float(nc)
+			# mitten på den här biten: skjut in fönstret helt på biten (inte över en skarv)
+			if c0 >= s0 and c0 < s1:
+				centers.append(clampf(c0, s0 + ww * 0.5 + 0.12, s1 - ww * 0.5 - 0.12))
+	for cxv: Variant in centers:
+		var cx := float(cxv)
 		var a := cx - ww * 0.5
 		var b := cx + ww * 0.5
 		var clash := false

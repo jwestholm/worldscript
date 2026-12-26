@@ -1654,7 +1654,8 @@
       "type": "dining",
       "name": "Stora salen",
       "scheme": "salen",
-      "decay": 0.0
+      "decay": 0.0,
+      "window_count": 2
      },
      {
       "id": "n_matsal",
@@ -3684,27 +3685,12 @@
        "kind": "picture",
        "variants": 1,
        "at": [
-        0.31,
+        0.5,
         0.02
        ],
        "variant": 1,
        "data": {
         "subject": 1,
-        "hang_y": 1.7,
-        "tilt_deg": 0.01,
-        "dust": 0.1
-       }
-      },
-      {
-       "kind": "picture",
-       "variants": 1,
-       "at": [
-        0.685,
-        0.02
-       ],
-       "variant": 2,
-       "data": {
-        "subject": 2,
         "hang_y": 1.7,
         "tilt_deg": 0.01,
         "dust": 0.1

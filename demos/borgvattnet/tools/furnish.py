@@ -85,7 +85,7 @@ rooms = {
              K("old_cabinet", at=[0.05, 0.22], rot=90, variant=1),
              K("old_cabinet", at=[0.955, 0.2], rot=-90, variant=3),
              # porträttet mellan fönstren
-             pic(1, [0.31, 0.02], 0, 1.7), pic(2, [0.685, 0.02], 0, 1.7),
+             pic(1, [0.5, 0.02], 0, 1.7),
              lamp(0), RAD, curt(2, [0.62, 0.72, 0.85])]
  + [deco(6, [0.975, 0.38 + 0.06 * i], -90, hang=1.5 + 0.34 * r) for i in range(5) for r in range(2)],
  "n_matsal": [  # Arbetsrummet: skrivbord vid fönstret (Lindgren lyftes ur skrivbordsstolen), bokskåp, soffa
