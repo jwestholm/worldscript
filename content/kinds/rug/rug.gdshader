@@ -82,5 +82,6 @@ void fragment() {
 	c = mood_surface(c, wpos, rough);
 	ALBEDO = c;
 	ROUGHNESS = rough;
+	SPECULAR = 0.08; // ull: nästan ingen glans (annars speglar flack vinkel himlen blå)
 	NORMAL_MAP = vec3(0.5 + 0.08 * (gnoise(UV * size * 120.0) - 0.5), 0.5, 1.0);
 }

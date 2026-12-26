@@ -71,5 +71,1387 @@
   "title": "Borgvattnet",
   "subtitle": "prästgården på berget",
   "hold_s": 2.0
+ },
+ "tours": {
+  "titta": {
+   "mood": "day_visit",
+   "segments": [
+    {
+     "do": "card",
+     "s": 4.5,
+     "hold": 0,
+     "text": "Borgvattnets prästgård",
+     "sub": "Ragunda, Jämtland · 1876",
+     "fade_in": false,
+     "pos": [
+      1420,
+      70.0,
+      1120
+     ],
+     "look_at": [
+      1594,
+      4.0,
+      951
+     ]
+    },
+    {
+     "do": "shot",
+     "s": 30,
+     "ease": true,
+     "keys": [
+      [
+       [
+        1420,
+        70.0,
+        1120
+       ],
+       [
+        1594,
+        4.0,
+        951
+       ]
+      ],
+      [
+       [
+        1490,
+        42.0,
+        1060
+       ],
+       [
+        1594,
+        4.0,
+        951
+       ]
+      ],
+      [
+       [
+        1550,
+        16.0,
+        1000
+       ],
+       [
+        1594,
+        3.0,
+        953
+       ]
+      ],
+      [
+       [
+        1588,
+        5.0,
+        976
+       ],
+       [
+        1594.8,
+        2.2,
+        957
+       ]
+      ],
+      [
+       [
+        1594.8,
+        1.9,
+        966
+       ],
+       [
+        1594.8,
+        1.6,
+        956
+       ]
+      ]
+     ],
+     "captions": [
+      {
+       "at": 2,
+       "s": 6,
+       "text": "Borgvattnet, Ragunda socken i Jämtland. Byn vid Borgsjön."
+      },
+      {
+       "at": 10,
+       "s": 7,
+       "text": "Uppe på berget, 470 meter över havet, ligger prästgården. Byggd 1876."
+      },
+      {
+       "at": 19,
+       "s": 8,
+       "text": "Röda huset, ladan, kyrkogården. Och prästgården, som ingen präst ville bo i."
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "pos": [
+        1594.8,
+        966
+       ]
+      },
+      {
+       "room": "huset/n_hall",
+       "at": [
+        0.5,
+        0.45
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 3,
+     "captions": [
+      {
+       "at": 1,
+       "s": 6,
+       "text": "Farstukvisten och hallen. Här hörde kyrkoherde Otto Lindgren steg i tamburen, natt efter natt."
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/n_hall",
+       "at": [
+        0.5,
+        0.45
+       ]
+      },
+      "huset/n_trapphall",
+      {
+       "room": "huset/n_salen",
+       "at": [
+        0.3,
+        0.65
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 7,
+     "look_at": {
+      "room": "huset/n_salen",
+      "at": [
+       0.36,
+       0.34
+      ],
+      "h": 0.7
+     },
+     "captions": [
+      {
+       "at": 3,
+       "s": 7,
+       "text": "Stora salen. Stenspisen, mattan, gungstolen."
+      },
+      {
+       "at": 10,
+       "s": 7,
+       "text": "Erik Lindgren satt här på kvällarna 1945–47. Tre gånger kastades han ur stolen av något han inte såg."
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/n_salen",
+       "at": [
+        0.3,
+        0.65
+       ]
+      },
+      {
+       "room": "huset/n_matsal",
+       "at": [
+        0.5,
+        0.45
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 4,
+     "captions": [
+      {
+       "at": 2,
+       "s": 7,
+       "text": "Matsalen. 1930 såg Rudolf Tängdén en grå kvinna gå genom rummet och försvinna över tröskeln."
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/n_matsal",
+       "at": [
+        0.5,
+        0.45
+       ]
+      },
+      "huset/n_kammaren",
+      "huset/n_hall",
+      {
+       "room": "huset/n_exp",
+       "at": [
+        0.55,
+        0.45
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 3,
+     "captions": [
+      {
+       "at": 4,
+       "s": 6,
+       "text": "Expeditionen. Kyrkböckerna, prästlängden på väggen."
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/n_exp",
+       "at": [
+        0.55,
+        0.45
+       ]
+      },
+      "huset/n_hall",
+      "huset/n_trapphall",
+      {
+       "room": "huset/o_allrum",
+       "at": [
+        0.5,
+        0.55
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 2,
+     "captions": [
+      {
+       "at": 6,
+       "s": 6,
+       "text": "Upp till vindsvåningen."
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/o_allrum",
+       "at": [
+        0.5,
+        0.55
+       ]
+      },
+      {
+       "room": "huset/o_grat",
+       "at": [
+        0.6,
+        0.5
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 6,
+     "look_around_deg": 60,
+     "captions": [
+      {
+       "at": 2,
+       "s": 8,
+       "text": "Gråterskornas rum. 1941 vaknade stiftssekreteraren Inga Flodin här klockan fyra."
+      },
+      {
+       "at": 10,
+       "s": 7,
+       "text": "Tre kvinnor i svart, lila och grått satt i en soffa som inte fanns där, och stirrade på henne."
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/o_grat",
+       "at": [
+        0.6,
+        0.5
+       ]
+      },
+      "huset/o_allrum",
+      {
+       "room": "huset/o_bla",
+       "at": [
+        0.45,
+        0.5
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 5,
+     "look_around_deg": 50,
+     "captions": [
+      {
+       "at": 4,
+       "s": 7,
+       "text": "Blå rummet. Porträttet av pojken. Täcket som dras av i natten."
+      }
+     ]
+    }
+   ],
+   "end": {
+    "text": "Borgvattnets prästgård",
+    "sub": "Ett av Sveriges mest omtalade spökhus. Rekonstruktion i WorldScript.",
+    "at_s": 1.0,
+    "hold_s": 8.0,
+    "fade_s": 3.0,
+    "dim": 0.6
+   }
+  },
+  "manniskor": {
+   "mood": "memory",
+   "segments": [
+    {
+     "do": "card",
+     "s": 4.5,
+     "hold": 0,
+     "text": "Borgvattnets prästgård",
+     "sub": "Ragunda, Jämtland · 1876",
+     "fade_in": false,
+     "pos": [
+      1420,
+      70.0,
+      1120
+     ],
+     "look_at": [
+      1594,
+      4.0,
+      951
+     ]
+    },
+    {
+     "do": "shot",
+     "s": 22,
+     "ease": true,
+     "keys": [
+      [
+       [
+        1420,
+        70.0,
+        1120
+       ],
+       [
+        1594,
+        4.0,
+        951
+       ]
+      ],
+      [
+       [
+        1490,
+        42.0,
+        1060
+       ],
+       [
+        1594,
+        4.0,
+        951
+       ]
+      ],
+      [
+       [
+        1550,
+        16.0,
+        1000
+       ],
+       [
+        1594,
+        3.0,
+        953
+       ]
+      ],
+      [
+       [
+        1588,
+        5.0,
+        976
+       ],
+       [
+        1594.8,
+        2.2,
+        957
+       ]
+      ],
+      [
+       [
+        1594.8,
+        1.9,
+        966
+       ],
+       [
+        1594.8,
+        1.6,
+        956
+       ]
+      ]
+     ],
+     "captions": [
+      {
+       "at": 2,
+       "s": 8,
+       "text": "Prästgården har haft många invånare. Några av dem berättade vad de var med om."
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "pos": [
+        1594.8,
+        966
+       ]
+      },
+      {
+       "room": "huset/n_hall",
+       "at": [
+        0.5,
+        0.45
+       ]
+      },
+      "huset/n_trapphall",
+      {
+       "room": "huset/o_allrum",
+       "at": [
+        0.3,
+        0.6
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 1
+    },
+    {
+     "do": "card",
+     "s": 5.0,
+     "hold": 0,
+     "text": "1908 · Märta Hedlund",
+     "sub": "Prästfrun dör i barnsäng i Gula rummet.",
+     "size": 44
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/o_allrum",
+       "at": [
+        0.3,
+        0.6
+       ]
+      },
+      {
+       "room": "huset/o_gula",
+       "at": [
+        0.5,
+        0.5
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 5,
+     "look_around_deg": 40,
+     "captions": [
+      {
+       "at": 2,
+       "s": 7,
+       "text": "Sägnen berättar att hon blev kvar i huset länge efteråt."
+      }
+     ]
+    },
+    {
+     "do": "card",
+     "s": 5.0,
+     "hold": 0,
+     "text": "1927 · Nils Hedlund",
+     "sub": "Hennes son. Tvätten slits ner på vinden; steg på golvet.",
+     "size": 44
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/o_gula",
+       "at": [
+        0.5,
+        0.5
+       ]
+      },
+      {
+       "room": "huset/o_allrum",
+       "at": [
+        0.4,
+        0.75
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 4,
+     "haunt": [
+      {
+       "id": "bv.steps_above",
+       "t": 1.0
+      }
+     ]
+    },
+    {
+     "do": "card",
+     "s": 5.0,
+     "hold": 0,
+     "text": "1930 · Rudolf Tängdén",
+     "sub": "Den grå damen går genom matsalen.",
+     "size": 44
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/o_allrum",
+       "at": [
+        0.4,
+        0.75
+       ]
+      },
+      "huset/n_trapphall",
+      "huset/n_salen",
+      {
+       "room": "huset/n_matsal",
+       "at": [
+        0.5,
+        0.3
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 5,
+     "look_at": {
+      "room": "huset/n_matsal",
+      "at": [
+       0.1,
+       0.8
+      ],
+      "h": 1.2
+     },
+     "haunt": [
+      {
+       "id": "bv.grey_lady",
+       "t": 1.0
+      }
+     ]
+    },
+    {
+     "do": "card",
+     "s": 5.0,
+     "hold": 0,
+     "text": "1941 · Inga Flodin",
+     "sub": "Tre kvinnor i en soffa som inte fanns.",
+     "size": 44
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/n_matsal",
+       "at": [
+        0.5,
+        0.3
+       ]
+      },
+      "huset/n_salen",
+      "huset/n_trapphall",
+      "huset/o_allrum",
+      {
+       "room": "huset/o_grat",
+       "at": [
+        0.65,
+        0.5
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 6,
+     "look_around_deg": 60,
+     "haunt": [
+      {
+       "id": "bv.women_crying",
+       "t": 2.0
+      }
+     ]
+    },
+    {
+     "do": "card",
+     "s": 5.0,
+     "hold": 0,
+     "text": "1945–47 · Erik Lindgren",
+     "sub": "Gungstolen i Stora salen.",
+     "size": 44
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/o_grat",
+       "at": [
+        0.65,
+        0.5
+       ]
+      },
+      "huset/o_allrum",
+      "huset/n_trapphall",
+      {
+       "room": "huset/n_salen",
+       "at": [
+        0.3,
+        0.65
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 8,
+     "look_at": {
+      "room": "huset/n_salen",
+      "at": [
+       0.36,
+       0.34
+      ],
+      "h": 0.7
+     },
+     "haunt": [
+      {
+       "id": "bv.rocking_seen",
+       "t": -7.0
+      },
+      {
+       "id": "bv.rocking_throw",
+       "t": -2.5
+      }
+     ]
+    },
+    {
+     "do": "card",
+     "s": 5.0,
+     "hold": 0,
+     "text": "1947 · Östersunds-Posten",
+     "sub": "Biskopen vill ha en vetenskaplig undersökning.",
+     "size": 44
+    },
+    {
+     "do": "card",
+     "s": 5.0,
+     "hold": 0,
+     "text": "1970 · Erik Brännholm",
+     "sub": "Prästgården blir pensionat. Den som sover en hel natt får ett spökcertifikat.",
+     "size": 44
+    }
+   ],
+   "end": {
+    "text": "Människorna i huset",
+    "sub": "Berättelserna är återgivna efter tidningar och vittnesmål.",
+    "at_s": 0.5,
+    "hold_s": 8.0,
+    "fade_s": 3.0,
+    "dim": 0.6
+   }
+  },
+  "natten": {
+   "mood": "night_fear",
+   "segments": [
+    {
+     "do": "card",
+     "s": 5.0,
+     "hold": 0,
+     "text": "Klockan är 02.40",
+     "sub": "Borgvattnets prästgård",
+     "fade_in": false,
+     "pos": [
+      1594.8,
+      1.9,
+      970
+     ],
+     "look_at": [
+      1594.8,
+      2.5,
+      956
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "pos": [
+        1594.8,
+        970
+       ]
+      },
+      {
+       "room": "huset/n_hall",
+       "at": [
+        0.5,
+        0.45
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 4,
+     "haunt": [
+      {
+       "id": "bv.steps_above",
+       "t": 1.5
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/n_hall",
+       "at": [
+        0.5,
+        0.45
+       ]
+      },
+      "huset/n_trapphall",
+      {
+       "room": "huset/n_salen",
+       "at": [
+        0.25,
+        0.7
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 10,
+     "look_at": {
+      "room": "huset/n_salen",
+      "at": [
+       0.36,
+       0.34
+      ],
+      "h": 0.7
+     },
+     "haunt": [
+      {
+       "id": "bv.rocking",
+       "t": -8.0
+      },
+      {
+       "id": "bv.rocking_throw",
+       "t": -2.0
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/n_salen",
+       "at": [
+        0.25,
+        0.7
+       ]
+      },
+      {
+       "room": "huset/n_matsal",
+       "at": [
+        0.5,
+        0.3
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 6,
+     "look_at": {
+      "room": "huset/n_matsal",
+      "at": [
+       0.15,
+       0.85
+      ],
+      "h": 1.2
+     },
+     "haunt": [
+      {
+       "id": "bv.grey_lady",
+       "t": -5.0
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/n_matsal",
+       "at": [
+        0.5,
+        0.3
+       ]
+      },
+      "huset/n_salen",
+      "huset/n_trapphall",
+      {
+       "room": "huset/n_kok",
+       "at": [
+        0.5,
+        0.5
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 3,
+     "haunt": [
+      {
+       "id": "bv.baby",
+       "t": -2.0
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/n_kok",
+       "at": [
+        0.5,
+        0.5
+       ]
+      },
+      "huset/n_trapphall",
+      {
+       "room": "huset/o_allrum",
+       "at": [
+        0.3,
+        0.6
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 3,
+     "haunt": [
+      {
+       "id": "bv.child_runs",
+       "t": -1.0
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/o_allrum",
+       "at": [
+        0.3,
+        0.6
+       ]
+      },
+      {
+       "room": "huset/o_allrum",
+       "at": [
+        0.4,
+        0.75
+       ]
+      },
+      {
+       "peek": "huset/o_grat"
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 9,
+     "peek": {
+      "room": "huset/o_grat",
+      "open": [
+       0.05,
+       0.3
+      ],
+      "close": [
+       0.7,
+       0.8
+      ],
+      "open_deg": 70
+     },
+     "haunt": [
+      {
+       "id": "bv.women_crying",
+       "t": -8.0
+      }
+     ]
+    },
+    {
+     "do": "rooms",
+     "route": [
+      {
+       "room": "huset/o_allrum",
+       "at": [
+        0.4,
+        0.75
+       ]
+      },
+      {
+       "room": "huset/o_bla",
+       "at": [
+        0.5,
+        0.5
+       ]
+      }
+     ],
+     "speed_mps": 0.8,
+     "ahead_m": 2.2,
+     "look_drop": 0.95,
+     "hold": 8,
+     "look_around_deg": 70,
+     "haunt": [
+      {
+       "id": "bv.door_close",
+       "t": -4.0
+      },
+      {
+       "id": "bv.weeper",
+       "t": -6.5
+      }
+     ]
+    }
+   ],
+   "end": {
+    "text": "Du klarade natten.",
+    "sub": "Härmed intygas att du har vistats i Borgvattnets prästgård mellan klockan 02.40 och 03.00.",
+    "at_s": 1.0,
+    "hold_s": 10.0,
+    "fade_s": 3.0,
+    "dim": 0.7
+   }
+  }
+ },
+ "tour": {
+  "segments": [
+   {
+    "do": "card",
+    "s": 4.5,
+    "hold": 0,
+    "text": "Borgvattnets prästgård",
+    "sub": "Ragunda, Jämtland · 1876",
+    "fade_in": false,
+    "pos": [
+     1420,
+     70.0,
+     1120
+    ],
+    "look_at": [
+     1594,
+     4.0,
+     951
+    ]
+   },
+   {
+    "do": "shot",
+    "s": 30,
+    "ease": true,
+    "keys": [
+     [
+      [
+       1420,
+       70.0,
+       1120
+      ],
+      [
+       1594,
+       4.0,
+       951
+      ]
+     ],
+     [
+      [
+       1490,
+       42.0,
+       1060
+      ],
+      [
+       1594,
+       4.0,
+       951
+      ]
+     ],
+     [
+      [
+       1550,
+       16.0,
+       1000
+      ],
+      [
+       1594,
+       3.0,
+       953
+      ]
+     ],
+     [
+      [
+       1588,
+       5.0,
+       976
+      ],
+      [
+       1594.8,
+       2.2,
+       957
+      ]
+     ],
+     [
+      [
+       1594.8,
+       1.9,
+       966
+      ],
+      [
+       1594.8,
+       1.6,
+       956
+      ]
+     ]
+    ],
+    "captions": [
+     {
+      "at": 2,
+      "s": 6,
+      "text": "Borgvattnet, Ragunda socken i Jämtland. Byn vid Borgsjön."
+     },
+     {
+      "at": 10,
+      "s": 7,
+      "text": "Uppe på berget, 470 meter över havet, ligger prästgården. Byggd 1876."
+     },
+     {
+      "at": 19,
+      "s": 8,
+      "text": "Röda huset, ladan, kyrkogården. Och prästgården, som ingen präst ville bo i."
+     }
+    ]
+   },
+   {
+    "do": "rooms",
+    "route": [
+     {
+      "pos": [
+       1594.8,
+       966
+      ]
+     },
+     {
+      "room": "huset/n_hall",
+      "at": [
+       0.5,
+       0.45
+      ]
+     }
+    ],
+    "speed_mps": 0.8,
+    "ahead_m": 2.2,
+    "look_drop": 0.95,
+    "hold": 3,
+    "captions": [
+     {
+      "at": 1,
+      "s": 6,
+      "text": "Farstukvisten och hallen. Här hörde kyrkoherde Otto Lindgren steg i tamburen, natt efter natt."
+     }
+    ]
+   },
+   {
+    "do": "rooms",
+    "route": [
+     {
+      "room": "huset/n_hall",
+      "at": [
+       0.5,
+       0.45
+      ]
+     },
+     "huset/n_trapphall",
+     {
+      "room": "huset/n_salen",
+      "at": [
+       0.3,
+       0.65
+      ]
+     }
+    ],
+    "speed_mps": 0.8,
+    "ahead_m": 2.2,
+    "look_drop": 0.95,
+    "hold": 7,
+    "look_at": {
+     "room": "huset/n_salen",
+     "at": [
+      0.36,
+      0.34
+     ],
+     "h": 0.7
+    },
+    "captions": [
+     {
+      "at": 3,
+      "s": 7,
+      "text": "Stora salen. Stenspisen, mattan, gungstolen."
+     },
+     {
+      "at": 10,
+      "s": 7,
+      "text": "Erik Lindgren satt här på kvällarna 1945–47. Tre gånger kastades han ur stolen av något han inte såg."
+     }
+    ]
+   },
+   {
+    "do": "rooms",
+    "route": [
+     {
+      "room": "huset/n_salen",
+      "at": [
+       0.3,
+       0.65
+      ]
+     },
+     {
+      "room": "huset/n_matsal",
+      "at": [
+       0.5,
+       0.45
+      ]
+     }
+    ],
+    "speed_mps": 0.8,
+    "ahead_m": 2.2,
+    "look_drop": 0.95,
+    "hold": 4,
+    "captions": [
+     {
+      "at": 2,
+      "s": 7,
+      "text": "Matsalen. 1930 såg Rudolf Tängdén en grå kvinna gå genom rummet och försvinna över tröskeln."
+     }
+    ]
+   },
+   {
+    "do": "rooms",
+    "route": [
+     {
+      "room": "huset/n_matsal",
+      "at": [
+       0.5,
+       0.45
+      ]
+     },
+     "huset/n_kammaren",
+     "huset/n_hall",
+     {
+      "room": "huset/n_exp",
+      "at": [
+       0.55,
+       0.45
+      ]
+     }
+    ],
+    "speed_mps": 0.8,
+    "ahead_m": 2.2,
+    "look_drop": 0.95,
+    "hold": 3,
+    "captions": [
+     {
+      "at": 4,
+      "s": 6,
+      "text": "Expeditionen. Kyrkböckerna, prästlängden på väggen."
+     }
+    ]
+   },
+   {
+    "do": "rooms",
+    "route": [
+     {
+      "room": "huset/n_exp",
+      "at": [
+       0.55,
+       0.45
+      ]
+     },
+     "huset/n_hall",
+     "huset/n_trapphall",
+     {
+      "room": "huset/o_allrum",
+      "at": [
+       0.5,
+       0.55
+      ]
+     }
+    ],
+    "speed_mps": 0.8,
+    "ahead_m": 2.2,
+    "look_drop": 0.95,
+    "hold": 2,
+    "captions": [
+     {
+      "at": 6,
+      "s": 6,
+      "text": "Upp till vindsvåningen."
+     }
+    ]
+   },
+   {
+    "do": "rooms",
+    "route": [
+     {
+      "room": "huset/o_allrum",
+      "at": [
+       0.5,
+       0.55
+      ]
+     },
+     {
+      "room": "huset/o_grat",
+      "at": [
+       0.6,
+       0.5
+      ]
+     }
+    ],
+    "speed_mps": 0.8,
+    "ahead_m": 2.2,
+    "look_drop": 0.95,
+    "hold": 6,
+    "look_around_deg": 60,
+    "captions": [
+     {
+      "at": 2,
+      "s": 8,
+      "text": "Gråterskornas rum. 1941 vaknade stiftssekreteraren Inga Flodin här klockan fyra."
+     },
+     {
+      "at": 10,
+      "s": 7,
+      "text": "Tre kvinnor i svart, lila och grått satt i en soffa som inte fanns där, och stirrade på henne."
+     }
+    ]
+   },
+   {
+    "do": "rooms",
+    "route": [
+     {
+      "room": "huset/o_grat",
+      "at": [
+       0.6,
+       0.5
+      ]
+     },
+     "huset/o_allrum",
+     {
+      "room": "huset/o_bla",
+      "at": [
+       0.45,
+       0.5
+      ]
+     }
+    ],
+    "speed_mps": 0.8,
+    "ahead_m": 2.2,
+    "look_drop": 0.95,
+    "hold": 5,
+    "look_around_deg": 50,
+    "captions": [
+     {
+      "at": 4,
+      "s": 7,
+      "text": "Blå rummet. Porträttet av pojken. Täcket som dras av i natten."
+     }
+    ]
+   }
+  ],
+  "end": {
+   "text": "Borgvattnets prästgård",
+   "sub": "Ett av Sveriges mest omtalade spökhus. Rekonstruktion i WorldScript.",
+   "at_s": 1.0,
+   "hold_s": 8.0,
+   "fade_s": 3.0,
+   "dim": 0.6
+  }
+ },
+ "start_menu": {
+  "title": "Borgvattnets prästgård",
+  "subtitle": "Ragunda, Jämtland · 1876",
+  "items": [
+   {
+    "label": "Titta runt",
+    "sub": "En sommardag, guidad, 4 min",
+    "mood": "day_visit",
+    "tour": "titta"
+   },
+   {
+    "label": "Gå själv",
+    "sub": "Samma dag, du styr (WASD, mus)",
+    "mood": "day_visit",
+    "free": true,
+    "view": 0
+   },
+   {
+    "label": "Människorna i huset",
+    "sub": "Sex berättelser i rummen där det hände, 5 min",
+    "mood": "memory",
+    "tour": "manniskor"
+   },
+   {
+    "label": "Natten",
+    "sub": "Klockan 02.40, ficklampa, 3 min",
+    "mood": "night_fear",
+    "tour": "natten"
+   },
+   {
+    "label": "Natten, gå själv",
+    "sub": "Du styr. Händelserna kommer när de vill.",
+    "mood": "night_fear",
+    "free": true,
+    "view": 0
+   }
+  ]
  }
 }

@@ -31,7 +31,15 @@ static func circle(y: float, r: float, cx: float = 0.0, cz: float = 0.0, seg: in
 
 
 ## Kropp ur varv nedifrån och upp (lika många punkter i varje), mjuka normaler; lock i botten och toppen.
-static func stack(st: SurfaceTool, rings: Array, col: Color, cap_bottom: bool = true, cap_top: bool = true) -> void:
+static func stack(st: SurfaceTool, rings_in: Array, col: Color, cap_bottom: bool = true, cap_top: bool = true) -> void:
+	# varven ska gå nedifrån och upp (annars vänds ytorna inåt): vänd en profil som går nedåt
+	var rings := rings_in
+	if (rings_in[rings_in.size() - 1][0] as Vector3).y < (rings_in[0][0] as Vector3).y:
+		rings = rings_in.duplicate()
+		rings.reverse()
+		var cb := cap_bottom
+		cap_bottom = cap_top
+		cap_top = cb
 	var nr := rings.size()
 	var m := (rings[0] as Array).size()
 	var cols: Array = []
@@ -134,20 +142,44 @@ static func blob(st: SurfaceTool, c: Vector3, r: float, col: Color) -> void:
 ## Blad: en spetsig, välvd skiva från bas längs dir, bredd åt side, tjocklek längs dir x side.
 static func leaf(st: SurfaceTool, base: Vector3, dir: Vector3, side: Vector3, length: float, width: float, thick: float, col: Color) -> void:
 	var up := dir.cross(side).normalized() * thick
-	var tip := base + dir * length
-	var mid := base + dir * length * 0.4
-	var l := mid - side * width * 0.5 + up * 0.3
-	var r := mid + side * width * 0.5 + up * 0.3
-	var t := mid + up
-	var b := mid - up * 0.4
-	for f: Array in [[base, l, t], [base, t, r], [tip, t, l], [tip, r, t], [base, b, l], [base, r, b], [tip, l, b], [tip, b, r]]:
-		var a: Vector3 = f[0]
-		var bb: Vector3 = f[1]
-		var cc: Vector3 = f[2]
-		var n := (bb - a).cross(cc - a).normalized()
-		if n.dot((a + bb + cc) / 3.0 - mid) < 0.0:
-			n = -n
-		Geo.tri(st, a, bb, cc, n, col)
+	# kanten: rundad, bredast lite före mitten, spetsen lite uppåtböjd; mittnerven upphöjd
+	var prof := [[0.0, 0.0], [0.15, 0.32], [0.38, 0.5], [0.62, 0.42], [0.85, 0.2], [1.0, 0.0]]
+	var left: Array = []
+	var right: Array = []
+	var mid: Array = []
+	for pr: Array in prof:
+		var t := float(pr[0])
+		var hw := float(pr[1]) * width
+		var bend := up * (t * t * 1.2)
+		left.append(base + dir * length * t - side * hw + bend + up * 0.2)
+		right.append(base + dir * length * t + side * hw + bend + up * 0.2)
+		mid.append(base + dir * length * t + bend + up * (0.9 if t > 0.0 and t < 1.0 else 0.4))
+	var under := -up * 0.4
+	var un := -up.normalized()
+	for i in prof.size() - 1:
+		var l0: Vector3 = left[i]
+		var l1: Vector3 = left[i + 1]
+		var r0: Vector3 = right[i]
+		var r1: Vector3 = right[i + 1]
+		var m0: Vector3 = mid[i]
+		var m1: Vector3 = mid[i + 1]
+		for f: Array in [[l0, m0, m1], [l0, m1, l1], [m0, r0, r1], [m0, r1, m1]]:
+			var a: Vector3 = f[0]
+			var bb: Vector3 = f[1]
+			var cc: Vector3 = f[2]
+			var n := (bb - a).cross(cc - a)
+			if n.length_squared() < 1e-14:
+				continue
+			n = n.normalized()
+			if n.dot(up) < 0.0:
+				n = -n
+			Geo.tri(st, a, bb, cc, n, col)
+		# kanterna och undersidan
+		if (l1 - l0).cross(under).length_squared() > 1e-14:
+			Geo.face4(st, l0, l1, l1 + under, l0 + under, l0 + side * width, col)
+			Geo.face4(st, r0, r1, r1 + under, r0 + under, r0 - side * width, col)
+		Geo.tri(st, l0 + under, l1 + under, r1 + under, un, col)
+		Geo.tri(st, l0 + under, r1 + under, r0 + under, un, col)
 
 
 ## Ovalt rör (ring) i planet (ax, ay) kring o.
@@ -196,3 +228,18 @@ class Parts:
 	func commit(mesh: ArrayMesh, mats: Dictionary) -> void:
 		for k: String in tools.keys():
 			Geo.commit(tools[k], mesh, mats.get(k, mats.get("_", null)), k)
+
+
+## Målat eller oljat trä (painted.gdshader, vertexfärgen = färgen), cachat i stilen.
+static func painted_mat(style: Object, wood: bool, wear: float = 0.4, timber: Color = Color(0.42, 0.28, 0.16)) -> ShaderMaterial:
+	var key := "period_painted:%s:%.2f:%s" % [str(wood), wear, timber.to_html(false)]
+	var make := func() -> ShaderMaterial:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://content/kinds/_shared/painted.gdshader")
+		m.set_shader_parameter("wood", 1.0 if wood else 0.0)
+		m.set_shader_parameter("wear", wear)
+		m.set_shader_parameter("timber", timber)
+		return m
+	if style != null and style.has_method("cached"):
+		return style.cached(key, make)
+	return make.call()

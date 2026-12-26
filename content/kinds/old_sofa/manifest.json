@@ -1,0 +1,16 @@
+{
+ "catalog": 1,
+ "id": "old_sofa",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Gammal soffa från prästgården (sekelskifte): snidad träram med krön och sarg, rullade armstöd, randig klädsel i gråa, lila och gräddvita ränder, eller mörkgrön knapptuftad sammet. Ca 1,8 m bred, ryggen mot väggen (-z).",
+ "tags": ["sofa", "furniture", "interior", "house", "vicarage", "period"],
+ "footprint_m": [1.86, 0.8],
+ "solid": true,
+ "height_m": 1.08,
+ "variants": 2,
+ "params": {},
+ "haunt": ["shift", "occupied"],
+ "haunt_at": {"occupied": [0.45, 0.46, 0.05]}
+}

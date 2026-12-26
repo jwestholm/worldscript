@@ -1196,6 +1196,50 @@
        }
       },
       {
+       "kind": "mora_clock",
+       "variants": 1,
+       "at": [
+        0.1,
+        0.3
+       ],
+       "rot_deg": 90,
+       "variant": 0
+      },
+      {
+       "kind": "old_chair",
+       "variants": 1,
+       "at": [
+        0.88,
+        0.62
+       ],
+       "rot_deg": -90,
+       "variant": 0
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.97,
+        0.75
+       ],
+       "rot_deg": -90,
+       "variant": 2,
+       "data": {
+        "hang_y": 1.55,
+        "text": "Herren välsigne detta hus"
+       }
+      },
+      {
+       "kind": "old_lamp",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "variant": 2,
+       "place": "ceiling"
+      },
+      {
        "kind": "picture",
        "variants": 1,
        "at": [
@@ -1212,6 +1256,16 @@
       }
      ],
      "n_trapphall": [
+      {
+       "kind": "old_lamp",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "variant": 2,
+       "place": "ceiling"
+      },
       {
        "kind": "picture",
        "variants": 1,
@@ -1243,6 +1297,140 @@
        }
       },
       {
+       "kind": "old_table",
+       "variants": 1,
+       "at": [
+        0.55,
+        0.5
+       ],
+       "variant": 2
+      },
+      {
+       "kind": "old_chair",
+       "variants": 1,
+       "at": [
+        [
+         0.43,
+         0.38
+        ],
+        [
+         0.67,
+         0.38
+        ],
+        [
+         0.43,
+         0.63
+        ],
+        [
+         0.67,
+         0.63
+        ]
+       ],
+       "rot_deg": [
+        0,
+        0,
+        180,
+        180
+       ],
+       "variant": 1,
+       "count": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "old_bed",
+       "variants": 1,
+       "at": [
+        [
+         0.2,
+         0.16
+        ],
+        [
+         0.42,
+         0.16
+        ]
+       ],
+       "rot_deg": [
+        0,
+        0
+       ],
+       "variant": 0,
+       "count": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "old_bed",
+       "variants": 1,
+       "at": [
+        0.1,
+        0.66
+       ],
+       "rot_deg": 90,
+       "variant": 0
+      },
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.94,
+        0.3
+       ],
+       "rot_deg": -90,
+       "variant": 0
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.97,
+        0.3
+       ],
+       "rot_deg": -90,
+       "variant": 4,
+       "data": {
+        "hang_y": 1.75
+       }
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.7,
+        0.03
+       ],
+       "variant": 2,
+       "data": {
+        "hang_y": 1.55,
+        "text": "Jag är A och O, begynnelsen och änden"
+       }
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.97,
+        0.7
+       ],
+       "rot_deg": -90,
+       "variant": 3,
+       "data": {
+        "hang_y": 1.6
+       }
+      },
+      {
+       "kind": "old_lamp",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "variant": 0,
+       "place": "ceiling"
+      },
+      {
        "kind": "radiator",
        "variants": 1,
        "place": "each_window"
@@ -1255,6 +1443,57 @@
       }
      ],
      "n_rosa": [
+      {
+       "kind": "old_bed",
+       "variants": 1,
+       "at": [
+        0.22,
+        0.55
+       ],
+       "rot_deg": 90,
+       "variant": 0
+      },
+      {
+       "kind": "old_table",
+       "variants": 1,
+       "at": [
+        0.75,
+        0.72
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "old_chair",
+       "variants": 1,
+       "at": [
+        0.75,
+        0.3
+       ],
+       "rot_deg": 200,
+       "variant": 2
+      },
+      {
+       "kind": "mora_clock",
+       "variants": 1,
+       "at": [
+        0.92,
+        0.25
+       ],
+       "rot_deg": -90,
+       "variant": 0
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.04
+       ],
+       "variant": 0,
+       "data": {
+        "hang_y": 1.6
+       }
+      },
       {
        "kind": "rug",
        "variants": 1,
@@ -1283,6 +1522,68 @@
      ],
      "n_kok": [
       {
+       "kind": "hearth",
+       "variants": 1,
+       "at": [
+        0.15,
+        0.5
+       ],
+       "rot_deg": 90,
+       "variant": 2
+      },
+      {
+       "kind": "old_table",
+       "variants": 1,
+       "at": [
+        0.6,
+        0.55
+       ],
+       "rot_deg": 90,
+       "variant": 2
+      },
+      {
+       "kind": "old_chair",
+       "variants": 1,
+       "at": [
+        [
+         0.4,
+         0.45
+        ],
+        [
+         0.8,
+         0.45
+        ],
+        [
+         0.4,
+         0.68
+        ],
+        [
+         0.8,
+         0.68
+        ]
+       ],
+       "rot_deg": [
+        90,
+        -90,
+        90,
+        -90
+       ],
+       "variant": 0,
+       "count": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.75,
+        0.07
+       ],
+       "variant": 1
+      },
+      {
        "kind": "rug",
        "variants": 1,
        "at": [
@@ -1295,6 +1596,16 @@
         "w": 2.6,
         "d": 0.9
        }
+      },
+      {
+       "kind": "old_lamp",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "variant": 1,
+       "place": "ceiling"
       },
       {
        "kind": "radiator",
@@ -1310,6 +1621,82 @@
      ],
      "n_kammaren": [
       {
+       "kind": "old_table",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.82
+       ],
+       "rot_deg": 180,
+       "variant": 3
+      },
+      {
+       "kind": "old_chair",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.66
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "mora_clock",
+       "variants": 1,
+       "at": [
+        0.08,
+        0.3
+       ],
+       "rot_deg": 90,
+       "variant": 1
+      },
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.82,
+        0.12
+       ],
+       "variant": 2
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.96,
+        0.5
+       ],
+       "rot_deg": -90,
+       "variant": 5,
+       "data": {
+        "hang_y": 1.6
+       }
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.03
+       ],
+       "variant": 1,
+       "data": {
+        "hang_y": 1.7
+       }
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.04,
+        0.65
+       ],
+       "rot_deg": 90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.55
+       }
+      },
+      {
        "kind": "rug",
        "variants": 1,
        "at": [
@@ -1321,6 +1708,16 @@
         "w": 1.8,
         "d": 1.3
        }
+      },
+      {
+       "kind": "old_lamp",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "variant": 1,
+       "place": "ceiling"
       },
       {
        "kind": "radiator",
@@ -1336,14 +1733,53 @@
      ],
      "n_salen": [
       {
+       "kind": "hearth",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.08
+       ],
+       "variant": 1
+      },
+      {
        "kind": "rocking_chair",
        "variants": 1,
        "at": [
-        0.42,
-        0.42
+        0.36,
+        0.34
        ],
-       "rot_deg": 165,
+       "rot_deg": 155,
        "variant": 0
+      },
+      {
+       "kind": "old_sofa",
+       "variants": 1,
+       "at": [
+        0.95,
+        0.5
+       ],
+       "rot_deg": -90,
+       "variant": 1
+      },
+      {
+       "kind": "old_chair",
+       "variants": 1,
+       "at": [
+        0.71,
+        0.3
+       ],
+       "rot_deg": 232,
+       "variant": 3
+      },
+      {
+       "kind": "old_table",
+       "variants": 1,
+       "at": [
+        0.8,
+        0.5
+       ],
+       "rot_deg": 90,
+       "variant": 1
       },
       {
        "kind": "rug",
@@ -1388,6 +1824,16 @@
        }
       },
       {
+       "kind": "old_lamp",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "variant": 0,
+       "place": "ceiling"
+      },
+      {
        "kind": "radiator",
        "variants": 1,
        "place": "each_window"
@@ -1400,6 +1846,59 @@
       }
      ],
      "n_matsal": [
+      {
+       "kind": "old_table",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "rot_deg": 90,
+       "variant": 2
+      },
+      {
+       "kind": "old_chair",
+       "variants": 1,
+       "at": [
+        [
+         0.3,
+         0.4
+        ],
+        [
+         0.3,
+         0.6
+        ],
+        [
+         0.7,
+         0.4
+        ],
+        [
+         0.7,
+         0.6
+        ]
+       ],
+       "rot_deg": [
+        90,
+        90,
+        -90,
+        -90
+       ],
+       "variant": 1,
+       "count": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.92,
+        0.5
+       ],
+       "rot_deg": -90,
+       "variant": 3
+      },
       {
        "kind": "rug",
        "variants": 1,
@@ -1428,6 +1927,16 @@
         "tilt_deg": 0.01,
         "dust": 0.1
        }
+      },
+      {
+       "kind": "old_lamp",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "variant": 0,
+       "place": "ceiling"
       },
       {
        "kind": "radiator",
@@ -1460,9 +1969,77 @@
        "rot_deg": 90
       }
      ],
-     "n_skafferi": [],
-     "n_linne": [],
+     "n_skafferi": [
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.15
+       ],
+       "variant": 1
+      }
+     ],
+     "n_linne": [
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.2
+       ],
+       "variant": 1
+      }
+     ],
      "o_grat": [
+      {
+       "kind": "old_bed",
+       "variants": 1,
+       "at": [
+        0.4,
+        0.2
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "old_sofa",
+       "variants": 1,
+       "at": [
+        0.62,
+        0.86
+       ],
+       "rot_deg": 180,
+       "variant": 0
+      },
+      {
+       "kind": "old_table",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.55
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.94,
+        0.3
+       ],
+       "rot_deg": -90,
+       "variant": 4
+      },
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.06,
+        0.55
+       ],
+       "rot_deg": 90,
+       "variant": 0
+      },
       {
        "kind": "rug",
        "variants": 1,
@@ -1477,6 +2054,16 @@
        }
       },
       {
+       "kind": "old_lamp",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "variant": 1,
+       "place": "ceiling"
+      },
+      {
        "kind": "radiator",
        "variants": 1,
        "place": "each_window"
@@ -1489,6 +2076,34 @@
       }
      ],
      "o_bla": [
+      {
+       "kind": "old_bed",
+       "variants": 1,
+       "at": [
+        0.3,
+        0.25
+       ],
+       "variant": 3
+      },
+      {
+       "kind": "sewing_machine",
+       "variants": 1,
+       "at": [
+        0.85,
+        0.8
+       ],
+       "rot_deg": 180
+      },
+      {
+       "kind": "old_chair",
+       "variants": 1,
+       "at": [
+        0.65,
+        0.55
+       ],
+       "rot_deg": 220,
+       "variant": 3
+      },
       {
        "kind": "picture",
        "variants": 1,
@@ -1517,6 +2132,16 @@
        }
       },
       {
+       "kind": "old_lamp",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "variant": 2,
+       "place": "ceiling"
+      },
+      {
        "kind": "radiator",
        "variants": 1,
        "place": "each_window"
@@ -1529,6 +2154,76 @@
       }
      ],
      "o_gula": [
+      {
+       "kind": "old_bed",
+       "variants": 1,
+       "at": [
+        [
+         0.2,
+         0.3
+        ],
+        [
+         0.55,
+         0.3
+        ]
+       ],
+       "rot_deg": [
+        0,
+        0
+       ],
+       "variant": 2,
+       "count": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "old_chair",
+       "variants": 1,
+       "at": [
+        0.85,
+        0.6
+       ],
+       "rot_deg": -90,
+       "variant": 0
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.97,
+        0.5
+       ],
+       "rot_deg": -90,
+       "variant": 2,
+       "data": {
+        "hang_y": 1.55,
+        "text": "Små små ord af kärlek tala hvarje dag, hemmet gör till himmel, lifvet till behag"
+       }
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.03,
+        0.5
+       ],
+       "rot_deg": 90,
+       "variant": 3,
+       "data": {
+        "hang_y": 1.55
+       }
+      },
+      {
+       "kind": "old_lamp",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "variant": 3,
+       "place": "ceiling"
+      },
       {
        "kind": "radiator",
        "variants": 1,
@@ -1557,6 +2252,49 @@
        }
       },
       {
+       "kind": "old_chair",
+       "variants": 1,
+       "at": [
+        [
+         0.15,
+         0.6
+        ],
+        [
+         0.15,
+         0.85
+        ]
+       ],
+       "rot_deg": [
+        90,
+        90
+       ],
+       "variant": 0,
+       "count": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.85,
+        0.75
+       ],
+       "rot_deg": -90,
+       "variant": 1
+      },
+      {
+       "kind": "old_lamp",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "variant": 2,
+       "place": "ceiling"
+      },
+      {
        "kind": "radiator",
        "variants": 1,
        "place": "each_window"
@@ -1570,6 +2308,25 @@
      ],
      "o_kammare": [
       {
+       "kind": "old_bed",
+       "variants": 1,
+       "at": [
+        0.3,
+        0.3
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "old_chair",
+       "variants": 1,
+       "at": [
+        0.75,
+        0.6
+       ],
+       "rot_deg": -90,
+       "variant": 0
+      },
+      {
        "kind": "radiator",
        "variants": 1,
        "place": "each_window"
@@ -1581,8 +2338,46 @@
        "place": "each_window"
       }
      ],
-     "o_forrad": [],
-     "o_linne": []
+     "o_forrad": [
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.3,
+        0.2
+       ],
+       "variant": 2
+      },
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.7,
+        0.15
+       ],
+       "variant": 1
+      }
+     ],
+     "o_linne": [
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.3,
+        0.15
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.7,
+        0.2
+       ],
+       "variant": 2
+      }
+     ]
     }
    }
   },
@@ -1644,5 +2439,8 @@
     "house_kind": "rural_house"
    }
   }
+ ],
+ "haunts": [
+  "tag:borgvattnet"
  ]
 }

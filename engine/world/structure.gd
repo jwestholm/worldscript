@@ -132,8 +132,9 @@ func push_out(p: Vector2, y: float, r: float, body_h: float = 1.6) -> Vector2:
 			var dl := d.length()
 			if dl < lim:
 				if dl < 1e-4:
+					# exakt på linjen: ut åt väggens normal (d är då redan en enhetsvektor)
 					d = Vector2(-ab.y, ab.x).normalized()
-					dl = 1e-4
+					dl = 1.0
 				p = c + d / dl * lim
 	return p
 
@@ -389,6 +390,10 @@ func find_path(a: Vector3, b: Vector3, r: float, margin: float = 3.0) -> Array:
 		return [b]
 	var lo := Vector2(minf(a2.x, b2.x), minf(a2.y, b2.y)) - Vector2.ONE * margin
 	var hi := Vector2(maxf(a2.x, b2.x), maxf(a2.y, b2.y)) + Vector2.ONE * margin
+	# ett orimligt stort sökområde (punkter långt isär: fel i indata) planeras inte: rutnätet blir för stort
+	if (hi - lo).x * (hi - lo).y > 120.0 * 120.0:
+		push_warning("find_path: för stort område %s - %s" % [a2, b2])
+		return []
 	var cen := func(i: Vector2i) -> Vector2: return (Vector2(i) + Vector2(0.5, 0.5)) * NAV_CELL
 	# start och mål i en upptagen ruta (tätt intill ett hinder): börja från närmaste fria
 	var ia := _nav_nearest(a2, y, r)

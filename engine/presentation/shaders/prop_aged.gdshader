@@ -45,7 +45,7 @@ void fragment() {
 	c = mix(c, vec3(0.5, 0.48, 0.44) * (0.9 + 0.2 * lo), dd * 0.7);
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough + 0.15 * dd + 0.1 * st - 0.1 * scr + 0.08 * (lo - 0.5), 0.15, 1.0);
-	SPECULAR = 0.35;
+	SPECULAR = mix(0.35, 0.1, smoothstep(0.8, 0.92, rough)); // tyg och matta ytor: nästan ingen glans (himlen speglas annars blå i flack vinkel)
 	// svag relief: bucklor och ojämnheter fångar släpljuset från lampan
 	float h = fbm2(sq * 3.0) * 0.6 + st * 0.3 - scr * 0.2;
 	vec3 dpdx = dFdx(VERTEX);

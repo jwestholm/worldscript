@@ -1,0 +1,16 @@
+{
+ "catalog": 1,
+ "id": "sewing_machine",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Trampsymaskin av Singer-typ (1900–1930): gjutjärnsstativ med spiraler och galler, trampa, stort svänghjul med rem, träskiva med lådor och ett svart maskinhuvud med guldornament, handhjul och trådrulle.",
+ "tags": ["sewing_machine", "furniture", "interior", "house", "vicarage", "period"],
+ "footprint_m": [0.95, 0.48],
+ "solid": true,
+ "height_m": 1.08,
+ "variants": 1,
+ "params": {},
+ "haunt": ["rattle", "shift"],
+ "haunt_at": {"rattle": [0, 0.9, 0]}
+}

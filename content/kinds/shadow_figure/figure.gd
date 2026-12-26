@@ -25,12 +25,23 @@ var crawl := false
 ## kastar skugga (sätts före _ready): en låg lampa på golvet ger långa skuggor av benen
 var shadows := false
 var _crawl_body: Node3D
+## pale: en blek, grå gengångare (den grå damen, gråterskorna) i stället för en svart skugga; tint = färgen
+var pale := false
+var tint := Color(0.62, 0.62, 0.6)
+## size: skala på hela gestalten (barnet ~0.6). Sätts före add_child.
+var size := 1.0
 
 
 func _ready() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = SHADER
 	_mat.set_shader_parameter("alpha", 0.0)
+	if pale:
+		_mat.set_shader_parameter("body_color", Vector3(tint.r, tint.g, tint.b))
+		_mat.set_shader_parameter("glow", 0.6)
+		_mat.set_shader_parameter("cloud", 0.55)
+	if size != 1.0:
+		scale = Vector3.ONE * size
 	if instant:
 		_fade = 1.0
 	if seated:
@@ -113,6 +124,8 @@ func _make_smoke() -> void:
 	_smat = ShaderMaterial.new()
 	_smat.shader = SMOKE
 	_smat.set_shader_parameter("alpha", 0.0)
+	if pale:
+		_smat.set_shader_parameter("smoke_color", Vector3(tint.r, tint.g, tint.b) * 0.8)
 	qm.material = _smat
 	_smoke.draw_pass_1 = qm
 	_smoke.position = Vector3(0, 1.05, 0)

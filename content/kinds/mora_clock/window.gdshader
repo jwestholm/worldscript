@@ -49,6 +49,7 @@ void fragment() {
 	brass *= 1.0 - 0.25 * smoothstep(0.88, 0.97, br);
 	c = mix(c, brass, lens);
 	float rough = mix(0.8, 0.3, max(lens, rod));
+	c = pow(c, vec3(2.2)); // färgerna ovan är sRGB
 	c = mood_surface(c, wpos, rough);
 	ALBEDO = c;
 	ROUGHNESS = rough;

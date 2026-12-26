@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.women_crying", "type": "sound", "summary": "Kvinnor som gråter tyst i ett annat rum (Gråterskornas rum).", "tags": ["crying", "voice", "woman", "spooky", "borgvattnet"], "recipe": "sob", "synth": {"seconds": 7.0, "hz": 320}, "variants": 3, "gain_db": -4}

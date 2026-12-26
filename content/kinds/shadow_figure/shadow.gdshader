@@ -7,6 +7,8 @@ render_mode unshaded, cull_back, depth_draw_opaque;
 uniform float alpha = 1.0;
 uniform float rim_k = 1.0;
 uniform float cloud = 1.0;
+uniform vec3 body_color = vec3(0.006, 0.005, 0.006); // pale: blekt grått (gengångare), annars svart skugga
+uniform float glow = 0.0; // pale: ett svagt eget sken och ljus kant
 varying vec3 wp;
 void vertex() {
 	vec3 w0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -37,5 +39,5 @@ void fragment() {
 		discard;
 	}
 	float rim = pow(1.0 - fres, 3.0) * smoothstep(0.02, 0.2, fres);
-	ALBEDO = vec3(0.006, 0.005, 0.006) + vec3(0.04, 0.045, 0.055) * rim * rim_k * (1.0 - 0.85 * near);
+	ALBEDO = body_color * (1.0 - 0.35 * smoke) + vec3(0.04, 0.045, 0.055) * rim * rim_k * (1.0 - 0.85 * near) + body_color * rim * glow * 2.0;
 }

@@ -1,0 +1,508 @@
+{
+ "catalog": 1,
+ "id": "haunt_bank.borgvattnet",
+ "type": "haunt",
+ "summary": "Spökhändelser i Borgvattnets prästgård: gungstolen, gråterskorna, den grå damen, barnet, stegen och det som släpas där uppe.",
+ "tags": [
+  "borgvattnet",
+  "haunted",
+  "vicarage",
+  "spooky"
+ ],
+ "bank": [
+  {
+   "id": "bv.rocking",
+   "summary": "Gungstolen i salen börjar gunga av sig själv, med ett torrt knarr i varje vändläge.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "rock"
+    }
+   ],
+   "target": {
+    "effect": "rock"
+   },
+   "distance": [
+    2.0,
+    14.0
+   ],
+   "intensity": [
+    0.1,
+    1.0
+   ],
+   "cooldown_s": 100,
+   "where": "indoor",
+   "weight": 3.0
+  },
+  {
+   "id": "bv.rocking_seen",
+   "summary": "Man tittar på gungstolen när den sätter igång; någon andas tungt i den.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "rock"
+    },
+    {
+     "t": 1.2,
+     "do": "sound",
+     "sound": "sound.breath",
+     "at": "target",
+     "db": -16
+    }
+   ],
+   "target": {
+    "effect": "rock"
+   },
+   "distance": [
+    1.5,
+    7.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 2.0
+  },
+  {
+   "id": "bv.rocking_throw",
+   "summary": "Gungstolen tippar plötsligt framåt med ett ryck, som när den kastade av kyrkoherde Lindgren.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "throw"
+    },
+    {
+     "t": 0.9,
+     "do": "react",
+     "s": 1.6
+    }
+   ],
+   "target": {
+    "effect": "throw"
+   },
+   "distance": [
+    1.2,
+    6.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.6,
+    1.0
+   ],
+   "cooldown_s": 400,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.5
+  },
+  {
+   "id": "bv.curtains",
+   "summary": "Ett kallt drag: gardinerna böljar in i rummet fast fönstret är stängt.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "sway"
+    }
+   ],
+   "target": {
+    "effect": "sway"
+   },
+   "distance": [
+    1.0,
+    7.0
+   ],
+   "intensity": [
+    0.1,
+    1.0
+   ],
+   "cooldown_s": 70,
+   "where": "indoor",
+   "weight": 1.5
+  },
+  {
+   "id": "bv.women_crying",
+   "summary": "Någonstans i huset gråter kvinnor, tyst och förtvivlat.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.women_crying",
+     "at": "far_room",
+     "db": -14
+    },
+    {
+     "t": 4.0,
+     "do": "sound",
+     "sound": "sound.women_crying",
+     "at": "far_room",
+     "db": -17
+    }
+   ],
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 160,
+   "where": "indoor",
+   "weight": 2.0
+  },
+  {
+   "id": "bv.baby",
+   "summary": "Ett spädbarn gråter, långt bort, under golvet eller ute i trädgården.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.baby_cry",
+     "at": "below",
+     "db": -18
+    },
+    {
+     "t": 5.5,
+     "do": "sound",
+     "sound": "sound.baby_cry",
+     "at": "outside",
+     "db": -24
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 200,
+   "max_per_run": 3,
+   "where": "indoor",
+   "weight": 1.6
+  },
+  {
+   "id": "bv.steps_above",
+   "summary": "Steg på övervåningen, fram och tillbaka mellan rummen.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.far_steps",
+     "at": "above",
+     "db": -8
+    }
+   ],
+   "intensity": [
+    0.1,
+    0.9
+   ],
+   "cooldown_s": 80,
+   "where": "indoor",
+   "weight": 2.0
+  },
+  {
+   "id": "bv.dragging",
+   "summary": "Något tungt släpas över golvet där uppe, som Erik Lindgren hörde.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.bed_scrape",
+     "at": "above",
+     "db": -6
+    },
+    {
+     "t": 1.6,
+     "do": "sound",
+     "sound": "sound.bed_scrape",
+     "at": "above",
+     "db": -7
+    },
+    {
+     "t": 3.4,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "above",
+     "db": -8
+    }
+   ],
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 220,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 1.2
+  },
+  {
+   "id": "bv.grey_lady",
+   "summary": "Den grå damen går tvärs över rummet längre fram och försvinner.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "cross",
+     "s": 5.0,
+     "speed": 0.9,
+     "pale": true,
+     "tint": [
+      0.62,
+      0.62,
+      0.6
+     ],
+     "vanish_seen": false
+    },
+    {
+     "t": 0.2,
+     "do": "cold",
+     "amount": 0.5,
+     "s": 10
+    }
+   ],
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 260,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 1.3
+  },
+  {
+   "id": "bv.child_runs",
+   "summary": "Ett barn springer förbi och fnittrar, borta innan man hinner vända sig.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "cross",
+     "s": 2.0,
+     "speed": 3.4,
+     "pale": true,
+     "tint": [
+      0.7,
+      0.7,
+      0.68
+     ],
+     "size": 0.58,
+     "vanish_seen": false
+    },
+    {
+     "t": 0.1,
+     "do": "sound",
+     "sound": "sound.footsteps_run",
+     "at": "near",
+     "db": -10
+    },
+    {
+     "t": 1.4,
+     "do": "sound",
+     "sound": "sound.giggle",
+     "at": "far_room",
+     "db": -14
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 220,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 1.4
+  },
+  {
+   "id": "bv.weeper",
+   "summary": "En blek kvinna i lila står med ryggen mot en och gråter; när hon vänder sig om är hon borta.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.women_crying",
+     "at": "target",
+     "db": -12
+    },
+    {
+     "t": 0.3,
+     "do": "figure",
+     "path": "ahead",
+     "s": 6.0,
+     "pale": true,
+     "tint": [
+      0.5,
+      0.44,
+      0.56
+     ],
+     "face_away": true,
+     "turn_s": 4.5,
+     "vanish_turn": true
+    }
+   ],
+   "intensity": [
+    0.6,
+    1.0
+   ],
+   "cooldown_s": 400,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.0
+  },
+  {
+   "id": "bv.dining_door",
+   "summary": "En dörr öppnas sakta och kraftiga steg går mot köket, men ingen syns.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "door",
+     "vel": 1.3
+    },
+    {
+     "t": 0.8,
+     "do": "sound",
+     "sound": "sound.far_steps",
+     "at": "target",
+     "db": -6
+    }
+   ],
+   "target": {
+    "door": true
+   },
+   "distance": [
+    2.0,
+    10.0
+   ],
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 120,
+   "where": "indoor",
+   "weight": 1.6
+  },
+  {
+   "id": "bv.door_close",
+   "summary": "En dörr stängs knarrande.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "door",
+     "vel": -0.9
+    }
+   ],
+   "target": {
+    "door": true
+   },
+   "distance": [
+    2.0,
+    12.0
+   ],
+   "intensity": [
+    0.1,
+    0.9
+   ],
+   "cooldown_s": 60,
+   "where": "indoor",
+   "weight": 1.2
+  },
+  {
+   "id": "bv.dark_man",
+   "summary": "En mörk man med hatt passerar i en dörröppning.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "cross",
+     "s": 3.0,
+     "speed": 1.6,
+     "vanish_seen": false
+    }
+   ],
+   "intensity": [
+    0.5,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 0.8
+  },
+  {
+   "id": "bv.knock",
+   "summary": "Tre knackningar på ytterdörren. Ingen står där.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "far_room",
+     "db": -6
+    }
+   ],
+   "intensity": [
+    0.1,
+    1.0
+   ],
+   "cooldown_s": 150,
+   "where": "indoor",
+   "weight": 1.0
+  },
+  {
+   "id": "bv.whisper",
+   "summary": "Någon viskar bakom en.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.whisper",
+     "at": "behind",
+     "db": -16
+    }
+   ],
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 140,
+   "where": "indoor",
+   "weight": 1.0
+  },
+  {
+   "id": "bv.figure_window",
+   "summary": "En blek gestalt står ute i trädgården och tittar in, där barnet ska ha grävts ner.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "figure",
+     "path": "window",
+     "s": 5.0,
+     "speed": 0.5,
+     "pale": true,
+     "tint": [
+      0.62,
+      0.62,
+      0.6
+     ],
+     "vanish_seen": true
+    }
+   ],
+   "target": {
+    "window": true
+   },
+   "distance": [
+    2.0,
+    12.0
+   ],
+   "in_view": true,
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 240,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 1.2
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.baby_cry", "type": "sound", "summary": "Ett spädbarn gråter, långt bort, genom väggarna.", "tags": ["crying", "baby", "child", "voice", "spooky", "borgvattnet"], "recipe": "baby", "synth": {"seconds": 5.0, "hz": 470}, "variants": 3, "gain_db": -6}

@@ -140,6 +140,13 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	_use_external_worlds()
+	# en namngiven tur kan ha en egen stämning ("mood" i turen): natten börjar på natten (om inte --mood säger annat)
+	var tl_name := String(cli.get("tour_name", "")) if cli["tour"] else ""
+	var tli2 := OS.get_cmdline_user_args().find("--tour-list")
+	if tl_name == "" and tli2 >= 0 and tli2 + 1 < OS.get_cmdline_user_args().size():
+		tl_name = OS.get_cmdline_user_args()[tli2 + 1]
+	if tl_name != "" and mood_override == "":
+		mood_override = String(demo.get("tours", {}).get(tl_name, {}).get("mood", ""))
 	if cli["dump"] != "":
 		_dump_layout()
 		return
@@ -2084,6 +2091,11 @@ func _wall_check() -> void:
 
 ## Turens längd (och med --tour-list varje segment): skrivs när världen finns (bygget går i en tråd).
 func _print_tour_list() -> void:
+	# --tour-list <namn>: listan för en namngiven tur (utan att köra den)
+	var ua0 := OS.get_cmdline_user_args()
+	var tli := ua0.find("--tour-list")
+	if not touring and tli >= 0 and tli + 1 < ua0.size() and demo.get("tours", {}).has(ua0[tli + 1]):
+		tour_name = ua0[tli + 1]
 	var tr: Dictionary = demo.get("tours", {}).get(tour_name, demo.get("tour", {})) if tour_name != "" else demo.get("tour", {})
 	print("TOUR %s: %.0f s" % [tour_name if tour_name != "" else "standard", Camera.tour_length(tr, ctx)])
 	if "--tour-list" in OS.get_cmdline_user_args():

@@ -1,0 +1,18 @@
+{
+ "catalog": 1,
+ "id": "old_table",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Gammalt bord från prästgården (1900–1950): runt bord med lång rosa duk och spetsduk, ovalt pelarbord med lejonfötter i mörkt trä, matbord i mahogny (1,6 x 0,9 m), skrivbord med lådhurtsar och mässingslampa, eller nattduksbord med bordslampa.",
+ "tags": ["table", "desk", "nightstand", "furniture", "interior", "house", "vicarage", "period"],
+ "footprint_m": [1.0, 0.9],
+ "solid": true,
+ "height_m": 0.8,
+ "variants": 5,
+ "params": {
+  "cloth": {"type": "any", "default": [], "doc": "dukens färg i variant 0, [r, g, b] (0..1) eller \"#rrggbb\"; tomt = gammelrosa"}
+ },
+ "haunt": ["shift", "rattle"],
+ "haunt_at": {"rattle": [0, 0.78, 0]}
+}

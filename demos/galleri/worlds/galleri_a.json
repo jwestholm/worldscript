@@ -9,6 +9,194 @@
  "season": "summer",
  "time_of_day": "day",
  "layers": [
-  {"use": "terrain.heightfield", "id": "terrain", "params": {"height_m": 0.0, "detail_m": 0.0, "edge_rise_m": 0}}
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 0.0,
+    "detail_m": 0.0,
+    "edge_rise_m": 0
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "beds",
+   "params": {
+    "kind": "old_bed",
+    "at": [
+     [
+      5,
+      12,
+      0,
+      0
+     ],
+     [
+      8,
+      12,
+      0,
+      1
+     ],
+     [
+      11,
+      12,
+      0,
+      2
+     ],
+     [
+      14,
+      12,
+      0,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "chairs",
+   "params": {
+    "kind": "old_chair",
+    "at": [
+     [
+      5,
+      17,
+      0,
+      0
+     ],
+     [
+      6.5,
+      17,
+      0,
+      1
+     ],
+     [
+      8.2,
+      17,
+      0,
+      2
+     ],
+     [
+      10,
+      17,
+      0,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "tables",
+   "params": {
+    "kind": "old_table",
+    "at": [
+     [
+      5,
+      22,
+      0,
+      0
+     ],
+     [
+      7.5,
+      22,
+      0,
+      1
+     ],
+     [
+      10,
+      22,
+      0,
+      2
+     ],
+     [
+      12.6,
+      22,
+      0,
+      3
+     ],
+     [
+      14.6,
+      22,
+      0,
+      4
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "sofas",
+   "params": {
+    "kind": "old_sofa",
+    "at": [
+     [
+      18,
+      12,
+      0,
+      0
+     ],
+     [
+      21,
+      12,
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "cabinets",
+   "params": {
+    "kind": "old_cabinet",
+    "at": [
+     [
+      18,
+      17,
+      0,
+      0
+     ],
+     [
+      20,
+      17,
+      0,
+      1
+     ],
+     [
+      22,
+      17,
+      0,
+      2
+     ],
+     [
+      24,
+      17,
+      0,
+      3
+     ],
+     [
+      26,
+      17,
+      0,
+      4
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "sewing",
+   "params": {
+    "kind": "sewing_machine",
+    "at": [
+     [
+      18,
+      22,
+      0,
+      0
+     ]
+    ]
+   }
+  }
  ]
 }

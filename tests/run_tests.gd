@@ -257,6 +257,12 @@ func _init() -> void:
 	# en cellvägg stoppar: från korridoren rakt in i väggen mellan två celler
 	var cw := Vector2(32.0 + 12.25, kr.position.y - 0.3)
 	_ok(stc.push_out(cw, ky, 0.3) != cw, "väggen mellan korridor och cell stoppar")
+	# en punkt exakt på en väggs mittlinje knuffas ut en väggtjocklek, inte kilometervis (division med 1e-4)
+	var stl := preload("res://engine/world/structure.gd").new()
+	stl.add_wall(Vector2(0, 0), Vector2(4, 0), 0.0, 2.5, 0.12, "t")
+	var onl: Vector2 = stl.push_out(Vector2(2, 0), 0.0, 0.3)
+	_ok(onl.distance_to(Vector2(2, 0)) < 0.5 and onl.distance_to(Vector2(2, 0)) > 0.3, "punkt på väggens linje knuffas bara ut lite (%.2f m)" % onl.distance_to(Vector2(2, 0)))
+	_ok(stl.find_path(Vector3(2, 0, -4000), Vector3(2, 0, 1), 0.3).is_empty(), "find_path vägrar orimligt stora områden")
 	# dörröppningen till en cell går att passera
 	var door := Vector2(32.0 + 9.0 + 1.62, kr.position.y)
 	_ok(stc.push_out(door, ky, 0.3).distance_to(door) < 0.05, "en öppen celldörr går att gå igenom")

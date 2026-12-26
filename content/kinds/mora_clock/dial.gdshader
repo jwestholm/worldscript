@@ -148,6 +148,7 @@ void fragment() {
 	// smuts och fingeravtryck nedtill där man drar upp uret
 	c *= 1.0 - age * 0.18 * smoothstep(0.2, 0.9, -p.y) * smoothstep(0.4, 0.7, fbm2(p * 6.0 + 4.0));
 	float rough = 0.35 + 0.3 * age;
+	c = pow(c, vec3(2.2)); // färgerna ovan är sRGB
 	c = mood_surface(c, wpos, rough);
 	ALBEDO = c;
 	ROUGHNESS = rough;

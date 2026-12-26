@@ -1,0 +1,224 @@
+extends RefCounted
+## Gamla lampor i prästgården. 0-2 hänger i taket (data.ceiling_h, satt av interior.furnish) i en pendel
+## ("Pendant", vridpunkt i taket) som kan gunga; 3 står på ett bord (data.y_off sätts av möbleraren).
+## 0 mässingskrona med tre armar, glasskärmar och orange pärlfransar; 1 glaspendel från femtiotalet (opalglas
+## med mässingshatt, i sladd); 2 plafond: mässingsring med en frostad glasskål tätt under taket;
+## 3 liten mässingslampa med veckad tygskärm.
+## Glödlamporna och skärmarna lyser varmt efter mörkret (style.dark, 0 = dag); 0-2 har ett varmt rumsljus
+## (OmniLight3D utan skugga, ~5 m) som är släckt i dagsljus.
+
+const Geo = preload("res://engine/presentation/geo.gd")
+const Wear = preload("res://engine/presentation/wear.gd")
+const HauntNode = preload("res://content/kinds/_shared/haunt_node.gd")
+const PG = preload("res://content/kinds/_shared/period_geo.gd")
+
+const WARM := Color(1.0, 0.76, 0.48)
+
+
+func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
+	var v := clampi(int(e.get("variant", 0)), 0, 3)
+	var cond := snappedf(clampf(float(p.get("condition", 0.5)), 0.0, 1.0), 0.1)
+	var dk := float(style.get("dark")) if style != null and style.get("dark") != null else 0.0
+	if bool(p.get("lit", false)):
+		dk = 1.0
+	var glow := clampf((dk - 0.15) / 0.6, 0.0, 1.0)
+	var root: Node3D = HauntNode.new()
+	var mesh: ArrayMesh = style.cached("old_lamp:%d:%.1f:%.2f" % [v, cond, snappedf(glow, 0.05)], func() -> ArrayMesh: return _build(v, cond, snappedf(glow, 0.05), style))
+	if v == 3:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		root.add_child(mi)
+		return root
+	var h := float(p.get("ceiling_h", 2.6))
+	var body_drop: float = [0.62, 0.55, 0.0][v]
+	var drop := clampf(body_drop, 0.0, maxf(h - 1.9, 0.0)) if v < 2 else 0.0
+	var fixed := Geo.begin()
+	var brass := Color(0.66, 0.52, 0.28)
+	# takrosetten
+	PG.lathe(fixed, [[h - 0.035, 0.0], [h - 0.035, 0.03], [h - 0.03, 0.05], [h - 0.012, 0.062], [h, 0.064]], brass, 0.0, 0.0, 18, false)
+	var fm := ArrayMesh.new()
+	Geo.commit(fixed, fm, Wear.material(style, "brass", [0.66, 0.52, 0.28], cond))
+	var fmi := MeshInstance3D.new()
+	fmi.mesh = fm
+	root.add_child(fmi)
+	var pend := Node3D.new()
+	pend.name = "Pendant"
+	pend.position = Vector3(0, h - 0.035, 0)
+	root.add_child(pend)
+	# kedja (kronan) eller sladd (pendeln) ner till kroppen
+	var link := Geo.begin()
+	if v == 0:
+		var n := int(drop / 0.028)
+		for k in n:
+			var y := -float(k) * 0.028 - 0.014
+			var ax := Vector3.RIGHT if k % 2 == 0 else Vector3.BACK
+			PG.oval_ring(link, Vector3(0, y, 0), ax, Vector3.UP, 0.007, 0.016, 0.0022, brass, 10, 4)
+	elif v == 1:
+		Geo.cylinder(link, Vector3.ZERO, Vector3(0, -drop, 0), 0.0035, 6, Color(0.12, 0.11, 0.1), false)
+	if v < 2:
+		var lm := ArrayMesh.new()
+		Geo.commit(link, lm, Wear.material(style, "brass", [0.66, 0.52, 0.28], cond) if v == 0 else style.vc_mat("old_lamp_cord", 0.7))
+		var lmi := MeshInstance3D.new()
+		lmi.mesh = lm
+		pend.add_child(lmi)
+	var bmi := MeshInstance3D.new()
+	bmi.mesh = mesh
+	bmi.position = Vector3(0, -drop, 0)
+	pend.add_child(bmi)
+	var lt := OmniLight3D.new()
+	lt.name = "Light"
+	lt.light_color = WARM
+	lt.omni_range = 5.0
+	lt.omni_attenuation = 1.4
+	lt.shadow_enabled = false
+	lt.light_energy = [1.6, 1.2, 1.1][v] * glow
+	lt.visible = glow > 0.0
+	lt.position = Vector3(0, -drop - [0.18, 0.14, 0.09][v], 0)
+	pend.add_child(lt)
+	return root
+
+
+static func _glass_mat(style: Object, key: String, col: Color, emit: Color, glow: float, alpha: float = 1.0) -> StandardMaterial3D:
+	return style.cached("old_lamp_glass:%s:%.2f" % [key, glow], func() -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(col.r, col.g, col.b, alpha)
+		if alpha < 1.0:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 0.25
+		m.metallic_specular = 0.7
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.emission_enabled = true
+		m.emission = emit
+		m.emission_energy_multiplier = 0.02 + glow * 2.2
+		return m)
+
+
+static func _build(v: int, cond: float, glow: float, style: Object) -> ArrayMesh:
+	var parts := PG.Parts.new()
+	var br := parts.get_st("brass")
+	var w := Color.WHITE
+	var mats := {"brass": Wear.material(style, "brass", [0.68, 0.53, 0.27], cond)}
+	match v:
+		0:
+			var glass := parts.get_st("glass")
+			var bead := parts.get_st("bead")
+			var bulb := parts.get_st("bulb")
+			# mittstammen: balustrar, en kula och en ekollon nedtill
+			PG.lathe(br, [[0.0, 0.012], [-0.02, 0.012], [-0.03, 0.02], [-0.06, 0.012], [-0.09, 0.016], [-0.11, 0.03], [-0.15, 0.045],
+				[-0.19, 0.04], [-0.21, 0.02], [-0.25, 0.015], [-0.28, 0.03], [-0.3, 0.04], [-0.32, 0.03], [-0.36, 0.012], [-0.38, 0.0]].map(func(q: Array) -> Array: return [q[0], q[1]]), w, 0.0, 0.0, 16)
+			for k in 3:
+				var a := TAU * float(k) / 3.0 + PI / 6.0
+				var d := Vector3(cos(a), 0, sin(a))
+				# armen: ut och upp i en S-båge, sedan ner till skärmhållaren
+				var pts: Array = []
+				var rad: Array = []
+				for j in 13:
+					var t := float(j) / 12.0
+					var rr := 0.03 + t * 0.25
+					var y := -0.17 + sin(t * PI) * 0.07 - t * 0.02
+					pts.append(d * rr + Vector3(0, y, 0))
+					rad.append(lerpf(0.009, 0.006, t))
+				PG.rod(br, pts, rad, w, 8)
+				# en liten volut under armen
+				PG.scroll(br, d * 0.09 + Vector3(0, -0.2, 0), d, Vector3.DOWN, PI * 0.0, PI * 1.6, 0.04, 0.012, 0.005, 0.003, w, 12, 5)
+				var tip: Vector3 = pts[pts.size() - 1]
+				# hållaren och skärmen (klocka, öppning nedåt) med pärlfrans
+				PG.lathe(br, [[0.0, 0.006], [-0.015, 0.012], [-0.03, 0.028], [-0.034, 0.03]].map(func(q: Array) -> Array: return [tip.y + float(q[0]), q[1]]), w, tip.x, tip.z, 12)
+				var sc := tip + Vector3(0, -0.03, 0)
+				var prof := [[0.0, 0.03], [-0.02, 0.045], [-0.05, 0.065], [-0.08, 0.08], [-0.1, 0.088], [-0.11, 0.09]]
+				var rings: Array = []
+				for pr: Array in prof:
+					rings.append(PG.circle(sc.y + float(pr[0]), float(pr[1]), sc.x, sc.z, 20))
+				PG.stack(glass, rings, w, false, false)
+				PG.lathe(bulb, [[-0.02, 0.012], [-0.03, 0.02], [-0.06, 0.024], [-0.075, 0.014], [-0.08, 0.0]].map(func(q: Array) -> Array: return [sc.y + float(q[0]), q[1]]), w, sc.x, sc.z, 10)
+				PG.oval_ring(br, sc + Vector3(0, -0.11, 0), Vector3.RIGHT, Vector3.BACK, 0.091, 0.091, 0.003, w, 24, 4)
+				for s in 26:
+					var sa := TAU * float(s) / 26.0
+					var top := sc + Vector3(cos(sa) * 0.09, -0.112, sin(sa) * 0.09)
+					var ln := 0.05 + 0.012 * float(s % 2)
+					Geo.cylinder(bead, top, top + Vector3(0, -ln, 0), 0.0012, 3, w, false)
+					for b in 4:
+						PG.blob(bead, top + Vector3(0, -ln * float(b + 1) / 4.0, 0), 0.0035 if b < 3 else 0.005, w)
+			mats["glass"] = _glass_mat(style, "amber", Color(0.95, 0.8, 0.55), Color(1.0, 0.7, 0.38), glow, 0.82)
+			mats["bulb"] = _glass_mat(style, "bulb", Color(0.98, 0.95, 0.85), Color(1.0, 0.82, 0.55), glow * 1.5)
+			mats["bead"] = style.cached("old_lamp_beads", func() -> StandardMaterial3D:
+				var m := StandardMaterial3D.new()
+				m.albedo_color = Color(0.92, 0.42, 0.08)
+				m.roughness = 0.15
+				m.metallic_specular = 0.9
+				m.emission_enabled = true
+				m.emission = Color(0.6, 0.2, 0.02)
+				m.emission_energy_multiplier = 0.15
+				return m)
+		1:
+			var glass := parts.get_st("glass")
+			var bulb := parts.get_st("bulb")
+			# mässingshatt, sedan en hög kupa av opalglas med en tjockare kant
+			PG.lathe(br, [[0.0, 0.008], [-0.02, 0.01], [-0.03, 0.024], [-0.045, 0.04], [-0.05, 0.042]], w, 0.0, 0.0, 18)
+			var rings: Array = []
+			for pr: Array in [[-0.045, 0.038], [-0.06, 0.058], [-0.09, 0.08], [-0.13, 0.1], [-0.18, 0.118], [-0.22, 0.13], [-0.25, 0.14], [-0.262, 0.142], [-0.268, 0.138]]:
+				rings.append(PG.circle(float(pr[0]), float(pr[1]), 0.0, 0.0, 28))
+			PG.stack(glass, rings, w, false, false)
+			PG.lathe(bulb, [[-0.05, 0.012], [-0.07, 0.022], [-0.11, 0.03], [-0.13, 0.018], [-0.14, 0.0]], w, 0.0, 0.0, 12)
+			mats["glass"] = _glass_mat(style, "opal", Color(0.93, 0.9, 0.82), Color(1.0, 0.85, 0.62), glow)
+			mats["bulb"] = _glass_mat(style, "bulb", Color(0.98, 0.95, 0.85), Color(1.0, 0.82, 0.55), glow * 1.5)
+		2:
+			var glass := parts.get_st("glass")
+			var bulb := parts.get_st("bulb")
+			# plafonden: platta mot taket, mässingsring med tre skruvar, en frostad skål under
+			PG.lathe(br, [[-0.035, 0.0], [-0.035, 0.08], [-0.05, 0.1], [-0.07, 0.17], [-0.075, 0.175], [-0.082, 0.17]], w, 0.0, 0.0, 28, false)
+			for k in 3:
+				var a := TAU * float(k) / 3.0
+				PG.blob(br, Vector3(cos(a) * 0.17, -0.077, sin(a) * 0.17), 0.008, w)
+			var rings: Array = []
+			for pr: Array in [[-0.075, 0.165], [-0.1, 0.155], [-0.125, 0.13], [-0.145, 0.095], [-0.155, 0.05], [-0.158, 0.0]]:
+				rings.append(PG.circle(float(pr[0]), maxf(float(pr[1]), 0.001), 0.0, 0.0, 28))
+			PG.stack(glass, rings, w, false, false)
+			PG.blob(br, Vector3(0, -0.162, 0), 0.012, w)
+			PG.lathe(bulb, [[-0.04, 0.015], [-0.06, 0.026], [-0.09, 0.03], [-0.11, 0.0]], w, 0.0, 0.0, 12)
+			mats["glass"] = _glass_mat(style, "frost", Color(0.92, 0.9, 0.86), Color(1.0, 0.86, 0.66), glow, 0.9)
+			mats["bulb"] = _glass_mat(style, "bulb", Color(0.98, 0.95, 0.85), Color(1.0, 0.82, 0.55), glow * 1.5)
+		3:
+			var shade := parts.get_st("shade")
+			var bulb := parts.get_st("bulb")
+			# rund fot med vulst, smal svarvad stam, strömbrytare med vred, veckad tygskärm (kon)
+			PG.lathe(br, [[0.0, 0.0], [0.0, 0.07], [0.006, 0.072], [0.014, 0.066], [0.02, 0.05], [0.026, 0.024], [0.036, 0.016], [0.05, 0.012],
+				[0.06, 0.018], [0.07, 0.012], [0.2, 0.009], [0.21, 0.016], [0.24, 0.016], [0.25, 0.01], [0.27, 0.012], [0.29, 0.012]], w, 0.0, 0.0, 18)
+			Geo.cylinder(br, Vector3(0.012, 0.226, 0), Vector3(0.03, 0.226, 0), 0.003, 6, w)
+			PG.blob(br, Vector3(0.033, 0.226, 0), 0.006, w)
+			PG.lathe(bulb, [[0.29, 0.014], [0.31, 0.022], [0.34, 0.026], [0.36, 0.014], [0.365, 0.0]], w, 0.0, 0.0, 10)
+			# skärmens hållare: tre trådar upp till ringen
+			for k in 3:
+				var a := TAU * float(k) / 3.0
+				Geo.cylinder(br, Vector3(0, 0.3, 0), Vector3(cos(a) * 0.05, 0.39, sin(a) * 0.05), 0.0015, 4, w, false)
+			# veckad skärm: 24 veck, utåt och inåt varannan
+			var n := 48
+			var yb := 0.27
+			var yt := 0.4
+			for k in n:
+				var a0 := TAU * float(k) / float(n)
+				var a1 := TAU * float(k + 1) / float(n)
+				var rb0 := 0.11 * (1.0 + 0.04 * float(k % 2))
+				var rb1 := 0.11 * (1.0 + 0.04 * float((k + 1) % 2))
+				var rt0 := 0.055 * (1.0 + 0.06 * float(k % 2))
+				var rt1 := 0.055 * (1.0 + 0.06 * float((k + 1) % 2))
+				var cream := Color(0.9, 0.84, 0.7)
+				Geo.face4(shade, Vector3(cos(a0) * rb0, yb, sin(a0) * rb0), Vector3(cos(a1) * rb1, yb, sin(a1) * rb1), Vector3(cos(a1) * rt1, yt, sin(a1) * rt1), Vector3(cos(a0) * rt0, yt, sin(a0) * rt0), Vector3(0, 0.33, 0), cream)
+			PG.oval_ring(br, Vector3(0, yb, 0), Vector3.RIGHT, Vector3.BACK, 0.112, 0.112, 0.002, w, 32, 4)
+			PG.oval_ring(br, Vector3(0, yt, 0), Vector3.RIGHT, Vector3.BACK, 0.057, 0.057, 0.002, w, 24, 4)
+			mats["shade"] = style.cached("old_lamp_shade:%.2f" % glow, func() -> StandardMaterial3D:
+				var m := StandardMaterial3D.new()
+				m.vertex_color_use_as_albedo = true
+				m.roughness = 0.9
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+				m.emission_enabled = true
+				m.emission = Color(1.0, 0.72, 0.42)
+				m.emission_energy_multiplier = 0.01 + glow * 1.6
+				# ljuset lyser igenom tyget
+				m.backlight_enabled = true
+				m.backlight = Color(0.6, 0.45, 0.3)
+				return m)
+			mats["bulb"] = _glass_mat(style, "bulb", Color(0.98, 0.95, 0.85), Color(1.0, 0.82, 0.55), glow * 1.5)
+	var mesh := ArrayMesh.new()
+	parts.commit(mesh, mats)
+	return mesh

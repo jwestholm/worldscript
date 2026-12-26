@@ -15,6 +15,7 @@ signal fired(id: String, haunt: Dictionary) ## en händelse har börjat (rädsla
 ##                            i s sekunder (sätter "spot" där den ligger); off/flicker gäller även den liggande lampan
 ##   figure {path: window|cross|stairs_down|stand|outside_run|corner|charge, s, speed, chase?, keep_m?}
 ##   clear: alla figurer försvinner
+##   figure {pale: true, tint: [r,g,b]}: en blek grå gengångare i stället för en svart skugga; {size: 0.6}: ett barn
 ##   figure {mirror_only: true}: syns bara i speglar och glas; {vanish_turn: true}: borta när man vänder sig om
 ##     {no_glitch: true}: räknas inte som närvaro (lampan fladdrar inte av den: händelsen styr lampan själv)
 ##     {side_m: 0.8}: "behind" så långt åt sidan (över axeln); {cloud: 0..1}: hur mycket den ryker (1 = rök, 0 = tät form)
@@ -1081,6 +1082,14 @@ func _spawn_figure(st: Dictionary, tg: Dictionary, cam: Camera3D) -> void:
 		f.set("crawl", true)
 	if bool(st.get("shadows", false)):
 		f.set("shadows", true)
+	# pale: blek grå gengångare (tint [r,g,b]); size: skala (ett barn ~0.6)
+	if bool(st.get("pale", false)):
+		f.set("pale", true)
+		var tn: Array = st.get("tint", [])
+		if tn.size() >= 3:
+			f.set("tint", Color(float(tn[0]), float(tn[1]), float(tn[2])))
+	if st.has("size"):
+		f.set("size", float(st["size"]))
 	world_root.add_child(f)
 	f.global_position = path[0]
 	# vänd mot banans riktning redan från början (en figur som står still vänds annars aldrig: den stod i profil)

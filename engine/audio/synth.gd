@@ -6,9 +6,9 @@ extends RefCounted
 const Rng = preload("res://engine/core/rng.gd")
 
 const SR := 22050
-const VERSION := 8 # höj när ett recept ändras (ogiltigförklarar cachen)
+const VERSION := 9 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
-	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring", "scream", "stinger", "bell"]
+	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring", "scream", "stinger", "bell", "sob", "baby"]
 
 
 static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloat32Array:
@@ -29,6 +29,8 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		"breath": x = _breath(p, rs)
 		"moan": x = _moan(p, rs)
 		"scream": x = _scream(p, rs)
+		"sob": x = _sob(p, rs)
+		"baby": x = _baby(p, rs)
 		"stinger": x = _stinger(p, rs)
 		"trickle": x = _trickle(p, rs)
 		"bird": x = _bird(p, rs)
@@ -47,7 +49,7 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		_:
 			x = PackedFloat32Array()
 			x.resize(SR / 10)
-	var lp: float = p.get("lp_hz", {"wind": 1800.0, "creak": 4500.0, "moan": 3000.0, "scream": 1100.0}.get(recipe, 0.0))
+	var lp: float = p.get("lp_hz", {"wind": 1800.0, "creak": 4500.0, "moan": 3000.0, "scream": 1100.0, "sob": 2600.0, "baby": 2200.0}.get(recipe, 0.0))
 	if lp > 0.0:
 		_lowpass(x, lp)
 	if p.get("loop", false):
@@ -529,6 +531,92 @@ static func _scream(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 			y += bank[k][1] * gs[k]
 		var env := minf(1.0, t / 0.05) * minf(1.0, (dur - t) / 0.25)
 		x[i] = tanh(y * 2.5) * env
+	return x
+
+
+## Gråt (en kvinna som gråter tyst, i ett annat rum): snyftningar i stötar, varje stöt ett kort andetag in
+## (brus) och ett utandat, darrande läte som glider ner i tonhöjd genom formanterna för "o"/"u"; ibland ett
+## längre klagande läte. Mjukt och nära viskning, aldrig ett skrik.
+static func _sob(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = float(p.get("seconds", 6.0)) * rs.rng(0.85, 1.15)
+	var x := _buf(dur + 0.4)
+	var f0: float = float(p.get("hz", 330.0)) * rs.rng(0.88, 1.12)
+	var bank := [PackedFloat32Array([0.0, 0.0, 0.0]), PackedFloat32Array([0.0, 0.0, 0.0]), PackedFloat32Array([0.0, 0.0, 0.0])]
+	var nz := PackedFloat32Array([0.0, 0.0, 0.0])
+	var t0 := 0.15
+	while t0 < dur - 0.4:
+		var inhale := rs.rng(0.12, 0.3)
+		var cry := rs.rng(0.35, 1.1) if rs.f() < 0.8 else rs.rng(1.4, 2.2)
+		var amp := rs.rng(0.5, 1.0)
+		var pitch0 := f0 * rs.rng(0.9, 1.25)
+		var ph := 0.0
+		# inandning: hackigt brus (två-tre små ryck)
+		var n_in := int(inhale * SR)
+		var i0 := int(t0 * SR)
+		for i in n_in:
+			if i0 + i >= x.size():
+				break
+			var u := float(i) / n_in
+			var hitch := 0.6 + 0.4 * absf(sin(u * PI * 3.0))
+			_svf_step(nz, rs.rng(-1.0, 1.0), _fc(1800.0), 0.3)
+			x[i0 + i] += nz[1] * 0.25 * amp * sin(PI * u) * hitch
+		i0 += n_in
+		var n_cry := int(cry * SR)
+		for i in n_cry:
+			if i0 + i >= x.size():
+				break
+			var t := float(i) / SR
+			var u := float(i) / n_cry
+			var pitch := pitch0 * (1.0 - 0.28 * u) * (1.0 + 0.05 * sin(TAU * 7.5 * t) * u)
+			ph += pitch / SR
+			var src := (fmod(ph, 1.0) * 2.0 - 1.0) * 0.45 + rs.rng(-1.0, 1.0) * 0.4
+			var fs := [lerpf(520.0, 420.0, u), lerpf(900.0, 780.0, u), 2500.0]
+			var gs := [1.0, 0.55, 0.15]
+			var y := 0.0
+			for k in 3:
+				_svf_step(bank[k], src, _fc(fs[k]), 0.1)
+				y += bank[k][1] * gs[k]
+			var env := minf(1.0, t / 0.04) * pow(1.0 - u, 1.4)
+			x[i0 + i] += tanh(y * 1.8) * env * amp * 0.7
+		t0 += inhale + cry + rs.rng(0.15, 0.7)
+	return x
+
+
+## Spädbarnsgråt (långt bort): "uä-uä" i stötar; hög tonhöjd som stiger och faller i varje stöt, raspig
+## röst (snabbt darr och brus), vokal från "u" till "ä"; korta andetag emellan, ibland ett hulkande.
+static func _baby(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = float(p.get("seconds", 5.0)) * rs.rng(0.85, 1.15)
+	var x := _buf(dur + 0.3)
+	var f0: float = float(p.get("hz", 470.0)) * rs.rng(0.9, 1.12)
+	var bank := [PackedFloat32Array([0.0, 0.0, 0.0]), PackedFloat32Array([0.0, 0.0, 0.0]), PackedFloat32Array([0.0, 0.0, 0.0])]
+	var t0 := 0.1
+	while t0 < dur - 0.3:
+		var ln := rs.rng(0.5, 1.2)
+		var amp := rs.rng(0.6, 1.0)
+		var ph := 0.0
+		var i0 := int(t0 * SR)
+		var n := int(ln * SR)
+		var jit := 0.0
+		for i in n:
+			if i0 + i >= x.size():
+				break
+			var t := float(i) / SR
+			var u := float(i) / n
+			if i % 90 == 0:
+				jit = rs.rng(-0.06, 0.06)
+			var pitch := f0 * (0.85 + 0.35 * sin(PI * minf(u * 1.3, 1.0))) * (1.0 + jit)
+			ph += pitch / SR
+			var src := (fmod(ph, 1.0) * 2.0 - 1.0) * 0.75 + rs.rng(-1.0, 1.0) * 0.3
+			var vow := smoothstep(0.0, 0.35, u)
+			var fs := [lerpf(500.0, 1000.0, vow), lerpf(1100.0, 1900.0, vow), 3300.0]
+			var gs := [1.0, 0.8, 0.4]
+			var y := 0.0
+			for k in 3:
+				_svf_step(bank[k], src, _fc(fs[k]), 0.09)
+				y += bank[k][1] * gs[k]
+			var env := minf(1.0, t / 0.03) * minf(1.0, (ln - t) / 0.12)
+			x[i0 + i] += tanh(y * 2.2) * env * amp
+		t0 += ln + rs.rng(0.25, 0.6)
 	return x
 
 

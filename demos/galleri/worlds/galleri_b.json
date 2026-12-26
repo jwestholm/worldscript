@@ -9,6 +9,202 @@
  "season": "summer",
  "time_of_day": "day",
  "layers": [
-  {"use": "terrain.heightfield", "id": "terrain", "params": {"height_m": 0.0, "detail_m": 0.0, "edge_rise_m": 0}}
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 0.0,
+    "detail_m": 0.0,
+    "edge_rise_m": 0
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "clocks",
+   "params": {
+    "kind": "mora_clock",
+    "at": [
+     [
+      6,
+      12,
+      180,
+      0
+     ],
+     [
+      8.5,
+      12,
+      180,
+      1
+     ],
+     [
+      11,
+      12,
+      180,
+      0
+     ]
+    ],
+    "data": {
+     "time": "03:07"
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "hearths",
+   "params": {
+    "kind": "hearth",
+    "at": [
+     [
+      6,
+      17,
+      180,
+      0
+     ],
+     [
+      9,
+      17,
+      180,
+      1
+     ],
+     [
+      12,
+      17,
+      180,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "decor",
+   "params": {
+    "kind": "wall_decor",
+    "at": [
+     [
+      4,
+      22,
+      180,
+      0
+     ],
+     [
+      5.5,
+      22,
+      180,
+      1
+     ],
+     [
+      7,
+      22,
+      180,
+      2
+     ],
+     [
+      9,
+      22,
+      180,
+      3
+     ],
+     [
+      11,
+      22,
+      180,
+      4
+     ],
+     [
+      13,
+      22,
+      180,
+      5
+     ]
+    ],
+    "data": {
+     "hang_y": 1.5,
+     "tilt_deg": 0.01
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "lamps",
+   "params": {
+    "kind": "old_lamp",
+    "at": [
+     [
+      16,
+      12,
+      180,
+      0
+     ],
+     [
+      18,
+      12,
+      180,
+      1
+     ],
+     [
+      20,
+      12,
+      180,
+      2
+     ]
+    ],
+    "data": {
+     "ceiling_h": 2.6
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "lamps_lit",
+   "params": {
+    "kind": "old_lamp",
+    "at": [
+     [
+      16,
+      15,
+      180,
+      0
+     ],
+     [
+      18,
+      15,
+      180,
+      1
+     ],
+     [
+      20,
+      15,
+      180,
+      2
+     ],
+     [
+      22,
+      15,
+      180,
+      3
+     ]
+    ],
+    "data": {
+     "ceiling_h": 2.6,
+     "lit": true
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "tablelamp",
+   "params": {
+    "kind": "old_lamp",
+    "at": [
+     [
+      22,
+      12,
+      180,
+      3
+     ]
+    ]
+   }
+  }
  ]
 }
