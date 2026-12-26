@@ -154,6 +154,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 				if not pl.begins_with("ceiling") and km.get("solid", false):
 					boxes.append(_box(pos, float(pose[1]), hw, hd))
 				var data: Dictionary = (rule.get("data", {}) as Dictionary).duplicate(true)
+				if rule.has("at") and not each_win and not pl.begins_with("ceiling") and not rule.get("by_window", false):
+					_warn_window(rule, km, data, pos, wins, float(room["y"]), String(room["id"]))
 				data["room"] = room["id"]
 				data.merge(win_data)
 				# vary: {nyckel: [min, max] | [val, val, ...] | {val: vikt}}: varje föremål får sitt eget värde
@@ -316,3 +318,19 @@ static func _collide(ctx: Object, pos: Vector2, rot: float, hw: float, hd: float
 	var c := [pos - ax - az, pos + ax - az, pos + ax + az, pos - ax + az]
 	for i in 4:
 		ctx.structure.add_wall(c[i], c[(i + 1) % 4], y, y + h, 0.05, lid)
+
+
+## Varning när ett föremål på fast plats hamnar framför ett fönster: tavlor och väggföremål (hang_y) eller
+## möbler som är högre än fönsterbänken, nära väggen och inom fönstrets bredd. Flyttar inget: det är en hjälp
+## för den som möblerar (köra headless och leta efter "framför fönster"). by_window: true i regeln = med flit vid fönstret.
+func _warn_window(rule: Dictionary, km: Dictionary, data: Dictionary, pos: Vector2, wins: Array, room_y: float, rid: String) -> void:
+	var top := float(data["hang_y"]) + 0.2 if data.has("hang_y") else float(km.get("height_m", 0.5))
+	var r := maxf(float((km.get("footprint_m", [0.6, 0.6]) as Array)[0]), float((km.get("footprint_m", [0.6, 0.6]) as Array)[1])) * 0.5
+	for wn in wins:
+		var c: Vector2 = wn["c"]
+		var hz: bool = wn.get("horizontal", true)
+		var along := absf(pos.x - c.x) if hz else absf(pos.y - c.y)
+		var across := absf(pos.y - c.y) if hz else absf(pos.x - c.x)
+		if across < 0.7 and along < float(wn["w"]) * 0.5 + r * 0.6 and top > float(wn["y0"]) - room_y + 0.05:
+			push_warning("framför fönster: %s (variant %s) i %s" % [rule["kind"], str(rule.get("variant", 0)), rid])
+			return
