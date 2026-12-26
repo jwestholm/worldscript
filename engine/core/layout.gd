@@ -35,3 +35,12 @@ static func find(layout: Dictionary, id: String) -> Dictionary:
 		if e["id"] == id:
 			return e
 	return {}
+
+
+## Punkt (u, v) i ett rum som ritades ovridet, i rummets (u, v) när rummet vridits turn x 90 grader
+## (building.plan turn_deg: +x mot +z). Används av möbleraren och turerna så att de följer med när huset vänds.
+static func turn_uv(u: float, v: float, turn: int) -> Vector2:
+	var w := Vector2(u - 0.5, v - 0.5)
+	for i in posmod(turn, 4):
+		w = Vector2(-w.y, w.x)
+	return w + Vector2(0.5, 0.5)

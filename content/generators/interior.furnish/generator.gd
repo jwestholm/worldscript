@@ -101,7 +101,10 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 						var uv: Array = rule["at"][mini(i, (rule["at"] as Array).size() - 1)] if (rule["at"] as Array)[0] is Array else rule["at"]
 						var rd: Variant = rule.get("rot_deg", 0.0)
 						var rdeg: float = float(rd[mini(i, (rd as Array).size() - 1)]) if rd is Array else float(rd)
-						pose = [rect.position + rect.size * Vector2(uv[0], uv[1]), deg_to_rad(rdeg)]
+						# vridet rum (huset vänt med building.plan turn_deg): platsen och vridningen följer med
+						var rt := int(room.get("turn", 0))
+						var tuv := Layout.turn_uv(float(uv[0]), float(uv[1]), rt)
+						pose = [rect.position + rect.size * tuv, deg_to_rad(rdeg - 90.0 * float(rt))]
 					if pose.is_empty():
 						continue
 					pos = pose[0]

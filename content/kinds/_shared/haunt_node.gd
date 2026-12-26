@@ -43,6 +43,7 @@ func haunt(name: String, env: Dictionary) -> void:
 		"knock": _sound(env, "sound.pipe_bang", at, -4.0)
 		"book_drop": _book_drop(env, rng)
 		"occupied": _occupied(at, env)
+		"sit_dent": _sit_dent(at, env, rng)
 		"flash_sit": _flash_sit(at, env)
 		"flutter": _flutter(env, rng)
 		"hatch": _hatch(at, env, rng)
@@ -490,6 +491,44 @@ func _occupied(at: Vector3, env: Dictionary) -> void:
 	tw.tween_property(self, "position:y", position.y - 0.006, 0.4)
 	tw.tween_interval(1.4)
 	tw.tween_callback(func(): _sound(env, "sound.breath", at + Vector3(0, 0.6, 0), -12.0))
+
+
+## Ett avtryck i en bäddad säng: en grund grop trycks sakta ner i överkastet, som om någon osynlig satte sig
+## på sängkanten, med ett knarr i ramen och ett andetag. Gropen ligger kvar (gäster har sett avtrycken på morgonen).
+func _sit_dent(at: Vector3, env: Dictionary, rng: RandomNumberGenerator) -> void:
+	_done_after(9.0)
+	_sound(env, "sound.floor_creak", at, -9.0)
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0.5))
+	g.set_color(1, Color(0, 0, 0, 0.0))
+	g.add_point(0.55, Color(0, 0, 0, 0.28))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 64
+	tex.height = 64
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_texture = tex
+	m.albedo_color = Color(1, 1, 1, 0.0)
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.render_priority = 2 # efter överkastet (som kan vara genomskinligt, virkat)
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(0.46, 0.38)
+	var mi := MeshInstance3D.new()
+	mi.mesh = pm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = at + Vector3(0, 0.006, 0)
+	mi.rotation.y = rng.randf_range(-0.3, 0.3)
+	add_child(mi)
+	var tw := create_tween()
+	tw.tween_interval(0.3)
+	tw.tween_property(m, "albedo_color:a", 1.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func() -> void: _sound(env, "sound.breath", at + Vector3(0, 0.5, 0), -16.0))
 
 
 ## Någon sitter på stolen, i två bildrutor, och är borta. Inget ljud när den syns; ett knarr efteråt.

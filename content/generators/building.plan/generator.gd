@@ -21,7 +21,11 @@ class Flatten:
 		return lerpf(h, h0, 1.0 - smoothstep(pad * 0.35, pad, d))
 
 
-func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
+func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
+	# turn_deg: hela planen vrids (90-graderssteg) kring planens mitt, så att huset kan vändas utan att
+	# planen skrivs om; rummen får "turn" så att möbler och turpunkter (u, v i rummet) vrids med
+	var turn := posmod(int(round(float(p0.get("turn_deg", 0.0)) / 90.0)), 4)
+	var p: Dictionary = turned_plan(p0, turn) if turn != 0 else p0
 	var o := Vector2(float(p["origin"][0]), float(p["origin"][1]))
 	var floors := {}
 	var order: Array = []
@@ -36,7 +40,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		var rr := {"id": r["id"], "floor": r["floor"], "rect": Rect2(float(a[0]), float(a[1]), float(a[2]) - float(a[0]), float(a[3]) - float(a[1])),
 			"type": r.get("type", "room"), "scheme": r.get("scheme", r.get("type", "room")), "ceiling": r.get("ceiling", "flat"),
 			"windows": r.get("windows", "auto"), "decay": float(r.get("decay", 0.5)), "burnt": bool(r.get("burnt", false)),
-			"name": r.get("name", r["id"]), "floor_mat": r.get("floor_mat", "")}
+			"name": r.get("name", r["id"]), "floor_mat": r.get("floor_mat", ""), "turn": turn}
 		rooms.append(rr)
 	var outline := Rect2()
 	for i in rooms.size():
@@ -690,3 +694,90 @@ func _entrance_steps(st: Object, d: Dictionary, at: Vector2, y: float, terrain_y
 	if not spec.has("steps"):
 		spec["steps"] = []
 	spec["steps"].append({"rect": r, "y0": terrain_y, "y1": y, "axis": axis, "door": at})
+
+
+## Planen vriden turn x 90 grader (moturs sett ovanifrån i planens x/z: +x mot +z) kring mitten av rummens
+## omslutande rektangel. Vrider rum, dörrar, entréer (med sida), trappor (mittlinje, rektangel, entrésida, hål)
+## och taket (block med nockriktning och gavelsidor, skorstenar, hål, gavlar). Mitten står kvar.
+static func turned_plan(p: Dictionary, turn: int) -> Dictionary:
+	var q: Dictionary = p.duplicate(true)
+	var mn := Vector2(INF, INF)
+	var mx := Vector2(-INF, -INF)
+	for r in p["rooms"]:
+		var a: Array = r["rect"]
+		mn = Vector2(minf(mn.x, minf(float(a[0]), float(a[2]))), minf(mn.y, minf(float(a[1]), float(a[3]))))
+		mx = Vector2(maxf(mx.x, maxf(float(a[0]), float(a[2]))), maxf(mx.y, maxf(float(a[1]), float(a[3]))))
+	var c := (mn + mx) * 0.5
+	var pt := func(a: Array) -> Array:
+		var v := _turn_vec(Vector2(float(a[0]), float(a[1])) - c, turn) + c
+		var out: Array = [snappedf(v.x, 0.001), snappedf(v.y, 0.001)]
+		for k in range(2, a.size()):
+			out.append(a[k])
+		return out
+	var rect := func(a: Array) -> Array:
+		var p1: Array = pt.call([a[0], a[1]])
+		var p2: Array = pt.call([a[2], a[3]])
+		return [minf(p1[0], p2[0]), minf(p1[1], p2[1]), maxf(p1[0], p2[0]), maxf(p1[1], p2[1])]
+	for r in q["rooms"]:
+		r["rect"] = rect.call(r["rect"])
+	for d in q["doors"]:
+		d["at"] = pt.call(d["at"])
+	for en in q.get("entrances", []):
+		en["at"] = pt.call(en["at"])
+		en["side"] = turn_side(String(en.get("side", "+z")), turn)
+	for st in q.get("stairs", []):
+		if st.has("path"):
+			st["path"] = (st["path"] as Array).map(func(a: Variant) -> Array: return pt.call(a))
+		if st.has("rect"):
+			st["rect"] = rect.call(st["rect"])
+		if st.has("entry"):
+			st["entry"] = turn_side(String(st["entry"]), turn)
+		if st.has("holes"):
+			st["holes"] = (st["holes"] as Array).map(func(a: Variant) -> Array: return rect.call(a))
+	var roof: Dictionary = q.get("roof", {})
+	for b in roof.get("blocks", []):
+		var ridge := String(b.get("ridge", "x"))
+		b["rect"] = rect.call(b["rect"])
+		if b.has("ends"):
+			b["ends"] = (b["ends"] as Array).map(func(e: Variant) -> String: return turn_side(String(e) + ridge, turn).left(1))
+		if turn % 2 == 1:
+			b["ridge"] = "z" if ridge == "x" else "x"
+	if roof.has("chimneys"):
+		roof["chimneys"] = (roof["chimneys"] as Array).map(func(a: Variant) -> Array:
+			var t: Array = pt.call(a)
+			if turn % 2 == 1:
+				var w: Variant = t[2]
+				t[2] = t[3]
+				t[3] = w
+			return t)
+	if roof.has("holes"):
+		roof["holes"] = (roof["holes"] as Array).map(func(a: Variant) -> Array: return rect.call(a))
+	if turn == 2:
+		for gb in roof.get("gables", []):
+			var g0: Array = pt.call([gb["x0"], gb["z"]])
+			var g1: Array = pt.call([gb["x1"], gb["z"]])
+			gb["x0"] = minf(g0[0], g1[0])
+			gb["x1"] = maxf(g0[0], g1[0])
+			gb["z"] = g0[1]
+			gb["side"] = turn_side(String(gb.get("side", "+z")), turn)
+	return q
+
+
+## (dx, dz) vriden turn x 90 grader: +x -> +z -> -x -> -z.
+static func _turn_vec(v: Vector2, turn: int) -> Vector2:
+	var w := v
+	for i in posmod(turn, 4):
+		w = Vector2(-w.y, w.x)
+	return w
+
+
+## En sida ("+x", "-z", ...) vriden turn x 90 grader.
+static func turn_side(side: String, turn: int) -> String:
+	var v := Vector2(1, 0) if side.ends_with("x") else Vector2(0, 1)
+	if side.begins_with("-"):
+		v = -v
+	v = _turn_vec(v, turn)
+	if absf(v.x) > 0.5:
+		return "+x" if v.x > 0.0 else "-x"
+	return "+z" if v.y > 0.0 else "-z"
+

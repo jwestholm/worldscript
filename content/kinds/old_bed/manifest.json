@@ -29,13 +29,27 @@
  },
  "haunt": [
   "shift",
-  "rattle"
+  "rattle",
+  "sit_dent"
  ],
  "haunt_at": {
   "rattle": [
    0,
    0.7,
    0
+  ],
+  "sit_dent": [
+   0.22,
+   0.655,
+   0.25
+  ]
+ },
+ "haunt_variants": {
+  "sit_dent": [
+   0,
+   1,
+   2,
+   3
   ]
  }
 }

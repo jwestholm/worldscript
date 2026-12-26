@@ -852,7 +852,47 @@
    "weight": 1.2,
    "tags": [
     "borgvattnet"
-   ]
+   ],
+   "pick": "nearest"
+  },
+  {
+   "id": "bv.marta",
+   "summary": "Gula rummet: någon osynlig sätter sig på sängkanten. Ramen knarrar, en grop trycks ner i överkastet och blir kvar. Märta Hedlund låg här i väntan på begravningen 1908.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "sit_dent"
+    },
+    {
+     "t": 4.5,
+     "do": "sound",
+     "sound": "sound.whisper",
+     "at": "target",
+     "db": -24
+    }
+   ],
+   "target": {
+    "effect": "sit_dent",
+    "kind": "old_bed",
+    "lift": 0.6
+   },
+   "distance": [
+    1.2,
+    7.0
+   ],
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 1,
+   "where": "indoor",
+   "weight": 1.0,
+   "tags": [
+    "borgvattnet"
+   ],
+   "pick": "nearest"
   }
  ]
 }

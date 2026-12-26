@@ -18,9 +18,9 @@ fly={"do":"shot","s":32,"ease":True,"keys":[
   [[1395,GY+62,805],[1475,GY,885]],
   [[1448,GY+30,852],[1482,GY,898]],
   [[1515,GY+22,925],[1594,GY+4,951]],
-  [[1566,GY+11,984],[1594,GY+3,953]],
-  [[1588,GY+5,976],[1594.8,GY+2.2,957]],
-  [[1594.8,GY+1.9,966],[1594.8,GY+1.6,956]]],
+  [[1572,GY+10,924],[1594.8,GY+3,949]],
+  [[1590,GY+5,928],[1594.8,GY+2.2,945]],
+  [[1594.8,GY+1.9,936.2],[1594.8,GY+1.6,946.2]]],
   "captions":[{"at":2,"s":6,"text":"Borgvattnet, Ragunda socken i Jämtland. Byn ligger nere vid Borgsjön."},
               {"at":9,"s":7,"text":"Uppe på berget, 470 meter över havet: kyrkogården."},
               {"at":17,"s":9,"text":"Och prästgården, byggd 1876. Röda huset och ladan bredvid."}]}
@@ -28,7 +28,7 @@ card0={"do":"card","s":4.5,"hold":0,"text":"Borgvattnets prästgård","sub":"Rag
 SALEN=R("n_salen",0.55,0.78)                 # i salen, mot gungstolen i västra hörnet
 CHAIR=LA("n_salen",0.9,0.64,0.7)
 titta=[card0, fly,
- rooms([{"pos":[1594.8,966]}, R("n_hall",0.62,0.45)], hold=3,
+ rooms([{"pos":[1594.8,936.2]}, R("n_hall",0.62,0.45)], hold=3,
    caps=[(1,7,"Farstun och hallen. Trappan upp börjar direkt till vänster. Här hörde prästerna steg och någon som tog av sig rocken.")]),
  rooms([R("n_hall",0.62,0.45), SALEN], hold=7, look_at=CHAIR,
    caps=[(3,7,"Stora salen. Långbordet, kakelugnen, gungstolen i hörnet."),(10,8,"Erik Lindgren satt och läste här på kvällarna. Två gånger kastades han ur stolen av något han inte såg.")]),
@@ -47,7 +47,7 @@ end1={"text":"Borgvattnets prästgård","sub":"Ett av Sveriges mest omtalade sp�
 # Människorna i huset: kapitel med kort, i minnets stämning
 def chap(title, sub): return {"do":"card","s":5.0,"hold":0,"text":title,"sub":sub,"size":44}
 manniskor=[card0, {**fly, "s":22, "captions":[{"at":2,"s":8,"text":"Prästgården har haft många invånare. Några av dem berättade vad de var med om."}]},
- rooms([{"pos":[1594.8,966]}, R("n_hall",0.5,0.45), R("o_allrum",0.6,0.6)], hold=1),
+ rooms([{"pos":[1594.8,936.2]}, R("n_hall",0.5,0.45), R("o_allrum",0.6,0.6)], hold=1),
  chap("1908 · Märta Hedlund","Prästfrun dör i barnsäng i Gula rummet."),
  rooms([R("o_allrum",0.6,0.6), R("o_gula",0.5,0.78)], hold=5, look_around_deg=40,
    caps=[(2,7,"Sägnen berättar att hon blev kvar i huset länge efteråt.")]),
@@ -67,8 +67,8 @@ manniskor=[card0, {**fly, "s":22, "captions":[{"at":2,"s":8,"text":"Prästgårde
 ]
 end2={"text":"Människorna i huset","sub":"Berättelserna är återgivna efter tidningar och vittnesmål.","at_s":0.5,"hold_s":8.0,"fade_s":3.0,"dim":0.6}
 # Natten: samma promenad men med manus
-natten=[{"do":"card","s":5.0,"hold":0,"text":"Klockan är 02.40","sub":"Borgvattnets prästgård","fade_in":False,"pos":[1594.8,GY+1.9,970],"look_at":[1594.8,GY+2.5,956]},
- rooms([{"pos":[1594.8,970]}, R("n_hall",0.62,0.45)], hold=10, haunt=[{"id":"bv.steps_above","t":1.5},{"id":"bv.coat_stamp","t":-8.5}]),
+natten=[{"do":"card","s":5.0,"hold":0,"text":"Klockan är 02.40","sub":"Borgvattnets prästgård","fade_in":False,"pos":[1594.8,GY+1.9,932.2],"look_at":[1594.8,GY+2.5,946.2]},
+ rooms([{"pos":[1594.8,932.2]}, R("n_hall",0.62,0.45)], hold=10, haunt=[{"id":"bv.steps_above","t":1.5},{"id":"bv.coat_stamp","t":-8.5}]),
  rooms([R("n_hall",0.62,0.45), SALEN], hold=10, look_at=CHAIR,
    haunt=[{"id":"bv.rocking","t":-8.0},{"id":"bv.rocking_throw","t":-2.0}]),
  rooms([SALEN, R("n_salen",0.38,0.84)], hold=6, look_at=LA("n_salen",0.85,0.97,1.2),

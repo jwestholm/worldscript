@@ -186,6 +186,11 @@
    "max": 1,
    "default": 1.0,
    "doc": "slitage på dörrbladen (0 = välskötta)"
+  },
+  "turn_deg": {
+   "type": "num",
+   "default": 0,
+   "doc": "vrid hela planen kring dess mitt (0, 90, 180, 270; +x mot +z): rum, dörrar, entréer, trappor och tak följer med, möbler och turpunkter (u, v i rummen) likaså. Vänd huset utan att skriva om planen."
   }
  },
  "outputs": "en entitet <shell_kind> (data.building = lager-id), en per dörr (<door_kind>); rum som ankare \"<lager>/<rum>\"; ctx.structure fylls"

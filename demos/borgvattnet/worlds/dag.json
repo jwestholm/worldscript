@@ -2637,7 +2637,8 @@
      ]
     },
     "door_style": "home",
-    "door_wear_scale": 0.08
+    "door_wear_scale": 0.08,
+    "turn_deg": 180
    }
   },
   {

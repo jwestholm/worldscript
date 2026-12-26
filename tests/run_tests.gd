@@ -500,6 +500,16 @@ func _init() -> void:
 	var ob_d: ArrayMesh = ob_k._build(4, Color(0.2, 0.42, 0.3), ds_st)
 	var ob_i: ArrayMesh = ob_k._build(0, Color(0.93, 0.92, 0.87), ds_st)
 	_ok(ob_d.get_aabb().end.y < 0.75 and ob_i.get_aabb().end.y > 1.1, "dagbädden (säng 4) är låg utan gavlar (%.2f m), smidessängen har gavlar (%.2f m)" % [ob_d.get_aabb().end.y, ob_i.get_aabb().end.y])
+	var bp_g: Object = load("res://content/generators/building.plan/generator.gd")
+	var bp_p := {"rooms": [{"id": "a", "floor": "1", "rect": [0, 0, 10, 6]}, {"id": "b", "floor": "1", "rect": [10, 0, 14, 6]}],
+		"doors": [{"floor": "1", "at": [10, 2]}], "entrances": [{"at": [3, 6], "side": "+z"}], "stairs": [{"id": "t", "from": "1", "to": "2", "path": [[1, 1], [1, 4]], "w": 0.9}],
+		"roof": {"blocks": [{"rect": [0, 0, 14, 6], "ridge": "x"}, {"rect": [2, 4, 5, 6], "ridge": "z", "ends": ["+"]}], "chimneys": [[5, 3, 0.6, 0.4, 1.5]]}}
+	var bp_t: Dictionary = bp_g.turned_plan(bp_p, 2)
+	var bp_q: Dictionary = bp_g.turned_plan(bp_p, 1)
+	_ok(bp_t["rooms"][0]["rect"] == [4.0, 0.0, 14.0, 6.0] and bp_t["entrances"][0]["side"] == "-z" and bp_t["entrances"][0]["at"] == [11.0, 0.0]
+		and bp_t["roof"]["blocks"][1]["ends"] == ["-"] and bp_t["doors"][0]["at"] == [4.0, 4.0] and bp_q["roof"]["blocks"][0]["ridge"] == "z"
+		and Layout.turn_uv(0.1, 0.2, 2).is_equal_approx(Vector2(0.9, 0.8)),
+		"husplanen vrids 180 grader (rum, entré med sida, frontespis, dörr) och 90 grader (nocken byter riktning); u, v följer med")
 	var rg_k: Object = load("res://content/kinds/rug/kind.gd").new()
 	var rg_n: Node3D = rg_k.node({"id": "matta4", "variant": 4}, {"w": 3.0, "d": 2.0}, ds_st, null)
 	var rg_mi: Array = rg_n.find_children("*", "MeshInstance3D", true, false)

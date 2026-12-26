@@ -101,8 +101,9 @@ static func room_point(ctx: Object, room_id: String, at: Array) -> Array:
 	if r.is_empty():
 		return []
 	var rc: Rect2 = r["rect"]
-	var x := rc.position.x + rc.size.x * float(at[0])
-	var z := rc.position.y + rc.size.y * float(at[1])
+	var uv := Layout.turn_uv(float(at[0]), float(at[1]), int(r.get("turn", 0))) # rummet kan vara vridet (huset vänt)
+	var x := rc.position.x + rc.size.x * uv.x
+	var z := rc.position.y + rc.size.y * uv.y
 	return [Vector3(x, float(r["y"]), z)]
 
 
