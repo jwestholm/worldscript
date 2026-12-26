@@ -25,6 +25,7 @@ const Stereo = preload("res://engine/presentation/stereo.gd")
 const Mood = preload("res://engine/presentation/mood.gd")
 const Grade = preload("res://engine/presentation/grade.gd")
 const StartMenu = preload("res://engine/player/start_menu.gd")
+const Reader = preload("res://engine/player/reader.gd")
 
 var demo_path := "res://demos/skogen/demo.json"
 var demo: Dictionary = {}
@@ -110,6 +111,8 @@ var mood_override := "" # stämning (katalogtypen mood) vald i spelet eller med 
 var mood: Dictionary = {} # stämningen som gäller för den byggda världen
 var base_player: Dictionary = {} # demots player före stämningens överskrivningar
 var grade: CanvasLayer
+var reader: CanvasLayer = null # läsbara föremål (E): tidningar, skyltar, intyg
+var _read_hint: Label = null
 var start_menu: CanvasLayer = null # demots start_menu, visas när världen är byggd första gången
 var tour_name := "" # "" = demots "tour", annars en nyckel i demots "tours"
 
@@ -917,6 +920,12 @@ func _rebuild() -> void:
 	mood = Mood.find(mood_override if mood_override != "" else String(d.get("mood", "")))
 	d = Mood.apply_doc(d, mood)
 	demo["player"] = Mood.apply_player(base_player, mood)
+	# demots egna tillägg per stämning ("mood_player": {"night_fear": {"dread": {...}}}): samma stämning
+	# kan betyda olika saker i olika demon (rädsla och bildfel bara i det här husets natt)
+	var mp_all: Dictionary = demo.get("mood_player", {})
+	var mid := String(mood.get("id", "")).trim_prefix("mood.")
+	if mp_all.has(mid):
+		demo["player"] = Mood.apply_player(demo["player"], {"player": mp_all[mid]})
 	if season_override != "":
 		d["season"] = season_override
 	if time_override != "":
@@ -1210,6 +1219,52 @@ func _set_view(i: int, step: int = 1) -> void:
 
 
 ## E: torka av det man står framför (tavlor och annat i gruppen "wipeable" med wipe(y, dir)).
+## E: läs det läsbara föremålet framför en (eller lägg tillbaka det man läser). false = inget att läsa.
+func _read_ahead() -> bool:
+	if reader == null:
+		reader = Reader.new()
+		add_child(reader)
+	if reader.is_open():
+		reader.close()
+		return true
+	var nd: Node3D = reader.near(get_viewport().get_camera_3d())
+	if nd == null:
+		return false
+	reader.open(nd.get_meta("readable", {}))
+	return true
+
+
+## Ledtext "E: läs" när ett läsbart föremål finns framför en (kollas några gånger i sekunden).
+var _hint_t := 0.0
+func _update_read_hint(delta: float) -> void:
+	_hint_t -= delta
+	if _hint_t > 0.0:
+		return
+	_hint_t = 0.2
+	if get_tree().get_nodes_in_group("ws_readable").is_empty() or touring:
+		if _read_hint:
+			_read_hint.visible = false
+		return
+	if reader == null:
+		reader = Reader.new()
+		add_child(reader)
+	var nd: Node3D = null if reader.is_open() else reader.near(get_viewport().get_camera_3d())
+	if _read_hint == null:
+		_read_hint = Label.new()
+		_read_hint.add_theme_font_size_override("font_size", 20)
+		_read_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		_read_hint.add_theme_constant_override("outline_size", 5)
+		_read_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		_read_hint.position.y -= 90
+		_read_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hud.get_parent().add_child(_read_hint)
+	_read_hint.visible = nd != null
+	if nd != null:
+		_read_hint.text = "E: läs  " + String((nd.get_meta("readable", {}) as Dictionary).get("title", ""))
+		_read_hint.reset_size()
+		_read_hint.position.x = (get_viewport().get_visible_rect().size.x - _read_hint.size.x) * 0.5
+
+
 func _wipe_ahead() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -1245,7 +1300,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE:
-				_toggle_menu()
+				if reader != null and reader.is_open():
+					reader.close()
+				else:
+					_toggle_menu()
 			KEY_R:
 				if _load_world():
 					_rebuild()
@@ -1282,7 +1340,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_H:
 				hud_visible = not hud_visible
 			KEY_E:
-				_wipe_ahead()
+				if not _read_ahead():
+					_wipe_ahead()
 			KEY_V:
 				if stereo:
 					_toast("3D: " + {"off": "av", "anaglyph_rg": "röd/grön (grön lins vänster)", "anaglyph_rc": "röd/cyan", "rows": "radvis (polariserad skärm)"}[stereo.cycle()])
@@ -1473,6 +1532,7 @@ func _place_window() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_read_hint(delta)
 	Prof.begin("m.all")
 	_process_main(delta)
 	Prof.end("m.all")
@@ -1725,6 +1785,11 @@ func _do_shot() -> void:
 		if "--fly" in OS.get_cmdline_user_args():
 			fly = true
 		print("CAM ", cam.global_position, " yaw ", rad_to_deg(yaw), " pitch ", rad_to_deg(pitch))
+	if "--read" in OS.get_cmdline_user_args():
+		# utvecklarvy: öppna det läsbara föremålet framför kameran (för att granska pappret)
+		for i in 3:
+			await get_tree().process_frame
+		print("READ ", _read_ahead())
 	var lk := OS.get_cmdline_user_args().find("--look-door")
 	if lk >= 0 and not door_nodes.is_empty():
 		# utvecklarvy: framför dörr nummer N ("N" eller "N:-1" för andra sidan, "N:1:0.6" = avstånd)

@@ -134,10 +134,11 @@ func _process_body(delta: float) -> void:
 			base = float(cfg.get("outdoor", 0.0))
 			cold = float(cc.get("outdoor", 0.0))
 		else:
+			var fk := floor_key(room.get("floor", ""))
 			base = maxf(float((cfg.get("rooms", {}) as Dictionary).get(String(room.get("type", "")), 0.0)),
-				float((cfg.get("floors", {}) as Dictionary).get(String(room.get("floor", "")), 0.0)))
+				float((cfg.get("floors", {}) as Dictionary).get(fk, 0.0)))
 			cold = maxf(float((cc.get("rooms", {}) as Dictionary).get(String(room.get("type", "")), 0.0)),
-				float((cc.get("floors", {}) as Dictionary).get(String(room.get("floor", "")), 0.0)))
+				float((cc.get("floors", {}) as Dictionary).get(fk, 0.0)))
 	_chill_s = maxf(0.0, _chill_s - delta)
 	if _chill_s <= 0.0:
 		_chill = maxf(0.0, _chill - delta * 0.05)
@@ -228,3 +229,10 @@ func _process_body(delta: float) -> void:
 ## Lampan skakar mer ju räddare man är (läggs på lampans gungning).
 func shake() -> float:
 	return 1.0 + level * 4.0
+
+
+## Våningens nyckel i "floors": ett namn ("k") eller ett tal (JSON ger 2.0, nyckeln skrivs "2").
+static func floor_key(f: Variant) -> String:
+	if typeof(f) == TYPE_FLOAT and is_equal_approx(float(f), roundf(float(f))):
+		return str(int(f))
+	return str(f)

@@ -26,6 +26,70 @@
    0.6
   ]
  },
+ "mood_player": {
+  "night_fear": {
+   "dread": {
+    "rooms": {
+     "storage": 0.22,
+     "stair": 0.12,
+     "bedroom": 0.08
+    },
+    "floors": {
+     "2": 0.16
+    },
+    "outdoor": 0.0,
+    "event": 0.18,
+    "dark": 0.3,
+    "figure_m": 9,
+    "glitch_m": 6,
+    "decay": 0.02,
+    "heart": [
+     "sound.heartbeat",
+     0.42
+    ],
+    "breath": [
+     "sound.breath",
+     0.0
+    ],
+    "fov_drop": 6,
+    "ring": [
+     "sound.ear_ring",
+     0.38
+    ],
+    "breath_db": [
+     -31,
+     -13
+    ],
+    "glitch_mode": "both",
+    "glitch_tint": {
+     "mul": [
+      0.92,
+      0.92,
+      0.94
+     ],
+     "add": [
+      0.03,
+      0.03,
+      0.035
+     ],
+     "cast": [
+      0.9,
+      0.92,
+      0.95
+     ]
+    },
+    "cold": {
+     "floors": {
+      "2": 0.4
+     },
+     "rooms": {
+      "storage": 0.5
+     },
+     "outdoor": 0.55
+    }
+   }
+  }
+ },
  "views": [
   {
    "name": "Prästgården",

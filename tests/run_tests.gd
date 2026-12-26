@@ -462,6 +462,9 @@ func _init() -> void:
 	_ok(absf((ds_n.get_meta("read_at", Vector3.ZERO) as Vector3).y - 0.753) < 0.01, "tidningen ligger på bordsskivan")
 	ds_n.free()
 
+	var DreadS: GDScript = load("res://engine/player/dread.gd")
+	_ok(DreadS.floor_key(2.0) == "2" and DreadS.floor_key("k") == "k" and DreadS.floor_key(1.5) == "1.5", "rädslans våningsnycklar: tal och namn")
+
 	print("== händelser (banken mot regissören och katalogen)")
 	# varje steg är ett som regissören kan, varje ljud finns, varje effekt finns på någon kind
 	var cat3: Object = Catalog.shared()
