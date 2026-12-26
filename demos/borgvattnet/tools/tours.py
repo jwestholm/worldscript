@@ -68,7 +68,7 @@ manniskor=[card0, {**fly, "s":22, "captions":[{"at":2,"s":8,"text":"Prästgårde
 end2={"text":"Människorna i huset","sub":"Berättelserna är återgivna efter tidningar och vittnesmål.","at_s":0.5,"hold_s":8.0,"fade_s":3.0,"dim":0.6}
 # Natten: samma promenad men med manus
 natten=[{"do":"card","s":5.0,"hold":0,"text":"Klockan är 02.40","sub":"Borgvattnets prästgård","fade_in":False,"pos":[1594.8,GY+1.9,970],"look_at":[1594.8,GY+2.5,956]},
- rooms([{"pos":[1594.8,970]}, R("n_hall",0.62,0.45)], hold=4, haunt=[{"id":"bv.steps_above","t":1.5}]),
+ rooms([{"pos":[1594.8,970]}, R("n_hall",0.62,0.45)], hold=10, haunt=[{"id":"bv.steps_above","t":1.5},{"id":"bv.coat_stamp","t":-8.5}]),
  rooms([R("n_hall",0.62,0.45), SALEN], hold=10, look_at=CHAIR,
    haunt=[{"id":"bv.rocking","t":-8.0},{"id":"bv.rocking_throw","t":-2.0}]),
  rooms([SALEN, R("n_salen",0.38,0.84)], hold=6, look_at=LA("n_salen",0.85,0.97,1.2),
@@ -77,7 +77,8 @@ natten=[{"do":"card","s":5.0,"hold":0,"text":"Klockan är 02.40","sub":"Borgvatt
  rooms([R("n_kok",0.85,0.75), H+"n_salen", H+"n_hall", R("o_allrum",0.6,0.6)], hold=3, haunt=[{"id":"bv.child_runs","t":-1.0}]),
  rooms([R("o_allrum",0.6,0.6), R("o_allrum",0.62,0.78), {"peek":H+"o_grat"}], hold=9, peek={"room":H+"o_grat","open":[0.05,0.3],"close":[0.7,0.8],"open_deg":70},
    haunt=[{"id":"bv.women_crying","t":-8.0}]),
- rooms([R("o_allrum",0.62,0.78), R("o_bla",0.3,0.62)], hold=8, look_around_deg=70, haunt=[{"id":"bv.door_close","t":-4.0},{"id":"bv.weeper","t":-6.5}]),
+ rooms([R("o_allrum",0.62,0.78), R("o_bla",0.3,0.62)], hold=24, look_around_deg=70,
+   haunt=[{"id":"bv.beach_ball","t":-23.0},{"id":"bv.weeper","t":-13.5},{"id":"bv.stairs_four","t":-7.0},{"id":"bv.door_close","t":-1.2}]),
 ]
 end3={"text":"Du klarade natten.","sub":"Härmed intygas att du har vistats i Borgvattnets prästgård mellan klockan 02.40 och 03.00.","at_s":1.0,"hold_s":10.0,"fade_s":3.0,"dim":0.7}
 d["tours"]={"titta":{"mood":"day_visit","segments":titta,"end":end1},"manniskor":{"mood":"memory","segments":manniskor,"end":end2},"natten":{"mood":"night_fear","segments":natten,"end":end3}}

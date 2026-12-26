@@ -775,6 +775,8 @@ static func _shutters(trim: SurfaceTool, w: Dictionary, O: Vector3, rs: Object) 
 
 func _stairs(trim: SurfaceTool, stone: SurfaceTool, walls_m: Mesher, schemes: Dictionary, s: Dictionary, O: Vector3, origin: Vector2, rs: Object) -> void:
 	var concrete := Color(0.55, 0.54, 0.5)
+	var wood_st := String(_bst.get("stair_style", "")) == "wood"
+	var soffit := Color(0.5, 0.46, 0.38) # målad brädbeklädnad under trästegen
 	for ln in s["lanes"]:
 		var r: Rect2 = ln["rect"]
 		var axis: String = ln["axis"]
@@ -806,7 +808,27 @@ func _stairs(trim: SurfaceTool, stone: SurfaceTool, walls_m: Mesher, schemes: Di
 				var z0 := (r.end.y - d1) if neg else (r.position.y + d0)
 				cpos = Vector3(r.get_center().x, bot - 0.02 - thick * 0.5, z0 + (d1 - d0) * 0.5)
 				half = Vector3(r.size.x * 0.5, thick * 0.5, (d1 - d0) * 0.5 + 0.01)
-			Geo.box(trim, cpos - O, half, concrete.darkened(0.2))
+			if not wood_st:
+				Geo.box(trim, cpos - O, half, concrete.darkened(0.2))
+		if wood_st:
+			# trähus: undersidan är en sluttande, målad brädbeklädnad längs hela loppet (inga trappsteg under)
+			var dd := Vector3(run if along_x else 0.0, rise, 0.0 if along_x else run)
+			if neg:
+				dd = Vector3(-dd.x, dd.y, -dd.z)
+			var start := Vector3(r.end.x if (neg and along_x) else r.position.x, ya, r.end.y if (neg and not along_x) else r.position.y)
+			if along_x:
+				start.z = r.get_center().y
+			else:
+				start.x = r.get_center().x
+			var slope_l := dd.length()
+			var ud := dd / slope_l
+			var side := Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
+			var nn := ud.cross(side).normalized()
+			if nn.y > 0.0:
+				nn = -nn
+			var bs2 := Basis(ud, -nn, ud.cross(-nn))
+			var mid3 := start + dd * 0.5 + nn * (0.2 / maxf(-nn.y, 0.3) * 0.5)
+			Geo.box(trim, mid3 - O, Vector3(slope_l * 0.5, 0.02, width * 0.5), soffit, bs2)
 	if s.has("landings"):
 		for lg in s["landings"]:
 			_marble_slab(stone, lg[0], float(lg[1]), O, rs)

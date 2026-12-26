@@ -2730,6 +2730,7 @@
         0.6
        ],
        "rot_deg": -90,
+       "variant": 3,
        "data": {
         "subject": 3,
         "hang_y": 1.6,
@@ -2914,6 +2915,7 @@
         0.98
        ],
        "rot_deg": 180,
+       "variant": 0,
        "data": {
         "subject": 0,
         "hang_y": 1.6,
@@ -3030,6 +3032,7 @@
         0.5
        ],
        "rot_deg": -90,
+       "variant": 1,
        "data": {
         "subject": 1,
         "hang_y": 1.75,
@@ -3304,6 +3307,7 @@
         0.2,
         0.03
        ],
+       "variant": 2,
        "data": {
         "subject": 2,
         "hang_y": 1.65,
@@ -3319,6 +3323,7 @@
         0.2
        ],
        "rot_deg": -90,
+       "variant": 2,
        "data": {
         "subject": 2,
         "hang_y": 1.6,
@@ -3551,6 +3556,7 @@
         0.64
        ],
        "rot_deg": -90,
+       "variant": 2,
        "data": {
         "subject": 2,
         "hang_y": 1.75,
@@ -3589,6 +3595,7 @@
         0.15
        ],
        "rot_deg": 90,
+       "variant": 1,
        "data": {
         "subject": 1,
         "hang_y": 1.6,
@@ -3621,6 +3628,7 @@
         0.5,
         0.02
        ],
+       "variant": 1,
        "data": {
         "subject": 1,
         "hang_y": 1.75,
@@ -3884,6 +3892,7 @@
         0.5
        ],
        "rot_deg": -90,
+       "variant": 3,
        "data": {
         "subject": 3,
         "hang_y": 1.6,
@@ -4127,8 +4136,9 @@
         0.625,
         0.02
        ],
+       "variant": 4,
        "data": {
-        "subject": 1,
+        "subject": 5,
         "hang_y": 1.65,
         "tilt_deg": 0.01,
         "dust": 0.1

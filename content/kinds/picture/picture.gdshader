@@ -1,6 +1,6 @@
 shader_type spatial;
 // Tavlans bild, helt framräknad: landskap, porträtt (ansiktet utsuddat), gammalt foto (gruppbild framför
-// huset, ansiktena blekta), huset som det såg ut 1912. Åldrad: gulnad fernissa, krakelyr, fuktränder och
+// huset, ansiktena blekta), huset som det såg ut 1912, porträttfoto, pojken vars blick följer en (5). Åldrad: gulnad fernissa, krakelyr, fuktränder och
 // mögel, och ett damm som bara går bort där någon torkat (wipe: 0..1, en hand som drar över bilden).
 #include "res://engine/presentation/shaders/noise.gdshaderinc"
 
@@ -14,9 +14,11 @@ instance uniform float wipe_dir = 1.0;
 instance uniform float glass = 0.0;
 
 varying vec3 lpos;
+varying vec3 cam_l;  // kamerans läge i tavlans eget rum (för ögonen som följer en)
 
 void vertex() {
 	lpos = VERTEX;
+	cam_l = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 }
 
 float sat(float x) { return clamp(x, 0.0, 1.0); }
@@ -105,6 +107,51 @@ vec3 portrait(vec2 uv, vec2 p) {
 	return c;
 }
 
+// pojken (Blå rummet): ett barn i mörk skärmmössa och vit krage mot mörk botten, runda kinder, stora mörka
+// ögon. Pupillerna flyttar sig mot betraktaren (cam_l), så att blicken följer en genom rummet; ibland
+// blinkar han (ögonlocken faller en kort stund, efter seed och tid).
+vec3 boy(vec2 uv, vec2 p) {
+	vec3 bg = mix(vec3(0.07, 0.08, 0.07), vec3(0.22, 0.2, 0.14), smoothstep(0.85, 0.15, length(uv - vec2(0.5, 0.6))));
+	vec3 c = bg;
+	// figuren fyller bilden: skala upp kring mitten (huvudet i övre tredjedelen)
+	vec2 q = vec2((uv.x - 0.5) * aspect, uv.y) * vec2(0.62, 0.62) + vec2(0.0, 0.16);
+	// smala barnaxlar i mörk jacka, bred vit krage som ligger över
+	float body = smoothstep(1.03, 0.97, length(vec2(q.x / 0.3, (q.y - 0.02) / 0.3))) * step(q.y, 0.3);
+	c = mix(c, vec3(0.08, 0.09, 0.12), body);
+	float collar = smoothstep(1.05, 0.95, length(vec2(q.x / 0.16, (q.y - 0.29) / 0.06))) * step(q.y, 0.31);
+	c = mix(c, vec3(0.8, 0.78, 0.7) * (0.8 + 0.2 * smoothstep(0.1, -0.1, q.x)), collar);
+	// huvudet: runt, ljus hy, rosiga kinder
+	vec2 hq = vec2(q.x / 0.12, (q.y - 0.46) / 0.14);
+	float head = smoothstep(1.04, 0.96, length(hq));
+	vec3 skin = vec3(0.74, 0.57, 0.46) * (0.88 + 0.18 * fbm2(q * 12.0));
+	// modellerat: ljuset från vänster, skugga mot höger kind och under hakan
+	skin *= 0.7 + 0.35 * smoothstep(0.9, -0.4, hq.x * 0.8 - hq.y * 0.3) - 0.15 * smoothstep(-0.4, -0.95, hq.y);
+	skin = mix(skin, vec3(0.8, 0.45, 0.4), 0.35 * smoothstep(0.06, 0.0, length(vec2(abs(q.x) - 0.065, q.y - 0.42)) - 0.015));
+	c = mix(c, skin, head);
+	// mössan: mörk, rund kulle och en skärm som skuggar pannan
+	float cap = step(length(vec2(q.x / 0.135, (q.y - 0.56) / 0.085)), 1.0) * step(0.53, q.y);
+	float peak = step(abs(q.x - 0.02), 0.13) * step(abs(q.y - 0.535 + q.x * 0.05), 0.012);
+	c = mix(c, vec3(0.05, 0.05, 0.06), max(cap, peak));
+	c = mix(c, c * 0.7, step(0.49, q.y) * head * (1.0 - cap));
+	// ögonen: vitor, stora mörka pupiller som följer betraktaren
+	vec3 look = normalize(cam_l - vec3(0.0, 0.0, 0.0));
+	vec2 gaze = clamp(look.xy / max(look.z, 0.25), vec2(-1.0), vec2(1.0)) * 0.009;
+	float blink = step(0.985, fract(TIME * 0.07 + seed * 3.1)) ;
+	for (int e = 0; e < 2; e++) {
+		vec2 ec = vec2(e == 0 ? -0.045 : 0.045, 0.475);
+		float white = step(length((q - ec) / vec2(0.024, 0.014)), 1.0);
+		float pupil = step(length(q - ec - gaze), 0.0095);
+		c = mix(c, vec3(0.82, 0.8, 0.74), white * (1.0 - blink));
+		c = mix(c, vec3(0.04, 0.03, 0.03), pupil * white * (1.0 - blink));
+		c = mix(c, skin * 0.8, white * blink);
+		// ögonbryn och lock: mörka streck
+		c = mix(c, vec3(0.25, 0.17, 0.12), step(abs(q.y - ec.y - 0.02), 0.003) * step(abs(q.x - ec.x), 0.025) * head);
+	}
+	// liten mun, allvarlig
+	c = mix(c, vec3(0.55, 0.3, 0.27), step(abs(q.y - 0.4), 0.004) * step(abs(q.x), 0.022));
+	return c;
+}
+
 // huset: lång tvåvåningslänga med valmat tak och ett mittparti med rundad gavel
 float house(vec2 uv, out float win, out float roof) {
 	float y0 = 0.36;
@@ -187,13 +234,14 @@ void fragment() {
 	vec3 c;
 	int sj = int(subject + 0.5);
 	// målat: kanterna är penseldrag, inte linjer (förskjut bildkoordinaterna med brus)
-	if (sj != 2 && sj < 4) {
+	if (sj != 2 && sj != 4) {
 		uv += vec2(gnoise(p * 38.0) - 0.5, gnoise(p * 38.0 + 7.0) - 0.5) * 0.006;
 	}
 	if (sj == 0) c = landscape(uv, p);
 	else if (sj == 1) c = portrait(uv, p);
 	else if (sj == 2) c = photo(uv, p);
 	else if (sj == 3) c = house1912(uv, p);
+	else if (sj == 5) c = boy(uv, p);
 	else {
 		// 4: porträttfoto (journalfoto): samma gestalt, sepia, korn och vinjett; ansiktet repat
 		vec3 pc = portrait(uv, p);
@@ -202,7 +250,7 @@ void fragment() {
 		l += (gnoise(p * 240.0) - 0.5) * 0.08;
 		c = mix(vec3(0.1, 0.065, 0.035), vec3(0.82, 0.72, 0.55), clamp(l, 0.0, 1.0));
 	}
-	float painted = (sj == 2 || sj >= 4) ? 0.0 : 1.0;
+	float painted = (sj == 2 || sj == 4) ? 0.0 : 1.0;
 	// penselstruktur och fernissan som gulnat och mörknat, mest där den lagts tjockt
 	float br = strokes(p * 4.0, 60.0);
 	c *= 1.0 + (br - 0.5) * 0.12 * painted;

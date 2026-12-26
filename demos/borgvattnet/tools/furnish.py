@@ -25,7 +25,8 @@ def deco(v, at, rot, text=None, hang=1.55):
     d = {"hang_y": hang}
     if text: d["text"] = text
     return K("wall_decor", at=at, rot=rot, variant=v, data=d)
-def pic(subject, at, rot, hang=1.6): return K("picture", at=at, rot=rot, data={"subject": subject, "hang_y": hang, "tilt_deg": 0.01, "dust": 0.1})
+PIC_FRAME = {0: 0, 1: 1, 2: 2, 3: 3, 4: 1, 5: 4}  # motiv -> ram (stående ram för porträtten)
+def pic(subject, at, rot, hang=1.6): return K("picture", at=at, rot=rot, variant=PIC_FRAME[subject], data={"subject": subject, "hang_y": hang, "tilt_deg": 0.01, "dust": 0.1})
 rooms = {
  "n_hall": [K("rug", at=[0.66, 0.5], rot=90, variant=1, data={"w": 4.4, "d": 0.8}),
             K("rug", at=[0.76, 0.86], variant=0, data={"w": 1.4, "d": 0.9}),
@@ -106,7 +107,7 @@ rooms = {
            K("sewing_machine", at=[0.85, 0.85], rot=180),
            K("old_chair", at=[0.75, 0.5], rot=220, variant=3),
            K("old_chair", at=[0.15, 0.6], rot=90, variant=0),
-           pic(1, [0.375, 0.02], 0, 1.65), deco(2, [0.12, 0.02], 0, "Låt barnen komma till mig", hang=1.5),
+           pic(5, [0.375, 0.02], 0, 1.65), deco(2, [0.12, 0.02], 0, "Låt barnen komma till mig", hang=1.5),
            K("rug", at=[0.45, 0.55], variant=0, data={"w": 1.6, "d": 1.2}), lamp(1), RAD, curt(1)],
  "o_gula": [K("old_bed", at=[[0.2, 0.3], [0.55, 0.3]], rot=[0, 0], variant=2, count=[2, 2]),
             K("old_chair", at=[0.85, 0.6], rot=-90, variant=0),

@@ -2,7 +2,7 @@
  "catalog": 1,
  "id": "haunt_bank.borgvattnet",
  "type": "haunt",
- "summary": "Spökhändelser i Borgvattnets prästgård: gungstolen, gråterskorna, den grå damen, barnet, stegen och det som släpas där uppe.",
+ "summary": "Spökhändelser i Borgvattnets prästgård: gungstolen, gråterskorna, den grå damen, barnet, stegen i trappan, badbollen, rocken i farstun och det som släpas där uppe.",
  "tags": [
   "borgvattnet",
   "haunted",
@@ -503,6 +503,294 @@
    "max_per_run": 2,
    "where": "indoor",
    "weight": 1.2
+  },
+  {
+   "id": "bv.beach_ball",
+   "summary": "Blå rummet: en gammal badboll som låg på tröskeln kommer rullande över golvet och stannar vid fötterna. Långt bort fnittrar ett barn. (En gästs natt, juli 2017.)",
+   "steps": [
+    {
+     "t": 0,
+     "do": "hush",
+     "s": 9,
+     "fade": 1.2
+    },
+    {
+     "t": 0.8,
+     "do": "ball",
+     "look": "beach",
+     "radius": 0.16,
+     "from_m": 4.5,
+     "stop_m": 0.9,
+     "count": 2,
+     "gap_s": 0.5,
+     "gap_k": 0.6,
+     "roll_s": 3.4,
+     "drop_m": 0.15,
+     "bounce_sound": "sound.ball_bounce",
+     "roll_sound": "sound.ball_roll",
+     "db": -9
+    },
+    {
+     "t": 1.4,
+     "do": "react",
+     "at": "spot",
+     "s": 3.0
+    },
+    {
+     "t": 4.6,
+     "do": "sound",
+     "sound": "sound.giggle",
+     "at": "far_room",
+     "db": -24
+    },
+    {
+     "t": 5.2,
+     "do": "cold",
+     "amount": 0.5,
+     "s": 9
+    }
+   ],
+   "where": "indoor",
+   "intensity": [
+    0.4,
+    1.0
+   ],
+   "cooldown_s": 600,
+   "max_per_run": 1,
+   "weight": 0.7,
+   "tags": [
+    "borgvattnet",
+    "child"
+   ]
+  },
+  {
+   "id": "bv.stairs_four",
+   "summary": "Klockan fyra: åtta tunga dunsar, som steg uppför trappan till övervåningen, och sedan en lättare möbel som flyttas. (Gäster i Blå rummet och på nedervåningen hörde samma sak.)",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "near",
+     "db": -12
+    },
+    {
+     "t": 0.75,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "near",
+     "db": -11
+    },
+    {
+     "t": 1.5,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "near",
+     "db": -10
+    },
+    {
+     "t": 2.25,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "near",
+     "db": -9
+    },
+    {
+     "t": 3.0,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "near",
+     "db": -8
+    },
+    {
+     "t": 3.75,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "near",
+     "db": -7
+    },
+    {
+     "t": 4.5,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "near",
+     "db": -6
+    },
+    {
+     "t": 5.25,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "near",
+     "db": -6
+    },
+    {
+     "t": 7.0,
+     "do": "sound",
+     "sound": "sound.chair_scrape",
+     "at": "near",
+     "db": -12
+    },
+    {
+     "t": 7.4,
+     "do": "react",
+     "s": 1.6
+    }
+   ],
+   "where": "indoor",
+   "intensity": [
+    0.3,
+    1.0
+   ],
+   "cooldown_s": 400,
+   "max_per_run": 1,
+   "weight": 1.0,
+   "tags": [
+    "borgvattnet"
+   ]
+  },
+  {
+   "id": "bv.coat_stamp",
+   "summary": "Ytterdörren går, någon tar av sig rocken och stampar av fötterna i farstun. Sedan börjar någon spela på elementet. Det tystnar när man vänder sig om. (Familjen Lindgrens sista söndag, 1948.)",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.door_creak",
+     "at": "behind",
+     "db": -10
+    },
+    {
+     "t": 1.6,
+     "do": "sound",
+     "sound": "sound.floor_creak",
+     "at": "behind",
+     "db": -12
+    },
+    {
+     "t": 2.6,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "behind",
+     "db": -14
+    },
+    {
+     "t": 3.0,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "behind",
+     "db": -14
+    },
+    {
+     "t": 5.0,
+     "do": "sound",
+     "sound": "sound.pipe_bang",
+     "at": "behind",
+     "db": -20
+    },
+    {
+     "t": 5.45,
+     "do": "sound",
+     "sound": "sound.pipe_bang",
+     "at": "behind",
+     "db": -21
+    },
+    {
+     "t": 5.8,
+     "do": "sound",
+     "sound": "sound.pipe_bang",
+     "at": "behind",
+     "db": -19
+    },
+    {
+     "t": 6.5,
+     "do": "sound",
+     "sound": "sound.pipe_bang",
+     "at": "behind",
+     "db": -20
+    },
+    {
+     "t": 7.6,
+     "do": "react",
+     "s": 1.4
+    }
+   ],
+   "where": "indoor",
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 500,
+   "max_per_run": 1,
+   "weight": 0.8,
+   "tags": [
+    "borgvattnet"
+   ]
+  },
+  {
+   "id": "bv.cane_above",
+   "summary": "Någon går med käpp på vinden ovanför: steg och ett torrt knack, steg och knack. Sedan en rejäl duns.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "sound",
+     "sound": "sound.far_steps",
+     "at": "above",
+     "db": -12
+    },
+    {
+     "t": 0.5,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "above",
+     "db": -22
+    },
+    {
+     "t": 1.6,
+     "do": "sound",
+     "sound": "sound.far_steps",
+     "at": "above",
+     "db": -12
+    },
+    {
+     "t": 2.1,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "above",
+     "db": -22
+    },
+    {
+     "t": 3.2,
+     "do": "sound",
+     "sound": "sound.far_steps",
+     "at": "above",
+     "db": -13
+    },
+    {
+     "t": 3.7,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "above",
+     "db": -23
+    },
+    {
+     "t": 6.0,
+     "do": "sound",
+     "sound": "sound.thud",
+     "at": "above",
+     "db": -6
+    }
+   ],
+   "where": "indoor",
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 300,
+   "max_per_run": 2,
+   "weight": 1.0,
+   "tags": [
+    "borgvattnet"
+   ]
   }
  ]
 }

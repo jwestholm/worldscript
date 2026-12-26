@@ -919,11 +919,15 @@
      "speed_mps": 0.8,
      "ahead_m": 2.2,
      "look_drop": 0.95,
-     "hold": 4,
+     "hold": 10,
      "haunt": [
       {
        "id": "bv.steps_above",
        "t": 1.5
+      },
+      {
+       "id": "bv.coat_stamp",
+       "t": -8.5
       }
      ]
     },
@@ -1130,16 +1134,24 @@
      "speed_mps": 0.8,
      "ahead_m": 2.2,
      "look_drop": 0.95,
-     "hold": 8,
+     "hold": 24,
      "look_around_deg": 70,
      "haunt": [
       {
-       "id": "bv.door_close",
-       "t": -4.0
+       "id": "bv.beach_ball",
+       "t": -23.0
       },
       {
        "id": "bv.weeper",
-       "t": -6.5
+       "t": -13.5
+      },
+      {
+       "id": "bv.stairs_four",
+       "t": -7.0
+      },
+      {
+       "id": "bv.door_close",
+       "t": -1.2
       }
      ]
     }

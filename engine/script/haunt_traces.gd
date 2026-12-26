@@ -1025,6 +1025,7 @@ func ball(st: Dictionary, cam: Camera3D) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = BALL
 	m.set_shader_parameter("seed", rng.randf() * 10.0)
+	m.set_shader_parameter("beach", 1.0 if String(st.get("look", "")) == "beach" else 0.0)
 	mi.material_override = m
 	dr.world_root.add_child(mi)
 	mi.global_position = a + Vector3(0, float(st.get("drop_m", 0.55)), 0)
