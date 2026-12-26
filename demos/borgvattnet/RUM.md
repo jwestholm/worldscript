@@ -40,7 +40,7 @@ Konflikter i källorna står kvar som konflikter: Märtas ålder 30 eller 34; gu
 | Övervåning | Utanför sovrummen | Salongen: sällskapsrum med soffor, bord, kulram och gästböcker |
 | Övervåning | – | En toalett. Sista dörren är vindstrappan och ett förråd (enligt användaren som varit där). |
 
-I spelet: x+ är väster. Höger om entrén är väster.
+I spelet ritas planen med farstun vid z-max (planens x+ = höger om entrén). I världen är huset vridet 180° (building.plan turn_deg), så att farstun vetter mot vägen, Röda huset och ladan i norr.
 
 Rummen i planen (demos/borgvattnet/worlds/dag.json):
 

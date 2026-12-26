@@ -3233,7 +3233,14 @@
         0.45,
         0.08
        ],
-       "variant": 2
+       "variant": 2,
+       "data": {
+        "paint": [
+         0.2,
+         0.13,
+         0.08
+        ]
+       }
       },
       {
        "kind": "wall_decor",

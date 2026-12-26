@@ -63,7 +63,7 @@ rooms = {
                 K("old_table", at=[0.2, 0.86], rot=180, variant=3), K("old_chair", at=[0.2, 0.72], rot=0, variant=0),
                 K("old_bed", at=[0.82, 0.22], rot=-90, variant=0, data={"cover": [0.78, 0.32, 0.42]}),
                 K("mora_clock", at=[0.07, 0.1], rot=45, variant=1),
-                K("old_cabinet", at=[0.45, 0.08], rot=0, variant=2),
+                K("old_cabinet", at=[0.45, 0.08], rot=0, variant=2, data={"paint": [0.2, 0.13, 0.08]}),  # mörk ekkista som på fotot
                 deco(5, [0.03, 0.55], 90, hang=1.65), deco(1, [0.25, 0.03], 0, hang=1.8), deco(1, [0.7, 0.97], 180, hang=1.75),
                 deco(0, [0.62, 0.03], 0), deco(1, [0.03, 0.85], 90, hang=1.8),
                 pic(2, [0.5, 0.97], 180, 1.65), pic(1, [0.44, 0.03], 0, 1.6),

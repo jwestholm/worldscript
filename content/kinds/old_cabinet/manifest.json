@@ -5,12 +5,49 @@
  "script": "kind.gd",
  "render": "node",
  "summary": "Gamla skåp och förvaring från prästgården (1850–1950): tvättkommod med marmorskiva, porslinsfat och kanna (gräddvit, flagnande), högt klädskåp med fyllningsdörrar och kornisch (högra dörren kan glida upp, en vit klänning hänger därinne), rosmålad allmogekista med järnband, byrå med hög snidad spegel, eller golvspegel i snidad ram. Speglarna är riktiga spegelytor.",
- "tags": ["cabinet", "wardrobe", "washstand", "chest", "dresser", "mirror", "reflect", "furniture", "interior", "house", "vicarage", "period"],
- "footprint_m": [1.1, 0.56],
+ "tags": [
+  "cabinet",
+  "wardrobe",
+  "washstand",
+  "chest",
+  "dresser",
+  "mirror",
+  "reflect",
+  "furniture",
+  "interior",
+  "house",
+  "vicarage",
+  "period"
+ ],
+ "footprint_m": [
+  1.1,
+  0.56
+ ],
  "solid": true,
  "height_m": 2.1,
  "variants": 5,
- "params": {},
- "haunt": ["shift", "rattle", "door_open"],
- "haunt_at": {"door_open": [0.25, 1.2, 0.3], "rattle": [0, 1.0, 0.3]}
+ "params": {
+  "paint": {
+   "type": "any",
+   "default": [],
+   "doc": "kistans (variant 2) färg [r,g,b] sRGB eller \"#rrggbb\"; tomt = blågrön allmogemålning"
+  }
+ },
+ "haunt": [
+  "shift",
+  "rattle",
+  "door_open"
+ ],
+ "haunt_at": {
+  "door_open": [
+   0.25,
+   1.2,
+   0.3
+  ],
+  "rattle": [
+   0,
+   1.0,
+   0.3
+  ]
+ }
 }

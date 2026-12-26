@@ -20,9 +20,11 @@ const DOOR_Y0 := 0.16
 const DOOR_Y1 := 1.86
 
 
-func node(e: Dictionary, _p: Dictionary, style: Object, _ctx: Object) -> Node3D:
+func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var v := clampi(int(e.get("variant", 0)), 0, 4)
-	var root := Prop.instance_aged(e, style, "old_cabinet:%d" % v, func() -> ArrayMesh: return _build(v, style))
+	var paint := F.color_param(p.get("paint", []), Color(0.27, 0.4, 0.42))
+	var key := "old_cabinet:%d" % v + (":" + paint.to_html(false) if v == 2 else "")
+	var root := Prop.instance_aged(e, style, key, func() -> ArrayMesh: return _build(v, style, paint))
 	match v:
 		1:
 			var pivot := Node3D.new()
@@ -43,7 +45,7 @@ func node(e: Dictionary, _p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	return root
 
 
-static func _build(v: int, style: Object) -> ArrayMesh:
+static func _build(v: int, style: Object, paint: Color = Color(0.27, 0.4, 0.42)) -> ArrayMesh:
 	var S := F.surfaces()
 	match v:
 		0:
@@ -51,7 +53,7 @@ static func _build(v: int, style: Object) -> ArrayMesh:
 		1:
 			_wardrobe(S)
 		2:
-			S["paint_col"] = [0.27, 0.4, 0.42]
+			S["paint_col"] = [paint.r, paint.g, paint.b]
 			S["paint_cond"] = 0.75
 			_chest(S)
 		3:
