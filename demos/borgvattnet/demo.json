@@ -668,13 +668,26 @@
      "speed_mps": 0.8,
      "ahead_m": 2.2,
      "look_drop": 0.95,
-     "hold": 5,
-     "look_around_deg": 40,
+     "hold": 7,
+     "look_at": {
+      "room": "huset/o_gula",
+      "at": [
+       0.2,
+       0.8
+      ],
+      "h": 0.55
+     },
+     "haunt": [
+      {
+       "id": "bv.marta",
+       "t": -5.0
+      }
+     ],
      "captions": [
       {
        "at": 2,
        "s": 7,
-       "text": "Sägnen berättar att hon blev kvar i huset länge efteråt."
+       "text": "Sägnen berättar att hon blev kvar i huset länge efteråt. Ibland syns en grop i sängen, som om någon satt där."
       }
      ]
     },
