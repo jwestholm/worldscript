@@ -20,6 +20,7 @@ def curt(v, col=None):
     if col: r["data"] = {"color": col}
     return r
 RAD = K("radiator", place="each_window")
+DARK_CHAIR = {"wood": [0.08, 0.055, 0.045], "seat": [0.3, 0.2, 0.19]}  # salens svartbetsade matstolar
 def lamp(v): return K("old_lamp", at=[0.5, 0.5], variant=v, place="ceiling")
 def deco(v, at, rot, text=None, hang=1.55):
     d = {"hang_y": hang}
@@ -35,23 +36,22 @@ rooms = {
             deco(2, [0.97, 0.38], -90, "Herren välsigne detta hus"), lamp(2),
             pic(3, [0.97, 0.6], -90)],
  "n_exp": [  # Expeditionen: tre sängar med gröna överkast, påfågelsjalen, spegel över tvättkommoden, bord med fyra stolar (RUM.md)
-           K("rug", at=[0.45, 0.55], rot=0, variant=0, data={"w": 3.0, "d": 2.2}),
+           K("rug", at=[0.45, 0.55], rot=0, variant=4, data={"w": 3.4, "d": 2.4, "color": [0.3, 0.18, 0.12]}),
            K("old_table", at=[0.45, 0.6], rot=0, variant=2),
            K("old_chair", at=[[0.35, 0.48], [0.55, 0.48], [0.35, 0.72], [0.55, 0.72]], rot=[0, 0, 180, 180], variant=1, count=[4, 4]),
-           K("old_bed", at=[[0.88, 0.3], [0.88, 0.62]], rot=[-90, -90], variant=0, count=[2, 2], data={"cover": [0.3, 0.42, 0.3]}),
-           K("old_bed", at=[0.45, 0.13], rot=0, variant=0, data={"cover": [0.3, 0.42, 0.3]}),
-           K("old_cabinet", at=[0.7, 0.96], rot=180, variant=0), deco(4, [0.7, 0.98], 180, hang=1.75),
+           K("old_bed", at=[[0.88, 0.3], [0.88, 0.62]], rot=[-90, -90], variant=4, count=[2, 2]),
+           K("old_bed", at=[0.45, 0.13], rot=0, variant=4),
+           K("old_cabinet", at=[0.04, 0.42], rot=90, variant=0), deco(4, [0.02, 0.42], 90, hang=1.75),
            deco(3, [0.97, 0.46], -90, hang=1.6),
            deco(2, [0.45, 0.02], 0, "Jag är A och O, begynnelsen och änden", hang=1.6),
            pic(0, [0.2, 0.98], 180), lamp(0), RAD, curt(2)],
  "n_rosa": [  # Rosa rummet: cerise spetsgardiner, vit moraklocka, Madonnan, runt bord med spetsduk, röd sammetsfåtölj (RUM.md)
-            K("old_bed", at=[0.84, 0.25], rot=-90, variant=0),
-            K("old_bed", at=[0.84, 0.75], rot=-90, variant=0, data={"cover": [0.78, 0.5, 0.55]}),
+            K("old_bed", at=[0.76, 0.55], rot=-90, variant=0),
             K("old_table", at=[0.35, 0.2], variant=0),
             K("old_chair", at=[0.2, 0.3], rot=120, variant=1), K("old_chair", at=[0.45, 0.78], rot=200, variant=2),
             K("mora_clock", at=[0.07, 0.9], rot=90, variant=0),
             deco(0, [0.03, 0.18], 90, hang=1.6), pic(1, [0.3, 0.97], 180, 1.7), deco(1, [0.62, 0.97], 180, hang=1.8),
-            K("rug", at=[0.5, 0.5], rot=90, variant=0, data={"w": 1.8, "d": 1.2}),
+            K("rug", at=[0.5, 0.55], rot=90, variant=4, data={"w": 2.6, "d": 2.0, "color": [0.34, 0.12, 0.13]}),
             lamp(0), RAD, curt(0)],
  "n_kok": [K("hearth", at=[0.15, 0.5], rot=90, variant=2),
            K("old_table", at=[0.55, 0.5], rot=90, variant=2),
@@ -67,14 +67,14 @@ rooms = {
                 deco(5, [0.03, 0.55], 90, hang=1.65), deco(1, [0.25, 0.03], 0, hang=1.8), deco(1, [0.7, 0.97], 180, hang=1.75),
                 deco(0, [0.62, 0.03], 0), deco(1, [0.03, 0.85], 90, hang=1.8),
                 pic(2, [0.9, 0.97], 180, 1.65), pic(1, [0.97, 0.7], -90, 1.6),
-                K("rug", at=[0.35, 0.55], variant=0, data={"w": 1.8, "d": 1.3, "color": [0.66, 0.58, 0.45]}), lamp(2), RAD, curt(2, [0.62, 0.64, 0.7])],
+                K("rug", at=[0.35, 0.55], variant=4, data={"w": 2.0, "d": 1.4, "color": [0.6, 0.5, 0.36]}), lamp(2), RAD, curt(2, [0.62, 0.64, 0.7])],
  "n_salen": [  # Stora salen: långbord med rödviolett duk, gungstolen i hörnet vid kakelugnen, blåvita tallrikar (RUM.md)
              K("old_table", at=[0.45, 0.45], rot=0, variant=2, data={"cloth": [0.5, 0.2, 0.34]}),
              K("old_table", at=[0.76, 0.3], rot=90, variant=2, data={"cloth": [0.9, 0.88, 0.82]}),
-             K("old_chair", at=[[0.4, 0.33], [0.5, 0.33], [0.4, 0.57], [0.5, 0.57]], rot=[0, 0, 180, 180], variant=1, count=[4, 4]),
-             K("old_chair", at=[[0.33, 0.45], [0.57, 0.45]], rot=[90, -90], variant=1, count=[2, 2]),
-             K("old_chair", at=[[0.69, 0.22], [0.69, 0.38], [0.83, 0.22]], rot=[90, 90, -90], variant=1, count=[3, 3]),
-             K("rug", at=[0.45, 0.45], variant=3, data={"w": 3.6, "d": 2.6}),
+             K("old_chair", at=[[0.4, 0.33], [0.5, 0.33], [0.4, 0.57], [0.5, 0.57]], rot=[0, 0, 180, 180], variant=1, count=[4, 4], data=DARK_CHAIR),
+             K("old_chair", at=[[0.33, 0.45], [0.57, 0.45]], rot=[90, -90], variant=1, count=[2, 2], data=DARK_CHAIR),
+             K("old_chair", at=[[0.69, 0.22], [0.69, 0.38], [0.83, 0.22]], rot=[90, 90, -90], variant=1, count=[3, 3], data=DARK_CHAIR),
+             K("rug", at=[0.45, 0.45], variant=3, data={"w": 3.6, "d": 2.6, "color": [0.3, 0.34, 0.3]}),
              # gungstolen: svartmålad, löpare med rosor, vid den grå kakelugnen; porträttfoto ovanför
              K("hearth", at=[0.955, 0.8], rot=-90, variant=0, data={"glaze": [0.4, 0.41, 0.41]}),
              K("rocking_chair", at=[0.9, 0.64], rot=-120, variant=0, data={"wood": [0.04, 0.035, 0.03], "cushion": [0.55, 0.12, 0.12]}),
@@ -105,17 +105,17 @@ rooms = {
             K("old_cabinet", at=[0.72, 0.05], rot=0, variant=0),
             K("rug", at=[0.5, 0.55], variant=0, data={"w": 2.4, "d": 1.6}), pic(1, [0.4, 0.02], 0, 1.75), pic(2, [0.25, 0.02], 0, 1.6), lamp(1), RAD, curt(2)],
  "o_bla": [  # Blå rummet: två sängar med blå överkast, porträttet av pojken, symaskinen under fönstret, blå fåtölj (RUM.md)
-           K("old_bed", at=[[0.25, 0.2], [0.5, 0.2]], rot=[0, 0], variant=3, count=[2, 2]),
+           K("old_bed", at=[[0.25, 0.2], [0.5, 0.2]], rot=[0, 0], variant=3, count=[2, 2], data={"cover": [0.1, 0.22, 0.58]}),
            K("sewing_machine", at=[0.85, 0.85], rot=180),
            K("old_chair", at=[0.75, 0.5], rot=220, variant=3),
            K("old_chair", at=[0.15, 0.6], rot=90, variant=0),
            pic(5, [0.375, 0.02], 0, 1.65), deco(2, [0.12, 0.02], 0, "Låt barnen komma till mig", hang=1.5),
-           K("rug", at=[0.45, 0.55], variant=0, data={"w": 1.6, "d": 1.2}), lamp(1), RAD, curt(1)],
+           K("rug", at=[0.5, 0.6], variant=4, data={"w": 3.4, "d": 2.2}), lamp(1), RAD, curt(1, [0.07, 0.11, 0.38])],
  "o_gula": [  # Gula rummet (speglas): två sängar med huvudändan mot gavelfönstret, bonaden "Små små ord", sjalen (RUM.md)
             K("old_bed", at=[[0.82, 0.2], [0.82, 0.8]], rot=[-90, -90], variant=2, count=[2, 2]),
             K("old_table", at=[0.95, 0.5], rot=-90, variant=4),
             K("old_chair", at=[0.45, 0.8], rot=200, variant=0),
-            K("rug", at=[0.55, 0.5], rot=90, variant=0, data={"w": 2.2, "d": 1.4}),
+            K("rug", at=[0.55, 0.5], rot=90, variant=4, data={"w": 2.4, "d": 1.4, "color": [0.5, 0.36, 0.26]}),
             deco(2, [0.45, 0.97], 180, "Små små ord af kärlek tala hvarje dag, hemmet gör till himmel, lifvet till behag"),
             deco(3, [0.15, 0.97], 180, hang=1.6), pic(2, [0.75, 0.97], 180, 1.6),
             lamp(1), RAD, curt(2, [0.9, 0.75, 0.4])],

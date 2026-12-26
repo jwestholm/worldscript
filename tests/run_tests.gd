@@ -496,6 +496,19 @@ func _init() -> void:
 		if ab0.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] != ab1.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
 			ab_same = false
 	_ok(not ab_same and ab_k.build(17, ds_st).get_aabb() == ab1.get_aabb(), "kulramen: annat state flyttar kulorna, samma state samma bild")
+	var ob_k: Object = load("res://content/kinds/old_bed/kind.gd").new()
+	var ob_d: ArrayMesh = ob_k._build(4, Color(0.2, 0.42, 0.3), ds_st)
+	var ob_i: ArrayMesh = ob_k._build(0, Color(0.93, 0.92, 0.87), ds_st)
+	_ok(ob_d.get_aabb().end.y < 0.75 and ob_i.get_aabb().end.y > 1.1, "dagbädden (säng 4) är låg utan gavlar (%.2f m), smidessängen har gavlar (%.2f m)" % [ob_d.get_aabb().end.y, ob_i.get_aabb().end.y])
+	var rg_k: Object = load("res://content/kinds/rug/kind.gd").new()
+	var rg_n: Node3D = rg_k.node({"id": "matta4", "variant": 4}, {"w": 3.0, "d": 2.0}, ds_st, null)
+	var rg_mi: Array = rg_n.find_children("*", "MeshInstance3D", true, false)
+	var rg_a := -1.0
+	if rg_mi.size() > 0:
+		var rg_c: PackedColorArray = ((rg_mi[0] as MeshInstance3D).mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		rg_a = rg_c[0].a
+	_ok(rg_mi.size() == 1 and absf(rg_a - 1.0) < 0.01, "blommiga mattan (variant 4) byggs och ber shadern om mönster 4 (a=%.2f)" % rg_a)
+	rg_n.free()
 	var wd_k: Object = load("res://content/kinds/wall_decor/kind.gd").new()
 	var wd_n: Node3D = wd_k.node({"id": "tallrik1", "variant": 6}, {"hang_y": 1.6}, ds_st, null)
 	_ok(wd_n.find_children("*", "MeshInstance3D", true, false).size() >= 1, "prydnadstallriken byggs (väggföremål 6)")

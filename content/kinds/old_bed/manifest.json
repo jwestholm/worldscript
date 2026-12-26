@@ -4,15 +4,38 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Gammal säng från prästgården (1900–1950): vitmålad smidessäng med mässingsknoppar och virkat överkast, mörk smidd dubbelsäng (Gråterskornas rum), lackad furusäng med rutigt överkast, eller bred träsäng med blått chenilleöverkast med fransar. Huvudgaveln mot väggen (-z).",
- "tags": ["bed", "furniture", "interior", "house", "vicarage", "period"],
- "footprint_m": [1.05, 2.08],
+ "summary": "Gammal säng från prästgården (1900–1950): vitmålad smidessäng med mässingsknoppar och virkat överkast, mörk smidd dubbelsäng (Gråterskornas rum), lackad furusäng med rutigt överkast, eller bred träsäng med blått chenilleöverkast med fransar, eller låg dagbädd utan gavlar med grönt rosettryckt överkast som hänger nästan till golvet. Huvudgaveln mot väggen (-z).",
+ "tags": [
+  "bed",
+  "furniture",
+  "interior",
+  "house",
+  "vicarage",
+  "period"
+ ],
+ "footprint_m": [
+  1.05,
+  2.08
+ ],
  "solid": true,
  "height_m": 1.35,
- "variants": 4,
+ "variants": 5,
  "params": {
-  "cover": {"type": "any", "default": [], "doc": "överkastets färg [r, g, b] (0..1) eller \"#rrggbb\"; tomt = variantens (vitt virkat, gulnat virkat, rutigt rött, blå chenille)"}
+  "cover": {
+   "type": "any",
+   "default": [],
+   "doc": "överkastets färg [r, g, b] (0..1) eller \"#rrggbb\"; tomt = variantens (vitt virkat, gulnat virkat, rutigt rött, blå chenille, grönt rosettryck)"
+  }
  },
- "haunt": ["shift", "rattle"],
- "haunt_at": {"rattle": [0, 0.7, 0]}
+ "haunt": [
+  "shift",
+  "rattle"
+ ],
+ "haunt_at": {
+  "rattle": [
+   0,
+   0.7,
+   0
+  ]
+ }
 }

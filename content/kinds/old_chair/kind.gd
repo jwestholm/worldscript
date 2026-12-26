@@ -4,23 +4,27 @@ extends RefCounted
 ##   1: matstol i mahogny med vasformad ryggbricka, snidat krön och rosa stoppad sits med mässingsspik.
 ##   2: röd sammetsfåtölj, knapptuftad rygg och sits, snidat krön, rullade armstöd, frans och hjul.
 ##   3: blå öronlappsfåtölj med lös sittdyna och smalnande ben (trettiotal).
+## data.wood och data.seat ([r, g, b] sRGB eller "#rrggbb") byter träets och sitsens färg på stolarna 0 och 1.
 const Prop = preload("res://content/kinds/_shared/prop.gd")
 const Geo = preload("res://engine/presentation/geo.gd")
 const F = preload("res://content/kinds/_shared/furn.gd")
 
 
-func node(e: Dictionary, _p: Dictionary, style: Object, _ctx: Object) -> Node3D:
+func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var v := clampi(int(e.get("variant", 0)), 0, 3)
-	return Prop.instance_aged(e, style, "old_chair:%d" % v, func() -> ArrayMesh: return _build(v, style))
+	var wood := F.color_param(p.get("wood", []), Color(0.36, 0.22, 0.12) if v == 0 else Color(0.34, 0.14, 0.08))
+	var seat := F.color_param(p.get("seat", []), Color(0.62, 0.42, 0.42))
+	var key := "old_chair:%d:%s:%s" % [v, wood.to_html(false), seat.to_html(false)]
+	return Prop.instance_aged(e, style, key, func() -> ArrayMesh: return _build(v, style, wood, seat))
 
 
-static func _build(v: int, style: Object) -> ArrayMesh:
+static func _build(v: int, style: Object, wood: Color = Color(0.36, 0.22, 0.12), seat: Color = Color(0.62, 0.42, 0.42)) -> ArrayMesh:
 	var S := F.surfaces()
 	match v:
 		0:
-			_spindle_chair(S)
+			_spindle_chair(S, wood)
 		1:
-			_dining_chair(S)
+			_dining_chair(S, wood, seat)
 		2:
 			var velvet := Color(0.56, 0.05, 0.09)
 			F.upholstered(S, {"w": 0.74, "d": 0.78, "sh": 0.45, "y0": 0.15, "bh": 1.0, "ah": 0.64, "arm_w": 0.12,
@@ -51,9 +55,8 @@ static func _damask(q: Vector3, base: Color) -> Color:
 
 
 ## Pinnstol: svarvade framben, bakstolpar som lutar bakåt, H-slå, sadelformad sits och en oval medaljong med pinnar.
-static func _spindle_chair(S: Dictionary) -> void:
+static func _spindle_chair(S: Dictionary, wood: Color) -> void:
 	var st: SurfaceTool = S["wood"]
-	var wood := Color(0.36, 0.22, 0.12)
 	var sy := 0.45
 	var hw := 0.21
 	var fz := 0.19
@@ -131,10 +134,8 @@ static func _spindle_chair(S: Dictionary) -> void:
 
 
 ## Matstol: svarvade framben, svängda bakben, vasformad ryggbricka, snidat krön, rosa stoppad sits med spik.
-static func _dining_chair(S: Dictionary) -> void:
+static func _dining_chair(S: Dictionary, wood: Color, pink: Color) -> void:
 	var st: SurfaceTool = S["wood"]
-	var wood := Color(0.34, 0.14, 0.08)
-	var pink := Color(0.62, 0.42, 0.42) # sRGB: gammalrosa
 	var sy := 0.47
 	var hw := 0.22
 	var fz := 0.2

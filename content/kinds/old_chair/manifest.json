@@ -5,12 +5,50 @@
  "script": "kind.gd",
  "render": "node",
  "summary": "Gammal stol eller fåtölj från prästgården (1900–1950): pinnstol med medaljongrygg, matstol med rosa stoppad sits, röd knapptuftad sammetsfåtölj med frans, eller blå öronlappsfåtölj. Ryggen mot -z.",
- "tags": ["chair", "armchair", "furniture", "interior", "house", "vicarage", "period"],
- "footprint_m": [0.6, 0.6],
+ "tags": [
+  "chair",
+  "armchair",
+  "furniture",
+  "interior",
+  "house",
+  "vicarage",
+  "period"
+ ],
+ "footprint_m": [
+  0.6,
+  0.6
+ ],
  "solid": false,
  "height_m": 1.05,
  "variants": 4,
- "params": {},
- "haunt": ["scrape", "topple", "occupied", "flash_sit"],
- "haunt_at": {"occupied": [0, 0.46, 0], "flash_sit": [0, 0.46, 0]}
+ "params": {
+  "wood": {
+   "type": "any",
+   "default": [],
+   "doc": "träets färg [r,g,b] sRGB eller \"#rrggbb\" (stol 0 och 1); tomt = brun bets / mahogny"
+  },
+  "seat": {
+   "type": "any",
+   "default": [],
+   "doc": "sitsens färg (stol 1); tomt = gammalrosa"
+  }
+ },
+ "haunt": [
+  "scrape",
+  "topple",
+  "occupied",
+  "flash_sit"
+ ],
+ "haunt_at": {
+  "occupied": [
+   0,
+   0.46,
+   0
+  ],
+  "flash_sit": [
+   0,
+   0.46,
+   0
+  ]
+ }
 }

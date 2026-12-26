@@ -7,6 +7,8 @@ extends RefCounted
 ##   1: mörk smidd dubbelsäng (Gråterskornas rum), mässingsknoppar, gulnat virkat överkast.
 ##   2: träsäng i lackad furu med fyllningar i gavlarna, rutigt överkast.
 ##   3: bred träsäng i mörkare bets, blått chenilleöverkast med fransar.
+##   4: dagbädd (divan) utan gavlar: låg träram på korta ben, överkast med stora tryckta rosetter som hänger
+##      nästan till golvet med fransar (Expeditionen).
 ## data.cover = överkastets färg ([r, g, b] eller "#rrggbb"), annars variantens.
 const Prop = preload("res://content/kinds/_shared/prop.gd")
 const Geo = preload("res://engine/presentation/geo.gd")
@@ -18,6 +20,7 @@ const SPEC := [
 	[1.42, 2.0, 0.62, 0.38, 0.12],
 	[0.94, 1.98, 0.58, 0.3, 0.1],
 	[1.2, 2.02, 0.6, 0.38, 0.1],
+	[0.86, 1.92, 0.44, 0.34, 0.3],
 ]
 
 
@@ -36,6 +39,8 @@ static func _cover_default(v: int) -> Color:
 			return Color(0.62, 0.22, 0.18)
 		3:
 			return Color(0.34, 0.44, 0.62) # sRGB: blå chenille
+		4:
+			return Color(0.2, 0.42, 0.3) # sRGB: grönt med rosetter
 	return Color(0.93, 0.92, 0.87)
 
 
@@ -63,6 +68,8 @@ static func _build(v: int, cover: Color, style: Object) -> ArrayMesh:
 			_wood_bed(S, hw, zh, zf, mt, Color(0.66, 0.44, 0.22), 1.08, 0.82)
 		3:
 			_wood_bed(S, hw, zh, zf, mt, Color(0.34, 0.2, 0.11), 1.12, 0.78)
+		4:
+			_divan(S, hw, zh, zf, mt, Color(0.3, 0.19, 0.11))
 	# madrass (randigt bolstervar) och kuddar
 	var mh := 0.16
 	# madrassen: randigt bolstervar på sidorna, ett vitt lakan över ovansidan
@@ -221,6 +228,24 @@ static func _wood_bed(S: Dictionary, hw: float, zh: float, zf: float, mt: float,
 		Geo.box(st, Vector3(0, mt - 0.175, z), Vector3(hw, 0.008, 0.05), wood.darkened(0.25))
 
 
+## Dagbädd: en låg ram (sarg runt om) på fyra korta svarvade ben; överkastet döljer det mesta.
+static func _divan(S: Dictionary, hw: float, zh: float, zf: float, mt: float, wood: Color) -> void:
+	var st: SurfaceTool = S["wood"]
+	var fh := mt - 0.16 # ramens ovankant = madrassens underkant
+	for sx: float in [-1.0, 1.0]:
+		Geo.box(st, Vector3(sx * (hw - 0.012), fh - 0.07, 0), Vector3(0.014, 0.07, (zf - zh) * 0.5), wood)
+	for z: float in [zh + 0.012, zf - 0.012]:
+		Geo.box(st, Vector3(0, fh - 0.07, z), Vector3(hw, 0.07, 0.014), wood)
+	for k in 7:
+		var z := lerpf(zh + 0.1, zf - 0.1, float(k) / 6.0)
+		Geo.box(st, Vector3(0, fh - 0.03, z), Vector3(hw - 0.02, 0.008, 0.05), wood.darkened(0.25))
+	var leg := fh - 0.14
+	for sx: float in [-1.0, 1.0]:
+		for z: float in [zh + 0.05, zf - 0.05]:
+			F.lathe(st, Vector3(sx * (hw - 0.05), 0.0, z), Vector3(sx * (hw - 0.05), leg, z), [Vector2(0, 0.018), Vector2(0.2, 0.026),
+				Vector2(0.45, 0.02), Vector2(0.7, 0.028), Vector2(1, 0.024)], wood.darkened(0.1), 10)
+
+
 ## Fasad, upphöjd fyllning som vänder åt fs (+1 = +z).
 static func _raised(st: SurfaceTool, c: Vector3, hw: float, hh: float, fs: float, wood: Color) -> void:
 	var bev := 0.03
@@ -285,8 +310,8 @@ static func _spread(S: Dictionary, v: int, hw: float, z0: float, zf: float, mt: 
 		if ex + ez < 0.0001:
 			return Vector3.UP
 		return (Vector3(signf(X) * ex, 0, ez).normalized() + Vector3.UP * 0.2).normalized(), true)
-	# chenillen har fransar längs fållen
-	if v == 3:
+	# chenillen och dagbäddens överkast har fransar längs fållen
+	if v == 3 or v == 4:
 		# fållen i det utvikta planet: vänster hörn, fotänden, höger hörn
 		var hem_pts: Array = []
 		for k in 13:
@@ -398,4 +423,25 @@ static func _pattern(v: int, cover: Color, ci: int, cj: int, X: float, Z: float,
 			if hem < 0.08 and posmod(cj + ci, 2) == 0:
 				return cover.lightened(0.15)
 			return cover.darkened(0.02 * float(posmod(ci + cj * 3, 3)))
+		4:
+			# tryckta rosetter: stora cirklar med strålar och ringar i ljusare och mörkare grönt, bård mot fållen
+			if hem < 0.06:
+				return cover.darkened(0.25)
+			var gx := X / 0.34
+			var gz := Z / 0.34
+			var cx := (gx - floorf(gx) - 0.5) * 0.34
+			var cz := (gz - floorf(gz) - 0.5) * 0.34
+			var r := sqrt(cx * cx + cz * cz)
+			var ang := atan2(cz, cx)
+			var ray := 0.5 + 0.5 * cos(ang * 24.0)
+			var c4 := cover
+			if r < 0.15:
+				c4 = cover.lightened(0.18 * ray * smoothstep(0.02, 0.06, r))
+				if absf(r - 0.1) < 0.008 or absf(r - 0.145) < 0.006:
+					c4 = cover.darkened(0.3)
+				if r < 0.025:
+					c4 = cover.lightened(0.3)
+			else:
+				c4 = cover.darkened(0.12 + 0.06 * sin(X * 40.0 + Z * 25.0))
+			return c4
 	return cover

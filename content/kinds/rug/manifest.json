@@ -4,16 +4,38 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Matta på golvet: 0 orientmatta (röd med blå bård, medaljong, små motiv), 1 trasmatta (randig, vävd i trasor), 2 rund virkad matta, 3 rölakan (flatvävd, geometriska romber i grått och blått, bård med trappmönster). Mönstret räknas fram i en shader; fransar i ändarna. Storlek i data.",
- "tags": ["rug", "carpet", "textile", "floor", "home", "old"],
- "footprint_m": [2.0, 1.4],
+ "summary": "Matta på golvet: 0 orientmatta (röd med blå bård, medaljong, små motiv), 1 trasmatta (randig, vävd i trasor), 2 rund virkad matta, 3 rölakan (flatvävd, geometriska romber i grått och blått, bård med trappmönster), 4 blommig persisk matta (tätt med blommor i rött, blått och vitt, stor medaljong, hörnfält, mörkblå blombård). Mönstret räknas fram i en shader; fransar i ändarna. Storlek i data.",
+ "tags": [
+  "rug",
+  "carpet",
+  "textile",
+  "floor",
+  "home",
+  "old"
+ ],
+ "footprint_m": [
+  2.0,
+  1.4
+ ],
  "solid": false,
  "wall_fit": false,
  "height_m": 0.02,
- "variants": 4,
+ "variants": 5,
  "params": {
-  "w": {"type": "num", "default": 2.0, "doc": "längd (lokal x)"},
-  "d": {"type": "num", "default": 1.4, "doc": "bredd (lokal z)"},
-  "color": {"type": "any", "default": [], "doc": "grundfärg [r,g,b]; tomt = efter variant"}
+  "w": {
+   "type": "num",
+   "default": 2.0,
+   "doc": "längd (lokal x)"
+  },
+  "d": {
+   "type": "num",
+   "default": 1.4,
+   "doc": "bredd (lokal z)"
+  },
+  "color": {
+   "type": "any",
+   "default": [],
+   "doc": "grundfärg [r,g,b]; tomt = efter variant"
+  }
  }
 }
