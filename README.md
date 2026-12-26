@@ -121,3 +121,7 @@ godot4 --path . -- --bench 15 --quality 2   # vsync av; lägg till --vsync för 
 ```
 
 Resultat finns i [benchmarks/](benchmarks/).
+
+Byggtiden per generator, kind och steg: `--build-profile`. Laddningszoner: demots `player.stream_radius_m` gör att
+en tur bara bygger det som ligger inom radien från turens första kamerapunkt innan världen visas. Resten byggs i
+bakgrunden medan filmen går (`--no-stream` stänger av det; bilder och `--frames` bygger alltid allt).

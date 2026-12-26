@@ -9,7 +9,8 @@
   "hud": false,
   "view_m": 12000,
   "shadow_m": 700,
-  "msaa": 4
+  "msaa": 4,
+  "stream_radius_m": 1500
  },
  "views": [
   {

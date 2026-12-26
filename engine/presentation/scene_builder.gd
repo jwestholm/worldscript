@@ -12,7 +12,9 @@ const TerrainBuilder = preload("res://engine/presentation/terrain_builder.gd")
 const WallCheck = preload("res://engine/presentation/wall_check.gd")
 
 
-static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
+## stream {focus: Vector2, radius: float}: nod-entiteter längre bort än radien byggs inte här utan lämnas i
+## "deferred" (build_deferred bygger dem senare, i en annan tråd medan världen redan visas). Tomt = allt nu.
+static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictionary = {}) -> Dictionary:
 	var cat: Object = Catalog.shared()
 	var root := Node3D.new()
 	root.name = "World"
@@ -38,6 +40,9 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 	var groups := {}
 	var kinds := {}
 	var stats := {"decor": decor.size(), "nodes": 0, "instances": 0}
+	var deferred: Array = []
+	var sfocus: Vector2 = stream.get("focus", Vector2.ZERO)
+	var srad := float(stream.get("radius", 0.0))
 	for list in [layout["entities"], decor]:
 		for e in list:
 			var kid: String = e["kind"]
@@ -56,15 +61,14 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 					if ks == null:
 						continue
 					var look := Schema.with_defaults(e.get("data", {}), m.get("params", {}))
+					if srad > 0.0 and not m.get("actor", false) and Vector2(float(e["x"]), float(e["z"])).distance_to(sfocus) > srad:
+						deferred.append([e, kid, look])
+						continue
 					var tk := Time.get_ticks_usec()
-					var nd: Node3D = ks.node(e, look, style, ctx)
+					var nd := _make_node(ks, e, look, style, ctx)
 					kus[kid] = int(kus.get(kid, 0)) + Time.get_ticks_usec() - tk
 					if nd == null:
 						continue
-					nd.name = String(e["id"]).replace("/", "_").replace(":", "_")
-					nd.position = Vector3(e["x"], e["y"], e["z"])
-					nd.rotation.y = float(e["rot"])
-					nd.set_meta("entity", e)
 					if m.get("actor", false):
 						actors.add_child(nd)
 					else:
@@ -137,8 +141,33 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 	for kid in kus:
 		ms["kind " + String(kid)] = int(kus[kid]) / 1000
 	stats["ms"] = ms
+	stats["deferred"] = deferred.size()
 	root.set_meta("stats", stats)
-	return {"root": root, "stats": stats}
+	return {"root": root, "stats": stats, "deferred": deferred, "kinds": kinds}
+
+
+static func _make_node(ks: Object, e: Dictionary, look: Dictionary, style: Object, ctx: Object) -> Node3D:
+	var nd: Node3D = ks.node(e, look, style, ctx)
+	if nd == null:
+		return null
+	nd.name = String(e["id"]).replace("/", "_").replace(":", "_")
+	nd.position = Vector3(e["x"], e["y"], e["z"])
+	nd.rotation.y = float(e["rot"])
+	nd.set_meta("entity", e)
+	return nd
+
+
+## De uppskjutna noderna (build med stream), närmast fokus först. Körs i en bakgrundstråd: rör inte scenträdet.
+static func build_deferred(jobs: Array, kinds: Dictionary, style: Object, ctx: Object, focus: Vector2) -> Array:
+	var order: Array = jobs.duplicate()
+	order.sort_custom(func(a: Array, b: Array) -> bool:
+		return Vector2(float(a[0]["x"]), float(a[0]["z"])).distance_squared_to(focus) < Vector2(float(b[0]["x"]), float(b[0]["z"])).distance_squared_to(focus))
+	var out: Array = []
+	for jb: Array in order:
+		var nd := _make_node(kinds[jb[1]][1], jb[0], jb[2], style, ctx)
+		if nd != null:
+			out.append(nd)
+	return out
 
 
 ## Detaljnivåer (LOD) för meshar som finns i många exemplar: Godot väljer en förenklad nivå efter hur stor

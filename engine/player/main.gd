@@ -107,6 +107,8 @@ var tour_name := "" # "" = demots "tour", annars en nyckel i demots "tours"
 var cli := {"shot": "", "view": 0, "dump": "", "catalog": "", "bench": 0.0, "tour": false, "tour_name": ""}
 var _job: Thread = null
 var _job_again := false
+var _stream_job: Thread = null ## laddningszonerna: noderna utanför radien byggs här medan världen visas
+var _stream_world: Node3D = null ## världen som de uppskjutna noderna hör till
 var menu: PanelContainer
 var menu_buttons := {}
 
@@ -880,7 +882,24 @@ func _rebuild() -> void:
 	if weather_override != "":
 		d["weather"] = weather_override
 	_job = Thread.new()
-	_job.start(_build_job.bind({"doc": d, "seed": seed_override, "quality": quality_names[quality], "t0": Time.get_ticks_msec()}))
+	_job.start(_build_job.bind({"doc": d, "seed": seed_override, "quality": quality_names[quality], "t0": Time.get_ticks_msec(), "stream": _stream_cfg()}))
+
+
+## Laddningszoner (demots player.stream_radius_m) under en tur: bara det inom radien från turens första
+## kamerapunkt byggs innan världen visas, resten i bakgrunden medan filmen går. Bilder (--shot) bygger allt.
+func _stream_cfg() -> Dictionary:
+	var r := float(demo.get("player", {}).get("stream_radius_m", 0.0))
+	var ua := OS.get_cmdline_user_args()
+	if r <= 0.0 or not cli["tour"] or cli["shot"] != "" or "--no-stream" in ua or "--frames" in ua:
+		return {}
+	for sg0 in demo.get("tour", {}).get("segments", []):
+		var sg: Dictionary = sg0
+		var p0: Variant = sg.get("pos", null)
+		if p0 == null and sg.has("keys") and not (sg["keys"] as Array).is_empty():
+			p0 = sg["keys"][0][0]
+		if p0 is Array:
+			return {"focus": Vector2(float(p0[0]), float(p0[2])), "radius": r}
+	return {}
 
 
 ## Bakgrundstråd: data, resurser och en fristående nodgren. Rör inte scenträdet.
@@ -892,17 +911,36 @@ static func _build_job(p: Dictionary) -> Dictionary:
 	ms["layout"] = Time.get_ticks_msec() - t
 	t = Time.get_ticks_msec()
 	var st: Object = Style.make(res["doc"], p["quality"], c.rng.value)
-	var scene := SceneBuilder.build(c, res["layout"], st)
+	var scene := SceneBuilder.build(c, res["layout"], st, p.get("stream", {}))
 	ms["scene"] = Time.get_ticks_msec() - t
 	t = Time.get_ticks_msec()
 	var h := Layout.layout_hash(res["layout"])
 	ms["hash"] = Time.get_ticks_msec() - t
 	ms.merge(scene["stats"].get("ms", {}))
 	return {"ctx": c, "layout": res["layout"], "doc": res["doc"], "style": st, "root": scene["root"], "stats": scene["stats"],
-		"hash": h, "t0": p["t0"], "ms": ms}
+		"hash": h, "t0": p["t0"], "ms": ms, "deferred": scene.get("deferred", []), "kinds": scene.get("kinds", {}),
+		"stream": p.get("stream", {})}
+
+
+## Bakgrundstråd: de uppskjutna noderna (laddningszonerna). Rör inte scenträdet.
+static func _stream_build(p: Dictionary) -> Dictionary:
+	var t := Time.get_ticks_msec()
+	var nodes := SceneBuilder.build_deferred(p["jobs"], p["kinds"], p["style"], p["ctx"], p["focus"])
+	return {"nodes": nodes, "ms": Time.get_ticks_msec() - t}
 
 
 func _poll_job() -> void:
+	if _stream_job != null and not _stream_job.is_alive():
+		var sr: Dictionary = _stream_job.wait_to_finish()
+		_stream_job = null
+		var objs: Node = _stream_world.get_node_or_null("Objects") if is_instance_valid(_stream_world) else null
+		for nd: Node in sr["nodes"]:
+			if objs != null:
+				objs.add_child(nd)
+			else:
+				nd.free() # världen byggdes om under tiden
+		if objs != null:
+			print("STREAM %d noder på %d ms i bakgrunden" % [(sr["nodes"] as Array).size(), int(sr["ms"])])
 	if _job == null or _job.is_alive():
 		return
 	var res: Dictionary = _job.wait_to_finish()
@@ -1009,8 +1047,17 @@ func _apply_build(res: Dictionary) -> void:
 		ver.call_deferred("run", self, haunt, ctx, ua2[hv + 1], only)
 	if first:
 		_set_view(cli["view"])
-	print("BUILD world=%s seed=%s season=%s quality=%s entities=%d decor=%d ms=%d hash=%s" % [layout["world_id"], layout["seed"],
-		style.season_id, style.quality, layout["entities"].size(), stats["decor"], build_ms, layout_hash.substr(0, 12)])
+	var dfr: Array = res.get("deferred", [])
+	if not dfr.is_empty():
+		if _stream_job != null:
+			for nd: Node in (_stream_job.wait_to_finish() as Dictionary)["nodes"]:
+				nd.free() # hörde till den förra världen
+		_stream_world = world_root
+		_stream_job = Thread.new()
+		_stream_job.start(_stream_build.bind({"jobs": dfr, "kinds": res["kinds"], "style": style, "ctx": ctx, "focus": res["stream"]["focus"]}))
+	print("BUILD world=%s seed=%s season=%s quality=%s entities=%d decor=%d ms=%d hash=%s%s" % [layout["world_id"], layout["seed"],
+		style.season_id, style.quality, layout["entities"].size(), stats["decor"], build_ms, layout_hash.substr(0, 12),
+		(" deferred=%d" % dfr.size()) if not dfr.is_empty() else ""])
 	if "--build-profile" in ua2:
 		var bms: Dictionary = res.get("ms", {})
 		var ks: Array = bms.keys()
@@ -1021,6 +1068,10 @@ func _apply_build(res: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
+	if _stream_job != null:
+		for nd: Node in (_stream_job.wait_to_finish() as Dictionary)["nodes"]:
+			nd.free()
+		_stream_job = null
 	if _job != null:
 		var res: Dictionary = _job.wait_to_finish()
 		_job = null
