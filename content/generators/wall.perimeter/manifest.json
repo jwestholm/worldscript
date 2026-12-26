@@ -59,6 +59,11 @@
    "type": "bool",
    "default": true,
    "doc": "inga träd eller föremål från senare lager innanför linjen (hörnpunkternas rektangel)"
+  },
+  "plaster": {
+   "type": "any",
+   "default": [],
+   "doc": "putsens färg [r,g,b] (tomt = murens standard); vitkalkad kyrkogårdsmur [0.9, 0.9, 0.86]"
   }
  },
  "outputs": "en entitet <kind> (segmenten i data) och eventuellt träd"

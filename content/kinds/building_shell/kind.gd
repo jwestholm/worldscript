@@ -255,10 +255,15 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 			while tpos < dl:
 				var bl := minf(fs.rng(0.5, 1.1), dl - tpos)
 				var hh := fh + fs.rng(-0.06, 0.04)
-				var cc := a0 + dv * (tpos + bl * 0.5) + nv * 0.2
+				# utanför ytterväggens panel (väggen står mitt på konturen, foundation_out = hur långt ut stenarnas mitt ligger)
+				var cc := a0 + dv * (tpos + bl * 0.5) + nv * float(_bst.get("foundation_out", 0.32))
 				var gc := Color(0.5, 0.5, 0.48).darkened(fs.rng(0.0, 0.3)).lerp(Color(0.48, 0.44, 0.38), fs.rng(0.0, 0.4))
-				var bb := Basis(Vector3(dv.x, 0, dv.y), Vector3.UP, Vector3(nv.x, 0, nv.y))
-				Geo.box(trim, Vector3(cc.x, ty + (hh - 0.4) * 0.5, cc.y) - O, Vector3(bl * 0.5 - 0.015, (hh + 0.4) * 0.5, 0.09 + fs.rng(0.0, 0.04)), gc, bb)
+				# högerhänt bas (annars vänds boxens sidor ut och in på två av husets sidor); lite vridna, som lagda för hand
+				var xa := Vector3(dv.x, 0, dv.y)
+				if xa.cross(Vector3.UP).dot(Vector3(nv.x, 0, nv.y)) < 0.0:
+					xa = -xa
+				var bb := Basis(xa, Vector3.UP, xa.cross(Vector3.UP)).rotated(Vector3.UP, fs.rng(-0.05, 0.05))
+				Geo.box(trim, Vector3(cc.x, ty + (hh - 0.4) * 0.5, cc.y) - O, Vector3(bl * 0.5 - 0.015, (hh + 0.4) * 0.5, 0.13 + fs.rng(0.0, 0.05)), gc, bb)
 				tpos += bl
 	# ---------- material ----------
 	var mesh := ArrayMesh.new()

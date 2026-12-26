@@ -14,16 +14,17 @@ def rooms(route, hold=3, caps=None, **kw):
 def R(r,u,v): return {"room":H+r,"at":[u,v]}
 def LA(r,u,v,h=1.0): return {"room":H+r,"at":[u,v],"h":h}
 GY=float(sys.argv[1]) if len(sys.argv)>1 else 0.0   # markhöjden vid farstun
-fly={"do":"shot","s":30,"ease":True,"keys":[
-  [[1420,GY+70,1120],[1594,GY+4,951]],
-  [[1490,GY+42,1060],[1594,GY+4,951]],
-  [[1550,GY+16,1000],[1594,GY+3,953]],
+fly={"do":"shot","s":32,"ease":True,"keys":[
+  [[1395,GY+62,805],[1475,GY,885]],
+  [[1448,GY+30,852],[1482,GY,898]],
+  [[1515,GY+22,925],[1594,GY+4,951]],
+  [[1566,GY+11,984],[1594,GY+3,953]],
   [[1588,GY+5,976],[1594.8,GY+2.2,957]],
   [[1594.8,GY+1.9,966],[1594.8,GY+1.6,956]]],
-  "captions":[{"at":2,"s":6,"text":"Borgvattnet, Ragunda socken i Jämtland. Byn vid Borgsjön."},
-              {"at":10,"s":7,"text":"Uppe på berget, 470 meter över havet, ligger prästgården. Byggd 1876."},
-              {"at":19,"s":8,"text":"Röda huset, ladan, kyrkogården. Och prästgården, som ingen präst ville bo i."}]}
-card0={"do":"card","s":4.5,"hold":0,"text":"Borgvattnets prästgård","sub":"Ragunda, Jämtland · 1876","fade_in":False,"pos":[1420,GY+70,1120],"look_at":[1594,GY+4,951]}
+  "captions":[{"at":2,"s":6,"text":"Borgvattnet, Ragunda socken i Jämtland. Byn ligger nere vid Borgsjön."},
+              {"at":9,"s":7,"text":"Uppe på berget, 470 meter över havet: kyrkogården."},
+              {"at":17,"s":9,"text":"Och prästgården, byggd 1876. Röda huset och ladan bredvid."}]}
+card0={"do":"card","s":4.5,"hold":0,"text":"Borgvattnets prästgård","sub":"Ragunda, Jämtland · 1876","fade_in":False,"pos":[1395,GY+62,805],"look_at":[1475,GY,885]}
 titta=[card0, fly,
  rooms([{"pos":[1594.8,966]}, R("n_hall",0.5,0.45)], hold=3,
    caps=[(1,6,"Farstukvisten och hallen. Här hörde kyrkoherde Otto Lindgren steg i tamburen, natt efter natt.")]),

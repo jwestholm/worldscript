@@ -1,0 +1,10 @@
+{"catalog": 1, "id": "gravestone", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Grav på en landsortskyrkogård: 0 stående granitsten med rundad topp och ingraverade rader, 1 svart smideskors med ring på stensockel, 2 vitt träkors, 3 familjegrav (bred låg sten, granitram och krattat grus), 4 gammal lutande sten med mossa och lavar. Gravlykta (data lantern) som lyser i mörkret. Framsidan (texten) mot +Z.",
+ "tags": ["grave", "gravestone", "cemetery", "churchyard", "stone", "cross", "spooky", "prop"],
+ "footprint_m": [0.8, 0.5], "solid": true, "height_m": 1.0,
+ "variants": 5,
+ "params": {
+  "lantern": {"type": "bool", "default": false, "doc": "en gravlykta framför stenen, tänd i mörkret"},
+  "lean_deg": {"type": "num", "default": 0.0, "doc": "lutning (0 = lite slumpad efter id; variant 4 lutar alltid)"},
+  "flowers": {"type": "bool", "default": false, "doc": "en kruka blommor på graven"}
+ }}

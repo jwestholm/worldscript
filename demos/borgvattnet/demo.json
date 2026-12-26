@@ -84,26 +84,50 @@
      "sub": "Ragunda, Jämtland · 1876",
      "fade_in": false,
      "pos": [
-      1420,
-      70.0,
-      1120
+      1395,
+      62.0,
+      805
      ],
      "look_at": [
-      1594,
-      4.0,
-      951
+      1475,
+      0.0,
+      885
      ]
     },
     {
      "do": "shot",
-     "s": 30,
+     "s": 32,
      "ease": true,
      "keys": [
       [
        [
-        1420,
-        70.0,
-        1120
+        1395,
+        62.0,
+        805
+       ],
+       [
+        1475,
+        0.0,
+        885
+       ]
+      ],
+      [
+       [
+        1448,
+        30.0,
+        852
+       ],
+       [
+        1482,
+        0.0,
+        898
+       ]
+      ],
+      [
+       [
+        1515,
+        22.0,
+        925
        ],
        [
         1594,
@@ -113,21 +137,9 @@
       ],
       [
        [
-        1490,
-        42.0,
-        1060
-       ],
-       [
-        1594,
-        4.0,
-        951
-       ]
-      ],
-      [
-       [
-        1550,
-        16.0,
-        1000
+        1566,
+        11.0,
+        984
        ],
        [
         1594,
@@ -164,17 +176,17 @@
       {
        "at": 2,
        "s": 6,
-       "text": "Borgvattnet, Ragunda socken i Jämtland. Byn vid Borgsjön."
+       "text": "Borgvattnet, Ragunda socken i Jämtland. Byn ligger nere vid Borgsjön."
       },
       {
-       "at": 10,
+       "at": 9,
        "s": 7,
-       "text": "Uppe på berget, 470 meter över havet, ligger prästgården. Byggd 1876."
+       "text": "Uppe på berget, 470 meter över havet: kyrkogården."
       },
       {
-       "at": 19,
-       "s": 8,
-       "text": "Röda huset, ladan, kyrkogården. Och prästgården, som ingen präst ville bo i."
+       "at": 17,
+       "s": 9,
+       "text": "Och prästgården, byggd 1876. Röda huset och ladan bredvid."
       }
      ]
     },
@@ -434,14 +446,14 @@
      "sub": "Ragunda, Jämtland · 1876",
      "fade_in": false,
      "pos": [
-      1420,
-      70.0,
-      1120
+      1395,
+      62.0,
+      805
      ],
      "look_at": [
-      1594,
-      4.0,
-      951
+      1475,
+      0.0,
+      885
      ]
     },
     {
@@ -451,9 +463,33 @@
      "keys": [
       [
        [
-        1420,
-        70.0,
-        1120
+        1395,
+        62.0,
+        805
+       ],
+       [
+        1475,
+        0.0,
+        885
+       ]
+      ],
+      [
+       [
+        1448,
+        30.0,
+        852
+       ],
+       [
+        1482,
+        0.0,
+        898
+       ]
+      ],
+      [
+       [
+        1515,
+        22.0,
+        925
        ],
        [
         1594,
@@ -463,21 +499,9 @@
       ],
       [
        [
-        1490,
-        42.0,
-        1060
-       ],
-       [
-        1594,
-        4.0,
-        951
-       ]
-      ],
-      [
-       [
-        1550,
-        16.0,
-        1000
+        1566,
+        11.0,
+        984
        ],
        [
         1594,
@@ -1077,26 +1101,50 @@
     "sub": "Ragunda, Jämtland · 1876",
     "fade_in": false,
     "pos": [
-     1420,
-     70.0,
-     1120
+     1395,
+     62.0,
+     805
     ],
     "look_at": [
-     1594,
-     4.0,
-     951
+     1475,
+     0.0,
+     885
     ]
    },
    {
     "do": "shot",
-    "s": 30,
+    "s": 32,
     "ease": true,
     "keys": [
      [
       [
-       1420,
-       70.0,
-       1120
+       1395,
+       62.0,
+       805
+      ],
+      [
+       1475,
+       0.0,
+       885
+      ]
+     ],
+     [
+      [
+       1448,
+       30.0,
+       852
+      ],
+      [
+       1482,
+       0.0,
+       898
+      ]
+     ],
+     [
+      [
+       1515,
+       22.0,
+       925
       ],
       [
        1594,
@@ -1106,21 +1154,9 @@
      ],
      [
       [
-       1490,
-       42.0,
-       1060
-      ],
-      [
-       1594,
-       4.0,
-       951
-      ]
-     ],
-     [
-      [
-       1550,
-       16.0,
-       1000
+       1566,
+       11.0,
+       984
       ],
       [
        1594,
@@ -1157,17 +1193,17 @@
      {
       "at": 2,
       "s": 6,
-      "text": "Borgvattnet, Ragunda socken i Jämtland. Byn vid Borgsjön."
+      "text": "Borgvattnet, Ragunda socken i Jämtland. Byn ligger nere vid Borgsjön."
      },
      {
-      "at": 10,
+      "at": 9,
       "s": 7,
-      "text": "Uppe på berget, 470 meter över havet, ligger prästgården. Byggd 1876."
+      "text": "Uppe på berget, 470 meter över havet: kyrkogården."
      },
      {
-      "at": 19,
-      "s": 8,
-      "text": "Röda huset, ladan, kyrkogården. Och prästgården, som ingen präst ville bo i."
+      "at": 17,
+      "s": 9,
+      "text": "Och prästgården, byggd 1876. Röda huset och ladan bredvid."
      }
     ]
    },

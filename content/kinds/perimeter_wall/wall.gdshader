@@ -30,7 +30,8 @@ void fragment() {
 	// puts med flagor
 	float n = fbm4(q * 0.55) * 0.5 + 0.5 + gnoise(q * 6.0) * 0.06;
 	float low = 1.0 - smoothstep(0.0, 1.6, hgt);
-	float lose = 0.42 + decay * 0.3 + low * 0.15;
+	// decay 0.5: som förut; lägre = hel puts (en vitkalkad kyrkogårdsmur), högre = mest tegel
+	float lose = 0.57 + (0.5 - decay) * 1.2 + low * 0.15;
 	float peel = smoothstep(lose, lose + 0.025, n);
 	vec3 pl = plaster * (0.92 + 0.1 * fbm2(q * 2.3));
 	vec3 c = mix(pl, brick, peel);

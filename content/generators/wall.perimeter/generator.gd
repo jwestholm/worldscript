@@ -51,7 +51,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		out_segs.append([snappedf(a2.x, 0.001), snappedf(a2.y, 0.001), snappedf(b2.x, 0.001), snappedf(b2.y, 0.001)])
 	var c0 := pts[0]
 	var out: Array = [Layout.entity("wall", p["kind"], 0, c0.x, ctx.height(c0.x, c0.y), c0.y, 0.0, 1.0,
-		{"segments": out_segs, "height_m": h, "thickness_m": t, "decay": p["decay"]})]
+		_wall_params(p, out_segs, h, t))]
 	# träd innanför (fruktträd på en rastgård)
 	var tr: Dictionary = p["inside_trees"]
 	if not tr.is_empty():
@@ -89,3 +89,12 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		ctx.reserve({"owner": lid, "tags": ["yard", "enclosed"], "shape": "rect", "center": bb2.get_center(), "rot": 0.0,
 			"hw": bb2.size.x * 0.5, "hd": bb2.size.y * 0.5, "inner": 0.0, "outer": 2.0, "block": {"objects": 0.5, "trees": 0.5}})
 	return out
+
+
+## Murens parametrar; putsfärgen ("plaster" [r,g,b]) bara om lagret anger den (annars kindens standard).
+static func _wall_params(p: Dictionary, segs: Array, h: float, t: float) -> Dictionary:
+	var d := {"segments": segs, "height_m": h, "thickness_m": t, "decay": p["decay"]}
+	var pl: Array = p.get("plaster", [])
+	if pl.size() >= 3:
+		d["plaster"] = pl
+	return d
