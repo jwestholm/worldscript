@@ -16,12 +16,17 @@ const Prof = preload("res://engine/core/prof.gd")
 
 const MASK_MIRROR := 1 << 18
 const MASK_REFLECTION_ONLY := 1 << 19
+## Rumsproberna ligger på ett eget lager: spegelkamerorna ser dem inte när huvudbilden har SDFGI (en
+## interiörprob stänger ute omgivningsljuset, och utan SDFGI blir rummet då svart i spegeln)
+const MASK_PROBES := 1 << 17
 const MIRROR_SHADER := preload("res://engine/presentation/shaders/mirror.gdshader")
 const GLASS_SHADER := preload("res://engine/presentation/shaders/glass.gdshader")
 
 var max_live := 2
 var res := 384
 var max_dist := 14.0
+var mirror_gi_color := Color(0.92, 0.88, 0.8) ## omgivningsljuset i speglarna när huvudbilden har SDFGI
+var mirror_gi_energy := 0.55
 var main_cam: Camera3D
 var surfaces: Array = [] # MeshInstance3D med meta "reflector"
 var _pool: Array = [] # {vp: SubViewport, cam: Camera3D, owner: MeshInstance3D|null}
@@ -111,6 +116,7 @@ func setup(cam: Camera3D, root: Node, ctx: Object, profile: Dictionary, light: S
 		_bounce.visible = false
 		add_child(_bounce)
 	max_live = int(profile.get("mirrors_max", 2))
+	mirror_gi_energy = float(profile.get("mirror_gi_energy", mirror_gi_energy))
 	_glass_every = int(profile.get("glass_every", 3))
 	res = int(profile.get("mirror_res", 384))
 	surfaces.clear()
@@ -124,7 +130,7 @@ func setup(cam: Camera3D, root: Node, ctx: Object, profile: Dictionary, light: S
 		vp.use_occlusion_culling = true # som huvudvyn: väggarna skymmer resten av huset (annars ritas allt)
 		vp.mesh_lod_threshold = 4.0 # spegelbilden är liten: grövre detaljnivå räcker
 		var c := Camera3D.new()
-		c.cull_mask = 0xFFFFF & ~MASK_MIRROR
+		c.cull_mask = 0xFFFFF & ~MASK_MIRROR & ~(MASK_PROBES if bool(profile.get("sdfgi", false)) else 0)
 		c.keep_aspect = Camera3D.KEEP_HEIGHT
 		c.projection = Camera3D.PROJECTION_FRUSTUM
 		vp.add_child(c)
@@ -153,6 +159,12 @@ func _light_env(src: Environment) -> Environment:
 		_mirror_env.ssil_enabled = false
 		_mirror_env.ssr_enabled = false
 		_mirror_env.sdfgi_enabled = false
+		if src.sdfgi_enabled:
+			# utan SDFGI blir ett rum som bara lyses av studsljus svart i spegeln: ett platt omgivningsljus i dess
+			# ställe (färg och styrka: mirror_gi_color, mirror_gi_energy i profilen; ljuset in genom fönstren)
+			_mirror_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			_mirror_env.ambient_light_color = mirror_gi_color
+			_mirror_env.ambient_light_energy = mirror_gi_energy * src.sdfgi_energy
 		_mirror_env.glow_enabled = false
 		if _mirror_env.volumetric_fog_enabled:
 			# volymdimman ersätts av vanlig dimma med samma färg
@@ -215,7 +227,8 @@ func _process_body(delta: float) -> void:
 			var be: Vector3 = r.get("blk_eye", Vector3.INF)
 			if be.distance_to(eye) > 0.35 or _clock - float(r.get("blk_t", -1e9)) > 0.5:
 				var tip := c + n * 0.25
-				r["blk"] = _ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(tip.x, tip.z), minf(eye.y, c.y) - 0.6, 0.6)
+				# möblerna (tunna kollisionslådor) skymmer inte: spegeln på en byrå står ovanpå sin egen låda
+				r["blk"] = _ctx.structure.blocked_line(Vector2(eye.x, eye.z), Vector2(tip.x, tip.z), minf(eye.y, c.y) - 0.6, 0.6, 0.08)
 				r["blk_eye"] = eye
 				r["blk_t"] = _clock
 			if bool(r["blk"]):
@@ -400,6 +413,7 @@ func _room_probes(ctx: Object) -> void:
 			pr.intensity = float(bst.get("probe_reflect", 1.0))
 		pr.update_mode = ReflectionProbe.UPDATE_ONCE
 		pr.cull_mask = 0xFFFFF & ~MASK_REFLECTION_ONLY & ~MASK_MIRROR
+		pr.layers = MASK_PROBES
 		pr.max_distance = maxf(rc.size.x, rc.size.y) + 2.0
 		pr.blend_distance = 0.3
 		add_child(pr)

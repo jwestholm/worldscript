@@ -114,13 +114,14 @@ func ground(x: float, z: float, y_ref: float, terrain_h: float, step: float = 0.
 
 
 ## Skjuter ut en punkt (fötternas höjd y) från väggar som överlappar kroppens höjd.
-func push_out(p: Vector2, y: float, r: float, body_h: float = 1.6) -> Vector2:
+## min_t: väggar tunnare än så räknas inte (möblernas kollisionslådor, t 0.05)
+func push_out(p: Vector2, y: float, r: float, body_h: float = 1.6, min_t: float = 0.0) -> Vector2:
 	var k := Vector2i(floori(p.x / CELL), floori(p.y / CELL))
 	var ids: Array = _wall_grid.get(k, [])
 	for it in 2:
 		for i in ids:
 			var w: Dictionary = walls[i]
-			if w["y1"] < y + 0.3 or w["y0"] > y + body_h:
+			if w["y1"] < y + 0.3 or w["y0"] > y + body_h or float(w["t"]) < min_t:
 				continue
 			var a: Vector2 = w["a"]
 			var b: Vector2 = w["b"]
@@ -160,12 +161,13 @@ func sight_blocked(a: Vector3, b: Vector3, min_t: float = 0.08) -> bool:
 
 
 ## Fri sikt längs en sträcka (för kamera och ljud), höjd y.
-func blocked_line(a: Vector2, b: Vector2, y: float, span: float = 2.0) -> bool:
+## min_t: tunnare väggar (möbler) skymmer inte
+func blocked_line(a: Vector2, b: Vector2, y: float, span: float = 2.0, min_t: float = 0.0) -> bool:
 	var n := int(ceilf(a.distance_to(b) / 0.4))
 	for s in range(1, n):
 		var p := a.lerp(b, float(s) / n)
 		# väggar som når höjdbandet [y - span/2, y + span/2]
-		if push_out(p, y - span * 0.5 - 0.3, 0.05, span) != p:
+		if push_out(p, y - span * 0.5 - 0.3, 0.05, span, min_t) != p:
 			return true
 	return false
 
