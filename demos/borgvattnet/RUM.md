@@ -286,3 +286,32 @@ Rummen i planen (demos/borgvattnet/worlds/dag.json):
 - tekopptillbergstopp.se (2017)
 - spfseniorerna.se (resereferat 2023)
 - Podden "Borgvattnets Hemligheter" (endast avsnittstitlar)
+
+## I spelet (december 2026)
+
+Byggt efter beskrivningarna ovan; påhittade detaljer märkta.
+
+- **Hallen**:
+  - Den svängda trappan med blågrå nötta steg, mörk panel och svarvade balustrar.
+  - Spaljén överst över hallen.
+  - Ljusgröna väggar, grått brädtak, linoleum och gångmatta.
+- **Stora salen**:
+  - Långbord med rödviolett duk och spetsduk, ett andra bord med vit duk.
+  - Rölakansmattor.
+  - Gungstolen (svart, röd dyna) vid den grå kakelugnen med ett porträttfoto ovanför.
+  - Tio blåvita tallrikar på väggen och öppen spis med spegel.
+  - Händelser: gungstolen, den grå damen mot Expeditionen.
+- **Expeditionen**: tre sängar med gröna överkast, sjalen, spegeln över tvättkommoden, bord med fyra stolar.
+- **Kammaren**:
+  - Korstavlan, krucifix och ikon, mörkt golvur, rosa säng, kistan.
+  - Den uppslagna bibeln (Psaltaren 91, läsbar). Blyertsanteckningen i marginalen är påhittad.
+- **Rosa rummet**: cerise spetsgardiner, vit moraklocka, Madonnan, runt bord med rosa duk, röd fåtölj, två sängar.
+- **Gråterskornas rum**: svart smidessäng, randig soffa, ovalt bord med gästboken (påhittade inlägg), tvättställ med kanna.
+- **Blå rummet**:
+  - Två sängar med blå överkast, symaskinen och den blå fåtöljen.
+  - Pojkens porträtt: ögonen följer betraktaren och blinkar ibland.
+  - Händelser: badbollen, kvinnan i lila, åtta steg i trappan, dörren.
+- **Gula rummet**: bonaden "Små små ord af kärlek…", sjalen, gula gardiner, två sängar.
+- **Salongen**: blågrön panel, randig soffa, blå fåtöljer, vitrinskåp, kulram (kulornas läge kan ändras).
+- **Vindsdörren**: brant vindstrappa upp till en uppfälld lucka, förrådshyllor med kartonger och resväska.
+- **Farstun (natt)**: rocken som tas av, stampandet och någon som spelar på elementet.

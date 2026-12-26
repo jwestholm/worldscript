@@ -1061,11 +1061,23 @@
      "speed_mps": 0.8,
      "ahead_m": 2.2,
      "look_drop": 0.95,
-     "hold": 3,
+     "hold": 7,
+     "look_at": {
+      "room": "huset/o_allrum",
+      "at": [
+       0.76,
+       0.06
+      ],
+      "h": 0.9
+     },
      "haunt": [
       {
        "id": "bv.child_runs",
-       "t": -1.0
+       "t": -7.5
+      },
+      {
+       "id": "bv.abacus",
+       "t": -5.5
       }
      ]
     },

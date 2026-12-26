@@ -415,8 +415,11 @@ func target_list(h: Dictionary, feet: Vector3) -> Array:
 	var tdef: Dictionary = h.get("target", {})
 	var list: Array = []
 	if tdef.has("effect"):
+		var want_kind := String(tdef.get("kind", "")) # kind: bara föremål av den sorten (t.ex. en kulram som skallrar, inte vilken säng som helst)
 		for nd in targets.get(tdef["effect"], []):
 			if is_instance_valid(nd):
+				if want_kind != "" and String(((nd as Node).get_meta("entity", {}) as Dictionary).get("kind", "")) != want_kind:
+					continue
 				var pend := (nd as Node).get_node_or_null("Pendant") as Node3D
 				var tp: Vector3 = pend.global_position - Vector3(0, 0.6, 0) if pend else (nd as Node3D).global_position + Vector3(0, float(tdef.get("lift", 1.0)), 0)
 				list.append({"pos": tp, "node": nd})

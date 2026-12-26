@@ -58,16 +58,16 @@ rooms = {
            K("old_chair", at=[[0.35, 0.4], [0.75, 0.4], [0.35, 0.63], [0.75, 0.63]], rot=[90, -90, 90, -90], variant=0, count=[4, 4]),
            K("old_cabinet", at=[0.75, 0.07], rot=0, variant=1),
            K("rug", at=[0.55, 0.5], rot=90, variant=1, data={"w": 2.6, "d": 0.9}), lamp(1), RAD, curt(2)],
- "n_kammaren": [  # prästens mottagningsrum: kors på alla väggar, golvur, bibeln på bordet (RUM.md)
-                K("old_table", at=[0.75, 0.86], rot=180, variant=3),
-                K("old_chair", at=[0.75, 0.7], rot=0, variant=0),
-                K("old_table", at=[0.4, 0.45], variant=1),
-                K("mora_clock", at=[0.07, 0.12], rot=45, variant=1),
-                K("old_cabinet", at=[0.93, 0.35], rot=-90, variant=2),
-                deco(5, [0.03, 0.5], 90, hang=1.6), deco(1, [0.4, 0.03], 0, hang=1.7), deco(1, [0.97, 0.75], -90, hang=1.75),
-                deco(0, [0.65, 0.03], 0), deco(1, [0.03, 0.82], 90, hang=1.8),
-                pic(2, [0.2, 0.03], 0, 1.65), pic(2, [0.97, 0.2], -90, 1.6),
-                K("rug", at=[0.45, 0.45], variant=0, data={"w": 1.8, "d": 1.3, "color": [0.66, 0.58, 0.45]}), lamp(2), RAD, curt(2)],
+ "n_kammaren": [  # prästens mottagningsrum: kors på alla väggar, golvur, rosa säng, kistan, bibeln på bordet (RUM.md)
+                K("old_table", at=[0.3, 0.55], variant=1),
+                K("old_table", at=[0.2, 0.86], rot=180, variant=3), K("old_chair", at=[0.2, 0.72], rot=0, variant=0),
+                K("old_bed", at=[0.82, 0.22], rot=-90, variant=0, data={"cover": [0.78, 0.32, 0.42]}),
+                K("mora_clock", at=[0.07, 0.1], rot=45, variant=1),
+                K("old_cabinet", at=[0.45, 0.08], rot=0, variant=2),
+                deco(5, [0.03, 0.55], 90, hang=1.65), deco(1, [0.25, 0.03], 0, hang=1.8), deco(1, [0.7, 0.97], 180, hang=1.75),
+                deco(0, [0.62, 0.03], 0), deco(1, [0.03, 0.85], 90, hang=1.8),
+                pic(2, [0.9, 0.97], 180, 1.65), pic(1, [0.97, 0.7], -90, 1.6),
+                K("rug", at=[0.35, 0.55], variant=0, data={"w": 1.8, "d": 1.3, "color": [0.66, 0.58, 0.45]}), lamp(2), RAD, curt(2, [0.62, 0.64, 0.7])],
  "n_salen": [  # Stora salen: långbord med rödviolett duk, gungstolen i hörnet vid kakelugnen, blåvita tallrikar (RUM.md)
              K("old_table", at=[0.45, 0.45], rot=0, variant=2, data={"cloth": [0.5, 0.2, 0.34]}),
              K("old_table", at=[0.76, 0.3], rot=90, variant=2, data={"cloth": [0.9, 0.88, 0.82]}),
@@ -82,9 +82,10 @@ rooms = {
              pic(2, [0.97, 0.64], -90, 1.75),
              # öppna spisen med spegeln och målningen (kvinna i blått) på östra väggen
              K("hearth", at=[0.04, 0.6], rot=90, variant=1), deco(4, [0.03, 0.6], 90, hang=1.85),
-             pic(1, [0.03, 0.15], 90, 1.6),
-             K("old_cabinet", at=[0.14, 0.06], rot=0, variant=1), K("old_cabinet", at=[0.85, 0.06], rot=0, variant=3),
-             pic(1, [0.5, 0.02], 0, 1.75),
+             K("old_cabinet", at=[0.05, 0.22], rot=90, variant=1),
+             K("old_cabinet", at=[0.955, 0.2], rot=-90, variant=3),
+             # porträttet mellan fönstren
+             pic(1, [0.31, 0.02], 0, 1.7), pic(2, [0.685, 0.02], 0, 1.7),
              lamp(0), RAD, curt(2, [0.62, 0.72, 0.85])]
  + [deco(6, [0.975, 0.38 + 0.06 * i], -90, hang=1.5 + 0.34 * r) for i in range(5) for r in range(2)],
  "n_matsal": [  # Arbetsrummet: skrivbord vid fönstret (Lindgren lyftes ur skrivbordsstolen), bokskåp, soffa
@@ -98,10 +99,10 @@ rooms = {
  "n_wc": [K("toilet", at=[0.5, 0.15], rot=0), K("sink", at=[0.1, 0.55], rot=90), lamp(2)],
  "n_skafferi": [K("old_cabinet", at=[0.5, 0.15], variant=1)],
  "o_grat": [K("old_bed", at=[0.4, 0.2], rot=0, variant=1),
-            K("old_sofa", at=[0.94, 0.79], rot=-90, variant=0),
+            K("old_sofa", at=[0.06, 0.72], rot=90, variant=0),
             K("old_table", at=[0.5, 0.55], variant=1),
             K("old_cabinet", at=[0.94, 0.3], rot=-90, variant=4),
-            K("old_cabinet", at=[0.06, 0.55], rot=90, variant=0),
+            K("old_cabinet", at=[0.72, 0.05], rot=0, variant=0),
             K("rug", at=[0.5, 0.55], variant=0, data={"w": 2.4, "d": 1.6}), pic(1, [0.4, 0.02], 0, 1.75), pic(2, [0.25, 0.02], 0, 1.6), lamp(1), RAD, curt(2)],
  "o_bla": [  # Blå rummet: två sängar med blå överkast, porträttet av pojken, symaskinen under fönstret, blå fåtölj (RUM.md)
            K("old_bed", at=[[0.25, 0.2], [0.5, 0.2]], rot=[0, 0], variant=3, count=[2, 2]),
@@ -162,7 +163,7 @@ def doc(v, at, rot=0, **data): return K("document", at=at, rot=rot, variant=v, d
 DOCS = {
  "n_hall": [doc(2, [0.98, 0.25], -90, title="Spökcertifikat", sub="Borgvattnets prästgård", text=CERT_TEXT, hang_y=1.5,
                 foot="Utfärdat i spelet, inte ett riktigt intyg.")],
- "n_kammaren": [doc(4, [0.4, 0.45], 8, title="Psaltaren 91", text=BIBLE_TEXT, table_h=0.758,
+ "n_kammaren": [doc(4, [0.3, 0.55], 8, title="Psaltaren 91", text=BIBLE_TEXT, table_h=0.758,
                     foot="Fritt efter 1917 års kyrkobibel. Anteckningen i marginalen är påhittad i spelet.")],
  "n_salen": [doc(1, [0.47, 0.42], 10, title="Vippande gungstolen ett slagrutefenomen!", kicker="Tidningsurklipp, sommaren 1947",
                   sub="Biskopen vill ha prästgården i Borgvattnet undersökt", text=NEWS_TEXT, table_h=0.762,

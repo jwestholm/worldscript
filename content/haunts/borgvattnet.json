@@ -791,6 +791,68 @@
    "tags": [
     "borgvattnet"
    ]
+  },
+  {
+   "id": "bv.abacus",
+   "summary": "Kulramen i salongen uppe skallrar i mörkret, som när någon skjuter kulorna fram och tillbaka och räknar. Gäster har hittat kulorna i ett annat läge på morgonen.",
+   "steps": [
+    {
+     "t": 0,
+     "do": "effect",
+     "name": "rattle"
+    },
+    {
+     "t": 0.9,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "target",
+     "db": -30
+    },
+    {
+     "t": 1.3,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "target",
+     "db": -31
+    },
+    {
+     "t": 2.4,
+     "do": "effect",
+     "name": "rattle"
+    },
+    {
+     "t": 3.0,
+     "do": "sound",
+     "sound": "sound.knock",
+     "at": "target",
+     "db": -30
+    },
+    {
+     "t": 4.6,
+     "do": "effect",
+     "name": "shift"
+    }
+   ],
+   "target": {
+    "effect": "rattle",
+    "kind": "abacus",
+    "lift": 0.85
+   },
+   "distance": [
+    1.5,
+    12.0
+   ],
+   "intensity": [
+    0.2,
+    1.0
+   ],
+   "cooldown_s": 240,
+   "max_per_run": 2,
+   "where": "indoor",
+   "weight": 1.2,
+   "tags": [
+    "borgvattnet"
+   ]
   }
  ]
 }
