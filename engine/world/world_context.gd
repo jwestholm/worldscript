@@ -17,6 +17,7 @@ var size := 128.0
 var margin := 48.0
 var terrain: Object = null # height_base(x, z), height_smooth(x, z)
 var height_mods: Array = [] # objekt med modify(ctx, x, z, h) -> float
+var ground_tints: Array = [] # objekt med tint(x, z, färg) -> färg: markens färg (åkrar, ängar, gårdsplaner ur kartdata)
 var reservations: Array = []
 var anchors := {}
 var routes := {}

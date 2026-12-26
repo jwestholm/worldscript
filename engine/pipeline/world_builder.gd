@@ -97,7 +97,8 @@ static func _check_refs(vals: Dictionary, spec: Dictionary, prefix: String, errs
 			continue
 		var rule: Dictionary = spec[key]
 		var v = vals[key]
-		if rule.has("ref") and typeof(v) == TYPE_STRING and cat.resolve(v, rule["ref"]) == "":
+		# tom sträng = ingen (t.ex. lamp_kind "": inga gatlyktor)
+		if rule.has("ref") and typeof(v) == TYPE_STRING and v != "" and cat.resolve(v, rule["ref"]) == "":
 			errs.append("%s%s: okänd %s \"%s\"" % [prefix, key, rule["ref"], v])
 		if rule.get("layer_ref", false) and typeof(v) == TYPE_STRING and v != "" and not seen.has(v):
 			errs.append("%s%s: lagret \"%s\" finns inte före detta lager" % [prefix, key, v])

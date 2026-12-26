@@ -39,6 +39,8 @@ static func _row(ctx: Object, style: Object, painters: Dictionary, n_snow: FastN
 		var c := ga.lerp(gb, ctx.field("ground_variation", x, z, 0.5))
 		c = c.lerp(lc, smoothstep(0.15, 0.7, d) * 0.75)
 		c = c.darkened(0.18 * d)
+		for gt in ctx.ground_tints:
+			c = gt.tint(x, z, c)
 		var on_way := 0.0
 		var snow_mul := 1.0
 		var s: Array = ctx.nearest_surface(x, z)

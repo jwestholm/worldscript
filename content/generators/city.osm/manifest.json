@@ -155,6 +155,11 @@
    "default": {},
    "doc": "möblera torg (plaza.gd): {areas: [klasser], min_area, feature_area, fountain, market_area, market, cafes, cafe_kind, cafe_colors, trees, lamp_sort}; {} = av"
   },
+  "drape": {
+   "type": "bool",
+   "default": false,
+   "doc": "en by i kuperad terräng (terrain.dem): vägarna följer marken, varje hus står på markens lägsta punkt under huset, markytorna (åker, äng, gård, kyrkogård) målas på terrängen i stället för som platta ytor, sjöarna ligger i sin lägsta punkt"
+  },
   "yards": {
    "type": "any",
    "default": {},

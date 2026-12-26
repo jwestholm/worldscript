@@ -1,0 +1,34 @@
+{
+ "schema_version": 3,
+ "world_id": "borgvattnet_dag",
+ "title": "Borgvattnets prästgård en sommardag",
+ "seed": "0x1876",
+ "size_m": 2289,
+ "margin_m": 200,
+ "cell_size_m": 128,
+ "ground_step_m": 3,
+ "decor": false,
+ "environment": "nordic_forest",
+ "season": "summer",
+ "time_of_day": "day",
+ "mood": "day_visit",
+ "wind": {"strength": 0.3},
+ "atmosphere": {"fog_density": 0.0004, "glow": 0.3},
+ "vis_scale": 3.0,
+ "layers": [
+  {"use": "terrain.dem", "id": "mark", "params": {
+   "data": "res://demos/borgvattnet/data/dem.json",
+   "zero_at": [1594.8, 951.1],
+   "detail_m": 0.25,
+   "pads": [[1594.8, 951.1, 14, 14], [1617.7, 938.5, 9, 8], [1587.8, 924.9, 8, 8]]
+  }},
+  {"use": "city.osm", "id": "by", "params": {
+   "file": "res://demos/borgvattnet/data/borgvattnet.json",
+   "chunk_m": 200,
+   "route": "drive",
+   "drape": true,
+   "lamp_kind": "",
+   "special": {"1544789653": ""}
+  }}
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "demo": 1,
+ "title": "Borgvattnets prästgård",
+ "summary": "Sveriges mest omtalade spökhus: prästgården i Borgvattnet (1876) uppe på berget ovanför byn, med Röda huset, kyrkogården och kyrkan nere vid Borgsjön. Samma hus en sommardag, i minnet av dem som bodde där och en natt klockan tre. Terrängen är verklig (Copernicus DEM), byn är byggd ur OpenStreetMap, huset efter foton och berättelser; planlösningen är en rekonstruktion.",
+ "worlds_dir": "worlds",
+ "start_world": "dag.json",
+ "moods": ["day_visit", "memory", "night_fear"],
+ "player": {
+  "eye_m": 1.65,
+  "walk_mps": 1.5,
+  "fly_mps": 12.0,
+  "radius_m": 0.3,
+  "view_m": 4000,
+  "shadow_m": 300,
+  "msaa": 4,
+  "head_bob": 0.6
+ },
+ "views": [
+  {"name": "Prästgården", "pos": [1560, 12, 990], "look_at": [1595, 4, 951]},
+  {"name": "Från ovan", "pos": [1500, 90, 1150], "look_at": [1595, 0, 951]},
+  {"name": "Byn", "pos": [700, 30, 1300], "look_at": [1595, 0, 951]}
+ ],
+ "loading": {"title": "Borgvattnet", "subtitle": "prästgården på berget", "hold_s": 2.0}
+}

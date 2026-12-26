@@ -1,0 +1,15 @@
+{
+  "catalog": 1, "id": "terrain.dem", "type": "generator", "script": "generator.gd",
+  "summary": "Verklig terräng ur ett höjdrutnät (tools/dem.py: Copernicus DEM eller annan höjdmodell), med små ojämnheter av brus ovanpå och plana platser för hus.",
+  "tags": ["terrain", "ground", "outdoor", "real", "dem", "heightmap", "hills", "mountain"],
+  "provides": {"terrain": true, "fields": ["ground_variation", "slope"]},
+  "params": {
+    "data": {"type": "string", "default": "", "doc": "res://-sökväg till höjdrutnätet (JSON från tools/dem.py)"},
+    "zero_at": {"type": "any", "default": null, "doc": "[x, z]: marken här blir y = 0 (t.ex. huvudbyggnaden); null = lägsta punkten"},
+    "zero_m": {"type": "any", "default": null, "doc": "höjd över havet som blir y = 0 (går före zero_at)"},
+    "vertical": {"type": "num", "min": 0, "max": 4, "default": 1.0, "doc": "överdrift i höjdled (1 = verklig)"},
+    "detail_m": {"type": "num", "min": 0, "max": 3, "default": 0.3, "doc": "småojämnheter av brus ovanpå datan"},
+    "pads": {"type": "any", "default": [], "doc": "plana platser: [[x, z, radie, mjuk kant], ...] (hus, gårdsplaner); höjden i mitten gäller"}
+  },
+  "outputs": "inga entiteter; sätter världens terräng och fälten ground_variation och slope"
+}

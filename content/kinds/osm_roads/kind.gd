@@ -91,8 +91,10 @@ static func _road(st: SurfaceTool, solid: SurfaceTool, pts: PackedVector2Array, 
 		bh = 5.6 * maxf(1.0, float(r.get("ly", 1))) if bl >= 45.0 else 1.4
 	var ramp := minf(30.0, bl * 0.35)
 	var ys := PackedFloat32Array()
+	# hy = markens höjd i varje punkt (city.osm drape: vägen följer terrängen)
+	var hy: Array = r.get("hy", [])
 	for i in pts.size():
-		var y := base
+		var y := base + (float(hy[i]) if i < hy.size() else 0.0)
 		if bh > 0.0:
 			y += bh * _bridge_k(cum[i], L, be, ramp)
 		ys.append(y)
@@ -108,7 +110,8 @@ static func _road(st: SurfaceTool, solid: SurfaceTool, pts: PackedVector2Array, 
 				j += 1
 			var t := (s - cum[j]) / maxf(cum[j + 1] - cum[j], 0.001)
 			np.append(pts[j].lerp(pts[j + 1], clampf(t, 0.0, 1.0)))
-			ny.append(base + bh * _bridge_k(s, L, be, ramp))
+			var gy := lerpf(float(hy[j]), float(hy[j + 1]), clampf(t, 0.0, 1.0)) if j + 1 < hy.size() else 0.0
+			ny.append(base + gy + bh * _bridge_k(s, L, be, ramp))
 		pts = np
 		ys = ny
 	# korsningar: brytpunkter i början och slutet av varje korsningssträcka (rutorna där målas utan linjer)

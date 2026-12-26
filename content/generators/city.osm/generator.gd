@@ -11,6 +11,7 @@ const Polyline = preload("res://engine/world/polyline.gd")
 const BlockSplit = preload("res://content/generators/city.osm/block_split.gd")
 const Plaza = preload("res://content/generators/city.osm/plaza.gd")
 const Yard = preload("res://content/generators/city.osm/yard.gd")
+const AreaTint = preload("res://content/generators/city.osm/area_tint.gd")
 
 const CAR := ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link",
 	"tertiary", "tertiary_link", "residential", "unclassified", "living_street"]
@@ -27,6 +28,9 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 		return []
 	var d: Dictionary = j.data
 	var cm := float(p["chunk_m"])
+	# drape: en by på berg: vägarna följer marken, varje hus står på sin egen höjd, markytorna målas på terrängen
+	var drape := bool(p.get("drape", false))
+	var tint := AreaTint.new()
 	var special: Dictionary = p["special"]
 	var out: Array = []
 	# körvägen
@@ -125,6 +129,9 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 		if rails.has(int(r["id"])):
 			r = r.duplicate()
 			r["gr"] = rails[int(r["id"])]
+		if drape:
+			r = r.duplicate()
+			r["pts"] = _densify(r["pts"], 4.0)
 		_put(chunks, _centroid(r["pts"]), cm, "r", r)
 	# innerstaden: bostads- och handelskvarter nära centrum är stenlagda och asfalterade, inte gräs
 	var ur: Dictionary = p["urban"]
@@ -144,6 +151,9 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 		if urad > 0.0 and cls in ["residential", "retail", "commercial"] and _centroid(a["pts"]).distance_to(uc) < urad:
 			a = a.duplicate()
 			a["c"] = "urban"
+		if drape and cls != "water":
+			tint.add(a["pts"], cls)
+			continue
 		_put(chunks, _centroid(a["pts"]), cm, "w" if cls == "water" else "a", a)
 	# vattendragens mittlinjer: bara där ingen vattenyta redan ritar vattnet (OSM: ytan gäller, linjen ligger i den;
 	# annars ett brett band med raka kanter ut över stränderna där ytan är smalare)
@@ -164,8 +174,9 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 		var o: Dictionary = o0
 		_put(chunks, _centroid(o["pts"]), cm, "w" if String(o["c"]) == "water" else "a", o)
 	var gen: Dictionary = d.get("gen", {})
-	for l in gen.get("lamps", []):
-		_put(chunks, Vector2(float(l[0]), float(l[1])), cm, "l", l)
+	if String(p["lamp_kind"]) != "":
+		for l in gen.get("lamps", []):
+			_put(chunks, Vector2(float(l[0]), float(l[1])), cm, "l", l)
 	if String(p.get("furniture_kind", "")) != "":
 		for pt0 in d.get("points", []):
 			var pt: Dictionary = pt0
@@ -217,8 +228,27 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 					for hh in b["holes"]:
 						hs.append(_local(hh, o))
 					e["ho"] = hs
+				if drape:
+					# ett hus per entitet, på markens lägsta punkt under huset (grunden syns på nedsidan)
+					var bc := _centroid(b["pts"])
+					var gy := INF
+					for q in b["pts"]:
+						gy = minf(gy, ctx.height(float(q[0]), float(q[1])))
+					e["p"] = _local(b["pts"], bc)
+					for hk in ["rp", "ho"]:
+						if e.has(hk):
+							var moved: Array = []
+							for hq in (b["rp"] if hk == "rp" else b["holes"]):
+								moved.append(_local(hq, bc))
+							e[hk] = moved
+					if e.has("sa"):
+						e["sa"] = [float(b["sign_at"][0]) - bc.x, float(b["sign_at"][1]) - bc.y]
+					out.append(Layout.entity("b%s_%d" % [tag, bl.size()], String(p["building_kind"]), 0, bc.x, gy, bc.y, 0.0, 1.0, {"b": [e]}))
+					bl.append(null)
+					continue
 				bl.append(e)
-			out.append(Layout.entity("b" + tag, String(p["building_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"b": bl}))
+			if not drape:
+				out.append(Layout.entity("b" + tag, String(p["building_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"b": bl}))
 		if ch.has("r"):
 			var rr: Array = []
 			for r in ch["r"]:
@@ -226,6 +256,11 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 				for k in ["br", "ly", "tu", "sf", "ow", "ln", "sv", "rb", "np", "gr", "jx", "be"]:
 					if r.has(k):
 						e[k] = r[k]
+				if drape:
+					var hy: Array = []
+					for q in r["pts"]:
+						hy.append(snappedf(ctx.height(float(q[0]), float(q[1])) - y, 0.01))
+					e["hy"] = hy
 				rr.append(e)
 			out.append(Layout.entity("r" + tag, String(p["road_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"r": rr}))
 		if ch.has("a"):
@@ -243,7 +278,18 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 				shore.append(_shore_edges(a["pts"], wpolys) if qmax > 0.0 and absf(_area(a["pts"])) <= qmax else [])
 			for w in ch.get("v", []):
 				wv.append([_local(w["pts"], o), float(w["w"])])
-			out.append(Layout.entity("w" + tag, String(p["water_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"areas": wa, "rivers": wv, "quay": shore, "quay_rivers": qmax > 0.0}))
+			var wy := y
+			if drape:
+				# sjöns yta: lägsta marken i vattnet (stränderna når upp över den)
+				wy = INF
+				for a in ch.get("w", []):
+					for q in a["pts"]:
+						wy = minf(wy, ctx.height(float(q[0]), float(q[1])))
+				for w in ch.get("v", []):
+					for q in w["pts"]:
+						wy = minf(wy, ctx.height(float(q[0]), float(q[1])) - 0.3)
+				wy = y if wy == INF else wy
+			out.append(Layout.entity("w" + tag, String(p["water_kind"]), 0, o.x, wy, o.y, 0.0, 1.0, {"areas": wa, "rivers": wv, "quay": shore, "quay_rivers": qmax > 0.0}))
 		if ch.has("l"):
 			var ll: Array = []
 			for l in ch["l"]:
@@ -255,6 +301,9 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 				ff.append([f[0], snappedf(float(f[1]) - o.x, 0.01), snappedf(float(f[2]) - o.y, 0.01), f[3], f[4], f[5]])
 			out.append(Layout.entity("f" + tag, String(p["furniture_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"f": ff}))
 	# träd: vanliga instansade trädentiteter (art efter typ: 0 barr/blandat, 1 björk, 2 lövträd)
+	if drape:
+		tint.finish()
+		ctx.ground_tints.append(tint)
 	var tk: Array = p["tree_kinds"]
 	var ti := 0
 	for t in gen.get("trees", []) + court_trees:
@@ -829,6 +878,21 @@ static func _outside_runs(pts: Array, polys: Array) -> Array:
 	if cur.size() >= 2:
 		runs.append(cur)
 	return runs
+
+
+## Punkter tätare än step (drape: vägen följer marken mellan kartans glesa punkter).
+static func _densify(pts: Array, step: float) -> Array:
+	var out: Array = []
+	for i in pts.size():
+		var b := Vector2(float(pts[i][0]), float(pts[i][1]))
+		if i > 0:
+			var a := Vector2(float(pts[i - 1][0]), float(pts[i - 1][1]))
+			var n := int(a.distance_to(b) / step)
+			for k in range(1, n + 1):
+				var q := a.lerp(b, float(k) / float(n + 1))
+				out.append([snappedf(q.x, 0.01), snappedf(q.y, 0.01)])
+		out.append(pts[i])
+	return out
 
 
 static func _put(chunks: Dictionary, c: Vector2, cm: float, k: String, v: Variant) -> void:

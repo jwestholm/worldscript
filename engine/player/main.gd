@@ -24,6 +24,7 @@ const Dread = preload("res://engine/player/dread.gd")
 const Stereo = preload("res://engine/presentation/stereo.gd")
 const Mood = preload("res://engine/presentation/mood.gd")
 const Grade = preload("res://engine/presentation/grade.gd")
+const StartMenu = preload("res://engine/player/start_menu.gd")
 
 var demo_path := "res://demos/skogen/demo.json"
 var demo: Dictionary = {}
@@ -108,6 +109,7 @@ var mood_override := "" # stämning (katalogtypen mood) vald i spelet eller med 
 var mood: Dictionary = {} # stämningen som gäller för den byggda världen
 var base_player: Dictionary = {} # demots player före stämningens överskrivningar
 var grade: CanvasLayer
+var start_menu: CanvasLayer = null # demots start_menu, visas när världen är byggd första gången
 var tour_name := "" # "" = demots "tour", annars en nyckel i demots "tours"
 
 var cli := {"shot": "", "view": 0, "dump": "", "catalog": "", "bench": 0.0, "tour": false, "tour_name": ""}
@@ -143,6 +145,10 @@ func _ready() -> void:
 	_setup_nodes()
 	if not _load_world():
 		push_error(error_msg)
+		# bilder, mätningar och verktyg utan fönster väntar annars för evigt på en värld som aldrig byggs
+		if cli["shot"] != "" or cli["bench"] > 0.0 or DisplayServer.get_name() == "headless":
+			get_tree().quit(1)
+			return
 	_rebuild()
 	if cli["shot"] != "":
 		_do_shot()
@@ -1074,6 +1080,11 @@ func _apply_build(res: Dictionary) -> void:
 		ver.call_deferred("run", self, haunt, ctx, ua2[hv + 1], only)
 	if first:
 		_set_view(cli["view"])
+		_maybe_start_menu()
+	elif not _pending_choice.is_empty():
+		var pc := _pending_choice
+		_pending_choice = {}
+		_begin_choice.call_deferred(pc)
 	var dfr: Array = res.get("deferred", [])
 	if not dfr.is_empty():
 		if _stream_job != null:
@@ -1156,6 +1167,8 @@ func _wipe_ahead() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if start_menu != null and start_menu.visible:
+		return # startmenyns knappar tar emot tangenter och mus själva
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if menu.visible:
 			return
@@ -1262,6 +1275,52 @@ func _next_mood() -> void:
 	weather_override = ""
 	_toast("Stämning: " + String(list[(i + 1) % list.size()].get("label", mood_override)))
 	_rebuild()
+
+
+## Startmenyn visas när demot har en och spelaren inte redan valt något på kommandoraden (tur, bild, mätning).
+func _maybe_start_menu() -> void:
+	var sm: Dictionary = demo.get("start_menu", {})
+	var ua := OS.get_cmdline_user_args()
+	if sm.is_empty() or cli["tour"] or cli["shot"] != "" or cli["bench"] > 0.0 or "--no-start-menu" in ua or DisplayServer.get_name() == "headless":
+		return
+	if start_menu == null:
+		start_menu = StartMenu.new()
+		add_child(start_menu)
+		start_menu.setup(sm)
+		start_menu.chosen.connect(_on_start_choice)
+	start_menu.open()
+
+
+## Ett val i startmenyn: byt stämning (bygger om om den skiljer sig), ställ kameran och starta turen eller låt
+## spelaren gå själv. Esc-menyn har "Till startmenyn" för att välja igen.
+func _on_start_choice(it: Dictionary) -> void:
+	var want := String(it.get("mood", ""))
+	var cur := String(mood.get("id", ""))
+	if touring:
+		_stop_tour()
+	if want != "" and Mood.find(want).get("id", "") != cur:
+		mood_override = want
+		time_override = ""
+		weather_override = ""
+		_pending_choice = it
+		_rebuild()
+		return
+	_begin_choice(it)
+
+
+var _pending_choice: Dictionary = {}
+
+
+func _begin_choice(it: Dictionary) -> void:
+	if it.has("view"):
+		_set_view(int(it["view"]))
+	if String(it.get("tour", "")) != "":
+		_start_tour(String(it["tour"]))
+	else:
+		fly = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if String(it.get("toast", "")) != "":
+		_toast(String(it["toast"]))
 
 
 func _next_weather() -> void:
@@ -1376,7 +1435,7 @@ func _process_main(delta: float) -> void:
 	Prof.begin("m.tour")
 	if touring:
 		_tour_step(delta)
-	elif cli["bench"] <= 0.0 and not menu.visible:
+	elif cli["bench"] <= 0.0 and not menu.visible and not (start_menu != null and start_menu.visible):
 		_move(delta)
 	Prof.end("m.tour")
 	Prof.begin("m.doors")
@@ -1739,7 +1798,7 @@ func _setup_menu(layer: CanvasLayer) -> void:
 	title.add_theme_font_size_override("font_size", 20)
 	vb.add_child(title)
 	for item in [["resume", "Fortsätt"], ["world", ""], ["mood", ""], ["season", ""], ["time", ""], ["weather", ""], ["quality", ""], ["seed", "Ny seed"], ["view", ""],
-			["tour", ""], ["fullscreen", ""], ["screen", ""], ["stereo", ""], ["hud", "Visa/dölj text"], ["quit", "Avsluta"]]:
+			["tour", ""], ["fullscreen", ""], ["screen", ""], ["stereo", ""], ["hud", "Visa/dölj text"], ["start", "Till startmenyn"], ["quit", "Avsluta"]]:
 		var b := Button.new()
 		b.text = item[1]
 		b.custom_minimum_size = Vector2(360, 38)
@@ -1779,6 +1838,7 @@ func _refresh_menu() -> void:
 	var wl: String = style.weather.get("label", "uppehåll") if style else "?"
 	menu_buttons["weather"].text = "Väder: %s%s" % [wl, "" if weather_override == "" else " (ej sparat i världen)"]
 	menu_buttons["mood"].text = "Stämning: %s" % String(mood.get("label", "ingen"))
+	menu_buttons["start"].visible = not (demo.get("start_menu", {}) as Dictionary).is_empty()
 	menu_buttons["mood"].visible = not Mood.list(demo.get("moods", [])).is_empty()
 	menu_buttons["quality"].text = "Kvalitet: %s" % quality_names[quality]
 	menu_buttons["view"].text = "Vy: %s (%d av %d)" % [_views()[cur_view]["name"] if not _views().is_empty() else "-", cur_view + 1, _views().size()]
@@ -1832,6 +1892,12 @@ func _on_menu(id: String) -> void:
 				w.mode = Window.MODE_FULLSCREEN
 		"hud":
 			hud_visible = not hud_visible
+		"start":
+			menu.visible = false
+			if touring:
+				_stop_tour()
+			_maybe_start_menu()
+			return
 		"quit":
 			get_tree().quit()
 			return
