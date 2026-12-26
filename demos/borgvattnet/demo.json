@@ -266,7 +266,7 @@
       {
        "room": "huset/n_hall",
        "at": [
-        0.5,
+        0.62,
         0.45
        ]
       }
@@ -278,8 +278,8 @@
      "captions": [
       {
        "at": 1,
-       "s": 6,
-       "text": "Farstukvisten och hallen. Här hörde kyrkoherde Otto Lindgren steg i tamburen, natt efter natt."
+       "s": 7,
+       "text": "Farstun och hallen. Trappan upp börjar direkt till vänster. Här hörde prästerna steg och någon som tog av sig rocken."
       }
      ]
     },
@@ -289,16 +289,15 @@
       {
        "room": "huset/n_hall",
        "at": [
-        0.5,
+        0.62,
         0.45
        ]
       },
-      "huset/n_trapphall",
       {
        "room": "huset/n_salen",
        "at": [
-        0.3,
-        0.65
+        0.55,
+        0.78
        ]
       }
      ],
@@ -309,8 +308,8 @@
      "look_at": {
       "room": "huset/n_salen",
       "at": [
-       0.36,
-       0.34
+       0.9,
+       0.64
       ],
       "h": 0.7
      },
@@ -318,12 +317,12 @@
       {
        "at": 3,
        "s": 7,
-       "text": "Stora salen. Stenspisen, mattan, gungstolen."
+       "text": "Stora salen. Långbordet, kakelugnen, gungstolen i hörnet."
       },
       {
        "at": 10,
-       "s": 7,
-       "text": "Erik Lindgren satt här på kvällarna 1945–47. Tre gånger kastades han ur stolen av något han inte såg."
+       "s": 8,
+       "text": "Erik Lindgren satt och läste här på kvällarna. Två gånger kastades han ur stolen av något han inte såg."
       }
      ]
     },
@@ -333,15 +332,15 @@
       {
        "room": "huset/n_salen",
        "at": [
-        0.3,
-        0.65
+        0.55,
+        0.78
        ]
       },
       {
-       "room": "huset/n_matsal",
+       "room": "huset/n_salen",
        "at": [
-        0.5,
-        0.45
+        0.38,
+        0.84
        ]
       }
      ],
@@ -349,11 +348,19 @@
      "ahead_m": 2.2,
      "look_drop": 0.95,
      "hold": 4,
+     "look_at": {
+      "room": "huset/n_salen",
+      "at": [
+       0.85,
+       0.97
+      ],
+      "h": 1.2
+     },
      "captions": [
       {
-       "at": 2,
-       "s": 7,
-       "text": "Matsalen. 1930 såg Rudolf Tängdén en grå kvinna gå genom rummet och försvinna över tröskeln."
+       "at": 1,
+       "s": 8,
+       "text": "1930 såg Rudolf Tängdén en dam i grått komma ur ett hörn här. Hon gick in i Expeditionen. Rummet var tomt."
       }
      ]
     },
@@ -361,19 +368,17 @@
      "do": "rooms",
      "route": [
       {
-       "room": "huset/n_matsal",
+       "room": "huset/n_salen",
        "at": [
-        0.5,
-        0.45
+        0.38,
+        0.84
        ]
       },
-      "huset/n_kammaren",
-      "huset/n_hall",
       {
        "room": "huset/n_exp",
        "at": [
-        0.55,
-        0.45
+        0.18,
+        0.5
        ]
       }
      ],
@@ -383,9 +388,9 @@
      "hold": 3,
      "captions": [
       {
-       "at": 4,
-       "s": 6,
-       "text": "Expeditionen. Kyrkböckerna, prästlängden på väggen."
+       "at": 2,
+       "s": 7,
+       "text": "Expeditionen, prästens gamla kontor. 1927 hörde Nils Hedlund steg här medan han städade."
       }
      ]
     },
@@ -395,16 +400,15 @@
       {
        "room": "huset/n_exp",
        "at": [
-        0.55,
-        0.45
+        0.18,
+        0.5
        ]
       },
       "huset/n_hall",
-      "huset/n_trapphall",
       {
        "room": "huset/o_allrum",
        "at": [
-        0.5,
+        0.66,
         0.55
        ]
       }
@@ -417,7 +421,7 @@
       {
        "at": 6,
        "s": 6,
-       "text": "Upp till vindsvåningen."
+       "text": "Trappan vindlar upp till övervåningen."
       }
      ]
     },
@@ -427,15 +431,15 @@
       {
        "room": "huset/o_allrum",
        "at": [
-        0.5,
+        0.66,
         0.55
        ]
       },
       {
        "room": "huset/o_grat",
        "at": [
-        0.6,
-        0.5
+        0.25,
+        0.6
        ]
       }
      ],
@@ -448,7 +452,7 @@
       {
        "at": 2,
        "s": 8,
-       "text": "Gråterskornas rum. 1941 vaknade stiftssekreteraren Inga Flodin här klockan fyra."
+       "text": "Gråterskornas rum. 1941 vaknade stiftssekreteraren Inga Flodin i vindsvåningen klockan fyra."
       },
       {
        "at": 10,
@@ -463,16 +467,16 @@
       {
        "room": "huset/o_grat",
        "at": [
-        0.6,
-        0.5
+        0.25,
+        0.6
        ]
       },
       "huset/o_allrum",
       {
        "room": "huset/o_bla",
        "at": [
-        0.45,
-        0.5
+        0.3,
+        0.62
        ]
       }
      ],
@@ -622,11 +626,10 @@
         0.45
        ]
       },
-      "huset/n_trapphall",
       {
        "room": "huset/o_allrum",
        "at": [
-        0.3,
+        0.6,
         0.6
        ]
       }
@@ -650,7 +653,7 @@
       {
        "room": "huset/o_allrum",
        "at": [
-        0.3,
+        0.6,
         0.6
        ]
       },
@@ -658,7 +661,7 @@
        "room": "huset/o_gula",
        "at": [
         0.5,
-        0.5
+        0.78
        ]
       }
      ],
@@ -680,7 +683,7 @@
      "s": 5.0,
      "hold": 0,
      "text": "1927 · Nils Hedlund",
-     "sub": "Hennes son. Tvätten slits ner på vinden; steg på golvet.",
+     "sub": "Hennes son. Steg i Expeditionen; tvätten nedriven från linan.",
      "size": 44
     },
     {
@@ -690,14 +693,14 @@
        "room": "huset/o_gula",
        "at": [
         0.5,
-        0.5
+        0.78
        ]
       },
       {
        "room": "huset/o_allrum",
        "at": [
-        0.4,
-        0.75
+        0.62,
+        0.78
        ]
       }
      ],
@@ -717,7 +720,7 @@
      "s": 5.0,
      "hold": 0,
      "text": "1930 · Rudolf Tängdén",
-     "sub": "Den grå damen går genom matsalen.",
+     "sub": "Den grå damen går genom Stora salen.",
      "size": 44
     },
     {
@@ -726,17 +729,16 @@
       {
        "room": "huset/o_allrum",
        "at": [
-        0.4,
-        0.75
+        0.62,
+        0.78
        ]
       },
-      "huset/n_trapphall",
-      "huset/n_salen",
+      "huset/n_hall",
       {
-       "room": "huset/n_matsal",
+       "room": "huset/n_salen",
        "at": [
-        0.5,
-        0.3
+        0.38,
+        0.84
        ]
       }
      ],
@@ -745,10 +747,10 @@
      "look_drop": 0.95,
      "hold": 5,
      "look_at": {
-      "room": "huset/n_matsal",
+      "room": "huset/n_salen",
       "at": [
-       0.1,
-       0.8
+       0.85,
+       0.97
       ],
       "h": 1.2
      },
@@ -771,20 +773,19 @@
      "do": "rooms",
      "route": [
       {
-       "room": "huset/n_matsal",
+       "room": "huset/n_salen",
        "at": [
-        0.5,
-        0.3
+        0.38,
+        0.84
        ]
       },
-      "huset/n_salen",
-      "huset/n_trapphall",
+      "huset/n_hall",
       "huset/o_allrum",
       {
        "room": "huset/o_grat",
        "at": [
-        0.65,
-        0.5
+        0.25,
+        0.6
        ]
       }
      ],
@@ -814,17 +815,17 @@
       {
        "room": "huset/o_grat",
        "at": [
-        0.65,
-        0.5
+        0.25,
+        0.6
        ]
       },
       "huset/o_allrum",
-      "huset/n_trapphall",
+      "huset/n_hall",
       {
        "room": "huset/n_salen",
        "at": [
-        0.3,
-        0.65
+        0.55,
+        0.78
        ]
       }
      ],
@@ -835,8 +836,8 @@
      "look_at": {
       "room": "huset/n_salen",
       "at": [
-       0.36,
-       0.34
+       0.9,
+       0.64
       ],
       "h": 0.7
      },
@@ -910,7 +911,7 @@
       {
        "room": "huset/n_hall",
        "at": [
-        0.5,
+        0.62,
         0.45
        ]
       }
@@ -932,16 +933,15 @@
       {
        "room": "huset/n_hall",
        "at": [
-        0.5,
+        0.62,
         0.45
        ]
       },
-      "huset/n_trapphall",
       {
        "room": "huset/n_salen",
        "at": [
-        0.25,
-        0.7
+        0.55,
+        0.78
        ]
       }
      ],
@@ -952,8 +952,8 @@
      "look_at": {
       "room": "huset/n_salen",
       "at": [
-       0.36,
-       0.34
+       0.9,
+       0.64
       ],
       "h": 0.7
      },
@@ -974,15 +974,15 @@
       {
        "room": "huset/n_salen",
        "at": [
-        0.25,
-        0.7
+        0.55,
+        0.78
        ]
       },
       {
-       "room": "huset/n_matsal",
+       "room": "huset/n_salen",
        "at": [
-        0.5,
-        0.3
+        0.38,
+        0.84
        ]
       }
      ],
@@ -991,10 +991,10 @@
      "look_drop": 0.95,
      "hold": 6,
      "look_at": {
-      "room": "huset/n_matsal",
+      "room": "huset/n_salen",
       "at": [
-       0.15,
-       0.85
+       0.85,
+       0.97
       ],
       "h": 1.2
      },
@@ -1009,19 +1009,17 @@
      "do": "rooms",
      "route": [
       {
-       "room": "huset/n_matsal",
+       "room": "huset/n_salen",
        "at": [
-        0.5,
-        0.3
+        0.38,
+        0.84
        ]
       },
-      "huset/n_salen",
-      "huset/n_trapphall",
       {
        "room": "huset/n_kok",
        "at": [
-        0.55,
-        0.86
+        0.85,
+        0.75
        ]
       }
      ],
@@ -1042,15 +1040,16 @@
       {
        "room": "huset/n_kok",
        "at": [
-        0.55,
-        0.86
+        0.85,
+        0.75
        ]
       },
-      "huset/n_trapphall",
+      "huset/n_salen",
+      "huset/n_hall",
       {
        "room": "huset/o_allrum",
        "at": [
-        0.3,
+        0.6,
         0.6
        ]
       }
@@ -1072,15 +1071,15 @@
       {
        "room": "huset/o_allrum",
        "at": [
-        0.3,
+        0.6,
         0.6
        ]
       },
       {
        "room": "huset/o_allrum",
        "at": [
-        0.4,
-        0.75
+        0.62,
+        0.78
        ]
       },
       {
@@ -1116,15 +1115,15 @@
       {
        "room": "huset/o_allrum",
        "at": [
-        0.4,
-        0.75
+        0.62,
+        0.78
        ]
       },
       {
        "room": "huset/o_bla",
        "at": [
-        0.5,
-        0.5
+        0.3,
+        0.62
        ]
       }
      ],
@@ -1283,7 +1282,7 @@
      {
       "room": "huset/n_hall",
       "at": [
-       0.5,
+       0.62,
        0.45
       ]
      }
@@ -1295,8 +1294,8 @@
     "captions": [
      {
       "at": 1,
-      "s": 6,
-      "text": "Farstukvisten och hallen. Här hörde kyrkoherde Otto Lindgren steg i tamburen, natt efter natt."
+      "s": 7,
+      "text": "Farstun och hallen. Trappan upp börjar direkt till vänster. Här hörde prästerna steg och någon som tog av sig rocken."
      }
     ]
    },
@@ -1306,16 +1305,15 @@
      {
       "room": "huset/n_hall",
       "at": [
-       0.5,
+       0.62,
        0.45
       ]
      },
-     "huset/n_trapphall",
      {
       "room": "huset/n_salen",
       "at": [
-       0.3,
-       0.65
+       0.55,
+       0.78
       ]
      }
     ],
@@ -1326,8 +1324,8 @@
     "look_at": {
      "room": "huset/n_salen",
      "at": [
-      0.36,
-      0.34
+      0.9,
+      0.64
      ],
      "h": 0.7
     },
@@ -1335,12 +1333,12 @@
      {
       "at": 3,
       "s": 7,
-      "text": "Stora salen. Stenspisen, mattan, gungstolen."
+      "text": "Stora salen. Långbordet, kakelugnen, gungstolen i hörnet."
      },
      {
       "at": 10,
-      "s": 7,
-      "text": "Erik Lindgren satt här på kvällarna 1945–47. Tre gånger kastades han ur stolen av något han inte såg."
+      "s": 8,
+      "text": "Erik Lindgren satt och läste här på kvällarna. Två gånger kastades han ur stolen av något han inte såg."
      }
     ]
    },
@@ -1350,15 +1348,15 @@
      {
       "room": "huset/n_salen",
       "at": [
-       0.3,
-       0.65
+       0.55,
+       0.78
       ]
      },
      {
-      "room": "huset/n_matsal",
+      "room": "huset/n_salen",
       "at": [
-       0.5,
-       0.45
+       0.38,
+       0.84
       ]
      }
     ],
@@ -1366,11 +1364,19 @@
     "ahead_m": 2.2,
     "look_drop": 0.95,
     "hold": 4,
+    "look_at": {
+     "room": "huset/n_salen",
+     "at": [
+      0.85,
+      0.97
+     ],
+     "h": 1.2
+    },
     "captions": [
      {
-      "at": 2,
-      "s": 7,
-      "text": "Matsalen. 1930 såg Rudolf Tängdén en grå kvinna gå genom rummet och försvinna över tröskeln."
+      "at": 1,
+      "s": 8,
+      "text": "1930 såg Rudolf Tängdén en dam i grått komma ur ett hörn här. Hon gick in i Expeditionen. Rummet var tomt."
      }
     ]
    },
@@ -1378,19 +1384,17 @@
     "do": "rooms",
     "route": [
      {
-      "room": "huset/n_matsal",
+      "room": "huset/n_salen",
       "at": [
-       0.5,
-       0.45
+       0.38,
+       0.84
       ]
      },
-     "huset/n_kammaren",
-     "huset/n_hall",
      {
       "room": "huset/n_exp",
       "at": [
-       0.55,
-       0.45
+       0.18,
+       0.5
       ]
      }
     ],
@@ -1400,9 +1404,9 @@
     "hold": 3,
     "captions": [
      {
-      "at": 4,
-      "s": 6,
-      "text": "Expeditionen. Kyrkböckerna, prästlängden på väggen."
+      "at": 2,
+      "s": 7,
+      "text": "Expeditionen, prästens gamla kontor. 1927 hörde Nils Hedlund steg här medan han städade."
      }
     ]
    },
@@ -1412,16 +1416,15 @@
      {
       "room": "huset/n_exp",
       "at": [
-       0.55,
-       0.45
+       0.18,
+       0.5
       ]
      },
      "huset/n_hall",
-     "huset/n_trapphall",
      {
       "room": "huset/o_allrum",
       "at": [
-       0.5,
+       0.66,
        0.55
       ]
      }
@@ -1434,7 +1437,7 @@
      {
       "at": 6,
       "s": 6,
-      "text": "Upp till vindsvåningen."
+      "text": "Trappan vindlar upp till övervåningen."
      }
     ]
    },
@@ -1444,15 +1447,15 @@
      {
       "room": "huset/o_allrum",
       "at": [
-       0.5,
+       0.66,
        0.55
       ]
      },
      {
       "room": "huset/o_grat",
       "at": [
-       0.6,
-       0.5
+       0.25,
+       0.6
       ]
      }
     ],
@@ -1465,7 +1468,7 @@
      {
       "at": 2,
       "s": 8,
-      "text": "Gråterskornas rum. 1941 vaknade stiftssekreteraren Inga Flodin här klockan fyra."
+      "text": "Gråterskornas rum. 1941 vaknade stiftssekreteraren Inga Flodin i vindsvåningen klockan fyra."
      },
      {
       "at": 10,
@@ -1480,16 +1483,16 @@
      {
       "room": "huset/o_grat",
       "at": [
-       0.6,
-       0.5
+       0.25,
+       0.6
       ]
      },
      "huset/o_allrum",
      {
       "room": "huset/o_bla",
       "at": [
-       0.45,
-       0.5
+       0.3,
+       0.62
       ]
      }
     ],

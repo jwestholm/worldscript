@@ -1,0 +1,18 @@
+{
+ "catalog": 1,
+ "id": "abacus",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Gammal kulram av trä på ställning (skolkulram, ca 1 m hög): ram med tio stänger och tio färgade kulor på varje, kulorna skjutna åt olika håll. Kulornas läge ges av params.state (ett tal; samma tal ger samma läge) så att en scen kan visa att någon har räknat på den i natten.",
+ "tags": ["abacus", "toy", "school", "furniture", "interior", "house", "vicarage", "period"],
+ "footprint_m": [0.8, 0.4],
+ "solid": true,
+ "height_m": 1.15,
+ "variants": 1,
+ "params": {
+  "state": {"type": "int", "default": 0, "min": 0, "max": 9999, "doc": "kulornas läge; byt talet så har någon räknat"}
+ },
+ "haunt": ["rattle", "shift"],
+ "haunt_at": {"rattle": [0, 0.85, 0], "shift": [0, 0.5, 0]}
+}

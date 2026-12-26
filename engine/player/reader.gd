@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Läsaren: ett pappersark över bilden med texten på ett läsbart föremål (noder i gruppen "ws_readable" med
 ## meta "readable" = {title, text, sub, style}). style: "paper" (gulnat brevpapper), "news" (tidningsurklipp,
-## spalter), "sign" (tryckt skylt, mörk ram), "certificate" (intyg med ram och sigill). Inga resurser: färger
+## spalter), "sign" (tryckt skylt, mörk ram), "certificate" (intyg med ram och sigill), "book" (uppslagen bok, svart band). Inga resurser: färger
 ## och ramar ritas med Control-noder.
 ## Spelaren: near(cam) ger närmaste läsbara föremål framför en (inom reach_m), open(info) visar det, close().
 
@@ -10,6 +10,7 @@ const STYLES := {
 	"news": {"bg": Color(0.82, 0.79, 0.7), "ink": Color(0.1, 0.1, 0.09), "frame": Color(0.45, 0.43, 0.38), "w": 760},
 	"sign": {"bg": Color(0.9, 0.88, 0.8), "ink": Color(0.08, 0.08, 0.08), "frame": Color(0.12, 0.1, 0.08), "w": 700},
 	"certificate": {"bg": Color(0.93, 0.89, 0.76), "ink": Color(0.2, 0.12, 0.06), "frame": Color(0.6, 0.47, 0.2), "w": 680},
+	"book": {"bg": Color(0.88, 0.84, 0.72), "ink": Color(0.1, 0.08, 0.06), "frame": Color(0.08, 0.06, 0.05), "w": 720},
 }
 
 var reach_m := 1.9

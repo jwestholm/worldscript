@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "attic_stair",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Brant vindstrappa i ett gammalt trähus: smal trätrappa (nästan stege) längs väggen upp till en lucka i taket, nötta målade steg, ledstång på öppna sidan, mörkt hål med luckan uppfälld. Variant 1 är förrådshyllor med kartonger, resväskor och hattaskar.",
+ "tags": ["stair", "attic", "ladder", "hatch", "storage", "shelf", "interior", "house", "vicarage", "period"],
+ "footprint_m": [1.9, 0.8],
+ "solid": true,
+ "height_m": 2.5,
+ "variants": 2,
+ "params": {
+  "h": {"type": "num", "default": 2.5, "min": 1.5, "max": 4.0, "doc": "takhöjd: trappan når hit och luckan sitter i taket"},
+  "run": {"type": "num", "default": 1.7, "min": 0.8, "max": 3.5, "doc": "trappans längd längs väggen (brantare ju kortare)"}
+ },
+ "haunt": ["rattle"],
+ "haunt_at": {"rattle": [0, 2.3, 0.2]}
+}

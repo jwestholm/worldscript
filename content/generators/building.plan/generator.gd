@@ -120,7 +120,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		var holes: Array = []
 		for s in stairs:
 			if s["to"] == r["floor"]:
-				holes.append(Rect2((s["rect"] as Rect2).position + o, (s["rect"] as Rect2).size))
+				for hr0: Rect2 in s.get("holes", [s["rect"]]):
+					holes.append(Rect2(hr0.position + o, hr0.size))
 		for part in _subtract(wr, holes):
 			st.add_walk(part, y, y, "", lid)
 		ctx.add_anchor(rw["id"], {"pos": wr.get_center(), "radius": wr.size.length() * 0.5, "type": "room", "room_type": r["type"],
@@ -149,9 +150,20 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 			ln["rect"] = Rect2((ln["rect"] as Rect2).position + o, (ln["rect"] as Rect2).size)
 			st.add_walk(ln["rect"], ln["y0"], ln["y1"], ln["axis"], lid)
 		sw["landing"] = Rect2((s["landing"] as Rect2).position + o, (s["landing"] as Rect2).size)
-		st.add_walk(sw["landing"], s["mid"], s["mid"], "", lid)
+		if s.has("landings"):
+			sw["landings"] = []
+			for lg in s["landings"]:
+				var lgr := Rect2((lg[0] as Rect2).position + o, (lg[0] as Rect2).size)
+				sw["landings"].append([lgr, lg[1]])
+				st.add_walk(lgr, lg[1], lg[1], "", lid)
+		else:
+			st.add_walk(sw["landing"], s["mid"], s["mid"], "", lid)
 		for wl in s["walls"]:
-			st.add_wall((wl[0] as Vector2) + o, (wl[1] as Vector2) + o, wl[2], wl[3], 0.12, lid)
+			if wl.size() > 4 and String(wl[4]) == "rail":
+				# lutande räcke: en tunn vägg från stegens höjd (kroppen ska inte kliva av trappan åt sidan)
+				st.add_wall((wl[0] as Vector2) + o, (wl[1] as Vector2) + o, minf(float(wl[5]), float(wl[6])), maxf(wl[2], wl[3]), 0.06, lid)
+			else:
+				st.add_wall((wl[0] as Vector2) + o, (wl[1] as Vector2) + o, wl[2], wl[3], 0.12, lid)
 		spec["stairs"].append(sw)
 	# källare: hål i terrängen under allt som ligger under marken
 	for r in spec["rooms"]:
@@ -443,8 +455,125 @@ static func _subtract(r: Rect2, holes: Array) -> Array:
 	return parts
 
 
+## Trappa längs en mittlinje ("path": [[x, z], ...], axelräta sträckor, "w" bredd): ett lopp per sträcka,
+## ett vilplan i varje sväng. Höjden fördelas efter loppens längd (samma steg hela vägen). Den öppna sidan
+## (åt det håll trappan svänger) får en panelvägg där man inte kan gå under, och ett räcke med svarvade
+## dockor ovanpå; trapphålet på övre våningen (där trappan går högre än man kan stå under) får räcke runt,
+## utom där man kommer upp. Den andra sidan antas ligga mot rummets vägg.
+func _path_stair(s: Dictionary, floors: Dictionary, g: float) -> Dictionary:
+	var y0: float = g + floors[s["from"]]["y"]
+	var y1: float = g + floors[s["to"]]["y"]
+	var w := float(s.get("w", 0.9))
+	var hw := w * 0.5
+	var P: Array = []
+	for q in s["path"]:
+		P.append(Vector2(float(q[0]), float(q[1])))
+	var n := P.size() - 1
+	var dirs: Array = []
+	var total := 0.0
+	var lens: Array = []
+	for i in n:
+		var d: Vector2 = ((P[i + 1] as Vector2) - (P[i] as Vector2)).normalized()
+		dirs.append(d)
+		# loppets längd: från förra vilplanets kant till nästas
+		var l: float = (P[i] as Vector2).distance_to(P[i + 1]) - (hw if i > 0 else 0.0) - (hw if i < n - 1 else 0.0)
+		lens.append(l)
+		total += l
+	var lanes: Array = []
+	var landings: Array = []
+	var walls: Array = []
+	var holes: Array = []
+	var h := y0
+	var head := y1 - 2.0 # högre än så: man slår i huvudet i övre golvet om det ligger kvar
+	var under := y0 + 2.35 # lägre än så: ingen kan gå under trappan (panelvägg)
+	for i in n:
+		var d: Vector2 = dirs[i]
+		var a: Vector2 = (P[i] as Vector2) + (d * hw if i > 0 else Vector2.ZERO)
+		var b: Vector2 = (P[i + 1] as Vector2) - (d * hw if i < n - 1 else Vector2.ZERO)
+		var side := Vector2(-d.y, d.x) # höger om gångriktningen
+		var r := _rect2(a - side * hw, b + side * hw)
+		var hb: float = h + (y1 - y0) * float(lens[i]) / total
+		var axis := ("-" if d.x + d.y < 0.0 else "") + ("x" if absf(d.x) > 0.5 else "z")
+		lanes.append({"rect": r, "y0": h, "y1": hb, "axis": axis})
+		if hb > head:
+			holes.append(r)
+		# den öppna sidan: svängens håll (sista loppet: samma håll som förra svängen)
+		var turn := 1.0
+		var j := mini(i, n - 2)
+		if n >= 2:
+			var dj: Vector2 = dirs[j]
+			var dk: Vector2 = dirs[j + 1]
+			turn = signf(dj.x * dk.y - dj.y * dk.x) # +1 = högersväng (nästa riktning = höger om förra)
+			if turn == 0.0:
+				turn = 1.0
+		var os := side * turn * hw
+		var e0 := a + os
+		var e1 := b + os
+		# panelvägg där steget är för lågt att gå under; där den slutar en tvärvägg under loppet
+		var tc := clampf((under - h) / maxf(hb - h, 0.001), 0.0, 1.0)
+		if tc > 0.02:
+			var ec := e0.lerp(e1, tc)
+			var ytop := minf(y1, h + (hb - h) * tc + 0.12)
+			walls.append([e0, ec, y0, ytop, "panel"])
+			if tc < 0.98:
+				var c2 := a.lerp(b, tc)
+				walls.append([c2 - side * hw, c2 + side * hw, y0, h + (hb - h) * tc - 0.25, "panel"])
+		# räcke med svarvade dockor längs den öppna sidan, lutar med loppet
+		walls.append([e0, e1, h + 0.9, hb + 0.9, "rail", h, hb])
+		h = hb
+		if i < n - 1:
+			var lr := Rect2((P[i + 1] as Vector2) - Vector2(hw, hw), Vector2(w, w))
+			landings.append([lr, h])
+			if h > head:
+				holes.append(lr)
+	# räcke runt hålet i övre golvet: varje kant som inte delas med en annan del av hålet, utom där man kommer upp
+	var arrive_r: Rect2 = lanes[-1]["rect"]
+	var dl: Vector2 = dirs[-1]
+	var arrive := [(P[-1] as Vector2) + Vector2(-dl.y, dl.x) * hw, (P[-1] as Vector2) - Vector2(-dl.y, dl.x) * hw]
+	for hr: Rect2 in holes:
+		var cs := [hr.position, Vector2(hr.end.x, hr.position.y), hr.end, Vector2(hr.position.x, hr.end.y)]
+		for k in 4:
+			var ea: Vector2 = cs[k]
+			var eb: Vector2 = cs[(k + 1) % 4]
+			var shared := false
+			for o2: Rect2 in holes:
+				if o2 != hr and _edge_on_rect(ea, eb, o2):
+					shared = true
+			if _same_edge(ea, eb, arrive[0], arrive[1]):
+				shared = true
+			if not shared:
+				walls.append([ea, eb, y1, y1 + 0.95])
+	var bb: Rect2 = lanes[0]["rect"]
+	for ln in lanes:
+		bb = bb.merge(ln["rect"])
+	var lr0: Rect2 = landings[0][0] if not landings.is_empty() else Rect2(arrive_r.get_center(), Vector2.ZERO)
+	var mid0: float = landings[0][1] if not landings.is_empty() else (y0 + y1) * 0.5
+	return {"id": s["id"], "from": s["from"], "to": s["to"], "rect": bb, "entry": "path", "y0": y0, "y1": y1, "mid": mid0,
+		"lanes": lanes, "landing": lr0, "landings": landings, "walls": walls, "top": y1 + float(floors[s["to"]]["h"]) - 0.05,
+		"holes": holes, "path": true}
+
+
+static func _rect2(a: Vector2, b: Vector2) -> Rect2:
+	return Rect2(Vector2(minf(a.x, b.x), minf(a.y, b.y)), Vector2(absf(a.x - b.x), absf(a.y - b.y)))
+
+
+## Ligger kanten a-b på någon av rektangelns kanter (en gemensam gräns mellan två delar av trapphålet)?
+static func _edge_on_rect(a: Vector2, b: Vector2, r: Rect2) -> bool:
+	var cs := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	for k in 4:
+		if _same_edge(a, b, cs[k], cs[(k + 1) % 4]):
+			return true
+	return false
+
+
+static func _same_edge(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> bool:
+	return (a.distance_to(c) < 0.02 and b.distance_to(d) < 0.02) or (a.distance_to(d) < 0.02 and b.distance_to(c) < 0.02)
+
+
 ## U-trappa i en rektangel: lopp A upp från entrésidan, vilplan längst in, lopp B tillbaka.
 func _stair(s: Dictionary, floors: Dictionary, g: float) -> Dictionary:
+	if s.has("path"):
+		return _path_stair(s, floors, g)
 	var a: Array = s["rect"]
 	var r := Rect2(float(a[0]), float(a[1]), float(a[2]) - float(a[0]), float(a[3]) - float(a[1]))
 	var y0: float = g + floors[s["from"]]["y"]

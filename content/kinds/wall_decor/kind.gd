@@ -7,7 +7,9 @@ extends RefCounted
 ## 2 bonad: broderad text i korsstygnsram (data.text), årtal under;
 ## 3 svart sjal med broderade rosor, hängd över en pinnstång, med frans;
 ## 4 förgylld oval spegel med krön av voluter och blad;
-## 5 korstavla: mörkgrön tavla i träram med många små kors i rader.
+## 5 korstavla: mörkgrön tavla i träram med många små kors i rader;
+## 6 prydnadstallrik: blåvitt porslin (delftmönster: bård, ring, blomma i mitten) i en ståltrådshängare.
+##   Tre mönster som växlar efter föremålets id, så att en vägg med tallrikar inte blir likadan.
 
 const Geo = preload("res://engine/presentation/geo.gd")
 const Wear = preload("res://engine/presentation/wear.gd")
@@ -17,7 +19,7 @@ const PG = preload("res://content/kinds/_shared/period_geo.gd")
 const DECOR = preload("res://content/kinds/wall_decor/decor.gdshader")
 
 ## variant: [bredd, höjd] (yttermått, m), spikens höjd över mitten
-const SIZE := [[0.4, 0.48], [0.28, 0.5], [0.56, 0.42], [1.02, 0.8], [0.56, 0.86], [0.58, 0.48]]
+const SIZE := [[0.4, 0.48], [0.28, 0.5], [0.56, 0.42], [1.02, 0.8], [0.56, 0.86], [0.58, 0.48], [0.27, 0.27]]
 const TEXT := "Små små ord af kärlek tala hvarje dag"
 
 
@@ -35,7 +37,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	hang.position = nail
 	root.add_child(hang)
 	var c0 := Vector3(0, hang_y, 0) - nail
-	var mesh: ArrayMesh = style.cached("wall_decor:%d:%.1f" % [v, cond], func() -> ArrayMesh: return _build(v, cond, style))
+	var pat := (sid % 3) if v == 6 else 0
+	var mesh: ArrayMesh = style.cached("wall_decor:%d:%.1f:%d" % [v, cond, pat], func() -> ArrayMesh: return _build(v, cond, style, pat))
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.position = c0
@@ -279,7 +282,7 @@ static func _frame(st: SurfaceTool, c: Vector3, w: float, h: float, fw: float, f
 			Geo.box(st, c + ctr + inward * po * fw + Vector3(0, 0, fd * pdz * 0.5), half, col)
 
 
-static func _build(v: int, cond: float, style: Object) -> ArrayMesh:
+static func _build(v: int, cond: float, style: Object, pat: int = 0) -> ArrayMesh:
 	var parts := PG.Parts.new()
 	var gilt := parts.get_st("gilt")
 	var wood := parts.get_st("wood")
@@ -344,6 +347,13 @@ static func _build(v: int, cond: float, style: Object) -> ArrayMesh:
 					var col: Color = colors[(r + k * 2) % 4]
 					var st := gilt if col.r > 0.6 and col.b < 0.4 else vc
 					_small_cross(st, c, s, typ, col if st == vc else w)
+		6:
+			_plate(vc, pat)
+			# ståltrådshängaren: fyra klor runt kanten, fjädrar upp till spiken
+			var wire := Color(0.25, 0.24, 0.22)
+			for a: float in [0.6, 2.55, 3.75, 5.7]:
+				var q := Vector3(cos(a) * 0.132, sin(a) * 0.132, 0.012)
+				Geo.cylinder(wood, q, Vector3(q.x * 0.55, 0.15, -0.002), 0.0012, 4, wire, false)
 	var mesh := ArrayMesh.new()
 	parts.commit(mesh, {"gilt": Wear.material(style, "brass", [0.8, 0.62, 0.3], cond * 0.8),
 		"wood": PG.painted_mat(style, true, 0.4, Color(0.3, 0.19, 0.1)), "vc": style.aged_mat("wall_decor", 0.55)})
@@ -391,3 +401,72 @@ static func _small_cross(st: SurfaceTool, c: Vector3, s: float, typ: int, col: C
 				for k in 3:
 					var a := TAU * float(k) / 3.0 + PI * 0.5
 					PG.blob(st, c + e + Vector3(cos(a), sin(a), 0) * bw * 1.4 + Vector3(0, 0, 0.004), bw * 1.2, col)
+
+
+## Prydnadstallriken (radie 0,13 m) i ringar och sektorer med en färg per ruta: kanten och mitten lite
+## upphöjda (fat), koboltblått på vitt. pat 0: blomma med bladkrans, 1: väderkvarn i landskap (stiliserad
+## som ringar och kors), 2: stjärnrosett.
+static func _plate(st: SurfaceTool, pat: int) -> void:
+	var R := 0.13
+	var nr := 30
+	var na := 96
+	var blue := Color(0.13, 0.22, 0.52)
+	var pale := Color(0.45, 0.55, 0.78)
+	var white := Color(0.93, 0.93, 0.9)
+	var prof := func(r: float) -> float:
+		# fatets profil: plan spegel, branta sidor, utvikt kant
+		var t := r / R
+		return 0.006 + 0.014 * smoothstep(0.55, 0.8, t) - 0.003 * smoothstep(0.9, 1.0, t)
+	for i in nr:
+		var r0 := R * float(i) / float(nr)
+		var r1 := R * float(i + 1) / float(nr)
+		for j in na:
+			var a0 := TAU * float(j) / float(na)
+			var a1 := TAU * float(j + 1) / float(na)
+			var rm := (r0 + r1) * 0.5 / R
+			var am := (a0 + a1) * 0.5
+			var col := white
+			if rm > 0.9:
+				col = blue if (rm > 0.94 or sin(am * 24.0) > 0.2) else white
+			elif rm > 0.86:
+				col = white
+			elif rm > 0.82:
+				col = blue
+			elif rm > 0.62:
+				# bården: bågar och prickar
+				var b := sin(am * 16.0)
+				col = blue if absf(rm - (0.72 + 0.07 * b)) < 0.03 else (pale if b > 0.85 else white)
+			elif rm > 0.58:
+				col = pale
+			else:
+				match pat:
+					0:
+						var petal := 0.32 + 0.2 * absf(cos(am * 3.0))
+						col = blue if rm < petal and rm > 0.08 else (pale if rm <= 0.08 else white)
+						if rm > 0.4 and absf(sin(am * 9.0)) < 0.25:
+							col = pale
+					1:
+						var arm := absf(sin(am * 2.0 + 0.4))
+						col = blue if (arm < 0.12 and rm < 0.42) or rm < 0.07 else white
+						if rm > 0.46 and rm < 0.5:
+							col = pale
+					_:
+						var star := 0.25 + 0.25 * pow(absf(cos(am * 4.0)), 3.0)
+						col = blue if rm < star else (pale if rm < star + 0.05 else white)
+			var p00 := Vector3(cos(a0) * r0, sin(a0) * r0, prof.call(r0))
+			var p01 := Vector3(cos(a1) * r0, sin(a1) * r0, prof.call(r0))
+			var p11 := Vector3(cos(a1) * r1, sin(a1) * r1, prof.call(r1))
+			var p10 := Vector3(cos(a0) * r1, sin(a0) * r1, prof.call(r1))
+			if i == 0:
+				Geo.tri(st, p00, p11, p10, Vector3(0, 0, 1), col)
+			else:
+				Geo.face4(st, p00, p01, p11, p10, Vector3(0, 0, -1.0), col)
+	# baksida och kantens tjocklek
+	for j in na:
+		var a0 := TAU * float(j) / float(na)
+		var a1 := TAU * float(j + 1) / float(na)
+		var e0 := Vector3(cos(a0) * R, sin(a0) * R, 0.0)
+		var e1 := Vector3(cos(a1) * R, sin(a1) * R, 0.0)
+		var z: float = prof.call(R)
+		Geo.face4(st, e0, e1, e1 + Vector3(0, 0, z), e0 + Vector3(0, 0, z), Vector3.ZERO, white)
+		Geo.tri(st, Vector3.ZERO, e1 * 0.75, e0 * 0.75, Vector3(0, 0, -1), white.darkened(0.3))

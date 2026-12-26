@@ -283,6 +283,11 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		var m := ShaderMaterial.new()
 		m.shader = MARBLE_SHADER
 		m.set_shader_parameter("seed", float(style.seed % 89))
+		# trähus: målade trästeg (stilens stair_paint, linjär färg)
+		if String(_bst.get("stair_style", "")) == "wood":
+			m.set_shader_parameter("wood", 1.0)
+			var sp: Array = _bst.get("stair_paint", [0.16, 0.2, 0.24])
+			m.set_shader_parameter("paint", Vector3(float(sp[0]), float(sp[1]), float(sp[2])))
 		return m))
 	if roof_n[0] > 0:
 		roofm.index()
@@ -802,10 +807,17 @@ func _stairs(trim: SurfaceTool, stone: SurfaceTool, walls_m: Mesher, schemes: Di
 				cpos = Vector3(r.get_center().x, bot - 0.02 - thick * 0.5, z0 + (d1 - d0) * 0.5)
 				half = Vector3(r.size.x * 0.5, thick * 0.5, (d1 - d0) * 0.5 + 0.01)
 			Geo.box(trim, cpos - O, half, concrete.darkened(0.2))
-	var lr: Rect2 = s["landing"]
-	_marble_slab(stone, lr, float(s["mid"]), O, rs)
+	if s.has("landings"):
+		for lg in s["landings"]:
+			_marble_slab(stone, lg[0], float(lg[1]), O, rs)
+	else:
+		var lr: Rect2 = s["landing"]
+		_marble_slab(stone, lr, float(s["mid"]), O, rs)
 	# mellanvägg och räcken
 	for wl in s["walls"]:
+		if wl.size() > 4:
+			_stair_side(trim, wl, O, origin, rs)
+			continue
 		var a: Vector2 = (wl[0] as Vector2) + origin
 		var b: Vector2 = (wl[1] as Vector2) + origin
 		var ya2: float = wl[2]
@@ -882,6 +894,66 @@ func _stairs(trim: SurfaceTool, stone: SurfaceTool, walls_m: Mesher, schemes: Di
 ## nött ned i mitten av gångstråket (mest nära nosen), en rundad nos som nötts av, och ett sättsteg ned
 ## till steget under. Vertexfärg till marble.gdshader: r = nötning (polerat), g = smuts (hörn, bakkant),
 ## b = stegets egen ton (lagade steg är ljusare/gulare).
+## Trappans öppna sida i ett trähus: "panel" = mörkbetsad panelvägg med speglar under loppet,
+## "rail" = lutande ledstång med svarvade dockor (spaljén) och stolpar i ändarna, längs loppets steg.
+func _stair_side(trim: SurfaceTool, wl: Array, O: Vector3, origin: Vector2, rs: Object) -> void:
+	var a: Vector2 = (wl[0] as Vector2) + origin
+	var b: Vector2 = (wl[1] as Vector2) + origin
+	var len := a.distance_to(b)
+	if len < 0.02:
+		return
+	var dirv := (b - a) / len
+	var bs := Basis(Vector3(dirv.x, 0, dirv.y), Vector3.UP, Vector3(dirv.x, 0, dirv.y).cross(Vector3.UP))
+	var wood := Color(0.2, 0.1, 0.05) # linjärt: mörkbetsad furu
+	var mid := (a + b) * 0.5
+	if String(wl[4]) == "panel":
+		var ya: float = wl[2]
+		var yb: float = wl[3]
+		var hh := (yb - ya) * 0.5
+		Geo.box(trim, Vector3(mid.x, ya + hh, mid.y) - O, Vector3(len * 0.5, hh, 0.03), wood, bs)
+		# speglar (fyllningar) i ramverk på båda sidor, och en list överst
+		var np := maxi(1, int(len / 0.55))
+		for i in np:
+			var c := a.lerp(b, (i + 0.5) / np)
+			for sd: float in [-1.0, 1.0]:
+				var nrm := Vector3(dirv.x, 0, dirv.y).cross(Vector3.UP) * sd
+				Geo.box(trim, Vector3(c.x, ya + hh, c.y) + nrm * 0.034 - O, Vector3(len * 0.5 / np - 0.06, hh - 0.08, 0.006), wood.lightened(0.12 + rs.rng(0.0, 0.06)), bs)
+		Geo.box(trim, Vector3(mid.x, yb + 0.02, mid.y) - O, Vector3(len * 0.5 + 0.02, 0.025, 0.05), wood.darkened(0.2), bs)
+		return
+	# räcket: ledstången följer stegen 0,9 m över dem
+	var h0: float = wl[5]
+	var h1: float = wl[6]
+	var rail_c := Color(0.36, 0.22, 0.1) # ådrad, lackad
+	var bal_c := Color(0.42, 0.28, 0.14)
+	var r0 := Vector3(a.x, float(wl[2]), a.y)
+	var r1 := Vector3(b.x, float(wl[3]), b.y)
+	var along := (r1 - r0)
+	var rb := Basis(along.normalized(), Vector3.UP, along.normalized().cross(Vector3.UP).normalized())
+	rb.y = rb.z.cross(rb.x).normalized()
+	Geo.box(trim, (r0 + r1) * 0.5 - O, Vector3(along.length() * 0.5 + 0.04, 0.03, 0.04), rail_c, rb)
+	Geo.box(trim, (r0 + r1) * 0.5 - Vector3(0, 0.84, 0) - O, Vector3(along.length() * 0.5, 0.025, 0.03), rail_c.darkened(0.15), rb)
+	var nb := maxi(2, int(len / 0.14))
+	for i in range(1, nb):
+		var t := float(i) / nb
+		var q := a.lerp(b, t)
+		var fy := lerpf(h0, h1, t) + 0.06
+		var ty := lerpf(float(wl[2]), float(wl[3]), t)
+		var hh2 := (ty - fy) * 0.5
+		var qc := Vector3(q.x, fy + hh2, q.y) - O
+		# svarvad docka: smal, tjockare på mitten, ring nedtill och upptill
+		Geo.box(trim, qc, Vector3(0.017, hh2, 0.017), bal_c, bs)
+		Geo.box(trim, qc + Vector3(0, -hh2 * 0.15, 0), Vector3(0.028, hh2 * 0.3, 0.028), bal_c, bs)
+		Geo.box(trim, qc + Vector3(0, hh2 * 0.62, 0), Vector3(0.024, 0.025, 0.024), bal_c.darkened(0.1), bs)
+		Geo.box(trim, qc + Vector3(0, -hh2 * 0.62, 0), Vector3(0.024, 0.025, 0.024), bal_c.darkened(0.1), bs)
+	# stolpar i ändarna: grova, med knopp
+	for k: Array in [[a, h0, float(wl[2])], [b, h1, float(wl[3])]]:
+		var pq: Vector2 = k[0]
+		var yb3: float = float(k[2]) + 0.1
+		var yb0: float = float(k[1]) - 0.05
+		Geo.box(trim, Vector3(pq.x, (yb0 + yb3) * 0.5, pq.y) - O, Vector3(0.055, (yb3 - yb0) * 0.5, 0.055), rail_c.lightened(0.05), bs)
+		Geo.box(trim, Vector3(pq.x, yb3 + 0.04, pq.y) - O, Vector3(0.04, 0.04, 0.04), rail_c, bs)
+
+
 static func _marble_step(st: SurfaceTool, r: Rect2, along_x: bool, neg: bool, d0: float, d1: float, width: float, top: float, bot: float, lane_u: float, rs: Object, O: Vector3, outdoor := false) -> void:
 	var cols := maxi(8, int(width / 0.08))
 	var oa := 0.5 if outdoor else 1.0 # vertexfärgens alfa: 0.5 = utomhus (lav, mossa, väder)

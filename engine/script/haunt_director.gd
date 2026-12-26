@@ -1210,12 +1210,19 @@ func _figure_path(kind: String, tg: Dictionary, cam: Camera3D) -> Array:
 				return []
 			var s: Dictionary = tg["stair"]
 			var la: Dictionary = s["lanes"][0]
-			var lb: Dictionary = s["lanes"][1]
-			var lr: Rect2 = s["landing"]
+			var lb: Dictionary = s["lanes"][-1]
 			var top := _lane_pt(lb, true)
-			var mid := Vector3(lr.get_center().x, float(s["mid"]), lr.get_center().y)
 			var bot := _lane_pt(la, false)
-			return [top, _lane_pt(lb, false), mid, _lane_pt(la, true), bot, bot + (bot - _lane_pt(la, true)).normalized() * 2.0]
+			var pts_d: Array = [top, _lane_pt(lb, false)]
+			# vilplanen uppifrån och ner (en trappa längs en mittlinje kan ha flera)
+			var lgs: Array = s.get("landings", [[s["landing"], s["mid"]]]).duplicate()
+			lgs.reverse()
+			for lg in lgs:
+				var lgr: Rect2 = lg[0]
+				pts_d.append(Vector3(lgr.get_center().x, float(lg[1]), lgr.get_center().y))
+			var low_in: Vector3 = _lane_pt(la, true) if s["lanes"].size() == 2 else bot
+			pts_d.append_array([low_in, bot, bot + (bot - low_in).normalized() * 2.0 if bot.distance_to(low_in) > 0.05 else bot])
+			return pts_d
 		"ahead":
 			# rakt fram på avståndet d (steget figure, ahead_m), om sikten räcker dit; annars så långt den räcker
 			var dist := _visible_dist(eye, fwd, _ahead_m) + 0.1

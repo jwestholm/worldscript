@@ -1,8 +1,8 @@
 {"catalog": 1, "id": "document", "type": "kind", "script": "kind.gd", "render": "node",
- "summary": "Läsbart dokument (E i spelet visar hela texten): 0 inramad skylt på väggen, 1 tidningsurklipp som ligger på ett bord, 2 inramat intyg med sigill, 3 handskrivet brev på bordet. Rubriken syns på föremålet, brödtexten som rader. Väggvarianterna hänger på väggen bakom (lokalt -z), framsidan mot +z.",
+ "summary": "Läsbart dokument (E i spelet visar hela texten): 0 inramad skylt på väggen, 1 tidningsurklipp som ligger på ett bord, 2 inramat intyg med sigill, 3 handskrivet brev på bordet, 4 uppslagen stor bibel i svart läderband på bordet. Rubriken syns på föremålet, brödtexten som rader. Väggvarianterna hänger på väggen bakom (lokalt -z), framsidan mot +z.",
  "tags": ["document", "readable", "sign", "newspaper", "certificate", "letter", "paper", "prop"],
  "footprint_m": [0.5, 0.06], "solid": false, "wall_fit": false,
- "variants": 4,
+ "variants": 5,
  "params": {
   "title": {"type": "string", "default": "", "doc": "rubrik (syns på föremålet och överst i läsaren)"},
   "kicker": {"type": "string", "default": "", "doc": "rad ovanför rubriken (tidningens namn, datum)"},

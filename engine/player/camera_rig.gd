@@ -116,7 +116,7 @@ static func stair_point(ctx: Object, stair_ref: String, at: String) -> Array:
 		if s["id"] != parts[1]:
 			continue
 		var la: Dictionary = s["lanes"][0]
-		var lb: Dictionary = s["lanes"][1]
+		var lb: Dictionary = s["lanes"][-1]
 		match at:
 			"landing":
 				var lr: Rect2 = s["landing"]
@@ -566,13 +566,17 @@ static func _transition(ctx: Object, a: Dictionary, b: Dictionary) -> Array:
 		if not (up or down):
 			continue
 		var la: Dictionary = s["lanes"][0]
-		var lb: Dictionary = s["lanes"][1]
+		var lb: Dictionary = s["lanes"][-1]
 		var bottom: Vector3 = stair_point(ctx, ref, "bottom")[0]
 		var top: Vector3 = stair_point(ctx, ref, "top")[0]
-		var landing: Vector3 = stair_point(ctx, ref, "landing")[0]
 		var approach := bottom + _low_dir(la) * 0.45
 		var leave := top - _low_dir(lb) * 0.45
-		var seq := [approach, bottom, landing, top, leave]
+		var seq := [approach, bottom]
+		# alla vilplan i ordning (en trappa längs en mittlinje kan ha flera svängar)
+		for lg in s.get("landings", [[s["landing"], s["mid"]]]):
+			var lgr: Rect2 = lg[0]
+			seq.append(Vector3(lgr.get_center().x, float(lg[1]), lgr.get_center().y))
+		seq.append_array([top, leave])
 		if down:
 			seq.reverse()
 		return seq

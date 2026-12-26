@@ -215,7 +215,7 @@ func _stage_for(h: Dictionary, stages: Dictionary) -> Array:
 			floor_y = float(ctx.structure.doors[tg["door"]]["y0"])
 		if tg.has("stair") and (tg["stair"].get("lanes", []) as Array).size() >= 2:
 			# vid trappans överkant, med blicken ner längs loppet (där gestalten springer)
-			var lb: Dictionary = tg["stair"]["lanes"][1]
+			var lb: Dictionary = tg["stair"]["lanes"][-1]
 			var lr: Rect2 = lb["rect"]
 			var top := Vector2(p.x, p.z)
 			var dn := (lr.get_center() - top).normalized()

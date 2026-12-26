@@ -20,9 +20,11 @@ const R_TILE := 0.36 # kakelugnens kakelradie (kakelbredden räknas på den)
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var v := clampi(int(e.get("variant", 0)), 0, 2)
 	var cond := snappedf(clampf(float(p.get("condition", 0.5)), 0.0, 1.0), 0.1)
-	var mesh: ArrayMesh = style.cached("hearth:%d:%.1f" % [v, cond], func() -> ArrayMesh:
+	var gl: Array = p.get("glaze", [0.93, 0.92, 0.87])
+	var glaze := Color(float(gl[0]), float(gl[1]), float(gl[2]))
+	var mesh: ArrayMesh = style.cached("hearth:%d:%.1f:%s" % [v, cond, glaze.to_html(false)], func() -> ArrayMesh:
 		match v:
-			0: return _stove(cond, style)
+			0: return _stove(cond, style, glaze)
 			1: return _fireplace(cond, style)
 		return _range(cond, style))
 	var root: Node3D = HauntNode.new()
@@ -71,12 +73,11 @@ static func _tiles(st: SurfaceTool, prof: Array, mode: int, th: float, y0: float
 				st.add_vertex(Vector3(sin(ang) * r, float(pr[0]), -cos(ang) * r))
 
 
-static func _stove(cond: float, style: Object) -> ArrayMesh:
+static func _stove(cond: float, style: Object, glaze: Color = Color(0.93, 0.92, 0.87)) -> ArrayMesh:
 	var parts := PG.Parts.new()
 	var tl := parts.get_st("tile")
 	var br := parts.get_st("brass")
 	var ir := parts.get_st("iron")
-	var glaze := Color(0.93, 0.92, 0.87)
 	var white := Color.WHITE
 	# NB: i _tiles är profilpunkterna [y, r]
 	_tiles(tl, [[0.0, 0.418], [0.075, 0.418], [0.082, 0.41], [0.095, 0.404], [0.108, 0.39], [0.12, 0.375], [0.13, 0.362]], 2, 0.5, 0.0, glaze)

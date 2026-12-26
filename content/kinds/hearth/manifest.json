@@ -4,14 +4,15 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Eldstad i prästgården (baksidan mot väggen vid z = -0,42): rund vit kakelugn med kakel i rader, frieser, gesimser och mässingsluckor (0), rundvälvd öppen spis av kalkputsad gråsten med sot, aska och halvbrända vedträn (1), eller svart gjutjärnsspis med spishäll, ugn och förkromad handduksstång (2).",
+ "summary": "Eldstad i prästgården (baksidan mot väggen vid z = -0,42): rund kakelugn (vit, eller annan glasyr via glaze) med kakel i rader, frieser, gesimser och mässingsluckor (0), rundvälvd öppen spis av kalkputsad gråsten med sot, aska och halvbrända vedträn (1), eller svart gjutjärnsspis med spishäll, ugn och förkromad handduksstång (2).",
  "tags": ["stove", "fireplace", "kakelugn", "furniture", "interior", "vicarage", "period"],
  "footprint_m": [1.26, 0.84],
  "solid": true,
  "height_m": 2.36,
  "variants": 3,
  "params": {
-  "condition": {"type": "num", "min": 0, "max": 1, "default": 0.5, "doc": "slitage: krackelerat och gulnat kakel, nött mässing, rost på järnet, mer flagnad kalkputs"}
+  "condition": {"type": "num", "min": 0, "max": 1, "default": 0.5, "doc": "slitage: krackelerat och gulnat kakel, nött mässing, rost på järnet, mer flagnad kalkputs"},
+  "glaze": {"type": "array", "default": [0.93, 0.92, 0.87], "doc": "kakelugnens glasyr (sRGB), t.ex. grå [0.62, 0.63, 0.62]"}
  },
  "haunt": ["knock", "rattle"],
  "haunt_at": {"knock": [0, 0.7, 0.3], "rattle": [0, 0.7, 0.3]}

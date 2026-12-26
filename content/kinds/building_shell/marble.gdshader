@@ -6,6 +6,8 @@ shader_type spatial;
 #include "res://engine/presentation/shaders/noise.gdshaderinc"
 
 uniform float seed = 0.0;
+uniform float wood = 0.0;                          // 1 = målade trästeg (trähus) i stället för marmor
+uniform vec3 paint = vec3(0.16, 0.2, 0.24);        // stegens färg (linjär): blågrå linoljefärg
 
 varying vec3 wp;
 varying vec3 wn;
@@ -98,8 +100,26 @@ void fragment() {
 		c *= 1.0 - wet;
 		pits = max(pits, lichen * 0.3);
 	}
+	if (wood > 0.5) {
+		// målade trästeg: linoljefärg som nötts ned i gångstråket och på nosen så att furan syns, ådring
+		// längs stegen, mörka fogar mellan brädorna, smuts i hörnen
+		vec2 gp = abs(n.y) > 0.5 ? wp.xz : (abs(n.x) > 0.5 ? wp.zy : wp.xy);
+		float along_x = step(abs(dFdx(wp.x)) + abs(dFdy(wp.x)), abs(dFdx(wp.z)) + abs(dFdy(wp.z)));
+		float gr = fbm2(vec2(gp.x * 1.5, gp.y * 26.0) + seed) * 0.6 + gnoise(vec2(gp.x * 3.0, gp.y * 70.0)) * 0.4;
+		vec3 pine = vec3(0.34, 0.2, 0.09) * (0.8 + 0.4 * gr);
+		vec3 pc = paint * (0.9 + 0.2 * fbm2(wp.xz * 3.0 + tone * 5.0));
+		float worn = smoothstep(0.35, 0.85, polish + (fbm4(wp.xz * 9.0 + 3.0) - 0.5) * 0.5);
+		c = mix(pc, pine, worn * 0.85);
+		c = mix(c, vec3(0.06, 0.05, 0.04), grime * 0.6);
+		c = mix(c, c * 0.8, dust * 0.3);
+		pits = 0.0;
+		ALBEDO = c;
+		ROUGHNESS = clamp(mix(0.55, 0.35, worn) + grime * 0.3, 0.2, 1.0);
+		SPECULAR = 0.3;
+	} else {
 	ALBEDO = c;
 	// blankt där det är nött (polerat av fötter), matt och dammigt annars; smuts och damm mattar
 	ROUGHNESS = clamp(mix(0.62, 0.14, polish) + dust * 0.25 + grime * 0.3 + pits * 0.3 + outdoor * 0.15, 0.1, 1.0);
 	SPECULAR = mix(0.4, 0.65, polish);
+	}
 }

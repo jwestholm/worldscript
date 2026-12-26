@@ -269,6 +269,18 @@ func _init() -> void:
 	_ok(CamR._sees(stl, Vector3(2, 1.6, -1), Vector3(2, 1.5, -3)) and not CamR._sees(stl, Vector3(2, 1.6, -1), Vector3(2, 1.5, 1)), "turens blick: fri sikt, vägg skymmer")
 	var pts_a: Array = [Vector3(0, 0, 0), Vector3(2, 0, 0)]
 	_ok((CamR._ahead_point(pts_a, [2.0], 2.0, 1.5, 1.0) as Vector3).distance_to(Vector3(2.5, 0, 0)) < 0.001, "punkten längre fram fortsätter rakt förbi vägens slut")
+	# svängd trappa (path): tre lopp, två vilplan, toppen på övre våningen, vilplanen gångbara
+	var bp: Object = load("res://content/generators/building.plan/generator.gd").new()
+	var ps: Dictionary = bp._path_stair({"id": "t", "from": "1", "to": "2", "w": 0.9, "path": [[8.45, 11.0], [7.52, 11.0], [7.52, 6.52], [9.0, 6.52]]},
+		{"1": {"y": 0.0, "h": 2.9}, "2": {"y": 3.15, "h": 2.55}}, 0.6)
+	var lsz: Array = ps.get("landings", [])
+	_ok((ps.get("lanes", []) as Array).size() == 3 and lsz.size() == 2 and float(lsz[0][1]) < float(lsz[1][1]) and float(lsz[1][1]) < 3.75 and ps.get("path", false),
+		"svängd trappa: tre lopp, två vilplan som stiger")
+	var rail_open := 0
+	for wl in ps.get("walls", []):
+		if (wl as Array).size() > 4 and String(wl[4]) == "rail":
+			rail_open += 1
+	_ok(rail_open == 3, "svängd trappa: ledstång på öppna sidan av varje lopp (%d)" % rail_open)
 	# dörröppningen till en cell går att passera
 	var door := Vector2(32.0 + 9.0 + 1.62, kr.position.y)
 	_ok(stc.push_out(door, ky, 0.3).distance_to(door) < 0.05, "en öppen celldörr går att gå igenom")
@@ -467,6 +479,33 @@ func _init() -> void:
 	_ok(ds_n.is_in_group("ws_readable") and ds_r.get("text", "") == "Brödtext" and ds_r.get("style", "") == "news", "dokumentet är läsbart (grupp, text, stil)")
 	_ok(absf((ds_n.get_meta("read_at", Vector3.ZERO) as Vector3).y - 0.753) < 0.01, "tidningen ligger på bordsskivan")
 	ds_n.free()
+
+	# bibeln: uppslagen på bordet, läses i bokstil, blicken på sidorna (ovanför skivan)
+	var bb_n: Node3D = ds_k.node({"id": "bibel", "variant": 4}, {"title": "Psaltaren 91", "text": "vers", "table_h": 0.75}, ds_st, null)
+	_ok((bb_n.get_meta("readable", {}) as Dictionary).get("style", "") == "book" and (bb_n.get_meta("read_at", Vector3.ZERO) as Vector3).y > 0.79, "bibeln är läsbar och ligger uppslagen på bordet")
+	bb_n.free()
+	# nya föremål: vindstrappan når taket, kulramen ändras med state, tallriken, grå kakelugn
+	var at_k: Object = load("res://content/kinds/attic_stair/kind.gd").new()
+	var at_m: ArrayMesh = at_k.build(0, 2.55, 1.6, ds_st)
+	_ok(at_m.get_surface_count() > 0 and at_m.get_aabb().end.y > 2.5 and absf(at_m.get_aabb().position.y) < 0.2, "vindstrappan går från golvet upp till taket (%.2f .. %.2f m; vangernas fot sjunker in i golvet)" % [at_m.get_aabb().position.y, at_m.get_aabb().end.y])
+	var ab_k: Object = load("res://content/kinds/abacus/kind.gd").new()
+	var ab0: ArrayMesh = ab_k.build(0, ds_st)
+	var ab1: ArrayMesh = ab_k.build(17, ds_st)
+	var ab_same := true
+	for si in ab0.get_surface_count():
+		if ab0.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] != ab1.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+			ab_same = false
+	_ok(not ab_same and ab_k.build(17, ds_st).get_aabb() == ab1.get_aabb(), "kulramen: annat state flyttar kulorna, samma state samma bild")
+	var wd_k: Object = load("res://content/kinds/wall_decor/kind.gd").new()
+	var wd_n: Node3D = wd_k.node({"id": "tallrik1", "variant": 6}, {"hang_y": 1.6}, ds_st, null)
+	_ok(wd_n.find_children("*", "MeshInstance3D", true, false).size() >= 1, "prydnadstallriken byggs (väggföremål 6)")
+	wd_n.free()
+	var hs_k: Object = load("res://content/kinds/hearth/kind.gd").new()
+	var hs_n: Node3D = hs_k.node({"id": "ugn"}, {"glaze": [0.4, 0.41, 0.41]}, ds_st, null)
+	var hs_w: Node3D = hs_k.node({"id": "ugn2"}, {}, ds_st, null)
+	_ok((hs_n.get_child(0) as MeshInstance3D).mesh != (hs_w.get_child(0) as MeshInstance3D).mesh, "kakelugnen med egen glasyr är en egen mesh")
+	hs_n.free()
+	hs_w.free()
 
 	var DreadS: GDScript = load("res://engine/player/dread.gd")
 	_ok(DreadS.floor_key(2.0) == "2" and DreadS.floor_key("k") == "k" and DreadS.floor_key(1.5) == "1.5", "rädslans våningsnycklar: tal och namn")
