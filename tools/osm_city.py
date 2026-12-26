@@ -710,6 +710,55 @@ def place_extras(out_b, out_r, out_a, out_w, out_p, S, seed):
                 L = math.hypot(b[0] - a[0], b[1] - a[1])
                 for s in np.arange(0, L, 9.0):
                     trees.append([round(a[0] + (b[0] - a[0]) * s / L, 1), round(a[1] + (b[1] - a[1]) * s / L, 1), 2])
+    # strandträd: längs åar och kanaler står lövträd på båda sidor (OSM har sällan varje träd), där det är fritt
+    for it in out_w:
+        if it["c"] not in ("river", "canal", "stream"):
+            continue
+        pts = it["pts"]
+        off0 = it["w"] * 0.5 + 3.5
+        for i in range(len(pts) - 1):
+            a, b = pts[i], pts[i + 1]
+            L = math.hypot(b[0] - a[0], b[1] - a[1])
+            if L < 0.5:
+                continue
+            d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+            nrm = (-d[1], d[0])
+            for sgn in (1.0, -1.0):
+                s0 = rng.random() * 9.0
+                while s0 < L:
+                    if rng.random() < 0.85:
+                        off = off0 + rng.random() * 3.0
+                        x = a[0] + d[0] * s0 + nrm[0] * off * sgn
+                        z = a[1] + d[1] * s0 + nrm[1] * off * sgn
+                        xi, zi = int(x / cell), int(z / cell)
+                        if 0 <= xi < n and 0 <= zi < n and not occ[zi, xi]:
+                            trees.append([round(x, 1), round(z, 1), 1 if rng.random() < 0.15 else 2])
+                            occ[max(0, zi - 2):zi + 3, max(0, xi - 2):xi + 3] = 1
+                    s0 += 8.0 + rng.random() * 4.0
+    # och längs strandkanten på mindre vattenytor (åns breda delar, dammar), 3-6 m upp på land
+    for it in out_a:
+        if it["c"] != "water" or abs(area_signed(it["pts"])) > 400000.0:
+            continue
+        pts = it["pts"]
+        sg_in = 1.0 if area_signed(pts) > 0 else -1.0
+        for i in range(len(pts)):
+            a, b = pts[i - 1], pts[i]
+            L = math.hypot(b[0] - a[0], b[1] - a[1])
+            if L < 0.5:
+                continue
+            d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+            out_n = (d[1] * sg_in, -d[0] * sg_in)  # bort från vattnet
+            s0 = rng.random() * 9.0
+            while s0 < L:
+                if rng.random() < 0.8:
+                    off = 3.0 + rng.random() * 3.0
+                    x = a[0] + d[0] * s0 + out_n[0] * off
+                    z = a[1] + d[1] * s0 + out_n[1] * off
+                    xi, zi = int(x / cell), int(z / cell)
+                    if 0 <= xi < n and 0 <= zi < n and not occ[zi, xi]:
+                        trees.append([round(x, 1), round(z, 1), 1 if rng.random() < 0.15 else 2])
+                        occ[max(0, zi - 2):zi + 3, max(0, xi - 2):xi + 3] = 1
+                s0 += 8.0 + rng.random() * 4.0
     # gatlyktor: längs bilvägar (ej motorväg), var 32:e meter, växelvis sidor; motorväg: mitträcket var 50:e
     lamps = []
     for it in out_r:

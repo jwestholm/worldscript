@@ -20,8 +20,8 @@
   "exposure": 1.1,
   "ambient": 0.6,
   "grade": {
-   "contrast": 1.18,
-   "saturation": 1.32,
+   "contrast": 1.1,
+   "saturation": 1.12,
    "brightness": 1.02
   },
   "ssao_radius": 3.0,
@@ -8211,13 +8211,16 @@
      ]
     ],
     "buses": 40,
+    "tree_scale": [1.15, 1.7],
     "subdivide": {
      "min_area": 1400,
      "depth": [11, 15],
      "frontage": [11, 22],
      "flat": 0.12,
      "court_building": 0.45,
-     "facades": ["e2c68e", "d9a07a", "ece2c6", "e6d394", "d2cdc2", "c98a62", "e8c2a8", "efe9dc", "b8a68a", "9a4a32", "dcb478", "c9b8a0"],
+     "facades": ["c9ad7a", "c08c6a", "d2c8ae", "cdb980", "b9b4aa", "b07a58", "cfab94", "d6d0c4", "a8987e", "c4a06c", "b8a890", "bfae88"],
+     "bricks": ["7e3a28", "8a4430", "6e3424", "945038", "a0644a", "7a4a38"],
+     "brick": 0.35,
      "roofs": ["b5603a", "a85432", "c06a3e", "9c4c2e", "b86a44", "3a3a3c", "2c2c2e", "b5603a", "a85432", "6f9a85"]
     },
     "districts": [

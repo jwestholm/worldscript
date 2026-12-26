@@ -40,6 +40,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 	var chunks := {}
 	var patch: Dictionary = p["patch"]
 	var sub: Dictionary = p.get("subdivide", {})
+	var court_trees: Array = [] # träd på de öppna gårdarna i delade kvarter
 	# hus (specialhusen för sig); patch: rättelser per OSM-id (färg, tak, höjd, skylt ...)
 	for b0 in d.get("buildings", []):
 		var b: Dictionary = b0
@@ -92,7 +93,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			out.append(Layout.entity("osm_" + sid, kid, 0, c.x, ctx.height(c.x, c.y), c.y, 0.0, 1.0, sd))
 			continue
 		if not sub.is_empty() and not patch.has(pid) and _splittable(b, sub):
-			var parts := _subdivide(b, sub, rng)
+			var parts := _subdivide(b, sub, rng, court_trees)
 			if not parts.is_empty():
 				for pb in parts:
 					_put(chunks, _centroid(pb["pts"]), cm, "b", pb)
@@ -206,7 +207,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 	# träd: vanliga instansade trädentiteter (art efter typ: 0 barr/blandat, 1 björk, 2 lövträd)
 	var tk: Array = p["tree_kinds"]
 	var ti := 0
-	for t in gen.get("trees", []):
+	for t in gen.get("trees", []) + court_trees:
 		var x := float(t[0])
 		var z := float(t[1])
 		var sp := int(t[2])
@@ -215,7 +216,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			kind = String(tk[1])
 		elif sp == 0:
 			kind = String(tk[0]) if rng.f(1, ti) < 0.6 else String(tk[3])
-		out.append(Layout.entity("t%d" % ti, kind, rng.pick(2, 4, ti), x, ctx.height(x, z), z, rng.f(3, ti) * TAU, rng.range_f(4, 0.75, 1.25, ti)))
+		var tsc: Array = p.get("tree_scale", [0.75, 1.25])
+		out.append(Layout.entity("t%d" % ti, kind, rng.pick(2, 4, ti), x, ctx.height(x, z), z, rng.f(3, ti) * TAU, rng.range_f(4, float(tsc[0]), float(tsc[1]), ti)))
 		ti += 1
 	# liv: bilar på bilvägarna, gående på gångvägarna, parkerade bilar på parkeringarna (hela näten i en entitet)
 	if String(p["traffic_kind"]) != "":
@@ -298,7 +300,7 @@ static func _splittable(b: Dictionary, sub: Dictionary) -> bool:
 
 ## Fastigheterna längs gatan (block_split) som egna hus: våningar ±1, egen fasad och eget tak, nocken längs gatan
 ## (ax: taket ramas in efter gatans riktning), hörnhusen ofta valmade; gården blir ett lågt gårdshus eller öppen.
-static func _subdivide(b: Dictionary, sub: Dictionary, rng: Rng) -> Array:
+static func _subdivide(b: Dictionary, sub: Dictionary, rng: Rng, trees: Array) -> Array:
 	var id := int(b["id"])
 	var res := BlockSplit.split(b["pts"], b.get("holes", []), id, rng, sub.get("depth", [11.0, 15.0]), sub.get("frontage", [11.0, 24.0]))
 	if res.is_empty():
@@ -321,7 +323,11 @@ static func _subdivide(b: Dictionary, sub: Dictionary, rng: Rng) -> Array:
 		pb["h"] = snappedf(h0 * float(lv) / float(lv0), 0.1)
 		var r := rng.f(821, id, k)
 		pb["roof"] = "flat" if r < flat_p else ("hipped" if bool(pc["corner"]) and r < 0.6 else "gabled")
-		if not fac.is_empty():
+		var bricks: Array = sub.get("bricks", [])
+		if not bricks.is_empty() and rng.f(826, id, k) < float(sub.get("brick", 0.3)):
+			pb["col"] = String(bricks[int(rng.f(822, id, k) * bricks.size()) % bricks.size()])
+			pb["style"] = 1
+		elif not fac.is_empty():
 			pb["col"] = String(fac[int(rng.f(822, id, k) * fac.size()) % fac.size()])
 		if not rfs.is_empty() and pb["roof"] != "flat":
 			pb["rcol"] = String(rfs[int(rng.f(823, id, k) * rfs.size()) % rfs.size()])
@@ -351,6 +357,28 @@ static func _subdivide(b: Dictionary, sub: Dictionary, rng: Rng) -> Array:
 		if not holes.is_empty():
 			gb["holes"] = holes
 		out.append(gb)
+	elif not inner.is_empty() and holes.is_empty():
+		# öppen gård: några lövträd, minst 3 m från husen
+		var ip := PackedVector2Array()
+		for q in inner:
+			ip.append(Vector2(float(q[0]), float(q[1])))
+		var shr: Array = Geometry2D.offset_polygon(ip, -3.0)
+		if not shr.is_empty():
+			var sp: PackedVector2Array = shr[0]
+			var mn := Vector2(1e9, 1e9)
+			var mx := Vector2(-1e9, -1e9)
+			for q in sp:
+				mn = mn.min(q)
+				mx = mx.max(q)
+			var want := clampi(int(absf(_area(inner)) / 220.0), 1, int(sub.get("court_trees", 4)))
+			var got := 0
+			for k in want * 8:
+				if got >= want:
+					break
+				var q := Vector2(lerpf(mn.x, mx.x, rng.f(830, id, k)), lerpf(mn.y, mx.y, rng.f(831, id, k)))
+				if Geometry2D.is_point_in_polygon(q, sp):
+					trees.append([snappedf(q.x, 0.1), snappedf(q.y, 0.1), 2])
+					got += 1
 	return out
 
 

@@ -8,7 +8,7 @@ const FACADE = preload("res://content/kinds/osm_buildings/facade.gdshader")
 const ROOF = preload("res://content/kinds/osm_buildings/roof.gdshader")
 const Geo = preload("res://engine/presentation/geo.gd")
 
-const PAL_CITY := [Color(0.86, 0.76, 0.55), Color(0.84, 0.68, 0.5), Color(0.9, 0.86, 0.76), Color(0.8, 0.56, 0.42), Color(0.92, 0.9, 0.84), Color(0.86, 0.8, 0.62), Color(0.74, 0.7, 0.62), Color(0.88, 0.72, 0.6)]
+const PAL_CITY := [Color(0.76, 0.67, 0.48), Color(0.74, 0.60, 0.44), Color(0.79, 0.76, 0.67), Color(0.70, 0.49, 0.37), Color(0.81, 0.79, 0.74), Color(0.76, 0.70, 0.55), Color(0.65, 0.62, 0.55), Color(0.77, 0.63, 0.53)]
 const PAL_BRICK := [Color(0.6, 0.28, 0.2), Color(0.55, 0.3, 0.22), Color(0.66, 0.36, 0.26), Color(0.48, 0.26, 0.2), Color(0.72, 0.6, 0.48)]
 const PAL_WOOD := [Color(0.92, 0.9, 0.86), Color(0.56, 0.16, 0.12), Color(0.9, 0.8, 0.56), Color(0.62, 0.64, 0.62), Color(0.76, 0.8, 0.82), Color(0.94, 0.94, 0.9), Color(0.5, 0.42, 0.34)]
 const PAL_IND := [Color(0.66, 0.68, 0.7), Color(0.58, 0.6, 0.62), Color(0.72, 0.7, 0.64), Color(0.42, 0.48, 0.54), Color(0.75, 0.75, 0.73)]
@@ -236,7 +236,7 @@ func _building(b: Dictionary, walls: SurfaceTool, roofs: SurfaceTool) -> int:
 		roof = "skel"
 	elif pitched and b.has("ci") and h < 28.0 and rect > 0.2 and (rect < 0.86 or not holes.is_empty()):
 		roof = "skel"
-	elif pitched and rect < 0.86:
+	elif pitched and rect < (0.95 if pts.size() > 5 else 0.86):
 		roof = "skel" if rect > 0.35 and holes.is_empty() and (b.has("lo") or h < 14.0) else "flat"
 	elif pitched and not holes.is_empty():
 		roof = "flat"
@@ -260,6 +260,16 @@ func _building(b: Dictionary, walls: SurfaceTool, roofs: SurfaceTool) -> int:
 	if roof != "flat" and not b.has("rh") and not low:
 		eave = maxf(h - rise * 0.5, h * 0.6) # höjden i datan är till nocken: takfoten lite lägre
 	var fh := (eave - maxf(y0, 0.0)) / float(lv)
+	if roof != "flat":
+		# lutande tak: väggarnas krön följer takytan längs hela kanten, inte bara i hörnen (annars sågtänder där
+		# grundplanen viker in från ramen)
+		var dp := PackedVector2Array()
+		_densify(dp, pts, 3.0)
+		pts = dp
+		for hi in holes.size():
+			var dh := PackedVector2Array()
+			_densify(dh, holes[hi], 3.0)
+			holes[hi] = dh
 	var info := [roof, fr[0], fr[1], fr[2], hw, eave, rise, pts, tanp, holes]
 	var n := 0
 	var rings: Array = [pts]
@@ -283,7 +293,7 @@ func _building(b: Dictionary, walls: SurfaceTool, roofs: SurfaceTool) -> int:
 				walls.set_color(col)
 				walls.set_normal(nrm)
 				walls.set_uv(uvs[k])
-				walls.set_uv2(Vector2(float(s % 997), fh))
+				walls.set_uv2(Vector2(float(s % 997) + 1000.0 * floorf(eave * 10.0), fh)) # frö + takfotens höjd (dm)
 				walls.add_vertex(q[k])
 			u += L
 			n += 1
@@ -402,22 +412,9 @@ func _roof(b: Dictionary, st_r: SurfaceTool, pts: PackedVector2Array, holes: Arr
 		for hp in holes:
 			all.append_array(hp)
 		if roof == "skel":
-			# rutnät inuti (tätare för små hus) så att takfallen och nockarna blir rätt
-			var mn := Vector2(1e9, 1e9)
-			var mx := Vector2(-1e9, -1e9)
-			for q in pts:
-				mn = mn.min(q)
-				mx = mx.max(q)
-			var stp := clampf(float(info[6]) / float(info[8]) * 0.5, 0.8, 3.0)
-			var gx := mn.x + stp * 0.5
-			while gx < mx.x:
-				var gz := mn.y + stp * 0.5
-				while gz < mx.y:
-					var q := Vector2(gx, gz)
-					if _inside(q, pts, holes):
-						all.append(q)
-					gz += stp
-				gx += stp
+			# offsetringar: varje ring ligger på ett känt avstånd från väggarna (= en höjd), den sista före
+			# försvinnandet är nocken; trianguleras rakt utan sågtänder
+			all.append_array(_skel_points(pts, holes, float(info[6]) / float(info[8])))
 		elif roof != "flat":
 			# punkter inuti: längs nocken och i ett glest rutnät, så att fältets plan blir rätt
 			var ax: Vector2 = info[1]
@@ -505,6 +502,71 @@ func _roof(b: Dictionary, st_r: SurfaceTool, pts: PackedVector2Array, holes: Arr
 				var bw := 1.2 + _hash(s, 60 + i) * 3.0
 				var bh := 1.0 + _hash(s, 70 + i) * 1.8
 				_box(st_r, Vector3(q.x, eave + bh * 0.5, q.y), Vector3(ax2.x, 0, ax2.y) * bw, Vector3(-ax2.y, 0, ax2.x) * bw * 0.7, bh * 0.5, Color(0.62, 0.62, 0.6, 0.0) if i % 2 == 0 else Color(0.5, 0.5, 0.5, 0.0))
+
+
+## Punkter för ett tak som följer avståndet till närmaste vägg: grundplanen (med gårdarna) krympt steg för steg
+## (Clipper, geringshörn), ringarnas hörn tätade längs långa kanter, och den sista ringen före försvinnandet
+## (nocken, binärsökt). cap: djupet där taket planar ut (höjden är nådd).
+static func _skel_points(pts: PackedVector2Array, holes: Array, cap: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var stp := clampf(cap / 4.0, 0.6, 2.0)
+	# takfoten tätad som ringarna (annars solfjädrar från hörnen: sågtänder längs takfoten)
+	for r in [pts] + holes:
+		var tmp := PackedVector2Array()
+		_densify(tmp, r, 3.0)
+		for q in tmp:
+			if not (r as PackedVector2Array).has(q):
+				out.append(q)
+	var last := 0.0
+	var dd := stp
+	while dd < 60.0:
+		var rings := _shrunk(pts, holes, minf(dd, cap))
+		if rings.is_empty():
+			break
+		last = minf(dd, cap)
+		for r in rings:
+			_densify(out, r, 3.0)
+		if dd >= cap:
+			return out
+		dd += stp
+	# nocken: djupet där formen försvinner, mellan last och last + stp
+	var lo := last
+	var hi := last + stp
+	for it in 6:
+		var mid := (lo + hi) * 0.5
+		if _shrunk(pts, holes, mid).is_empty():
+			hi = mid
+		else:
+			lo = mid
+	for r in _shrunk(pts, holes, lo):
+		_densify(out, r, 2.0)
+	return out
+
+
+static func _shrunk(pts: PackedVector2Array, holes: Array, d: float) -> Array:
+	var cur: Array = []
+	# punkterna får sin höjd ur avståndsfältet (_roof_y): ringarnas varv spelar ingen roll, bara att de finns
+	for poly in Geometry2D.offset_polygon(pts, -d, Geometry2D.JOIN_MITER):
+		cur.append(poly)
+	for hp in holes:
+		var grown: Array = Geometry2D.offset_polygon(hp, d, Geometry2D.JOIN_MITER)
+		for g in grown:
+			var nxt: Array = []
+			for c in cur:
+				for r in Geometry2D.clip_polygons(c, g):
+					nxt.append(r)
+			cur = nxt
+	return cur
+
+
+static func _densify(out: PackedVector2Array, ring: PackedVector2Array, step: float) -> void:
+	for i in ring.size():
+		var a := ring[i]
+		var b := ring[(i + 1) % ring.size()]
+		out.append(a)
+		var n := int(a.distance_to(b) / step)
+		for k in range(1, n):
+			out.append(a.lerp(b, float(k) / float(n)))
 
 
 ## Låda: c = mitten, u och v = hela sidorna, hh = halva höjden.

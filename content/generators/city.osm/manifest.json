@@ -144,10 +144,15 @@
    "default": 0,
    "doc": "cyklister på cykelvägarna (traffic_kind)"
   },
+  "tree_scale": {
+   "type": "any",
+   "default": [0.75, 1.25],
+   "doc": "trädens skala [min, max] (stadens gamla lövträd är större än skogens)"
+  },
   "subdivide": {
    "type": "any",
    "default": {},
-   "doc": "dela kvarter som kartan ritat som ett enda hus i fastigheter längs gatan: {min_area (m², 1500), depth: [m, m] (11–15), frontage: [m, m] (11–24), types: [t], max_lv (7), skip_named (true), city_only (true), flat (andel platta tak, 0.15), facades: [hex], roofs: [hex], court_building (andel gårdar med gårdshus, 0.5)}; {} = av"
+   "doc": "dela kvarter som kartan ritat som ett enda hus i fastigheter längs gatan: {min_area (m², 1500), depth: [m, m] (11–15), frontage: [m, m] (11–24), types: [t], max_lv (7), skip_named (true), city_only (true), flat (andel platta tak, 0.15), facades: [hex] (puts), bricks: [hex] (tegel), brick (andel tegel, 0.3), roofs: [hex], court_building (andel gårdar med gårdshus, 0.5), court_trees (högst så många träd på en öppen gård, 4)}; {} = av"
   },
   "districts": {
    "type": "any",

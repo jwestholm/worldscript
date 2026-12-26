@@ -1,5 +1,6 @@
 shader_type spatial;
 // Stadshusens fasad (kinden osm_buildings). UV = (meter längs väggen, meter upp), UV2 = (husets frö, våningshöjd).
+// UV2.x = frö (0–996) + 1000 * takfotens höjd i dm (gesimsen under takfoten).
 // COLOR.rgb = väggens färg, COLOR.a = (stil + 16 * butiksplan) / 64. Stilar: 0 puts (innerstad), 1 tegel (flerbostadshus),
 // 2 träpanel (villa, radhus), 3 plåt (industri, hall), 4 glas (kontor, torn), 5 monumental (kyrka, offentligt),
 // 6 betong/skivor (miljonprogram). En kväll lyser en del fönster varmt.
@@ -14,9 +15,13 @@ global uniform float world_dusk;
 varying flat vec2 sd;
 varying flat float sty;
 varying vec3 wn;
+varying vec3 wpos;
+varying flat float eave;
 
 void vertex() {
-	sd = UV2;
+	sd = vec2(mod(UV2.x, 1000.0), UV2.y);
+	eave = floor(UV2.x / 1000.0) * 0.1;
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	sty = COLOR.a * 64.0;
 	wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
@@ -64,6 +69,25 @@ void fragment() {
 		float sf = step(abs(f.x - 0.5), 0.42) * step(0.12, UV.y / fh) * step(UV.y / fh, 0.78);
 		win = sf;
 	}
+	// fönstret sitter in i väggen: glaset ses genom smygen, förskjutet efter blickens vinkel (parallax).
+	// Utanför glaset i öppningen syns smygen: överkanten i skugga, bleck nertill, sidorna halvmörka.
+	float depth_m = st < 0.5 ? 0.24 : (st < 1.5 ? 0.2 : (st < 2.5 ? 0.08 : (st < 3.5 ? 0.06 : (st < 4.5 ? 0.0 : (st < 5.5 ? 0.38 : 0.14)))));
+	if (shop > 0.5 && ground > 0.5) {
+		depth_m = 0.12;
+	}
+	vec3 nw = normalize(wn);
+	vec3 tw = vec3(-nw.z, 0.0, nw.x);
+	vec3 vw = normalize(CAMERA_POSITION_WORLD - wpos);
+	float vn = max(dot(vw, nw), 0.12);
+	vec2 off = -vec2(dot(vw, tw), vw.y) / vn * depth_m;
+	vec2 fg = f + off / vec2(pitch, fh);
+	float near_f = 1.0 - smoothstep(0.06, 0.22, px);
+	float in_glass = step(abs(fg.x - 0.5), hw) * step(y0, fg.y) * step(fg.y, y1);
+	if (shop > 0.5 && ground > 0.5) {
+		in_glass = step(abs(fg.x - 0.5), 0.42) * step(0.12, fg.y) * step(fg.y, 0.78);
+	}
+	float reveal = win * (1.0 - in_glass) * near_f * step(0.001, depth_m);
+	float rv_shade = fg.y > y1 ? 0.42 : (fg.y < y0 ? 0.95 : 0.66);
 	vec3 wall = base;
 	float n = fbm2(UV * 0.35 + seed);
 	if (st < 0.5) {
@@ -104,17 +128,28 @@ void fragment() {
 	// fönsterfoder i ljust (inte glas, plåt)
 	float frame = 0.0;
 	if (st < 2.5 || st > 4.5) {
-		float wf = step(abs(f.x - 0.5), hw + 0.035) * step(y0 - 0.03, f.y) * step(f.y, y1 + 0.025) * (1.0 - plinth) * step(0.1, h2(id + seed * 0.37));
-		frame = wf * (1.0 - win) * (1.0 - smoothstep(0.03, 0.09, px));
+		float fwx = max(0.035, px * 1.1 / pitch);
+		float fwy = max(0.028, px * 1.1 / fh);
+		float wf = step(abs(f.x - 0.5), hw + fwx) * step(y0 - fwy, f.y) * step(f.y, y1 + fwy) * (1.0 - plinth) * step(0.1, h2(id + seed * 0.37));
+		frame = wf * (1.0 - win) * (1.0 - smoothstep(0.1, 0.3, px));
 	}
 	wall = mix(wall, base * 0.5 + vec3(0.32), frame * 0.8);
 	// fönsterbleck under fönstren (ljus plåt/sten), syns på medelavstånd
 	if (st < 2.5 || st > 4.5) {
 		float sill = step(abs(f.y - (y0 - 0.035)), 0.022) * step(abs(f.x - 0.5), hw + 0.05) * (1.0 - plinth) * step(0.1, h2(id + seed * 0.37));
-		sill *= (1.0 - ground * shop) * (1.0 - smoothstep(0.05, 0.14, px));
+		sill *= (1.0 - ground * shop) * (1.0 - smoothstep(0.12, 0.35, px));
 		wall = mix(wall, vec3(0.78, 0.77, 0.74), sill * 0.85);
 	}
 	wall = mix(wall, wall * 0.55, plinth);
+	// gesims under takfoten (puts, monumentalt): ljus list med skuggrand under, tunnare på håll
+	if ((st < 0.5 || (st > 4.5 && st < 5.5)) && eave > 4.0) {
+		float te = eave - UV.y;
+		float corn = step(0.0, te) * step(te, 0.55);
+		float shad = step(0.55, te) * step(te, 0.75);
+		wall = mix(wall, base * 0.6 + vec3(0.3), corn * 0.8);
+		wall = mix(wall, wall * 0.5, shad * (1.0 - fine_fade * 0.6));
+		win *= 1.0 - step(te, 0.8) * step(0.0, te);
+	}
 	wall *= mix(0.8, 1.0, smoothstep(0.0, 2.5, UV.y)); // smuts nertill
 	// glaset speglar himlen lite (uppåt ljusare), rutor i olika toner
 	float share = max(lit_share, mix(0.0, 0.42, world_dusk));
@@ -128,22 +163,28 @@ void fragment() {
 	}
 	// glaset: himlen speglas mer i flack vinkel och uppåt i rutan; gardiner i en del fönster
 	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 3.0);
-	glass += vec3(0.42, 0.5, 0.6) * (0.15 + 0.55 * fres) * (0.6 + 0.4 * f.y) * (st > 3.5 && st < 4.5 ? 0.55 : 1.0);
+	glass += vec3(0.42, 0.5, 0.6) * (0.1 + 0.42 * fres) * (0.6 + 0.4 * f.y) * (st > 3.5 && st < 4.5 ? 0.55 : 1.0);
 	float wx = (f.x - 0.5) / max(hw, 0.01);
 	float curt = step(0.55, h2(id * 2.3 + seed)) * step(0.55, abs(wx)) * step(st, 2.5) * (1.0 - shop * ground);
 	glass = mix(glass, mix(vec3(0.85, 0.8, 0.7), vec3(0.6, 0.25, 0.2), step(0.8, h2(id + 7.7))) * 0.75, curt * (1.0 - fine_fade));
 	float mull = 0.0;
 	if (st < 2.5) {
-		mull = step(abs(f.x - 0.5), 0.012) * win; // spröjs
+		mull = step(abs(mix(f.x, fg.x, near_f) - 0.5), 0.014) * win; // mittpost
+		mull = max(mull, step(abs(mix(f.y, fg.y, near_f) - mix(y0, y1, 0.68)), 0.012) * win * step(st, 0.5)); // tvärpost
 	}
+	// glaset skuggas av smygens överkant: mörkare upptill i rutan nära
+	glass *= mix(1.0, 0.55 + 0.45 * smoothstep(y1, y1 - 0.25, fg.y), near_f * step(0.001, depth_m));
 	// på avstånd: fönstren blir en jämn ton (andelen glas i rutnätet), inget flimmer
 	float cover = 2.0 * hw * (y1 - y0) * 0.9 * (1.0 - plinth);
 	float winv = mix(win * (1.0 - mull * (1.0 - smoothstep(0.005, 0.02, px))), cover, win_fade);
 	lit = mix(lit, share * 0.6, win_fade);
-	ALBEDO = mix(wall, glass, winv);
+	vec3 rv_col = (st < 1.5 ? base * 0.9 + vec3(0.08) : base) * rv_shade;
+	ALBEDO = mix(mix(wall, glass, winv), rv_col, reveal);
 	ROUGHNESS = mix(0.88, st > 3.5 && st < 4.5 ? 0.08 : 0.32, winv); // inte spegelblankt: skärmreflexerna brusar på småglas
 	METALLIC = mix(st > 2.5 && st < 3.5 ? 0.35 : 0.0, 0.2, winv);
 	SPECULAR = mix(0.3, 0.8, winv);
 	float shop_glow = shop * ground * win * 0.9;
-	EMISSION = warm * strength * (lit * winv * (0.55 + 0.45 * h2(id + 4.0)) + shop_glow);
+	EMISSION = warm * strength * (lit * winv * (0.55 + 0.45 * h2(id + 4.0)) + shop_glow) * (1.0 - reveal);
+	ROUGHNESS = mix(ROUGHNESS, 0.9, reveal);
+	SPECULAR = mix(SPECULAR, 0.3, reveal);
 }
