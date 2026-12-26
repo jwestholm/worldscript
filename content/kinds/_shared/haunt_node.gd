@@ -8,6 +8,7 @@ const Shapes = preload("res://engine/presentation/shapes.gd")
 const MIRROR_PRESS = preload("res://content/kinds/_shared/mirror_press.gdshader")
 const HauntTraces = preload("res://engine/script/haunt_traces.gd")
 const MIRROR_CRACK = preload("res://content/kinds/_shared/mirror_crack.gdshader")
+const DENT_SHADER = preload("res://content/kinds/_shared/dent.gdshader")
 
 ## Ljuden effekterna använder (händelseregissören ser till att de syntetiseras)
 const SOUNDS := ["sound.bed_scrape", "sound.book_drop", "sound.breath", "sound.chain_squeak", "sound.chair_scrape", "sound.door_creak", "sound.door_hinge_metal", "sound.floor_creak", "sound.glass_crack", "sound.glass_squeak", "sound.light_hum", "sound.metal_clang", "sound.phone_ring", "sound.pipe_bang", "sound.rock_creak", "sound.thud", "sound.water_tap", "sound.wheel_squeak", "sound.wind_soft"]
@@ -498,23 +499,9 @@ func _occupied(at: Vector3, env: Dictionary) -> void:
 func _sit_dent(at: Vector3, env: Dictionary, rng: RandomNumberGenerator) -> void:
 	_done_after(9.0)
 	_sound(env, "sound.floor_creak", at, -9.0)
-	var g := Gradient.new()
-	g.set_color(0, Color(0, 0, 0, 0.5))
-	g.set_color(1, Color(0, 0, 0, 0.0))
-	g.add_point(0.55, Color(0, 0, 0, 0.28))
-	var tex := GradientTexture2D.new()
-	tex.gradient = g
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	tex.width = 64
-	tex.height = 64
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_texture = tex
-	m.albedo_color = Color(1, 1, 1, 0.0)
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var m := ShaderMaterial.new()
+	m.shader = DENT_SHADER
+	m.set_shader_parameter("amount", 0.0)
 	m.render_priority = 2 # efter överkastet (som kan vara genomskinligt, virkat)
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(0.46, 0.38)
@@ -527,7 +514,7 @@ func _sit_dent(at: Vector3, env: Dictionary, rng: RandomNumberGenerator) -> void
 	add_child(mi)
 	var tw := create_tween()
 	tw.tween_interval(0.3)
-	tw.tween_property(m, "albedo_color:a", 1.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(x: float) -> void: m.set_shader_parameter("amount", x), 0.0, 1.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func() -> void: _sound(env, "sound.breath", at + Vector3(0, 0.5, 0), -16.0))
 
 
