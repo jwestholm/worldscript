@@ -144,6 +144,12 @@
    "default": 0,
    "doc": "cyklister på cykelvägarna (traffic_kind)"
   },
+  "quay_max_area": {
+   "type": "num",
+   "min": 0,
+   "default": 0,
+   "doc": "vattenytor upp till så många m² (åar, kanaler, dammar) får en stenkaj längs stranden; 0 = ingen"
+  },
   "tree_scale": {
    "type": "any",
    "default": [0.75, 1.25],

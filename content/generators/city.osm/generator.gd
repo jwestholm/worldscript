@@ -122,8 +122,20 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			a = a.duplicate()
 			a["c"] = "urban"
 		_put(chunks, _centroid(a["pts"]), cm, "w" if cls == "water" else "a", a)
-	for w in d.get("water", []):
-		_put(chunks, _centroid(w["pts"]), cm, "v", w)
+	# vattendragens mittlinjer: bara där ingen vattenyta redan ritar vattnet (OSM: ytan gäller, linjen ligger i den;
+	# annars ett brett band med raka kanter ut över stränderna där ytan är smalare)
+	var wpolys: Array = []
+	for a0 in d.get("areas", []):
+		if String(a0["c"]) == "water":
+			var wp := PackedVector2Array()
+			for q in a0["pts"]:
+				wp.append(Vector2(float(q[0]), float(q[1])))
+			wpolys.append(wp)
+	for w0 in d.get("water", []):
+		for run in _outside_runs(w0["pts"], wpolys):
+			var w: Dictionary = w0.duplicate()
+			w["pts"] = run
+			_put(chunks, _centroid(run), cm, "v", w)
 	# omlandet utanför kartan (åkrar, skog, sjö) så att världen inte tar slut vid horisonten
 	for o0 in p.get("outskirts", []):
 		var o: Dictionary = o0
@@ -189,11 +201,14 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 		if ch.has("w") or ch.has("v"):
 			var wa: Array = []
 			var wv: Array = []
+			var shore: Array = []
+			var qmax := float(p.get("quay_max_area", 0.0))
 			for a in ch.get("w", []):
 				wa.append(_local(a["pts"], o))
+				shore.append(_shore_edges(a["pts"], wpolys) if qmax > 0.0 and absf(_area(a["pts"])) <= qmax else [])
 			for w in ch.get("v", []):
 				wv.append([_local(w["pts"], o), float(w["w"])])
-			out.append(Layout.entity("w" + tag, String(p["water_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"areas": wa, "rivers": wv}))
+			out.append(Layout.entity("w" + tag, String(p["water_kind"]), 0, o.x, y, o.y, 0.0, 1.0, {"areas": wa, "rivers": wv, "quay": shore, "quay_rivers": qmax > 0.0}))
 		if ch.has("l"):
 			var ll: Array = []
 			for l in ch["l"]:
@@ -380,6 +395,56 @@ static func _subdivide(b: Dictionary, sub: Dictionary, rng: Rng, trees: Array) -
 					trees.append([snappedf(q.x, 0.1), snappedf(q.y, 0.1), 2])
 					got += 1
 	return out
+
+
+## Kanter (1/0 per kant) som är verklig strand: en punkt strax utanför kantens mitt ligger inte i någon vattenyta
+## (OSM delar ofta en å i flera ytor som möts: där ska det inte bli kaj mitt i vattnet).
+static func _shore_edges(pts: Array, polys: Array) -> Array:
+	var out: Array = []
+	var sg := 1.0 if _area(pts) > 0.0 else -1.0
+	for i in pts.size():
+		var a := Vector2(float(pts[i][0]), float(pts[i][1]))
+		var b := Vector2(float(pts[(i + 1) % pts.size()][0]), float(pts[(i + 1) % pts.size()][1]))
+		var d := (b - a).normalized()
+		var probe := (a + b) * 0.5 + Vector2(d.y, -d.x) * sg * 1.5 # utåt
+		var wet := false
+		for pg in polys:
+			if Geometry2D.is_point_in_polygon(probe, pg):
+				wet = true
+				break
+		out.append(0 if wet else 1)
+	return out
+
+
+## Delarna av linjen (punkter tätade var 5:e meter) som ligger utanför alla polygonerna, som egna linjer.
+static func _outside_runs(pts: Array, polys: Array) -> Array:
+	if polys.is_empty():
+		return [pts]
+	var runs: Array = []
+	var cur: Array = []
+	for i in pts.size():
+		var a := Vector2(float(pts[i][0]), float(pts[i][1]))
+		var seg: Array = [a]
+		if i + 1 < pts.size():
+			var b := Vector2(float(pts[i + 1][0]), float(pts[i + 1][1]))
+			var n := maxi(1, int(a.distance_to(b) / 5.0))
+			for k in range(1, n):
+				seg.append(a.lerp(b, float(k) / float(n)))
+		for q: Vector2 in seg:
+			var wet := false
+			for pg in polys:
+				if Geometry2D.is_point_in_polygon(q, pg):
+					wet = true
+					break
+			if wet:
+				if cur.size() >= 2:
+					runs.append(cur)
+				cur = []
+			else:
+				cur.append([q.x, q.y])
+	if cur.size() >= 2:
+		runs.append(cur)
+	return runs
 
 
 static func _put(chunks: Dictionary, c: Vector2, cm: float, k: String, v: Variant) -> void:

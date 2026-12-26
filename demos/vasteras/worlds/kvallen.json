@@ -8214,6 +8214,7 @@
     ],
     "buses": 40,
     "tree_scale": [1.15, 1.7],
+    "quay_max_area": 400000,
     "subdivide": {
      "min_area": 1400,
      "depth": [11, 15],

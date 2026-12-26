@@ -2,4 +2,6 @@
  "summary": "Stadens vatten i en ruta (ur city.osm): sjöar, å-fåror och hamnbassänger som ytor, åar och bäckar som band längs linjen. Vågor, himmel och sol speglas (water.gdshader).",
  "tags": ["water", "lake", "river", "harbour", "city", "osm", "surface"],
  "footprint_m": [1.0, 1.0],
- "params": {"areas": {"type": "any", "default": []}, "rivers": {"type": "any", "default": []}}}
+ "params": {"areas": {"type": "any", "default": []}, "rivers": {"type": "any", "default": []},
+  "quay": {"type": "any", "default": [], "doc": "per yta: 1/0 per kant, 1 = stenkaj längs stranden ([] = ingen)"},
+  "quay_rivers": {"type": "bool", "default": false, "doc": "stenkaj på båda sidor av vattendragens band"}}}
