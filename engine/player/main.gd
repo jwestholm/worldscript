@@ -22,6 +22,8 @@ const Avatar = preload("res://engine/player/avatar.gd")
 const Painter = preload("res://engine/presentation/painter.gd")
 const Dread = preload("res://engine/player/dread.gd")
 const Stereo = preload("res://engine/presentation/stereo.gd")
+const Mood = preload("res://engine/presentation/mood.gd")
+const Grade = preload("res://engine/presentation/grade.gd")
 
 var demo_path := "res://demos/skogen/demo.json"
 var demo: Dictionary = {}
@@ -102,6 +104,10 @@ var _flicker_left := 0.0
 var door_nodes := {} # dörrbladets id -> Hinge-nod
 var dust: GPUParticles3D = null # svävande damm, bara inomhus
 var torch: SpotLight3D = null # ficklampan (demo.player.flashlight), L tänder/släcker
+var mood_override := "" # stämning (katalogtypen mood) vald i spelet eller med --mood
+var mood: Dictionary = {} # stämningen som gäller för den byggda världen
+var base_player: Dictionary = {} # demots player före stämningens överskrivningar
+var grade: CanvasLayer
 var tour_name := "" # "" = demots "tour", annars en nyckel i demots "tours"
 
 var cli := {"shot": "", "view": 0, "dump": "", "catalog": "", "bench": 0.0, "tour": false, "tour_name": ""}
@@ -168,6 +174,9 @@ func _parse_args() -> void:
 			"--weather":
 				weather_override = v
 				i += 1
+			"--mood":
+				mood_override = v
+				i += 1
 			"--season":
 				season_override = v
 				i += 1
@@ -208,6 +217,7 @@ func _load_demo() -> bool:
 		error_msg = "kan inte läsa demot " + demo_path
 		return false
 	demo = j.data
+	base_player = (demo.get("player", {}) as Dictionary).duplicate(true)
 	if world_path == "":
 		world_path = demo_path.get_base_dir().path_join(demo["worlds_dir"]).path_join(demo["start_world"])
 	return true
@@ -820,8 +830,12 @@ func _setup_nodes() -> void:
 	avatar.name = "Avatar"
 	add_child(avatar)
 	avatar.build(float(demo.get("player", {}).get("eye_m", 1.65)), bool(demo.get("player", {}).get("flashlight", false)))
-	if bool(demo.get("player", {}).get("flashlight", false)):
+	var want_torch := bool(demo.get("player", {}).get("flashlight", false))
+	for m: Dictionary in Mood.list(demo.get("moods", [])):
+		want_torch = want_torch or bool((m.get("player", {}) as Dictionary).get("flashlight", false))
+	if want_torch:
 		torch = _make_torch()
+		torch.visible = bool(demo.get("player", {}).get("flashlight", false))
 		add_child(torch)
 	if float(demo.get("player", {}).get("dust", 0.0)) > 0.0:
 		dust = _make_dust(float(demo["player"]["dust"]))
@@ -845,6 +859,8 @@ func _setup_nodes() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+	grade = Grade.new()
+	add_child(grade)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_make_loading()
@@ -875,6 +891,10 @@ func _rebuild() -> void:
 		_job_again = true
 		return
 	var d: Dictionary = doc.duplicate(true)
+	# stämningen först (den skriver över tid, väder, ljud, händelser); egna val med K och menyn gäller ovanpå
+	mood = Mood.find(mood_override if mood_override != "" else String(d.get("mood", "")))
+	d = Mood.apply_doc(d, mood)
+	demo["player"] = Mood.apply_player(base_player, mood)
 	if season_override != "":
 		d["season"] = season_override
 	if time_override != "":
@@ -968,6 +988,10 @@ func _apply_build(res: Dictionary) -> void:
 	layout_hash = res["hash"]
 	counts = Layout.count_by_kind(layout)
 	Atmosphere.apply(env, sun, style)
+	Mood.apply_globals(mood)
+	grade.configure(mood.get("grade", {}))
+	if torch:
+		torch.visible = bool(demo.get("player", {}).get("flashlight", false))
 	_built_doc = res["doc"]
 	_sky_style = null
 	_sky_b = -1.0
@@ -1004,6 +1028,7 @@ func _apply_build(res: Dictionary) -> void:
 		_list_kind.call_deferred(OS.get_cmdline_user_args()[lk_i + 1])
 	audio.setup(ctx, style, String(res["doc"].get("soundscape", "")), float(demo.get("player", {}).get("eye_m", 1.65)), hash(String(layout["seed"])))
 	haunt.glimpse_default = demo.get("player", {}).get("figure_glimpse", [])
+	haunt.rate_k = float(demo.get("player", {}).get("haunt_rate", 1.0))
 	# --haunt-seed N: samma spökhändelser varje gång (inspelningar, jämförelser); annars nya varje körning
 	var hs_i := OS.get_cmdline_user_args().find("--haunt-seed")
 	var hseed := int(OS.get_cmdline_user_args()[hs_i + 1]) if hs_i >= 0 else int(Time.get_ticks_usec() % 100000)
@@ -1018,6 +1043,8 @@ func _apply_build(res: Dictionary) -> void:
 	world_root.add_child(weather)
 	weather.setup(style, env, audio, hash(String(layout["seed"])) + 77)
 	var dcfg: Dictionary = demo.get("player", {}).get("dread", {})
+	if dread != null:
+		dread.enabled = not dcfg.is_empty() # stämningen kan slå av rädslan (dag) och på (natt)
 	if not dcfg.is_empty() and dread == null:
 		dread = Dread.new()
 		dread.name = "Dread"
@@ -1152,6 +1179,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_next_season()
 			KEY_K:
 				_next_time()
+			KEY_O:
+				_next_mood()
 			KEY_L:
 				if torch:
 					torch.visible = not torch.visible
@@ -1218,6 +1247,20 @@ func _next_time() -> void:
 	list.sort_custom(func(a, b): return int(a.get("order", 0)) < int(b.get("order", 0)))
 	var i: int = list.map(func(m): return m["id"]).find(style.daytime_id)
 	time_override = list[(i + 1) % list.size()]["id"]
+	_rebuild()
+
+
+## Nästa stämning i demots "moods" (eller katalogens). Tid och väder som valts med K/menyn släpps, så att
+## stämningen bestämmer helt.
+func _next_mood() -> void:
+	var list := Mood.list(demo.get("moods", []))
+	if list.is_empty():
+		return
+	var i: int = list.map(func(m: Dictionary) -> String: return String(m["id"])).find(String(mood.get("id", "")))
+	mood_override = String(list[(i + 1) % list.size()]["id"])
+	time_override = ""
+	weather_override = ""
+	_toast("Stämning: " + String(list[(i + 1) % list.size()].get("label", mood_override)))
 	_rebuild()
 
 
@@ -1695,7 +1738,7 @@ func _setup_menu(layer: CanvasLayer) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 20)
 	vb.add_child(title)
-	for item in [["resume", "Fortsätt"], ["world", ""], ["season", ""], ["time", ""], ["weather", ""], ["quality", ""], ["seed", "Ny seed"], ["view", ""],
+	for item in [["resume", "Fortsätt"], ["world", ""], ["mood", ""], ["season", ""], ["time", ""], ["weather", ""], ["quality", ""], ["seed", "Ny seed"], ["view", ""],
 			["tour", ""], ["fullscreen", ""], ["screen", ""], ["stereo", ""], ["hud", "Visa/dölj text"], ["quit", "Avsluta"]]:
 		var b := Button.new()
 		b.text = item[1]
@@ -1735,6 +1778,8 @@ func _refresh_menu() -> void:
 	menu_buttons["time"].text = "Tid på dygnet: %s%s" % [tl, "" if time_override == "" else " (ej sparad i världen)"]
 	var wl: String = style.weather.get("label", "uppehåll") if style else "?"
 	menu_buttons["weather"].text = "Väder: %s%s" % [wl, "" if weather_override == "" else " (ej sparat i världen)"]
+	menu_buttons["mood"].text = "Stämning: %s" % String(mood.get("label", "ingen"))
+	menu_buttons["mood"].visible = not Mood.list(demo.get("moods", [])).is_empty()
 	menu_buttons["quality"].text = "Kvalitet: %s" % quality_names[quality]
 	menu_buttons["view"].text = "Vy: %s (%d av %d)" % [_views()[cur_view]["name"] if not _views().is_empty() else "-", cur_view + 1, _views().size()]
 	menu_buttons["tour"].text = "Guidad tur: %s" % ("på" if touring else "av")
@@ -1755,6 +1800,8 @@ func _on_menu(id: String) -> void:
 			_next_season()
 		"time":
 			_next_time()
+		"mood":
+			_next_mood()
 		"weather":
 			_next_weather()
 		"quality":

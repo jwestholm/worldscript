@@ -54,6 +54,12 @@ func setup(main_node: Node, haunt_dir: Object, audio_dir: Object, config: Dictio
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mat = ShaderMaterial.new()
 	mat.shader = SHADER
+	# rändernas färg: "glitch_tint": {"mul": [r,g,b], "add": [r,g,b], "cast": [r,g,b]} (standard grönt)
+	var gt: Dictionary = cfg.get("glitch_tint", {})
+	for k in ["mul", "add", "cast"]:
+		if gt.has(k):
+			var v: Array = gt[k]
+			mat.set_shader_parameter("glitch_" + k, Vector3(float(v[0]), float(v[1]), float(v[2])))
 	rect.material = mat
 	layer.add_child(rect)
 	layer.move_child(rect, 0)

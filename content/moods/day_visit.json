@@ -1,0 +1,13 @@
+{
+ "catalog": 1,
+ "id": "mood.day_visit",
+ "type": "mood",
+ "label": "Dag",
+ "order": 1,
+ "summary": "Mitt på dagen: sol, rent och vackert, ingen rädsla, inga spökhändelser, ingen ficklampa.",
+ "tags": ["day", "calm"],
+ "world": {"time_of_day": "day", "weather": "clear", "haunts": []},
+ "shader": {"ws_age": 0.1},
+ "grade": {"saturation": 1.06, "contrast": 1.03, "vignette": 0.12},
+ "player": {"flashlight": false, "dread": {}, "haunt_rate": 0.0}
+}

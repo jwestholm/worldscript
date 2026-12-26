@@ -16,6 +16,7 @@
   "time_of_day": {"type": "string", "default": "day", "doc": "katalog-id eller kortnamn av typen daytime (endast presentation)"},
   "weather": {"type": "string", "default": "clear", "doc": "katalog-id eller kortnamn av typen weather: regn, åska (presentation och ljud)"},
   "haunts": {"type": "array", "default": [], "doc": "händelsebank (katalogtypen haunt): id eller \"tag:<tagg>\". Händelserna slumpas efter en intensitet som växlar mellan lugnt och storm (endast presentation)"},
+  "mood": {"type": "string", "default": "", "doc": "katalog-id eller kortnamn av typen mood: en stämning (dag, natt, minne, skräck) som lägger filter på världen: tid, väder, ljud, händelser, shaderparametrar och färgkorrigering. Tom = ingen (endast presentation)"},
   "soundscape": {"type": "string", "default": "", "doc": "katalog-id eller kortnamn av typen soundscape; tom = tyst (endast presentation)"},
   "atmosphere": {
     "type": "object", "default": {}, "doc": "valfria överskrivningar av årstidens ljus (endast presentation)",

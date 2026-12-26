@@ -5,6 +5,9 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float level = 0.0;     // 0..1
 uniform float beat = 0.0;      // 0..1, toppen av hjärtslaget
 uniform float glitch = 0.0;    // 0..1
+uniform vec3 glitch_mul = vec3(0.55, 1.25, 0.6); // rändernas färg (grönt som i Säter; grått = vec3(0.9))
+uniform vec3 glitch_add = vec3(0.0, 0.05, 0.02);
+uniform vec3 glitch_cast = vec3(0.85, 1.08, 0.88); // tonen över hela bilden medan det pågår
 uniform float seed = 0.0;
 uniform vec2 blur_at = vec2(0.5);
 uniform float ache = 0.0;      // 0..1 huvudvärk: kanterna blir suddiga och bilden pulserar
@@ -29,10 +32,10 @@ void fragment() {
 	blur = max(blur, ache * smoothstep(0.15, 0.55, edge_r) * (0.8 + 0.2 * sin(TIME * 2.2)));
 	vec3 c = textureLod(screen_tex, uv, blur * 4.5).rgb;
 	if (band > 0.0) {
-		c = mix(c, c * vec3(0.55, 1.25, 0.6) + vec3(0.0, 0.05, 0.02), 0.85);
+		c = mix(c, c * glitch_mul + glitch_add, 0.85);
 	}
 	// grön ton över hela bilden när det är som värst
-	c = mix(c, c * vec3(0.85, 1.08, 0.88), glitch * 0.35);
+	c = mix(c, c * glitch_cast, glitch * 0.35);
 	// färgen dras ur och synfältet drar ihop sig, med hjärtslaget
 	float lum = dot(c, vec3(0.3, 0.59, 0.11));
 	c = mix(c, vec3(lum), level * 0.4);

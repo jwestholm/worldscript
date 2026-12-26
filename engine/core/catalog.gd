@@ -1,12 +1,13 @@
 extends RefCounted
 ## Katalogen: allt i content/ som har ett manifest ({"catalog": 1, "id", "type", ...}).
 ## Motorn känner bara till typerna, aldrig till enskilda saker (gran, stuga, jägare).
-## Typer: generator, kind, decorator, behavior, season, environment, daytime.
+## Typer: generator, kind, decorator, behavior, season, environment, daytime, sound, soundscape, haunt, weather,
+## graffiti_style, mood (stämning: ett filter ovanpå en värld).
 ## describe() ger en maskinläsbar översikt för framtida skaparverktyg (text -> värld).
 
 const Schema = preload("res://engine/core/schema.gd")
 const ROOT := "res://content"
-const TYPES := ["generator", "kind", "decorator", "behavior", "season", "environment", "daytime", "sound", "soundscape", "haunt", "weather", "graffiti_style"]
+const TYPES := ["generator", "kind", "decorator", "behavior", "season", "environment", "daytime", "sound", "soundscape", "haunt", "weather", "graffiti_style", "mood"]
 
 static var _shared: RefCounted = null
 

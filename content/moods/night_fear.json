@@ -1,0 +1,13 @@
+{
+ "catalog": 1,
+ "id": "mood.night_fear",
+ "type": "mood",
+ "label": "Natt",
+ "order": 3,
+ "summary": "Natten: mörkt, kallt och avmättat, ficklampa, rädsla och spökhändelser; grå bildstörningar nära en närvaro.",
+ "tags": ["night", "fear", "dark"],
+ "world": {"time_of_day": "night", "weather": "clear"},
+ "shader": {"ws_age": 0.35, "ws_decay": 0.25, "ws_dark": 1.0, "ws_fear": 0.7, "ws_ghost": 1.0},
+ "grade": {"saturation": 0.72, "contrast": 1.12, "brightness": 0.95, "tint": [0.92, 0.97, 1.05], "grain": 0.35, "vignette": 0.5},
+ "player": {"flashlight": true}
+}

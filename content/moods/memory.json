@@ -1,0 +1,13 @@
+{
+ "catalog": 1,
+ "id": "mood.memory",
+ "type": "mood",
+ "label": "Minne",
+ "order": 2,
+ "summary": "Ett minne: varmt blekt ljus, mjuk sepia, korn och mörka hörn, som ett gammalt fotografi. För berättelser om förr.",
+ "tags": ["memory", "past", "sepia"],
+ "world": {"time_of_day": "golden", "weather": "clear", "haunts": []},
+ "shader": {"ws_memory": 1.0, "ws_age": 0.2},
+ "grade": {"saturation": 0.55, "contrast": 0.95, "brightness": 1.04, "sepia": 0.55, "grain": 0.5, "vignette": 0.65, "flicker": 0.4},
+ "player": {"flashlight": false, "dread": {}, "haunt_rate": 0.0}
+}
