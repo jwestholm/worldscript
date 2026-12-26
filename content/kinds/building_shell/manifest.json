@@ -292,5 +292,6 @@
    "doc": "andel innerväggar (per sida) som är hela, utan flagor (intact), eller med frilagt tegel (brick)"
   }
  },
- "wall_fit": false
+ "wall_fit": false,
+ "reuse": false
 }

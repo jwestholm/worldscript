@@ -873,6 +873,9 @@ func _setup_nodes() -> void:
 	add_child(we)
 	grade = Grade.new()
 	add_child(grade)
+	# shaders laddas om när de sparas (inte i bilder, mätningar eller utan fönster)
+	if cli["shot"] == "" and cli["bench"] <= 0.0 and DisplayServer.get_name() != "headless" and not "--no-live" in OS.get_cmdline_user_args():
+		add_child(preload("res://engine/presentation/live_reload.gd").new())
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_make_loading()
@@ -914,7 +917,56 @@ func _rebuild() -> void:
 	if weather_override != "":
 		d["weather"] = weather_override
 	_job = Thread.new()
-	_job.start(_build_job.bind({"doc": d, "seed": seed_override, "quality": quality_names[quality], "t0": Time.get_ticks_msec(), "stream": _stream_cfg()}))
+	_job.start(_build_job.bind({"doc": d, "seed": seed_override, "quality": quality_names[quality], "t0": Time.get_ticks_msec(), "stream": _stream_cfg(),
+		"reuse": _reuse_cfg()}))
+
+
+## Det som kan återanvändas från den nuvarande världen (inkrementell ombyggnad när världsfilen ändras):
+## nycklarna på de byggda noderna (scene_builder sätter meta "ws_key") och terrängens signatur och rutnät.
+## --no-reuse (eller demots player.reuse = false) bygger alltid allt.
+func _reuse_cfg() -> Dictionary:
+	if world_root == null or "--no-reuse" in OS.get_cmdline_user_args() or demo.get("player", {}).get("reuse", true) == false:
+		return {}
+	var keys := {}
+	var terrain: Array = ["", null]
+	for nd: Node in world_root.get_children() + (world_root.get_node("Objects").get_children() if world_root.has_node("Objects") else []):
+		if not nd.has_meta("ws_key"):
+			continue
+		var k := String(nd.get_meta("ws_key"))
+		keys[k] = int(keys.get(k, 0)) + 1
+		if k == "terrain":
+			terrain = [String(nd.get_meta("ws_terrain_sig", "")), nd.get_meta("ws_grid", null)]
+	return {"style": String(world_root.get_meta("ws_style_sig", "")), "keys": keys, "terrain": terrain}
+
+
+## Flyttar de återanvända noderna från den gamla världen till den nya (samma nyckel = samma entitet, data
+## och stil, så noden blir likadan). Terrängen läggs först, som när den byggs.
+func _move_reused(old: Node3D, nw: Node3D, reused: Array) -> void:
+	if reused.is_empty():
+		return
+	var pool := {}
+	for nd: Node in old.get_children() + (old.get_node("Objects").get_children() if old.has_node("Objects") else []):
+		if nd.has_meta("ws_key"):
+			var k := String(nd.get_meta("ws_key"))
+			if not pool.has(k):
+				pool[k] = []
+			(pool[k] as Array).append(nd)
+	var objs: Node = nw.get_node_or_null("Objects")
+	var moved := 0
+	for r: Array in reused:
+		var lst: Array = pool.get(r[0], [])
+		if lst.is_empty():
+			continue
+		var nd: Node = lst.pop_back()
+		nd.get_parent().remove_child(nd)
+		if r[1] == "objects" and objs != null:
+			objs.add_child(nd)
+		else:
+			nw.add_child(nd)
+			if r[0] == "terrain":
+				nw.move_child(nd, 0)
+		moved += 1
+	print("REUSE %d av %d noder från förra bygget" % [moved, reused.size()])
 
 
 ## Laddningszoner (demots player.stream_radius_m) under en tur: bara det inom radien från turens första
@@ -943,7 +995,7 @@ static func _build_job(p: Dictionary) -> Dictionary:
 	ms["layout"] = Time.get_ticks_msec() - t
 	t = Time.get_ticks_msec()
 	var st: Object = Style.make(res["doc"], p["quality"], c.rng.value)
-	var scene := SceneBuilder.build(c, res["layout"], st, p.get("stream", {}))
+	var scene := SceneBuilder.build(c, res["layout"], st, p.get("stream", {}), p.get("reuse", {}))
 	ms["scene"] = Time.get_ticks_msec() - t
 	t = Time.get_ticks_msec()
 	var h := Layout.layout_hash(res["layout"])
@@ -951,7 +1003,7 @@ static func _build_job(p: Dictionary) -> Dictionary:
 	ms.merge(scene["stats"].get("ms", {}))
 	return {"ctx": c, "layout": res["layout"], "doc": res["doc"], "style": st, "root": scene["root"], "stats": scene["stats"],
 		"hash": h, "t0": p["t0"], "ms": ms, "deferred": scene.get("deferred", []), "kinds": scene.get("kinds", {}),
-		"stream": p.get("stream", {})}
+		"stream": p.get("stream", {}), "reused": scene.get("reused", [])}
 
 
 ## Bakgrundstråd: de uppskjutna noderna (laddningszonerna). Rör inte scenträdet.
@@ -987,6 +1039,7 @@ func _apply_build(res: Dictionary) -> void:
 	var first := ctx == null
 	if world_root:
 		remove_child(world_root)
+		_move_reused(world_root, res["root"], res.get("reused", []))
 		world_root.queue_free()
 	world_root = res["root"]
 	add_child(world_root)

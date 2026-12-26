@@ -14,7 +14,11 @@ const WallCheck = preload("res://engine/presentation/wall_check.gd")
 
 ## stream {focus: Vector2, radius: float}: nod-entiteter längre bort än radien byggs inte här utan lämnas i
 ## "deferred" (build_deferred bygger dem senare, i en annan tråd medan världen redan visas). Tomt = allt nu.
-static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictionary = {}) -> Dictionary:
+## reuse {style: signatur, keys: {nyckel: true}, terrain: [signatur, grid]} (den förra världen): en entitet vars
+## nyckel (kind, data, läge, stil) finns där byggs inte om; den hamnar i "reused" och huvudtråden flyttar över den
+## gamla noden. Terrängen likaså om dess signatur är oförändrad. Kinds med "reuse": false (de som skriver i
+## världskontexten när de ritas) och aktörer byggs alltid.
+static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictionary = {}, reuse: Dictionary = {}) -> Dictionary:
 	var cat: Object = Catalog.shared()
 	var root := Node3D.new()
 	root.name = "World"
@@ -23,10 +27,18 @@ static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictio
 	var t0 := Time.get_ticks_usec()
 	# marken byggs i en egen tråd medan entiteterna byggs
 	var terr: Array = [null, 0]
-	var terr_task := WorkerThreadPool.add_task(func() -> void:
-		var tt := Time.get_ticks_usec()
-		terr[0] = TerrainBuilder.build(ctx, style, float(ctx.doc.get("ground_step_m", 1.0)))
-		terr[1] = (Time.get_ticks_usec() - tt) / 1000)
+	var ssig := style_sig(style, ctx.doc)
+	var can_reuse: bool = not reuse.is_empty() and String(reuse.get("style", "")) == ssig and stream.is_empty()
+	var rkeys: Dictionary = (reuse.get("keys", {}) as Dictionary).duplicate() if can_reuse else {}
+	var reused: Array = [] # [nyckel, "objects" | "actors" | "root"]
+	var tsig := terrain_sig(ctx)
+	var keep_terrain: bool = can_reuse and String((reuse.get("terrain", ["", null]) as Array)[0]) == tsig and (reuse["terrain"] as Array)[1] != null
+	var terr_task := -1
+	if not keep_terrain:
+		terr_task = WorkerThreadPool.add_task(func() -> void:
+			var tt := Time.get_ticks_usec()
+			terr[0] = TerrainBuilder.build(ctx, style, float(ctx.doc.get("ground_step_m", 1.0)))
+			terr[1] = (Time.get_ticks_usec() - tt) / 1000)
 	var objects := Node3D.new()
 	objects.name = "Objects"
 	root.add_child(objects)
@@ -34,6 +46,10 @@ static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictio
 	actors.name = "Actors"
 	root.add_child(actors)
 	var decor := run_decorators(ctx, style)
+	if keep_terrain:
+		# markrutnätet från förra bygget (bara läsning); först efter dekoratörerna, som annars ser ett färdigt
+		# rutnät och sprider dekoren annorlunda än när terrängen byggs parallellt
+		style.ground = (reuse["terrain"] as Array)[1]
 	ms["decorators"] = (Time.get_ticks_usec() - t0) / 1000
 	var kus := {}
 	var cell: float = float(ctx.doc["cell_size_m"])
@@ -61,6 +77,14 @@ static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictio
 					if ks == null:
 						continue
 					var look := Schema.with_defaults(e.get("data", {}), m.get("params", {}))
+					var ek := ""
+					if m.get("reuse", true) != false and not m.get("actor", false):
+						ek = "n%d" % hash([kid, e])
+						if int(rkeys.get(ek, 0)) > 0:
+							rkeys[ek] = int(rkeys[ek]) - 1
+							reused.append([ek, "objects"])
+							stats["reused"] = int(stats.get("reused", 0)) + 1
+							continue
 					if srad > 0.0 and not m.get("actor", false) and Vector2(float(e["x"]), float(e["z"])).distance_to(sfocus) > srad:
 						deferred.append([e, kid, look])
 						continue
@@ -69,14 +93,22 @@ static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictio
 					kus[kid] = int(kus.get(kid, 0)) + Time.get_ticks_usec() - tk
 					if nd == null:
 						continue
+					if ek != "":
+						nd.set_meta("ws_key", ek)
 					if m.get("actor", false):
 						actors.add_child(nd)
 					else:
 						objects.add_child(nd)
 					stats["nodes"] += 1
-	WorkerThreadPool.wait_for_task_completion(terr_task)
-	root.add_child(terr[0])
-	root.move_child(terr[0], 0)
+	if terr_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(terr_task)
+		root.add_child(terr[0])
+		root.move_child(terr[0], 0)
+		(terr[0] as Node).set_meta("ws_key", "terrain")
+		(terr[0] as Node).set_meta("ws_terrain_sig", tsig)
+		(terr[0] as Node).set_meta("ws_grid", style.ground)
+	else:
+		reused.append(["terrain", "root"])
 	ms["terrain"] = int(terr[1])
 	t0 = Time.get_ticks_usec()
 	# inget genom väggar: föremål vars geometri går in i en vägg flyttas ut (kinds med "wall_fit": false hoppas över)
@@ -91,6 +123,14 @@ static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictio
 	var meshes := {}
 	for key in groups:
 		var list: Array = groups[key]
+		var gk := "g%d" % hash([key, list])
+		if int(rkeys.get(gk, 0)) > 0:
+			# en grupp blir en multimesh per ruta, alla med gruppens nyckel: ta alla
+			for _i in int(rkeys[gk]):
+				reused.append([gk, "root"])
+			rkeys[gk] = 0
+			stats["instances"] += list.size()
+			continue
 		var parts: PackedStringArray = String(key).split(":")
 		var kid := parts[0]
 		var m: Dictionary = kinds[kid][0]
@@ -135,6 +175,7 @@ static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictio
 			mmi.visibility_range_end_margin = cell_m * 0.25
 			if not m.get("shadows", true):
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.set_meta("ws_key", gk)
 			root.add_child(mmi)
 		stats["instances"] += list.size()
 	ms["instanced"] = (Time.get_ticks_usec() - t0) / 1000
@@ -143,7 +184,36 @@ static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictio
 	stats["ms"] = ms
 	stats["deferred"] = deferred.size()
 	root.set_meta("stats", stats)
-	return {"root": root, "stats": stats, "deferred": deferred, "kinds": kinds}
+	root.set_meta("ws_style_sig", ssig)
+	return {"root": root, "stats": stats, "deferred": deferred, "kinds": kinds, "reused": reused}
+
+
+## Stilens signatur: samma signatur = samma material och färger (återanvändning mellan byggen).
+## Allt i världsdokumentet utom lagren räknas in (miljö, stil, ljus), så bara en ändrad lagerparameter återanvänder.
+static func style_sig(style: Object, doc: Dictionary) -> String:
+	var d := doc.duplicate()
+	d.erase("layers")
+	return "%s|%s|%s|%s|%d|%d" % [style.quality, style.season_id, style.daytime_id, style.weather_id, int(style.seed), hash(d)]
+
+
+## Terrängens signatur: allt som påverkar marken (storlek, höjd, ytor, hål, markfärger). Höjden provas i ett
+## glest rutnät, så att en ändring i en terränggenerator eller en platt gårdsplan märks.
+static func terrain_sig(ctx: Object) -> String:
+	var parts: Array = [ctx.size, ctx.margin, ctx.doc.get("ground_step_m", 1.0), ctx.doc.get("environment", ""), ctx.doc.get("season", "")]
+	var n := 24
+	var hs := PackedFloat32Array()
+	for i in n:
+		for j in n:
+			var x: float = -ctx.margin + (ctx.size + 2.0 * ctx.margin) * (float(i) + 0.37) / float(n)
+			var z: float = -ctx.margin + (ctx.size + 2.0 * ctx.margin) * (float(j) + 0.61) / float(n)
+			hs.append(snappedf(ctx.height(x, z), 0.01))
+	parts.append(hs)
+	parts.append(ctx.structure.holes.size())
+	for gt: Object in ctx.ground_tints:
+		parts.append(gt.call("sig") if gt.has_method("sig") else randi()) # okänd tint: bygg alltid om
+	for sf: Dictionary in ctx.surfaces:
+		parts.append([sf.get("type", ""), sf.get("owner", ""), sf.get("width_m", 0.0), (sf["line"].pts if sf.get("line") != null else null)])
+	return str(hash(parts))
 
 
 static func _make_node(ks: Object, e: Dictionary, look: Dictionary, style: Object, ctx: Object) -> Node3D:

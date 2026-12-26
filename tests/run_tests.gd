@@ -138,6 +138,35 @@ func _init() -> void:
 			"%s: terräng, byggnader och jägare byggs" % m["id"])
 		root.free()
 
+	print("== inkrementell ombyggnad (återanvändning)")
+	var ru_ra := WorldBuilder.build(world, "0x17")
+	var ru_sta: Object = Style.make(ru_ra["doc"], "Low", ru_ra["ctx"].rng.value)
+	var ru_sca := SceneBuilder.build(ru_ra["ctx"], ru_ra["layout"], ru_sta)
+	var ru_rroot: Node3D = ru_sca["root"]
+	var ru_rkeys := {}
+	var ru_tsig: Array = ["", null]
+	for nd: Node in ru_rroot.get_children() + ru_rroot.get_node("Objects").get_children():
+		if nd.has_meta("ws_key"):
+			ru_rkeys[nd.get_meta("ws_key")] = int(ru_rkeys.get(nd.get_meta("ws_key"), 0)) + 1
+			if nd.get_meta("ws_key") == "terrain":
+				ru_tsig = [nd.get_meta("ws_terrain_sig"), nd.get_meta("ws_grid")]
+	var ru_reuse := {"style": ru_rroot.get_meta("ws_style_sig"), "keys": ru_rkeys, "terrain": ru_tsig}
+	var ru_rb := WorldBuilder.build(world, "0x17")
+	var ru_stb: Object = Style.make(ru_rb["doc"], "Low", ru_rb["ctx"].rng.value)
+	var ru_scb := SceneBuilder.build(ru_rb["ctx"], ru_rb["layout"], ru_stb, {}, ru_reuse)
+	var ru_nre: int = (ru_scb["reused"] as Array).size()
+	_ok(ru_nre > 0 and ru_nre == ru_rkeys.values().reduce(func(a: int, b: int) -> int: return a + b, 0) and ru_scb["root"].get_node_or_null("Terrain") == null,
+		"samma värld igen: alla noder och terrängen återanvänds (%d av %d)" % [ru_nre, ru_rkeys.size()])
+	var ru_wsn: Dictionary = world.duplicate(true)
+	ru_wsn["time_of_day"] = "night"
+	var ru_rc := WorldBuilder.build(ru_wsn, "0x17")
+	var ru_stc: Object = Style.make(ru_rc["doc"], "Low", ru_rc["ctx"].rng.value)
+	var ru_scc := SceneBuilder.build(ru_rc["ctx"], ru_rc["layout"], ru_stc, {}, ru_reuse)
+	_ok((ru_scc["reused"] as Array).is_empty(), "annan tid på dygnet: inget återanvänds (andra material)")
+	ru_rroot.free()
+	ru_scb["root"].free()
+	ru_scc["root"].free()
+
 	print("== tid på dygnet")
 	var dts: Array = cat.of_type("daytime")
 	_ok(dts.size() >= 4, "minst fyra tider på dygnet (%d)" % dts.size())

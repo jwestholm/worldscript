@@ -66,3 +66,24 @@ Inget av bildmaterialet följer med i demot. Allt byggs procedurellt.
 
 ## Berättelserna
 Se PLAN.md.
+
+## Egna bilder från besöket (augusti 2023, användarens foton; bara beskrivning här, inga bilder i repot)
+
+**Utsidan.** Stående panel, obehandlad och väderbiten (silvergrå till brun, mörkare nertill). Vita fönsterfoder
+med en enkel droppbleck-krön, spröjsade tvåluftsfönster. Grund av grova gråa stenblock. Grått falsat plåttak,
+vitputsad skorsten med plåthuv. Frontespis med tre fönster. Glasad farstu med grå dörr och vita spröjsade sidoljus.
+Gräsmatta framför med vita plaststolar och bord under parasoll (kaféet), grusplan. Röda uthus med vita knutar
+runt gården, grusvägar kantade av björk, gran och mjölkört, elstolpar i trä. Skylt "Här slutar allmän väg"
+(blå, vit text) och vägvisare "14 Borgvattnet" (gul). Natten: blå skymning (sommarnatt i augusti), mörka granar
+mot himlen, enstaka gårdslampor.
+
+**Rum på övervåningen (gästrum).** Väggar i grågrön pärlspont/målad panel, brädtak vitt-gräddfärgat med
+mörka skarvar och en vit taklist. Fönster med lackade bruna bågar (tvåluft, spröjsade), hallonröda gardiner
+med spets. Gjutjärnselement under/bredvid fönstret, vit spegeldörr (fyra speglar) med smal list. Golv av trä
+(brunt, lackat), orientalisk röd matta. Taklampa med tre armar i mässing och fransade glaskupor (pärlfransar).
+Runt bord med spetsduk och en vas med rosa blommor, två stolar med rosa sits, säng med vitt virkat överkast,
+nattduksbord med liten lampa, Mariaikon i ram, tavlor med kyrkmotiv, broderad tavla i fönstret.
+
+**Skylten i huset.** Inramad text "Några av de beskrivna spökerierna i Prästgården" (1927 Hedlund och tvätten,
+1930 Tängdén, Lindgren och matsalsdörren, 1941 Inga Flodin och de gråtande kvinnorna i Gråterskornas rum,
+Erik Lindgren och gungstolen, 1975 trappan). Kan återges som läsbar skylt i hallen.

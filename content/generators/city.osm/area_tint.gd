@@ -80,3 +80,8 @@ static func _area(p: PackedVector2Array) -> float:
 	for i in p.size():
 		s += p[i].cross(p[(i + 1) % p.size()])
 	return s * 0.5
+
+
+## Signatur för återanvändning av terrängen mellan byggen (samma ytor = samma markfärger).
+func sig() -> int:
+	return hash(polys)
