@@ -5,9 +5,10 @@ Körs en gång när ett demo skapas; spelaren gör aldrig nätanrop (utvecklings
 Data © OpenStreetMap-bidragsgivare, ODbL (https://www.openstreetmap.org/copyright). Kräver numpy (bara verktyget).
 
   python3 tools/osm_city.py overpass.json route.json|- ut.json [--bbox s,w,n,e] [--center lat,lon] [--seed N]
+      [--street-trees R]
 
 route.json kan vara - (ingen körväg). --center är stadens centrum för husgissningen (standard: mitten av --bbox,
-annars mitten av datan).
+annars mitten av datan). --street-trees R: gatuträd längs större gator och gågator inom R m från centrum.
 
 Allt i Overpass-svaret tas med. Hus utan våningar får en gissning efter markanvändning, storlek, form och avstånd
 till centrum (--center). Träd, gatlyktor och övergångsställen läggs ut på fria ytor (deterministiskt, --seed).
@@ -574,7 +575,8 @@ def main():
             p["w"] = bs[1]
             p["sd"] = bs[4]
             p["q"] = [round(bs[2], 1), round(bs[3], 1)]
-    gen = place_extras(out_b, out_r, out_a, out_w, out_p, S, seed)
+    street_r = float(a[a.index("--street-trees") + 1]) if "--street-trees" in a else 0.0
+    gen = place_extras(out_b, out_r, out_a, out_w, out_p, S, seed, (C[0] - ox, C[1] - oz), street_r)
     res = {"source": "© OpenStreetMap-bidragsgivare (ODbL), körväg OSRM", "origin_latlon": [lat0, lon0],
            "offset_m": [ox, oz], "size_m": S, "center": [round(C[0] - ox, 1), round(C[1] - oz, 1)],
            "route": r2(line), "buildings": out_b, "roads": out_r, "areas": out_a, "water": out_w, "points": out_p,
@@ -584,7 +586,7 @@ def main():
         len(out_b), len(out_r), len(out_a), len(out_w), len(out_p), len(gen["trees"]), len(gen["lamps"]), S))
 
 
-def place_extras(out_b, out_r, out_a, out_w, out_p, S, seed):
+def place_extras(out_b, out_r, out_a, out_w, out_p, S, seed, center=(0.0, 0.0), street_r=0.0):
     """Träd på fria gröna ytor och i trädgårdar, gatlyktor längs bilvägarna. Ett rutnät (2 m) över upptaget."""
     cell = 2.0
     n = int(S / cell) + 1
@@ -710,6 +712,54 @@ def place_extras(out_b, out_r, out_a, out_w, out_p, S, seed):
                 L = math.hypot(b[0] - a[0], b[1] - a[1])
                 for s in np.arange(0, L, 9.0):
                     trees.append([round(a[0] + (b[0] - a[0]) * s / L, 1), round(a[1] + (b[1] - a[1]) * s / L, 1), 2])
+    # gatuträd (--street-trees R): längs större gator och gågator inom R m från centrum, båda sidor, där det är fritt
+    # (OSM har sällan varje gatuträd; flygfoton av svenska stadskärnor visar träd längs de flesta breda gatorna)
+    if street_r > 0.0:
+        # hårt upptaget: hus, vatten och körbanor (trottoarer och cykelbanor bredvid gatan är OSM-linjer: där står
+        # gatuträden i verkligheten, mellan körbana och gångbana)
+        hard = np.zeros((n, n), dtype=np.uint8)
+        for it in out_b:
+            fill(it["pts"], hard, 1, grow=1.0)
+        for it in out_a:
+            if it["c"] in ("water", "parking", "pitch", "platform"):
+                fill(it["pts"], hard, 1)
+        for it in out_r:
+            if it["c"] in CAR_ROADS or it["c"] == "rail":
+                stroke(it["pts"], it["w"] + 1.0, hard, 1)
+        for t in trees:
+            xi, zi = int(t[0] / cell), int(t[1] / cell)
+            if 0 <= xi < n and 0 <= zi < n:
+                hard[max(0, zi - 2):zi + 3, max(0, xi - 2):xi + 3] = 1
+        for it in out_r:
+            c = it["c"]
+            if it.get("tu") or it.get("br") or not (c in ("primary", "secondary", "tertiary", "pedestrian") or (c == "residential" and it["w"] >= 7.0)):
+                continue
+            pts = it["pts"]
+            if min(math.hypot(q[0] - center[0], q[1] - center[1]) for q in pts) > street_r:
+                continue
+            if h01(it["id"] * 7 + 3) < 0.25:
+                continue  # en del gator utan träd
+            off0 = it["w"] * 0.5 + (0.5 if c == "pedestrian" else 2.6)
+            sp = 9.0 + h01(it["id"]) * 4.0
+            for i in range(len(pts) - 1):
+                a1, b1 = pts[i], pts[i + 1]
+                L = math.hypot(b1[0] - a1[0], b1[1] - a1[1])
+                if L < 0.5:
+                    continue
+                d = ((b1[0] - a1[0]) / L, (b1[1] - a1[1]) / L)
+                nrm = (-d[1], d[0])
+                for sgn in ((1.0,) if c == "pedestrian" else (1.0, -1.0)):
+                    s0 = sp * 0.5
+                    while s0 < L:
+                        x = a1[0] + d[0] * s0 + nrm[0] * off0 * sgn
+                        z = a1[1] + d[1] * s0 + nrm[1] * off0 * sgn
+                        if math.hypot(x - center[0], z - center[1]) <= street_r:
+                            xi, zi = int(x / cell), int(z / cell)
+                            if 0 <= xi < n and 0 <= zi < n and not hard[zi, xi]:
+                                trees.append([round(x, 1), round(z, 1), 2])
+                                occ[max(0, zi - 2):zi + 3, max(0, xi - 2):xi + 3] = 1
+                                hard[max(0, zi - 2):zi + 3, max(0, xi - 2):xi + 3] = 1
+                        s0 += sp
     # strandträd: längs åar och kanaler står lövträd på båda sidor (OSM har sällan varje träd), där det är fritt
     for it in out_w:
         if it["c"] not in ("river", "canal", "stream"):

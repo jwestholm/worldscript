@@ -39,6 +39,7 @@ Bygget: `--build-profile` skriver ut tiden per generator och kind.
 
     xz -dk demos/vasteras/data/src/*.xz
     python3 tools/osm_city.py demos/vasteras/data/src/overpass.json demos/vasteras/data/src/osrm_route.json \
-        demos/vasteras/data/vasteras.json --bbox 59.5985,16.5330,59.6235,16.6160 --center 59.6114,16.5440
+        demos/vasteras/data/vasteras.json --bbox 59.5985,16.5330,59.6235,16.6160 --center 59.6114,16.5440 \
+        --street-trees 1500
 
 (Ta bort de uppackade .json-filerna efteråt.) Ny data ger ny layout och därmed en ny världshash.
