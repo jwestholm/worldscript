@@ -30,7 +30,7 @@ static func _build(v: int, style: Object) -> ArrayMesh:
 				"tuft_seat": {"axis": 1, "nu": 3, "nv": 2, "depth": 0.012, "sigma": 0.03, "button": velvet.darkened(0.25)},
 				"legs": "turned", "castors": true, "show_wood": true, "fringe": true})
 		3:
-			var blue := Color(0.27, 0.37, 0.56)
+			var blue := Color(0.25, 0.31, 0.45) # sRGB (furn räknar om): dovt mellanblått
 			F.upholstered(S, {"w": 0.8, "d": 0.82, "sh": 0.46, "y0": 0.17, "bh": 1.08, "ah": 0.63, "arm_w": 0.13,
 				"back_t": 0.2, "tilt": -0.12, "col": blue, "wood": Color(0.3, 0.18, 0.1),
 				"col_fn": func(q: Vector3) -> Color: return _damask(q, blue),
@@ -134,7 +134,7 @@ static func _spindle_chair(S: Dictionary) -> void:
 static func _dining_chair(S: Dictionary) -> void:
 	var st: SurfaceTool = S["wood"]
 	var wood := Color(0.34, 0.14, 0.08)
-	var pink := Color(0.84, 0.6, 0.62)
+	var pink := Color(0.62, 0.42, 0.42) # sRGB: gammalrosa
 	var sy := 0.47
 	var hw := 0.22
 	var fz := 0.2

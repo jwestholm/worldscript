@@ -2747,6 +2747,39 @@
         "tilt_deg": 0.01,
         "dust": 0.1
        }
+      },
+      {
+       "kind": "document",
+       "variants": 1,
+       "at": [
+        0.98,
+        0.4
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "title": "Några av de beskrivna spökerierna i Prästgården",
+        "text": "1927  Tvätten som hängts på tork på vinden ligger nedriven på golvet, gång på gång.\n\n1930  Kyrkoherde Rudolf Tängdén ser en grå kvinna i matsalen. Hon går mot Expeditionen och försvinner över tröskeln.\n\n1930-talet  Kyrkoherde Otto Lindgren och hans hustru hör steg i tamburen om nätterna, och musik som tycks komma ur elementet.\n\n1941  Stiftssekreteraren Inga Flodin vaknar klockan fyra i rummet på vinden. Tre kvinnor i svart, lila och grått sitter i en soffa som inte fanns där när hon somnade. De stirrar på henne.\n\n1945–47  Kyrkoherde Erik Lindgren kastas ur gungstolen i Stora salen, tre gånger. Han hör hur möbler släpas på övervåningen och hundarna skäller på ingenting.\n\n1975  Besökare berättar om steg i trappan när ingen är där.",
+        "hang_y": 1.5,
+        "foot": "Efter vittnesmål och tidningsreferat."
+       }
+      },
+      {
+       "kind": "document",
+       "variants": 1,
+       "at": [
+        0.02,
+        0.12
+       ],
+       "rot_deg": 90,
+       "variant": 2,
+       "data": {
+        "title": "Spökcertifikat",
+        "sub": "Borgvattnets prästgård",
+        "text": "Härmed intygas att innehavaren har tillbringat en natt i Borgvattnets prästgård\noch med egna ögon och öron tagit del av husets märkligheter.\n\nDen som stannar till morgonen får sitt intyg, som det varit sed sedan prästgården blev pensionat år 1970.",
+        "hang_y": 1.5,
+        "foot": "Utfärdat i spelet, inte ett riktigt intyg."
+       }
       }
      ],
      "n_trapphall": [
@@ -3442,6 +3475,24 @@
        "variants": 1,
        "variant": 2,
        "place": "each_window"
+      },
+      {
+       "kind": "document",
+       "variants": 1,
+       "at": [
+        0.47,
+        0.42
+       ],
+       "rot_deg": 10,
+       "variant": 1,
+       "data": {
+        "title": "Vippande gungstolen ett slagrutefenomen!",
+        "kicker": "Tidningsurklipp, sommaren 1947",
+        "sub": "Biskopen vill ha prästgården i Borgvattnet undersökt",
+        "text": "Spökhistorierna från prästgården i Borgvattnet har nu nått domkapitlet. Kyrkoherde Erik Lindgren har för församlingsborna berättat att han vid flera tillfällen kastats ur gungstolen i salen, och att han om nätterna hör hur tunga möbler släpas fram och tillbaka på övervåningen, där ingen bor.\n\nBiskopen vill att saken undersöks på ett vetenskapligt sätt innan man drar några slutsatser.\n\nEn slagruteman som besökt gården menar att stolens rörelser har en naturlig förklaring: under huset ska det gå starka vattenådror. Ortsborna är inte övertygade. Prästgården har haft rykte om sig sedan länge.",
+        "table_h": 0.758,
+        "foot": "Fri återgivning efter tidningsreferat från 1947."
+       }
       }
      ],
      "n_wc": [
@@ -3567,6 +3618,22 @@
        "variants": 1,
        "variant": 2,
        "place": "each_window"
+      },
+      {
+       "kind": "document",
+       "variants": 1,
+       "at": [
+        0.52,
+        0.53
+       ],
+       "rot_deg": -15,
+       "variant": 3,
+       "data": {
+        "title": "Gästboken",
+        "text": "14 aug.  Vaknade 03.10 av att någon gick i trappan. Alla andra sov.  /M.\n\n3 sept.  Gungstolen gungade när vi kom ner på morgonen. Ingen hade suttit i den.  /K. och J.\n\n22 okt.  Hörde ett barn gråta någonstans i huset. Det finns inga barn här.  /A.\n\n2 nov.  Gardinerna i det här rummet rörde sig fast fönstret var stängt. Sov med lampan tänd.  /E.",
+        "table_h": 0.76,
+        "foot": "Påhittade inlägg i spelets gästbok."
+       }
       }
      ],
      "o_bla": [
@@ -3936,5 +4003,9 @@
  ],
  "haunts": [
   "tag:borgvattnet"
- ]
+ ],
+ "aged": {
+  "dust": 0.08,
+  "grime": 0.25
+ }
 }

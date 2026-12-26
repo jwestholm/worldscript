@@ -35,7 +35,7 @@ static func _cover_default(v: int) -> Color:
 		2:
 			return Color(0.62, 0.22, 0.18)
 		3:
-			return Color(0.48, 0.62, 0.8)
+			return Color(0.34, 0.44, 0.62) # sRGB: blå chenille
 	return Color(0.93, 0.92, 0.87)
 
 

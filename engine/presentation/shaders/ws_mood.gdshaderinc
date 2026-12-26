@@ -18,7 +18,7 @@ float ws_noise(vec2 p) {
 }
 
 // Ytans färg och råhet efter stämningen. wp = världsposition (fläckarnas läge), v = höjdled 0..1 på väggen.
-vec3 mood_surface(vec3 c, vec3 wp, inout float rough) {
+vec3 mood_surface(vec3 c, vec3 wp, inout float m_rough) {
 	float n = ws_noise(wp.xz * 1.7 + wp.y * 0.9) * 0.6 + ws_noise(wp.xz * 6.0 + wp.y * 4.0) * 0.4;
 	// ålder: gulnar och bleks, fläckar
 	c = mix(c, c * vec3(1.02, 0.97, 0.82), ws_age * 0.6);
@@ -35,7 +35,7 @@ vec3 mood_surface(vec3 c, vec3 wp, inout float rough) {
 	c = mix(c, vec3(l) * vec3(1.12, 0.98, 0.78) + 0.04, ws_memory * 0.6);
 	// väta: mörkare och blankare
 	c *= 1.0 - ws_wet * 0.3;
-	rough = mix(rough, rough * 0.35, ws_wet);
+	m_rough = mix(m_rough, m_rough * 0.35, ws_wet);
 	return c * ws_tint.rgb;
 }
 

@@ -113,14 +113,26 @@ float paper_pattern(vec2 q, float pat) {
 		float dotp = smoothstep(0.02, 0.0, length(fract(c) - 0.5) - 0.08);
 		return max(line * 0.7, dotp);
 	}
-	// medaljong: stora ovala ramar med en blomkorg, mellan dem små stjärnor
-	vec2 c = q / vec2(0.2, 0.28);
+	// medaljong (1880-tal): en oval pärlram av små prickar runt en liten blomkvist, mellan dem små rosetter
+	vec2 c = q / vec2(0.19, 0.26);
 	c.x += step(1.0, mod(floor(c.y), 2.0)) * 0.5;
-	vec2 f = (fract(c) - 0.5) * vec2(1.0, 0.75);
-	float ring = smoothstep(0.012, 0.0, abs(length(f) - 0.26) - 0.012);
-	float inner = smoothstep(0.02, 0.0, length(f * vec2(1.0, 1.4) + vec2(0.0, 0.03)) - 0.09);
-	float star = smoothstep(0.02, 0.0, length(fract(c + 0.5) - 0.5) - 0.03);
-	return max(max(ring, inner * 0.85), star * 0.7);
+	vec2 f = (fract(c) - 0.5) * vec2(1.0, 0.73);
+	float rr = length(f);
+	float ang = atan(f.y, f.x);
+	// pärlorna: 22 prickar längs ovalen
+	float k = (ang / 6.2831853) * 22.0;
+	vec2 pd = vec2((fract(k) - 0.5) * 0.074, rr - 0.25);
+	float pearls = smoothstep(0.011, 0.004, length(pd));
+	// blomkvisten: fyra kronblad och två blad
+	vec2 g = f * vec2(1.0, 1.35) + vec2(0.0, 0.01);
+	float fa = atan(g.y, g.x);
+	float bloom = smoothstep(0.012, 0.0, length(g) - (0.035 + 0.02 * cos(fa * 4.0)));
+	float lf1 = smoothstep(0.01, 0.0, length((g - vec2(0.06, -0.05)) * vec2(1.0, 2.4)) - 0.035);
+	float lf2 = smoothstep(0.01, 0.0, length((g - vec2(-0.06, -0.05)) * vec2(1.0, 2.4)) - 0.035);
+	vec2 sq = fract(c + 0.5) - 0.5;
+	float sa = atan(sq.y, sq.x);
+	float rosette = smoothstep(0.012, 0.0, length(sq) - (0.025 + 0.012 * cos(sa * 6.0)));
+	return max(max(pearls * 0.8, bloom), max(max(lf1, lf2) * 0.65, rosette * 0.55));
 }
 
 void fragment() {

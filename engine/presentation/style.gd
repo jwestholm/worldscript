@@ -19,6 +19,7 @@ var rain := 0.0       # 0..1 regnmängd
 var dark := 0.0      # 0 = dag, 1 = natt (lampor, fönster)
 var pal := {}        # namn -> Color (sRGB)
 var atm := {}        # ljus, himmel, dimma
+var aged := {}       # föremålens skick (världens "aged": {dust, grime}); tomt = materialets standard
 var snow_ground := 0.0
 var snow_trees := 0.0
 var wet := 0.0
@@ -89,6 +90,7 @@ func _setup(doc: Dictionary, quality_name: String, seed_value: int) -> void:
 	for wk in wsc:
 		atm[wk] = float(atm.get(wk, _SCALE_BASE.get(wk, 1.0))) * float(wsc[wk])
 	rain = float(weather.get("rain", 0.0))
+	aged = doc.get("aged", {})
 	for k in doc.get("atmosphere", {}):
 		atm[k] = _val(doc["atmosphere"][k])
 	snow_ground = float(season.get("snow_ground", 0.0))
@@ -187,6 +189,10 @@ func aged_mat(key: String = "aged", roughness: float = 0.75) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://engine/presentation/shaders/prop_aged.gdshader")
 		m.set_shader_parameter("rough", lerpf(roughness, roughness * 0.6, wet))
+		if aged.has("dust"):
+			m.set_shader_parameter("dust", float(aged["dust"]))
+		if aged.has("grime"):
+			m.set_shader_parameter("grime", float(aged["grime"]))
 		return m)
 
 

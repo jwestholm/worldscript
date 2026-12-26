@@ -192,7 +192,7 @@ static func _oval_lion(S: Dictionary) -> void:
 ## Matbord i mahogny med svarvade ben.
 static func _dining(S: Dictionary) -> void:
 	var wd: SurfaceTool = S["gloss"]
-	var wood := Color(0.36, 0.15, 0.08)
+	var wood := Color(0.3, 0.13, 0.07) # sRGB (furn räknar om): mahogny
 	var hw := 0.8
 	var hd := 0.45
 	var top := 0.755

@@ -4,15 +4,18 @@ shader_type spatial;
 // skiftar lite över ytan, glansen är ojämn och ytan har en svag relief. Inga texturer: brus i objektrymd,
 // varje föremål får sitt eget mönster ur sin plats i världen.
 #include "res://engine/presentation/shaders/noise.gdshaderinc"
+#include "res://engine/presentation/shaders/ws_mood.gdshaderinc"
 uniform float rough = 0.75;
 uniform float dust = 0.6;     // hur dammigt (0..1)
 uniform float grime = 0.85;     // smuts nedtill och fläckar (0..1)
 varying vec3 op;
 varying vec3 wn;
 varying float sd;
+varying vec3 wp;
 
 void vertex() {
 	op = VERTEX;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 o = MODEL_MATRIX[3].xyz;
 	sd = fract(sin(dot(o.xz, vec2(12.9898, 78.233))) * 43758.5453) * 40.0;
@@ -41,10 +44,14 @@ void fragment() {
 	c = mix(c, c * 1.25 + 0.04, scr * 0.5);
 	// damm på det som vänder uppåt: grått, matt, i drivor
 	float up = smoothstep(0.55, 0.95, wn.y);
-	float dd = up * dust * (0.55 + 0.45 * fbm2(p.xz * 5.0));
+	// stämningens förfall lägger på damm (natten i ett övergivet hus), minnet tar bort det
+	float dust_k = clamp(dust + ws_decay * 0.25 - ws_memory * 0.3, 0.0, 1.0);
+	float dd = up * dust_k * (0.55 + 0.45 * fbm2(p.xz * 5.0));
 	c = mix(c, vec3(0.5, 0.48, 0.44) * (0.9 + 0.2 * lo), dd * 0.7);
+	float rg = clamp(rough + 0.15 * dd + 0.1 * st - 0.1 * scr + 0.08 * (lo - 0.5), 0.15, 1.0);
+	c = mood_surface(c, wp, rg);
 	ALBEDO = c;
-	ROUGHNESS = clamp(rough + 0.15 * dd + 0.1 * st - 0.1 * scr + 0.08 * (lo - 0.5), 0.15, 1.0);
+	ROUGHNESS = rg;
 	SPECULAR = mix(0.35, 0.1, smoothstep(0.8, 0.92, rough)); // tyg och matta ytor: nästan ingen glans (himlen speglas annars blå i flack vinkel)
 	// svag relief: bucklor och ojämnheter fångar släpljuset från lampan
 	float h = fbm2(sq * 3.0) * 0.6 + st * 0.3 - scr * 0.2;

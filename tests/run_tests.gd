@@ -451,6 +451,17 @@ func _init() -> void:
 	rr.tick(0.1, Vector3(2, 5.6, 1))
 	_ok(fake.played == ["sound.knock"], "player_enters på rum (rect + våning) och handlingen play")
 
+	print("== läsbara dokument och föremålens skick")
+	var ds_st: Object = Style.make(ru_ra["doc"].merged({"aged": {"dust": 0.1, "grime": 0.2}}, true), "Low", 7)
+	# (headless parsar inte shadern: parametern kan inte läsas tillbaka, men stilen ska bära skicket)
+	_ok(absf(float((ds_st.get("aged") as Dictionary).get("dust", -1.0)) - 0.1) < 0.001, "världens aged.dust når stilen (föremålens material)")
+	var ds_k: Object = load("res://content/kinds/document/kind.gd").new()
+	var ds_n: Node3D = ds_k.node({"id": "doc1", "variant": 1}, {"title": "Rubrik", "text": "Brödtext", "table_h": 0.75}, ds_st, null)
+	var ds_r: Dictionary = ds_n.get_meta("readable", {})
+	_ok(ds_n.is_in_group("ws_readable") and ds_r.get("text", "") == "Brödtext" and ds_r.get("style", "") == "news", "dokumentet är läsbart (grupp, text, stil)")
+	_ok(absf((ds_n.get_meta("read_at", Vector3.ZERO) as Vector3).y - 0.753) < 0.01, "tidningen ligger på bordsskivan")
+	ds_n.free()
+
 	print("== händelser (banken mot regissören och katalogen)")
 	# varje steg är ett som regissören kan, varje ljud finns, varje effekt finns på någon kind
 	var cat3: Object = Catalog.shared()

@@ -1,60 +1,287 @@
 {
-  "schema_version": {"type": "int", "min": 3, "max": 3, "doc": "världsdokumentets format"},
-  "world_id": {"type": "string", "doc": "stabilt namn på världen"},
-  "extends": {"type": "string", "default": "", "doc": "börja från en annan värld (fil relativt den här) och skriv över fälten som står här"},
-  "title": {"type": "string", "default": ""},
-  "seed": {"type": "hex", "doc": "hexsträng, t.ex. \"0x17\""},
-  "units": {"type": "enum", "values": ["m"], "default": "m"},
-  "size_m": {"type": "num", "min": 16, "max": 6000, "doc": "gångbar yta (kvadrat); en stad på flera km vill ha grövre ground_step_m"},
-  "margin_m": {"type": "num", "min": 0, "max": 200, "default": 48, "doc": "terräng utanför den gångbara ytan"},
-  "cell_size_m": {"type": "num", "min": 8, "max": 128, "default": 32, "doc": "presentationsceller, påverkar inte layouten"},
-  "decor": {"type": "bool", "default": true, "doc": "miljöns dekor (grästuvor, kvistar ...); false i stora världar"},
-  "vis_scale": {"type": "num", "min": 0.25, "max": 10, "default": 1.0, "doc": "skala på hur långt bort instansade saker (träd, buskar) syns; en drönare över en stad vill ha 3-5"},
-  "ground_step_m": {"type": "num", "min": 0.25, "max": 16, "default": 1.0, "doc": "markens rutnät i meter (presentation); 1 = som förr, en stad på flera km vill ha 4-8"},
-  "environment": {"type": "string", "doc": "katalog-id eller kortnamn av typen environment"},
-  "season": {"type": "string", "doc": "katalog-id eller kortnamn av typen season (endast presentation)"},
-  "time_of_day": {"type": "string", "default": "day", "doc": "katalog-id eller kortnamn av typen daytime (endast presentation)"},
-  "weather": {"type": "string", "default": "clear", "doc": "katalog-id eller kortnamn av typen weather: regn, åska (presentation och ljud)"},
-  "haunts": {"type": "array", "default": [], "doc": "händelsebank (katalogtypen haunt): id eller \"tag:<tagg>\". Händelserna slumpas efter en intensitet som växlar mellan lugnt och storm (endast presentation)"},
-  "mood": {"type": "string", "default": "", "doc": "katalog-id eller kortnamn av typen mood: en stämning (dag, natt, minne, skräck) som lägger filter på världen: tid, väder, ljud, händelser, shaderparametrar och färgkorrigering. Tom = ingen (endast presentation)"},
-  "soundscape": {"type": "string", "default": "", "doc": "katalog-id eller kortnamn av typen soundscape; tom = tyst (endast presentation)"},
-  "atmosphere": {
-    "type": "object", "default": {}, "doc": "valfria överskrivningar av årstidens ljus (endast presentation)",
+ "schema_version": {
+  "type": "int",
+  "min": 3,
+  "max": 3,
+  "doc": "världsdokumentets format"
+ },
+ "world_id": {
+  "type": "string",
+  "doc": "stabilt namn på världen"
+ },
+ "extends": {
+  "type": "string",
+  "default": "",
+  "doc": "börja från en annan värld (fil relativt den här) och skriv över fälten som står här"
+ },
+ "title": {
+  "type": "string",
+  "default": ""
+ },
+ "seed": {
+  "type": "hex",
+  "doc": "hexsträng, t.ex. \"0x17\""
+ },
+ "units": {
+  "type": "enum",
+  "values": [
+   "m"
+  ],
+  "default": "m"
+ },
+ "size_m": {
+  "type": "num",
+  "min": 16,
+  "max": 6000,
+  "doc": "gångbar yta (kvadrat); en stad på flera km vill ha grövre ground_step_m"
+ },
+ "margin_m": {
+  "type": "num",
+  "min": 0,
+  "max": 200,
+  "default": 48,
+  "doc": "terräng utanför den gångbara ytan"
+ },
+ "cell_size_m": {
+  "type": "num",
+  "min": 8,
+  "max": 128,
+  "default": 32,
+  "doc": "presentationsceller, påverkar inte layouten"
+ },
+ "decor": {
+  "type": "bool",
+  "default": true,
+  "doc": "miljöns dekor (grästuvor, kvistar ...); false i stora världar"
+ },
+ "vis_scale": {
+  "type": "num",
+  "min": 0.25,
+  "max": 10,
+  "default": 1.0,
+  "doc": "skala på hur långt bort instansade saker (träd, buskar) syns; en drönare över en stad vill ha 3-5"
+ },
+ "ground_step_m": {
+  "type": "num",
+  "min": 0.25,
+  "max": 16,
+  "default": 1.0,
+  "doc": "markens rutnät i meter (presentation); 1 = som förr, en stad på flera km vill ha 4-8"
+ },
+ "environment": {
+  "type": "string",
+  "doc": "katalog-id eller kortnamn av typen environment"
+ },
+ "season": {
+  "type": "string",
+  "doc": "katalog-id eller kortnamn av typen season (endast presentation)"
+ },
+ "time_of_day": {
+  "type": "string",
+  "default": "day",
+  "doc": "katalog-id eller kortnamn av typen daytime (endast presentation)"
+ },
+ "weather": {
+  "type": "string",
+  "default": "clear",
+  "doc": "katalog-id eller kortnamn av typen weather: regn, åska (presentation och ljud)"
+ },
+ "haunts": {
+  "type": "array",
+  "default": [],
+  "doc": "händelsebank (katalogtypen haunt): id eller \"tag:<tagg>\". Händelserna slumpas efter en intensitet som växlar mellan lugnt och storm (endast presentation)"
+ },
+ "mood": {
+  "type": "string",
+  "default": "",
+  "doc": "katalog-id eller kortnamn av typen mood: en stämning (dag, natt, minne, skräck) som lägger filter på världen: tid, väder, ljud, händelser, shaderparametrar och färgkorrigering. Tom = ingen (endast presentation)"
+ },
+ "soundscape": {
+  "type": "string",
+  "default": "",
+  "doc": "katalog-id eller kortnamn av typen soundscape; tom = tyst (endast presentation)"
+ },
+ "atmosphere": {
+  "type": "object",
+  "default": {},
+  "doc": "valfria överskrivningar av årstidens ljus (endast presentation)",
+  "fields": {
+   "sun_elevation_deg": {
+    "type": "num",
+    "min": -10,
+    "max": 90,
+    "optional": true
+   },
+   "sun_azimuth_deg": {
+    "type": "num",
+    "min": 0,
+    "max": 360,
+    "optional": true
+   },
+   "fog_density": {
+    "type": "num",
+    "min": 0,
+    "max": 0.1,
+    "optional": true
+   },
+   "exposure": {
+    "type": "num",
+    "min": 0.2,
+    "max": 4,
+    "optional": true
+   },
+   "ambient": {
+    "type": "num",
+    "min": 0,
+    "max": 4,
+    "optional": true,
+    "doc": "skala på himlens omgivningsljus"
+   },
+   "grade": {
+    "type": "object",
+    "optional": true,
+    "doc": "färggradering: contrast, saturation, brightness (1 = oförändrat)",
     "fields": {
-      "sun_elevation_deg": {"type": "num", "min": -10, "max": 90, "optional": true},
-      "sun_azimuth_deg": {"type": "num", "min": 0, "max": 360, "optional": true},
-      "fog_density": {"type": "num", "min": 0, "max": 0.1, "optional": true},
-      "exposure": {"type": "num", "min": 0.2, "max": 4, "optional": true},
-      "ambient": {"type": "num", "min": 0, "max": 4, "optional": true, "doc": "skala på himlens omgivningsljus"},
-      "grade": {"type": "object", "optional": true, "doc": "färggradering: contrast, saturation, brightness (1 = oförändrat)", "fields": {
-        "contrast": {"type": "num", "min": 0.5, "max": 2, "default": 1.0},
-        "saturation": {"type": "num", "min": 0, "max": 2, "default": 1.0},
-        "brightness": {"type": "num", "min": 0.3, "max": 2, "default": 1.0}}},
-      "ssao_radius": {"type": "num", "min": 0.1, "max": 4, "optional": true},
-      "ssao_intensity": {"type": "num", "min": 0, "max": 8, "optional": true},
-      "ssil": {"type": "num", "min": 0, "max": 4, "optional": true, "doc": "styrka på studsljuset i skärmrymden"},
-      "glow": {"type": "num", "min": 0, "max": 4, "optional": true, "doc": "skala på glöden runt ljusa ytor (1 = som dagtiden)"},
-      "glow_threshold": {"type": "num", "min": 0, "max": 8, "optional": true, "doc": "hur ljust något måste vara för att glöda (standard 1)"}
+     "contrast": {
+      "type": "num",
+      "min": 0.5,
+      "max": 2,
+      "default": 1.0
+     },
+     "saturation": {
+      "type": "num",
+      "min": 0,
+      "max": 2,
+      "default": 1.0
+     },
+     "brightness": {
+      "type": "num",
+      "min": 0.3,
+      "max": 2,
+      "default": 1.0
+     }
     }
-  },
-  "wind": {"type": "object", "default": {"strength": 0.4}, "fields": {"strength": {"type": "num", "min": 0, "max": 2, "default": 0.4}}},
-  "layers": {
-    "type": "array", "doc": "körs i ordning; senare lager undviker tidigare lagers reserverade ytor",
-    "items": {"type": "object", "fields": {
-      "use": {"type": "string", "doc": "generatorns katalog-id"},
-      "id": {"type": "string", "optional": true, "doc": "lagrets namn (standard: use); andra lager refererar till det"},
-      "params": {"type": "any", "default": {}}
-    }}
-  },
-  "rules": {
-    "type": "array", "default": [], "doc": "deklarativa regler: när <händelse> [om <villkor>] gör <handlingar>",
-    "items": {"type": "object", "fields": {
-      "id": {"type": "string"},
-      "when": {"type": "any"},
-      "if": {"type": "any", "optional": true},
-      "do": {"type": "array"},
-      "once": {"type": "bool", "default": false},
-      "cooldown_s": {"type": "num", "min": 0, "default": 0}
-    }}
+   },
+   "ssao_radius": {
+    "type": "num",
+    "min": 0.1,
+    "max": 4,
+    "optional": true
+   },
+   "ssao_intensity": {
+    "type": "num",
+    "min": 0,
+    "max": 8,
+    "optional": true
+   },
+   "ssil": {
+    "type": "num",
+    "min": 0,
+    "max": 4,
+    "optional": true,
+    "doc": "styrka på studsljuset i skärmrymden"
+   },
+   "glow": {
+    "type": "num",
+    "min": 0,
+    "max": 4,
+    "optional": true,
+    "doc": "skala på glöden runt ljusa ytor (1 = som dagtiden)"
+   },
+   "glow_threshold": {
+    "type": "num",
+    "min": 0,
+    "max": 8,
+    "optional": true,
+    "doc": "hur ljust något måste vara för att glöda (standard 1)"
+   }
   }
+ },
+ "wind": {
+  "type": "object",
+  "default": {
+   "strength": 0.4
+  },
+  "fields": {
+   "strength": {
+    "type": "num",
+    "min": 0,
+    "max": 2,
+    "default": 0.4
+   }
+  }
+ },
+ "layers": {
+  "type": "array",
+  "doc": "körs i ordning; senare lager undviker tidigare lagers reserverade ytor",
+  "items": {
+   "type": "object",
+   "fields": {
+    "use": {
+     "type": "string",
+     "doc": "generatorns katalog-id"
+    },
+    "id": {
+     "type": "string",
+     "optional": true,
+     "doc": "lagrets namn (standard: use); andra lager refererar till det"
+    },
+    "params": {
+     "type": "any",
+     "default": {}
+    }
+   }
+  }
+ },
+ "rules": {
+  "type": "array",
+  "default": [],
+  "doc": "deklarativa regler: när <händelse> [om <villkor>] gör <handlingar>",
+  "items": {
+   "type": "object",
+   "fields": {
+    "id": {
+     "type": "string"
+    },
+    "when": {
+     "type": "any"
+    },
+    "if": {
+     "type": "any",
+     "optional": true
+    },
+    "do": {
+     "type": "array"
+    },
+    "once": {
+     "type": "bool",
+     "default": false
+    },
+    "cooldown_s": {
+     "type": "num",
+     "min": 0,
+     "default": 0
+    }
+   }
+  }
+ },
+ "aged": {
+  "type": "object",
+  "default": {},
+  "doc": "föremålens skick (endast presentation): damm på det som vänder uppåt och smuts nedtill; tomt = materialets standard (ett övergivet hus)",
+  "fields": {
+   "dust": {
+    "type": "num",
+    "min": 0,
+    "max": 1,
+    "optional": true
+   },
+   "grime": {
+    "type": "num",
+    "min": 0,
+    "max": 1,
+    "optional": true
+   }
+  }
+ }
 }

@@ -1,0 +1,15 @@
+{"catalog": 1, "id": "document", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Läsbart dokument (E i spelet visar hela texten): 0 inramad skylt på väggen, 1 tidningsurklipp som ligger på ett bord, 2 inramat intyg med sigill, 3 handskrivet brev på bordet. Rubriken syns på föremålet, brödtexten som rader. Väggvarianterna hänger på väggen bakom (lokalt -z), framsidan mot +z.",
+ "tags": ["document", "readable", "sign", "newspaper", "certificate", "letter", "paper", "prop"],
+ "footprint_m": [0.5, 0.06], "solid": false, "wall_fit": false,
+ "variants": 4,
+ "params": {
+  "title": {"type": "string", "default": "", "doc": "rubrik (syns på föremålet och överst i läsaren)"},
+  "kicker": {"type": "string", "default": "", "doc": "rad ovanför rubriken (tidningens namn, datum)"},
+  "sub": {"type": "string", "default": "", "doc": "underrubrik"},
+  "text": {"type": "string", "default": "", "doc": "brödtexten (radbrytningar med \\n)"},
+  "foot": {"type": "string", "default": "", "doc": "rad längst ner (källa, underskrift)"},
+  "hang_y": {"type": "num", "min": 0.3, "max": 2.5, "default": 1.5, "doc": "väggvarianterna: mittens höjd över golvet"},
+  "table_h": {"type": "num", "min": 0.0, "max": 1.5, "default": 0.78, "doc": "bordsvarianterna: bordsskivans höjd"},
+  "w": {"type": "num", "min": 0.0, "max": 1.5, "default": 0.0, "doc": "bredd (0 = efter variant)"}
+ }}

@@ -95,6 +95,41 @@ rooms = {
  "o_forrad": [K("old_cabinet", at=[0.3, 0.2], variant=2), K("old_cabinet", at=[0.7, 0.15], variant=1)],
  "o_linne": [K("old_cabinet", at=[0.3, 0.15], variant=1), K("old_cabinet", at=[0.7, 0.2], variant=2)],
 }
+
+# ---- läsbara dokument (E i spelet) ----
+SIGN_TEXT = ("1927  Tvätten som hängts på tork på vinden ligger nedriven på golvet, gång på gång.\n\n"
+ "1930  Kyrkoherde Rudolf Tängdén ser en grå kvinna i matsalen. Hon går mot Expeditionen och försvinner över tröskeln.\n\n"
+ "1930-talet  Kyrkoherde Otto Lindgren och hans hustru hör steg i tamburen om nätterna, och musik som tycks komma ur elementet.\n\n"
+ "1941  Stiftssekreteraren Inga Flodin vaknar klockan fyra i rummet på vinden. Tre kvinnor i svart, lila och grått sitter i en soffa som inte fanns där när hon somnade. De stirrar på henne.\n\n"
+ "1945–47  Kyrkoherde Erik Lindgren kastas ur gungstolen i Stora salen, tre gånger. Han hör hur möbler släpas på övervåningen och hundarna skäller på ingenting.\n\n"
+ "1975  Besökare berättar om steg i trappan när ingen är där.")
+NEWS_TEXT = ("Spökhistorierna från prästgården i Borgvattnet har nu nått domkapitlet. Kyrkoherde Erik Lindgren har för "
+ "församlingsborna berättat att han vid flera tillfällen kastats ur gungstolen i salen, och att han om nätterna hör hur "
+ "tunga möbler släpas fram och tillbaka på övervåningen, där ingen bor.\n\n"
+ "Biskopen vill att saken undersöks på ett vetenskapligt sätt innan man drar några slutsatser.\n\n"
+ "En slagruteman som besökt gården menar att stolens rörelser har en naturlig förklaring: under huset ska det gå "
+ "starka vattenådror. Ortsborna är inte övertygade. Prästgården har haft rykte om sig sedan länge.")
+CERT_TEXT = ("Härmed intygas att innehavaren har tillbringat en natt i Borgvattnets prästgård\n"
+ "och med egna ögon och öron tagit del av husets märkligheter.\n\n"
+ "Den som stannar till morgonen får sitt intyg, som det varit sed sedan prästgården blev pensionat år 1970.")
+GUEST_TEXT = ("14 aug.  Vaknade 03.10 av att någon gick i trappan. Alla andra sov.  /M.\n\n"
+ "3 sept.  Gungstolen gungade när vi kom ner på morgonen. Ingen hade suttit i den.  /K. och J.\n\n"
+ "22 okt.  Hörde ett barn gråta någonstans i huset. Det finns inga barn här.  /A.\n\n"
+ "2 nov.  Gardinerna i det här rummet rörde sig fast fönstret var stängt. Sov med lampan tänd.  /E.")
+def doc(v, at, rot=0, **data): return K("document", at=at, rot=rot, variant=v, data=data)
+DOCS = {
+ "n_hall": [doc(0, [0.98, 0.4], -90, title="Några av de beskrivna spökerierna i Prästgården", text=SIGN_TEXT, hang_y=1.5,
+                foot="Efter vittnesmål och tidningsreferat."),
+            doc(2, [0.02, 0.12], 90, title="Spökcertifikat", sub="Borgvattnets prästgård", text=CERT_TEXT, hang_y=1.5,
+                foot="Utfärdat i spelet, inte ett riktigt intyg.")],
+ "n_matsal": [doc(1, [0.47, 0.42], 10, title="Vippande gungstolen ett slagrutefenomen!", kicker="Tidningsurklipp, sommaren 1947",
+                  sub="Biskopen vill ha prästgården i Borgvattnet undersökt", text=NEWS_TEXT, table_h=0.758,
+                  foot="Fri återgivning efter tidningsreferat från 1947.")],
+ "o_grat": [doc(3, [0.52, 0.53], -15, title="Gästboken", text=GUEST_TEXT, table_h=0.76,
+                foot="Påhittade inlägg i spelets gästbok.")],
+}
+for rid, lst in DOCS.items():
+    rooms.setdefault(rid, []).extend(lst)
 by_room = {}
 missing = set()
 for rid, rules in rooms.items():
