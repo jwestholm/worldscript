@@ -920,6 +920,7 @@ func _apply_build(res: Dictionary) -> void:
 		world_root.queue_free()
 	world_root = res["root"]
 	add_child(world_root)
+	_film_nodes.clear() # noderna hörde till den gamla världen
 	ctx = res["ctx"]
 	if first and (touring or "--tour-list" in OS.get_cmdline_user_args()):
 		_print_tour_list()
@@ -1882,7 +1883,7 @@ func _print_tour_list() -> void:
 func _film_step(info: Dictionary) -> void:
 	var mv: Dictionary = info["movers"]
 	for id in mv:
-		if not _film_nodes.has(id):
+		if not _film_nodes.has(id) or not is_instance_valid(_film_nodes[id]):
 			_film_nodes[id] = world_root.find_child("*" + String(id).replace("/", "_"), true, false)
 		var nd: Node3D = _film_nodes[id]
 		if nd == null:
