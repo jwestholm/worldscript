@@ -27,12 +27,8 @@
  "params": {
   "color": {
    "type": "any",
-   "default": [
-    0.72,
-    0.16,
-    0.34
-   ],
-   "doc": "gardinernas färg (variant 0 cerise, 1 blå, 2 vit); [r,g,b] skriver över"
+   "default": [],
+   "doc": "gardinernas färg [r,g,b] (sRGB), för alla varianter; tomt = variantens (0 cerise, 1 blå, 2 vit)"
   },
   "win_w": {
    "type": "num",

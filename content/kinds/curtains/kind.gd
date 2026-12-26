@@ -12,7 +12,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var v := clampi(int(e.get("variant", 0)), 0, 2)
 	var col: Color = COLORS[v]
 	var cl: Array = p.get("color", [])
-	if cl.size() >= 3 and v == 0:
+	if cl.size() >= 3:
 		col = Color(float(cl[0]), float(cl[1]), float(cl[2]))
 	var ww := float(p.get("win_w", 1.25))
 	var y0 := float(p.get("win_y0", 0.95))
