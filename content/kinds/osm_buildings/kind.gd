@@ -463,6 +463,22 @@ func _roof(b: Dictionary, st_r: SurfaceTool, pts: PackedVector2Array, holes: Arr
 			vc = t
 			nn = -nn
 		Geo.tri(st_r, va, vb, vc, nn.normalized(), rc)
+	# skorstenar på nocken (sadel- och valmade tak på flerbostadshus och i innerstaden): 1–2 stycken, tegel eller puts
+	if roof in ["gabled", "hipped", "half-hipped", "mansard"] and not low and absf(_area(pts)) > 60.0:
+		var axc: Vector2 = info[1]
+		var ctc: Vector2 = info[2]
+		var hlc: float = info[3]
+		var ayc := Vector2(-axc.y, axc.x)
+		var ncs := 1 + int(_hash(s, 81) * 2.0)
+		for i in ncs:
+			var u := hlc * (0.25 + 0.5 * _hash(s, 82 + i)) * (1.0 if i == 0 else -1.0)
+			var q := ctc + axc * u + ayc * (_hash(s, 84 + i) - 0.5) * 1.2
+			if not _inside(q, pts, holes):
+				continue
+			var ry := _roof_y(info, q)
+			var cc := Color(0.42, 0.2, 0.15, 0.0) if _hash(s, 86 + i) < 0.6 else Color(0.6, 0.58, 0.55, 0.0)
+			var chh := 1.1 + _hash(s, 88 + i) * 0.6
+			_box(st_r, Vector3(q.x, ry + chh * 0.5 - 0.3, q.y), Vector3(axc.x, 0, axc.y) * 0.9, Vector3(ayc.x, 0, ayc.y) * 0.6, chh * 0.5 + 0.3, cc)
 	if roof == "flat":
 		# takkant (en låg mur runt taket) och teknikrum/fläktar på större tak
 		var pc := rc.lightened(0.18)
