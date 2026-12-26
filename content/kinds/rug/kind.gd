@@ -3,7 +3,7 @@ extends RefCounted
 
 const Geo = preload("res://engine/presentation/geo.gd")
 const RUG = preload("res://content/kinds/rug/rug.gdshader")
-const BASE := [Color(0.5, 0.1, 0.08), Color(0.55, 0.22, 0.2), Color(0.75, 0.72, 0.62)]
+const BASE := [Color(0.38, 0.08, 0.07), Color(0.55, 0.22, 0.2), Color(0.75, 0.72, 0.62)]
 
 
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:

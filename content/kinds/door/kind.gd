@@ -126,6 +126,30 @@ static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wea
 			# glas: smutsigt, lite blankt (ibland krossat: bara ett hål)
 			if rs.f() < 0.7:
 				Geo.box(gl, Vector3(cx, hcy, 0), Vector3(hx, hy, 0.003), Color(0.32, 0.34, 0.32, 0.45))
+	elif String(p.get("style", "")) == "home":
+		# spegeldörr: ram med tre fyllningar (hög övre, smal mitt, nedre), profilerade lister runt varje fyllning
+		Geo.box(ls, Vector3(cx, hl * 0.5, 0), Vector3(lw * 0.5 - 0.01, hl * 0.5, th * 0.55), col)
+		var stile := 0.11
+		var fields: Array = [[0.12, 0.62], [0.72, 0.98], [1.1, hl - 0.13]]
+		for sz in [-1.0, 1.0]:
+			# ramverket (stiles och rails) står ut, fyllningarna ligger infällda
+			Geo.box(ls, Vector3(cx - dirx * (lw * 0.5 - 0.01 - stile * 0.5), hl * 0.5, sz * th * 0.78), Vector3(stile * 0.5, hl * 0.5, th * 0.25), col)
+			Geo.box(ls, Vector3(cx + dirx * (lw * 0.5 - 0.01 - stile * 0.5), hl * 0.5, sz * th * 0.78), Vector3(stile * 0.5, hl * 0.5, th * 0.25), col)
+			var rails: Array = [[0.0, 0.12], [0.62, 0.72], [0.98, 1.1], [hl - 0.13, hl]]
+			for rl: Array in rails:
+				Geo.box(ls, Vector3(cx, (float(rl[0]) + float(rl[1])) * 0.5, sz * th * 0.78), Vector3(lw * 0.5 - 0.01 - stile, (float(rl[1]) - float(rl[0])) * 0.5, th * 0.25), col)
+			for fd: Array in fields:
+				var y0f: float = fd[0]
+				var y1f: float = fd[1]
+				var fw := lw * 0.5 - 0.01 - stile
+				var yc := (y0f + y1f) * 0.5
+				var fh := (y1f - y0f) * 0.5
+				# lister: smala, lite ljusare (fångar ljuset), en upphöjd platta i mitten
+				for e: Array in [[0.0, fh - 0.012, fw, 0.012], [0.0, -fh + 0.012, fw, 0.012]]:
+					Geo.box(ls, Vector3(cx + float(e[0]), yc + float(e[1]), sz * th * 0.62), Vector3(float(e[2]), float(e[3]), th * 0.16), col.lightened(0.06))
+				for e2: Array in [[fw - 0.012], [-fw + 0.012]]:
+					Geo.box(ls, Vector3(cx + float(e2[0]), yc, sz * th * 0.62), Vector3(0.012, fh, th * 0.16), col.lightened(0.06))
+				Geo.box(ls, Vector3(cx, yc, sz * th * 0.6), Vector3(fw - 0.05, fh - 0.05, th * 0.12), col.lightened(0.02))
 	else:
 		Geo.box(ls, Vector3(cx, hl * 0.5, 0), Vector3(lw * 0.5 - 0.01, hl * 0.5, th), col)
 		# speglar (fyllningar) på båda sidor
@@ -139,15 +163,28 @@ static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wea
 	# ett trycke per sida: långskylt mot bladet, hals ut, trycket pekar mot gångjärnet; cylinder under
 	var hx2 := dirx * (lw - 0.075)
 	var metal := Color(0.55, 0.55, 0.53)
+	var home := String(p.get("style", "")) == "home"
+	if home:
+		metal = Color(0.72, 0.56, 0.28) # mässing
 	# trycket (hals och spak, båda sidor) är en egen nod "Lever" med vridpunkten i halsen, så att det kan röra sig
 	var lv := Geo.begin()
 	var piv := Vector3(hx2, 1.07, 0.0)
 	for sz2 in [-1.0, 1.0]:
+		if home:
+			# rund rosett, böjt mässingsvred och en nyckelskylt med nyckelhål under
+			Geo.cylinder(ls, Vector3(hx2, 1.07, sz2 * th), Vector3(hx2, 1.07, sz2 * (th + 0.008)), 0.026, 12, metal, true)
+			Geo.box(ls, Vector3(hx2, 0.95, sz2 * (th + 0.003)), Vector3(0.016, 0.03, 0.003), metal)
+			Geo.box(dk, Vector3(hx2, 0.945, sz2 * (th + 0.0065)), Vector3(0.004, 0.009, 0.001), Color(0.02, 0.02, 0.02))
+			Geo.box(lv, Vector3(hx2, 1.07, sz2 * (th + 0.008 + 0.02)) - piv, Vector3(0.008, 0.008, 0.02), metal)
+			Geo.box(lv, Vector3(hx2 - dirx * 0.05, 1.07, sz2 * (th + 0.046)) - piv, Vector3(0.055, 0.009, 0.009), metal.lightened(0.05))
+			Geo.cylinder(lv, Vector3(hx2 - dirx * 0.105, 1.07, sz2 * (th + 0.046)) - piv, Vector3(hx2 - dirx * 0.105, 1.064, sz2 * (th + 0.046)) - piv, 0.012, 8, metal, true)
+			continue
 		Geo.box(ls, Vector3(hx2, 1.0, sz2 * (th + 0.004)), Vector3(0.022, 0.12, 0.004), metal)
 		Geo.box(lv, Vector3(hx2, 1.07, sz2 * (th + 0.008 + 0.022)) - piv, Vector3(0.009, 0.009, 0.022), metal.darkened(0.1))
 		Geo.box(lv, Vector3(hx2 - dirx * 0.055, 1.07, sz2 * (th + 0.052)) - piv, Vector3(0.062, 0.008, 0.01), metal.darkened(0.05))
 		Geo.box(ls, Vector3(hx2, 0.93, sz2 * (th + 0.011)), Vector3(0.011, 0.011, 0.004), metal.darkened(0.3))
-	Geo.box(ls, Vector3(cx, 0.13, th + 0.002), Vector3(lw * 0.5 - 0.02, 0.12, 0.002), col.darkened(0.35))
+	if not home:
+		Geo.box(ls, Vector3(cx, 0.13, th + 0.002), Vector3(lw * 0.5 - 0.02, 0.12, 0.002), col.darkened(0.35))
 	var mesh := ArrayMesh.new()
 	Geo.commit(ls, mesh, _paint_mat(style, 0.72))
 	Geo.commit(dk, mesh, style.vc_mat("door_dark", 1.0))
@@ -171,7 +208,7 @@ static func _leaf(typ: String, lw: float, h: float, dirx: float, col: Color, wea
 	# ytan per dörrblad (door.gdshader): trä eller plåt, slitage, skador, var handtaget sitter
 	mi.set_instance_shader_parameter("seed", rs.rng(0.0, 100.0))
 	mi.set_instance_shader_parameter("steel", 1.0 if typ == "cell" and not wood_cell else 0.0)
-	mi.set_instance_shader_parameter("decay", clampf(wear * 0.9 + 0.1, 0.0, 1.0))
+	mi.set_instance_shader_parameter("decay", clampf(wear * 0.9 + (0.0 if home else 0.1), 0.0, 1.0))
 	mi.set_instance_shader_parameter("damage", clampf(wear * rs.rng(0.5, 1.3), 0.0, 1.0))
 	mi.set_instance_shader_parameter("handle", Vector2(hx2, 1.07))
 	if locked:

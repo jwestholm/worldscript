@@ -103,8 +103,8 @@
       "type": "stair",
       "scheme": "hall",
       "name": "Trapphallen",
-      "windows": "none",
-      "decay": 0.0
+      "decay": 0.0,
+      "windows": "none"
      },
      {
       "id": "n_exp",
@@ -121,26 +121,12 @@
       "decay": 0.0
      },
      {
-      "id": "n_kammaren",
-      "floor": "1",
-      "rect": [
-       0,
-       0,
-       3.5,
-       5.6
-      ],
-      "type": "bedroom",
-      "scheme": "kammaren",
-      "name": "Kammaren",
-      "decay": 0.0
-     },
-     {
       "id": "n_rosa",
       "floor": "1",
       "rect": [
-       3.5,
        0,
-       7.0,
+       2.2,
+       3.6,
        5.6
       ],
       "type": "bedroom",
@@ -149,27 +135,85 @@
       "decay": 0.0
      },
      {
-      "id": "n_salen",
+      "id": "n_skafferi",
+      "floor": "1",
+      "rect": [
+       0,
+       0,
+       3.6,
+       2.2
+      ],
+      "type": "storage",
+      "scheme": "forrad",
+      "name": "Skafferiet",
+      "decay": 0.0
+     },
+     {
+      "id": "n_kok",
+      "floor": "1",
+      "rect": [
+       3.6,
+       0,
+       7.0,
+       5.6
+      ],
+      "type": "kitchen",
+      "scheme": "kok",
+      "name": "Gamla köket",
+      "decay": 0.0
+     },
+     {
+      "id": "n_kammaren",
       "floor": "1",
       "rect": [
        10.0,
-       5.0,
-       17.0,
+       8.2,
+       13.6,
        11.6
       ],
-      "type": "salon",
-      "scheme": "salen",
-      "name": "Stora salen",
+      "type": "study",
+      "scheme": "kammaren",
+      "name": "Kammaren",
       "decay": 0.0
+     },
+     {
+      "id": "n_wc",
+      "floor": "1",
+      "rect": [
+       10.0,
+       5.6,
+       11.8,
+       8.2
+      ],
+      "type": "bathroom",
+      "scheme": "kok",
+      "name": "WC",
+      "decay": 0.0,
+      "windows": "none"
+     },
+     {
+      "id": "n_linne",
+      "floor": "1",
+      "rect": [
+       11.8,
+       5.6,
+       13.6,
+       8.2
+      ],
+      "type": "storage",
+      "scheme": "forrad",
+      "name": "Linneskåpet",
+      "decay": 0.0,
+      "windows": "none"
      },
      {
       "id": "n_matsal",
       "floor": "1",
       "rect": [
-       10.0,
-       0,
-       14.5,
-       5.0
+       13.6,
+       5.6,
+       17.0,
+       11.6
       ],
       "type": "dining",
       "scheme": "matsal",
@@ -177,17 +221,17 @@
       "decay": 0.0
      },
      {
-      "id": "n_kok",
+      "id": "n_salen",
       "floor": "1",
       "rect": [
-       14.5,
+       10.0,
        0,
        17.0,
-       5.0
+       5.6
       ],
-      "type": "kitchen",
-      "scheme": "kok",
-      "name": "Köket",
+      "type": "salon",
+      "scheme": "salen",
+      "name": "Stora salen",
       "decay": 0.0
      },
      {
@@ -294,29 +338,19 @@
      {
       "floor": "1",
       "at": [
-       7.0,
-       8.6
-      ],
-      "w": 0.9,
-      "state": "open"
-     },
-     {
-      "floor": "1",
-      "at": [
-       10.0,
-       8.6
-      ],
-      "w": 1.6,
-      "type": "double",
-      "state": "open"
-     },
-     {
-      "floor": "1",
-      "at": [
        8.5,
        6.0
       ],
       "w": 1.2,
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       7.0,
+       8.6
+      ],
+      "w": 0.9,
       "state": "open"
      },
      {
@@ -331,11 +365,12 @@
      {
       "floor": "1",
       "at": [
-       3.5,
+       10.0,
        2.8
       ],
-      "w": 0.8,
-      "state": "shut"
+      "w": 1.6,
+      "state": "open",
+      "type": "double"
      },
      {
       "floor": "1",
@@ -349,27 +384,63 @@
      {
       "floor": "1",
       "at": [
-       12.2,
-       5.0
+       3.6,
+       3.9
       ],
-      "w": 1.6,
-      "type": "double",
-      "state": "open"
+      "w": 0.8,
+      "state": "shut"
      },
      {
       "floor": "1",
       "at": [
-       14.5,
-       2.5
+       3.6,
+       1.1
       ],
-      "w": 0.8,
-      "state": "open"
+      "w": 0.75,
+      "state": "ajar"
      },
      {
       "floor": "1",
       "at": [
        10.0,
-       2.5
+       9.9
+      ],
+      "w": 0.85,
+      "state": "ajar"
+     },
+     {
+      "floor": "1",
+      "at": [
+       10.0,
+       6.9
+      ],
+      "w": 0.7,
+      "state": "shut"
+     },
+     {
+      "floor": "1",
+      "at": [
+       12.7,
+       5.6
+      ],
+      "w": 0.7,
+      "state": "shut"
+     },
+     {
+      "floor": "1",
+      "at": [
+       15.3,
+       5.6
+      ],
+      "w": 1.4,
+      "state": "open",
+      "type": "double"
+     },
+     {
+      "floor": "1",
+      "at": [
+       13.6,
+       9.9
       ],
       "w": 0.85,
       "state": "ajar"
@@ -450,7 +521,22 @@
        11.6
       ],
       "side": "+z",
-      "w": 1.2
+      "w": 1.2,
+      "porch": {
+       "w": 2.9,
+       "d": 2.0,
+       "door_w": 1.0,
+       "roof_color": [
+        0.3,
+        0.44,
+        0.36
+       ],
+       "color": [
+        0.6,
+        0.62,
+        0.6
+       ]
+      }
      }
     ],
     "roof": {
@@ -482,7 +568,13 @@
        "ridge": "z",
        "ends": [
         "+"
-       ]
+       ],
+       "lift": 1.4,
+       "window": [
+        1.7,
+        1.1
+       ],
+       "main_pitch": 0.78
       },
       {
        "rect": [
@@ -496,7 +588,13 @@
        "ends": [
         "-"
        ],
-       "id": "frontespis_bak"
+       "id": "frontespis_bak",
+       "lift": 1.4,
+       "window": [
+        1.7,
+        1.1
+       ],
+       "main_pitch": 0.78
       }
      ],
      "chimneys": [
@@ -1034,7 +1132,8 @@
       0.62,
       0.42,
       0.22
-     ]
+     ],
+     "sill_streaks": false
     },
     "door_wear": {
      "fallen": 0.0,
@@ -1044,23 +1143,446 @@
     "door_paint": {
      "plain": [
       [
-       0.9,
-       0.89,
-       0.84
+       0.78,
+       0.79,
+       0.76
       ],
       [
        0.88,
        0.87,
        0.82
+      ],
+      [
+       0.6,
+       0.66,
+       0.62
       ]
      ],
      "double": [
       [
-       0.9,
-       0.89,
-       0.84
+       0.88,
+       0.87,
+       0.82
       ]
      ]
+    },
+    "door_style": "home",
+    "door_wear_scale": 0.08
+   }
+  },
+  {
+   "use": "interior.furnish",
+   "id": "inredning",
+   "params": {
+    "building": "huset",
+    "by_type": {},
+    "everywhere": [],
+    "keep_clear_m": 0.0,
+    "min_passage_m": 0.0,
+    "by_room": {
+     "n_hall": [
+      {
+       "kind": "rug",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.55
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "data": {
+        "w": 3.6,
+        "d": 0.85
+       }
+      },
+      {
+       "kind": "picture",
+       "variants": 1,
+       "at": [
+        0.04,
+        0.82
+       ],
+       "rot_deg": 90,
+       "data": {
+        "subject": 3,
+        "hang_y": 1.6,
+        "tilt_deg": 0.01,
+        "dust": 0.1
+       }
+      }
+     ],
+     "n_trapphall": [
+      {
+       "kind": "picture",
+       "variants": 1,
+       "at": [
+        0.04,
+        0.75
+       ],
+       "rot_deg": 90,
+       "data": {
+        "subject": 0,
+        "hang_y": 1.6,
+        "tilt_deg": 0.01,
+        "dust": 0.1
+       }
+      }
+     ],
+     "n_exp": [
+      {
+       "kind": "rug",
+       "variants": 1,
+       "at": [
+        0.55,
+        0.5
+       ],
+       "variant": 0,
+       "data": {
+        "w": 3.0,
+        "d": 2.2
+       }
+      },
+      {
+       "kind": "radiator",
+       "variants": 1,
+       "place": "each_window"
+      },
+      {
+       "kind": "curtains",
+       "variants": 1,
+       "variant": 2,
+       "place": "each_window"
+      }
+     ],
+     "n_rosa": [
+      {
+       "kind": "rug",
+       "variants": 1,
+       "at": [
+        0.55,
+        0.5
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "data": {
+        "w": 1.8,
+        "d": 0.8
+       }
+      },
+      {
+       "kind": "radiator",
+       "variants": 1,
+       "place": "each_window"
+      },
+      {
+       "kind": "curtains",
+       "variants": 1,
+       "variant": 0,
+       "place": "each_window"
+      }
+     ],
+     "n_kok": [
+      {
+       "kind": "rug",
+       "variants": 1,
+       "at": [
+        0.6,
+        0.55
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "data": {
+        "w": 2.6,
+        "d": 0.9
+       }
+      },
+      {
+       "kind": "radiator",
+       "variants": 1,
+       "place": "each_window"
+      },
+      {
+       "kind": "curtains",
+       "variants": 1,
+       "variant": 2,
+       "place": "each_window"
+      }
+     ],
+     "n_kammaren": [
+      {
+       "kind": "rug",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.45
+       ],
+       "variant": 0,
+       "data": {
+        "w": 1.8,
+        "d": 1.3
+       }
+      },
+      {
+       "kind": "radiator",
+       "variants": 1,
+       "place": "each_window"
+      },
+      {
+       "kind": "curtains",
+       "variants": 1,
+       "variant": 2,
+       "place": "each_window"
+      }
+     ],
+     "n_salen": [
+      {
+       "kind": "rocking_chair",
+       "variants": 1,
+       "at": [
+        0.42,
+        0.42
+       ],
+       "rot_deg": 165,
+       "variant": 0
+      },
+      {
+       "kind": "rug",
+       "variants": 1,
+       "at": [
+        0.55,
+        0.45
+       ],
+       "variant": 0,
+       "data": {
+        "w": 3.4,
+        "d": 2.4
+       }
+      },
+      {
+       "kind": "picture",
+       "variants": 1,
+       "at": [
+        0.03,
+        0.15
+       ],
+       "rot_deg": 90,
+       "data": {
+        "subject": 0,
+        "hang_y": 1.6,
+        "tilt_deg": 0.01,
+        "dust": 0.1
+       }
+      },
+      {
+       "kind": "picture",
+       "variants": 1,
+       "at": [
+        0.2,
+        0.03
+       ],
+       "data": {
+        "subject": 1,
+        "hang_y": 1.6,
+        "tilt_deg": 0.01,
+        "dust": 0.1
+       }
+      },
+      {
+       "kind": "radiator",
+       "variants": 1,
+       "place": "each_window"
+      },
+      {
+       "kind": "curtains",
+       "variants": 1,
+       "variant": 2,
+       "place": "each_window"
+      }
+     ],
+     "n_matsal": [
+      {
+       "kind": "rug",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "rot_deg": 90,
+       "variant": 0,
+       "data": {
+        "w": 3.0,
+        "d": 2.0
+       }
+      },
+      {
+       "kind": "picture",
+       "variants": 1,
+       "at": [
+        0.04,
+        0.5
+       ],
+       "rot_deg": 90,
+       "data": {
+        "subject": 3,
+        "hang_y": 1.6,
+        "tilt_deg": 0.01,
+        "dust": 0.1
+       }
+      },
+      {
+       "kind": "radiator",
+       "variants": 1,
+       "place": "each_window"
+      },
+      {
+       "kind": "curtains",
+       "variants": 1,
+       "variant": 2,
+       "place": "each_window"
+      }
+     ],
+     "n_wc": [
+      {
+       "kind": "toilet",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.15
+       ]
+      },
+      {
+       "kind": "sink",
+       "variants": 1,
+       "at": [
+        0.15,
+        0.6
+       ],
+       "rot_deg": 90
+      }
+     ],
+     "n_skafferi": [],
+     "n_linne": [],
+     "o_grat": [
+      {
+       "kind": "rug",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.55
+       ],
+       "variant": 1,
+       "data": {
+        "w": 2.2,
+        "d": 0.9
+       }
+      },
+      {
+       "kind": "radiator",
+       "variants": 1,
+       "place": "each_window"
+      },
+      {
+       "kind": "curtains",
+       "variants": 1,
+       "variant": 2,
+       "place": "each_window"
+      }
+     ],
+     "o_bla": [
+      {
+       "kind": "picture",
+       "variants": 1,
+       "at": [
+        0.6,
+        0.04
+       ],
+       "data": {
+        "subject": 1,
+        "hang_y": 1.6,
+        "tilt_deg": 0.01,
+        "dust": 0.1
+       }
+      },
+      {
+       "kind": "rug",
+       "variants": 1,
+       "at": [
+        0.45,
+        0.6
+       ],
+       "variant": 2,
+       "data": {
+        "w": 1.4,
+        "d": 1.4
+       }
+      },
+      {
+       "kind": "radiator",
+       "variants": 1,
+       "place": "each_window"
+      },
+      {
+       "kind": "curtains",
+       "variants": 1,
+       "variant": 1,
+       "place": "each_window"
+      }
+     ],
+     "o_gula": [
+      {
+       "kind": "radiator",
+       "variants": 1,
+       "place": "each_window"
+      },
+      {
+       "kind": "curtains",
+       "variants": 1,
+       "variant": 2,
+       "place": "each_window"
+      }
+     ],
+     "o_allrum": [
+      {
+       "kind": "rug",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.75
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "data": {
+        "w": 3.0,
+        "d": 0.9
+       }
+      },
+      {
+       "kind": "radiator",
+       "variants": 1,
+       "place": "each_window"
+      },
+      {
+       "kind": "curtains",
+       "variants": 1,
+       "variant": 2,
+       "place": "each_window"
+      }
+     ],
+     "o_kammare": [
+      {
+       "kind": "radiator",
+       "variants": 1,
+       "place": "each_window"
+      },
+      {
+       "kind": "curtains",
+       "variants": 1,
+       "variant": 2,
+       "place": "each_window"
+      }
+     ],
+     "o_forrad": [],
+     "o_linne": []
     }
    }
   },

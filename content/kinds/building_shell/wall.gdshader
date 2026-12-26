@@ -114,7 +114,7 @@ float paper_pattern(vec2 q, float pat) {
 		return max(line * 0.7, dotp);
 	}
 	// medaljong: stora ovala ramar med en blomkorg, mellan dem små stjärnor
-	vec2 c = q / vec2(0.3, 0.42);
+	vec2 c = q / vec2(0.2, 0.28);
 	c.x += step(1.0, mod(floor(c.y), 2.0)) * 0.5;
 	vec2 f = (fract(c) - 0.5) * vec2(1.0, 0.75);
 	float ring = smoothstep(0.012, 0.0, abs(length(f) - 0.26) - 0.012);
@@ -195,7 +195,7 @@ void fragment() {
 			vec2 pq = q + vec2(0.0, (hash12(vec2(strip, seed)) - 0.5) * 0.012);
 			float fig = paper_pattern(pq, pat);
 			vec3 ground = upper.rgb;
-			paint = mix(ground, COLOR.rgb, fig);
+			paint = mix(ground, COLOR.rgb, fig * 0.72);
 			// trycket är ojämnt och papperet åldras: gulnar upptill, blekt i fläckar, skarven mörkare och lite lyft
 			paint *= 0.94 + 0.08 * fbm2(q * 2.0 + 3.0);
 			float seam = 1.0 - smoothstep(0.0, 0.003, abs(fract(q.x / 0.53) - 0.0) * 0.53);

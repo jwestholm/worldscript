@@ -125,11 +125,11 @@ void fragment() {
 	// smuts nedtill, rinnränder, sparkmärken
 	float low = 1.0 - smoothstep(0.0, 0.85, lp.y);
 	float streak = smoothstep(0.6, 0.95, gnoise(vec2(qs.x * 11.0, 0.3))) * (0.4 + 0.6 * gnoise(vec2(qs.x * 3.0, qs.y * 0.5)));
-	float grime = clamp(low * 0.5 + streak * 0.35 * decay + (fbm2(qs * 0.9) - 0.3) * 0.4 * decay, 0.0, 0.85);
+	float grime = clamp(low * 0.5 * clamp(decay * 3.0, 0.15, 1.0) + streak * 0.35 * decay + (fbm2(qs * 0.9) - 0.3) * 0.4 * decay, 0.0, 0.85);
 	vec3 gcol = mix(vec3(0.42, 0.38, 0.3), vec3(0.36, 0.22, 0.12), st * streak);
 	c *= mix(vec3(1.0), gcol, grime);
 	float kick = (1.0 - smoothstep(0.08, 0.42, lp.y)) * smoothstep(0.62, 0.78, gnoise(qs * vec2(9.0, 14.0) + 11.0));
-	c *= 1.0 - kick * 0.55;
+	c *= 1.0 - kick * 0.55 * clamp(decay * 3.0, 0.1, 1.0);
 	// kring handtaget: grått och fett (händer i hundra år), glansigare
 	float hd = length((q - handle) * vec2(1.0, 0.7));
 	float hand = (1.0 - smoothstep(0.03, 0.16, hd)) * (0.6 + 0.4 * gnoise(qs * 40.0));

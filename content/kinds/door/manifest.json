@@ -75,6 +75,11 @@
    "max": 1,
    "default": 0.6,
    "doc": "hur mycket av glaset som är översprejat"
+  },
+  "style": {
+   "type": "string",
+   "default": "",
+   "doc": "tomt = institution; home = spegeldörr med tre fyllningar och mässingsbeslag"
   }
  },
  "wall_fit": false

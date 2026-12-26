@@ -189,7 +189,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	for i in spec["windows"].size():
 		var wg := Geo.begin()
 		_window(trim, wg, spec["windows"][i], O, bars_on, broken, rs, i)
-		_sill_streak(streaks, spec["windows"][i], O, bars_on, rs)
+		if bst.get("sill_streaks", true):
+			_sill_streak(streaks, spec["windows"][i], O, bars_on, rs)
 		# fönsterluckor på insidan: borttagna i de flesta rum, kvar i en del celler (Läkartidningen 1999)
 		var wd: Dictionary = spec["windows"][i]
 		if String(room_type.get(str(wd.get("room", "")), "")) in ["cell", "isolation"] and rs.rng(0.0, 1.0) < shutter_share:
@@ -200,7 +201,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	for s in spec["stairs"]:
 		_stairs(trim, stone, walls, schemes, s, O, origin, rs)
 	for stp in spec.get("steps", []):
-		_entrance(trim, stone, roofm, roof_n, stp, O, g, facade, rs)
+		_entrance(trim, stone, roofm, roof_n, stp, O, g, facade, rs, glass)
 	# ---------- tak ----------
 	var roof: Dictionary = spec["roof"]
 	var tile_col := Color(0.42, 0.16, 0.10)
@@ -210,10 +211,14 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		var br: Array = blk["rect"]
 		var rr := Rect2(float(br[0]) + origin.x, float(br[1]) + origin.y, float(br[2]) - float(br[0]), float(br[3]) - float(br[1])).grow(0.55)
 		var ridge := String(blk.get("ridge", "")) # "x" eller "z": sadeltak med nocken längs axeln; tomt = valmat
-		_hip_roof(roofm, roof_n, trim, dark, rr, eave_y, float(blk.get("pitch", 0.85)), roof_holes, tile_col, rs, O, ridge)
+		# lift: frontespis, fasaden fortsätter upp genom takfoten så här högt innan gaveln börjar
+		var lift := float(blk.get("lift", 0.0))
+		_hip_roof(roofm, roof_n, trim, dark, rr, eave_y + lift, float(blk.get("pitch", 0.85)), roof_holes, tile_col, rs, O, ridge)
 		if ridge != "":
 			var inner := Rect2(float(br[0]) + origin.x, float(br[1]) + origin.y, float(br[2]) - float(br[0]), float(br[3]) - float(br[1]))
-			_gable_ends(walls, inner, rr, eave_y, float(blk.get("pitch", 0.85)), ridge, facade, O, blk.get("ends", ["-", "+"]))
+			_gable_ends(walls, inner, rr, eave_y + lift, float(blk.get("pitch", 0.85)), ridge, facade, O, blk.get("ends", ["-", "+"]))
+			if lift > 0.0 and ridge == "z":
+				_lift_wall(walls, trim, glass, inner, eave_y, lift, float(blk.get("main_pitch", 0.78)), facade, O, blk.get("ends", ["-", "+"]), blk.get("window", [1.6, 1.25]))
 	for gb in roof.get("gables", []):
 		_gable(walls, dark, gb, O, origin, eave_y, facade, rs)
 	for ch in roof.get("chimneys", []):
@@ -975,7 +980,7 @@ static func _is_spine(a: Vector2, b: Vector2, s: Dictionary) -> bool:
 	return m.x > r.position.x + 0.2 and m.x < r.end.x - 0.2 and m.y > r.position.y + 0.2 and m.y < r.end.y - 0.2
 
 
-func _entrance(trim: SurfaceTool, stone: SurfaceTool, roofm: SurfaceTool, roof_n: Array, stp: Dictionary, O: Vector3, g: float, facade: Dictionary, rs: Object) -> void:
+func _entrance(trim: SurfaceTool, stone: SurfaceTool, roofm: SurfaceTool, roof_n: Array, stp: Dictionary, O: Vector3, g: float, facade: Dictionary, rs: Object, glass: SurfaceTool = null) -> void:
 	var r: Rect2 = stp["rect"]
 	var y0: float = stp["y0"]
 	var y1: float = stp["y1"]
@@ -1005,6 +1010,9 @@ func _entrance(trim: SurfaceTool, stone: SurfaceTool, roofm: SurfaceTool, roof_n
 		Geo.box(trim, cpos - O - Vector3(0, 0.03, 0), half, granite.darkened(0.25))
 		var w_st := r.size.y if along_x else r.size.x
 		_marble_step(stone, r, along_x, neg, d0, run * float(i + 1) / n if i < n - 1 else run, w_st, top, top - (y1 - y0) / n, 0.5, rs, O, true)
+	if stp.has("porch") and glass != null:
+		_porch(trim, glass, roofm, roof_n, stp, O)
+		return
 	# skärmtak över dörren
 	var door: Vector2 = stp["door"]
 	var outv := Vector3(0, 0, 1)
@@ -1071,6 +1079,120 @@ static func _boarded(trim: SurfaceTool, base: Vector3, side: Vector3, outv: Vect
 		var p: Vector3 = base + outv * (0.6 + r.call(20 + k) * 1.2) + side * (r.call(30 + k) - 0.5) * 1.6 + Vector3(0, 0.02 - k * 0.17 * r.call(40 + k), 0)
 		var yaw: float = r.call(50 + k) * PI
 		Geo.box(trim, p, Vector3(0.6, 0.012, 0.05), gray.darkened(r.call(60 + k) * 0.3), Basis(Vector3.UP, yaw))
+
+
+## Glasad farstukvist (trähus): bräder på golvet, panel nertill, småspröjsade fönster runt om, frostade
+## sidoljus vid kvistens dörr (öppen, mot sidoväggen), valmat plåttak, vita räcken längs trappan.
+func _porch(trim: SurfaceTool, glass: SurfaceTool, roofm: SurfaceTool, roof_n: Array, stp: Dictionary, O: Vector3) -> void:
+	var pc: Dictionary = stp["porch"]
+	var r: Rect2 = pc["rect"]
+	var y: float = pc["y"]
+	var sgn: float = pc["sgn"]
+	var dw: float = pc["door_w"]
+	var ca: Array = pc["color"]
+	var col := Color(float(ca[0]), float(ca[1]), float(ca[2]))
+	var ra: Array = pc["roof"]
+	var rcol := Color(float(ra[0]), float(ra[1]), float(ra[2]), 0.6)
+	var white := Color(0.9, 0.89, 0.85)
+	var face := r.position.y if sgn > 0.0 else r.end.y
+	var fz := r.end.y if sgn > 0.0 else r.position.y
+	var x0 := r.position.x
+	var x1 := r.end.x
+	var ty: float = stp["y0"]
+	var gc := Color(0.6, 0.65, 0.62, 0.3)
+	var frost := Color(0.85, 0.87, 0.86, 0.75)
+	# golv och sockel ner till marken
+	Geo.box(trim, Vector3(r.get_center().x, y - 0.04, r.get_center().y) - O, Vector3(r.size.x * 0.5, 0.04, r.size.y * 0.5), Color(0.42, 0.36, 0.28))
+	for i in int(r.size.x / 0.12):
+		Geo.box(trim, Vector3(x0 + 0.06 + i * 0.12, y + 0.002, r.get_center().y) - O, Vector3(0.002, 0.002, r.size.y * 0.5), Color(0.3, 0.25, 0.2))
+	var sk := (y - ty + 0.3) * 0.5
+	Geo.box(trim, Vector3(r.get_center().x, ty - 0.3 + sk, fz) - O, Vector3(r.size.x * 0.5, sk, 0.03), col.darkened(0.1))
+	Geo.box(trim, Vector3(x0, ty - 0.3 + sk, r.get_center().y) - O, Vector3(0.03, sk, r.size.y * 0.5), col.darkened(0.1))
+	Geo.box(trim, Vector3(x1, ty - 0.3 + sk, r.get_center().y) - O, Vector3(0.03, sk, r.size.y * 0.5), col.darkened(0.1))
+	# hörnstolpar
+	var top := y + 2.4
+	for cx: float in [x0, x1]:
+		Geo.box(trim, Vector3(cx, (y + top) * 0.5, fz) - O, Vector3(0.06, (top - y) * 0.5, 0.06), white)
+		Geo.box(trim, Vector3(cx, (y + top) * 0.5, face + sgn * 0.05) - O, Vector3(0.05, (top - y) * 0.5, 0.05), white)
+	# väggar: tre sidor (vänster, höger, fram med dörröppning); [a, b] längs väggen, normal ut
+	var sides: Array = [[Vector2(x0, face), Vector2(x0, fz), Vector3(-1, 0, 0)], [Vector2(x1, face), Vector2(x1, fz), Vector3(1, 0, 0)],
+		[Vector2(x0, fz), Vector2(r.get_center().x - dw * 0.5 - 0.3, fz), Vector3(0, 0, sgn)], [Vector2(r.get_center().x + dw * 0.5 + 0.3, fz), Vector2(x1, fz), Vector3(0, 0, sgn)]]
+	for si in sides.size():
+		var sd: Array = sides[si]
+		var a: Vector2 = sd[0]
+		var b: Vector2 = sd[1]
+		var n: Vector3 = sd[2]
+		var L := a.distance_to(b)
+		if L < 0.1:
+			continue
+		var dir := Vector3(b.x - a.x, 0, b.y - a.y).normalized()
+		var bs := Basis(dir, Vector3.UP, dir.cross(Vector3.UP) if dir.cross(Vector3.UP).dot(n) > 0.0 else -dir.cross(Vector3.UP))
+		var mid := Vector3((a.x + b.x) * 0.5, 0, (a.y + b.y) * 0.5) - O
+		# panel: stående pärlspont nertill med en list
+		Geo.box(trim, mid + Vector3(0, y + 0.45, 0), Vector3(L * 0.5, 0.45, 0.025), col, bs)
+		for k in int(L / 0.09):
+			Geo.box(trim, mid + dir * (-L * 0.5 + 0.045 + k * 0.09) + n * 0.026 + Vector3(0, y + 0.45, 0), Vector3(0.004, 0.43, 0.003), col.darkened(0.12), bs)
+		Geo.box(trim, mid + n * 0.03 + Vector3(0, y + 0.92, 0), Vector3(L * 0.5 + 0.02, 0.025, 0.045), white, bs)
+		# fönster: spröjsade rutor (4 x 3 per meter ungefär), vit karm
+		var wy0 := y + 0.95
+		var wy1 := top - 0.12
+		var cols := maxi(2, int(round(L / 0.3)))
+		var rows := 4
+		var gcol := frost if si >= 2 else gc
+		for ci in cols:
+			for ri in rows:
+				var cc := mid + dir * (-L * 0.5 + (ci + 0.5) * L / cols) + Vector3(0, wy0 + (ri + 0.5) * (wy1 - wy0) / rows, 0)
+				Geo.quad(glass, cc, dir * (L / cols * 0.46), Vector3(0, (wy1 - wy0) / rows * 0.46, 0), gcol)
+		for ci in cols + 1:
+			Geo.box(trim, mid + dir * (-L * 0.5 + ci * L / cols) + Vector3(0, (wy0 + wy1) * 0.5, 0), Vector3(0.018, (wy1 - wy0) * 0.5, 0.03), white, bs)
+		for ri in rows + 1:
+			Geo.box(trim, mid + Vector3(0, wy0 + ri * (wy1 - wy0) / rows, 0), Vector3(L * 0.5, 0.014 if ri > 0 and ri < rows else 0.03, 0.03), white, bs)
+		Geo.box(trim, mid + Vector3(0, top - 0.05, 0), Vector3(L * 0.5 + 0.03, 0.06, 0.04), white, bs)
+	# kvistens dörr: karm, överljus och ett blad som står öppet inåt mot sidan
+	var dc := r.get_center().x
+	for sx: float in [-1.0, 1.0]:
+		Geo.box(trim, Vector3(dc + sx * (dw * 0.5 + 0.15), (y + top) * 0.5, fz) - O, Vector3(0.15, (top - y) * 0.5, 0.04), white)
+	Geo.box(trim, Vector3(dc, y + 2.15, fz) - O, Vector3(dw * 0.5, 0.04, 0.04), white)
+	Geo.quad(glass, Vector3(dc, y + 2.28, fz) - O, Vector3(dw * 0.46, 0, 0), Vector3(0, 0.07, 0), frost)
+	var leaf_c := Vector3(dc - dw * 0.5 + 0.03, y + 1.05, fz - sgn * dw * 0.5) - O
+	var lbs := Basis(Vector3(0, 0, 1), Vector3.UP, Vector3(-1, 0, 0))
+	Geo.box(trim, leaf_c + Vector3(0, -0.5, 0), Vector3(0.025, 0.5, dw * 0.48), Color(0.55, 0.58, 0.58))
+	Geo.box(trim, leaf_c + Vector3(0, 0.95, 0), Vector3(0.025, 0.07, dw * 0.48), Color(0.55, 0.58, 0.58))
+	for sz2: float in [-1.0, 1.0]:
+		Geo.box(trim, leaf_c + Vector3(0, 0.45, sz2 * (dw * 0.48 - 0.04)), Vector3(0.025, 0.45, 0.04), Color(0.55, 0.58, 0.58))
+	Geo.quad(glass, leaf_c + Vector3(0.0, 0.45, 0), Vector3(0, 0, dw * 0.4), Vector3(0, 0.42, 0), gc)
+	# valmat tak: framfall och två sidofall mot husväggen
+	var ov := 0.3
+	var ye := top + 0.02
+	var run := r.size.y + ov
+	var yr := ye + run * 0.6
+	var e0 := Vector3(x0 - ov, ye, fz + sgn * ov) - O
+	var e1 := Vector3(x1 + ov, ye, fz + sgn * ov) - O
+	var b0 := Vector3(x0 - ov, ye, face) - O
+	var b1 := Vector3(x1 + ov, ye, face) - O
+	var rx0 := minf(x0 - ov + run, r.get_center().x)
+	var rx1 := maxf(x1 + ov - run, r.get_center().x)
+	var r0 := Vector3(rx0, yr, face) - O
+	var r1 := Vector3(rx1, yr, face) - O
+	_roof_quad(roofm, roof_n, e0, e1, r1, r0, rcol)
+	_roof_quad(roofm, roof_n, e0, r0, b0, b0, rcol)
+	_roof_quad(roofm, roof_n, e1, b1, r1, r1, rcol)
+	roof_n[0] += 3
+	Geo.box(trim, (e0 + e1) * 0.5 - Vector3(0, 0.06, 0), Vector3((x1 - x0) * 0.5 + ov, 0.06, 0.02), white)
+	# vita räcken längs trappan
+	var srect: Rect2 = stp["rect"]
+	for sx3: float in [srect.position.x, srect.end.x]:
+		var za := fz
+		var zb := fz + sgn * srect.size.y
+		Geo.box(trim, Vector3(sx3, ty + 0.9, zb) - O, Vector3(0.04, 0.5, 0.04), white)
+		var a3 := Vector3(sx3, y + 0.9, za) - O
+		var b3 := Vector3(sx3, ty + 0.95, zb) - O
+		var dv := (b3 - a3).normalized()
+		Geo.box(trim, (a3 + b3) * 0.5, Vector3(0.025, 0.03, a3.distance_to(b3) * 0.5), white, Basis(Vector3.RIGHT, dv.cross(Vector3.RIGHT) * -1.0, dv).orthonormalized())
+		for k2 in int(srect.size.y / 0.15):
+			var t2 := (float(k2) + 0.5) / int(srect.size.y / 0.15)
+			var py := lerpf(y, ty, t2)
+			Geo.box(trim, Vector3(sx3, py + 0.45, lerpf(za, zb, t2)) - O, Vector3(0.012, 0.45, 0.012), white)
 
 
 static func _roof_quad(st: SurfaceTool, cnt: Array, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, col: Color) -> void:
@@ -1267,6 +1389,71 @@ func _gable_ends(m: Mesher, inner: Rect2, rr: Rect2, eave_y: float, pitch: float
 				m.tri(a2, b2, c2, nrm2, col, cu, uv, uv2)
 			else:
 				m.tri(a2, c2, b2, nrm2, col, cu, uv, uv2)
+
+
+## Frontespisens vägg: från takfoten upp till lyftet över hela blockets bredd, kinder på sidorna ner mot
+## huvudtakets fall, ett spröjsat fönster (bredd, höjd) mitt på och en tandad panelkant under gavelspetsen.
+func _lift_wall(m: Mesher, trim: SurfaceTool, glass: SurfaceTool, inner: Rect2, eave_y: float, lift: float, main_pitch: float, facade: Dictionary, O: Vector3, ends: Array, win: Array) -> void:
+	var attr := _side_attr("exterior", 0.0, false, {"a": Vector2.ZERO, "b": Vector2.ONE, "fy": 0.0, "cy": 0.0, "horizontal": true}, {}, facade, 0.0, [], Vector2.ZERO, eave_y - 6.0, eave_y + 8.0, 0.0)
+	var col: Color = attr[0]
+	var cu: Color = attr[1]
+	var uv: Vector2 = attr[2]
+	var uv2: Vector2 = attr[3]
+	var white := Color(0.9, 0.89, 0.84)
+	var y0 := eave_y - 0.6
+	var y1 := eave_y + lift - 0.6
+	var dl := (lift + 0.25) / maxf(main_pitch, 0.2)
+	for e in ends:
+		var sgn := -1.0 if String(e) == "-" else 1.0
+		var z := inner.end.y if sgn > 0.0 else inner.position.y
+		var n := Vector3(0, 0, sgn)
+		var a := Vector3(inner.position.x, y0, z) - O
+		var b := Vector3(inner.end.x, y0, z) - O
+		var c := Vector3(inner.end.x, y1, z) - O
+		var d := Vector3(inner.position.x, y1, z) - O
+		if sgn > 0.0:
+			m.tri(a, b, c, n, col, cu, uv, uv2)
+			m.tri(a, c, d, n, col, cu, uv, uv2)
+		else:
+			m.tri(a, c, b, n, col, cu, uv, uv2)
+			m.tri(a, d, c, n, col, cu, uv, uv2)
+		# kinder: trianglar från takfoten bakåt tills huvudtaket når lyftets höjd
+		for side in [[inner.position.x, -1.0], [inner.end.x, 1.0]]:
+			var x: float = side[0]
+			var sn := Vector3(float(side[1]), 0, 0)
+			var p0 := Vector3(x, y0 + 0.25, z) - O
+			var p1 := Vector3(x, y1 + 0.6, z) - O
+			var p2 := Vector3(x, y1 + 0.6, z - sgn * dl) - O
+			if (p1 - p0).cross(p2 - p0).dot(sn) > 0.0:
+				m.tri(p0, p1, p2, sn, col, cu, uv, uv2)
+			else:
+				m.tri(p0, p2, p1, sn, col, cu, uv, uv2)
+		# fönster: vitt foder, mörka bågar, 2 x 5 rutor (tiodelat)
+		var ww := float(win[0])
+		var wh := float(win[1])
+		var wc := Vector3(inner.get_center().x, (y0 + y1) * 0.5 + 0.35, z + sgn * 0.03) - O
+		var fw := 0.09
+		Geo.box(trim, wc + Vector3(-(ww * 0.5 + fw * 0.5), 0, 0), Vector3(fw * 0.5, wh * 0.5 + fw, 0.025), white)
+		Geo.box(trim, wc + Vector3(ww * 0.5 + fw * 0.5, 0, 0), Vector3(fw * 0.5, wh * 0.5 + fw, 0.025), white)
+		Geo.box(trim, wc + Vector3(0, wh * 0.5 + fw * 0.5, 0), Vector3(ww * 0.5 + fw, fw * 0.5, 0.025), white)
+		Geo.box(trim, wc + Vector3(0, wh * 0.5 + fw + 0.04, sgn * 0.03), Vector3(ww * 0.5 + fw + 0.05, 0.035, 0.05), white)
+		Geo.box(trim, wc - Vector3(0, wh * 0.5 + 0.03, -sgn * 0.03), Vector3(ww * 0.5 + fw * 0.5, 0.022, 0.06), Color(0.55, 0.57, 0.56))
+		var sash := Color(0.16, 0.27, 0.27)
+		var cols := 5
+		var rows := 2
+		for ci in cols + 1:
+			Geo.box(trim, wc + Vector3(-ww * 0.5 + ww * ci / cols, 0, -sgn * 0.01), Vector3(0.018 if ci % cols != 0 else 0.03, wh * 0.5, 0.02), sash)
+		for ri in rows + 1:
+			Geo.box(trim, wc + Vector3(0, -wh * 0.5 + wh * ri / rows, -sgn * 0.01), Vector3(ww * 0.5, 0.018 if ri % rows != 0 else 0.03, 0.02), sash)
+		for ci in cols:
+			for ri in rows:
+				var pc := wc + Vector3(-ww * 0.5 + ww * (ci + 0.5) / cols, -wh * 0.5 + wh * (ri + 0.5) / rows, -sgn * 0.02)
+				Geo.quad(glass, pc, Vector3(sgn * ww / cols * 0.45, 0, 0), Vector3(0, wh / rows * 0.45, 0), Color(0.6, 0.65, 0.62, 0.35))
+		# tandad panelkant: korta brädändar under lyftets överkant
+		var nt := int(inner.size.x / 0.2)
+		for k in nt:
+			var tx := inner.position.x + (k + 0.5) * inner.size.x / nt
+			Geo.box(trim, Vector3(tx, y1 + 0.52, z + sgn * 0.05) - O, Vector3(0.085, 0.07, 0.015), col.lerp(Color(0.4, 0.4, 0.38), 0.3))
 
 
 ## Svängd jugendgavel ovanför takfoten med en oval glugg.

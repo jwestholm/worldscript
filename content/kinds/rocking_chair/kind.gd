@@ -61,7 +61,7 @@ static func _build(st: SurfaceTool, sc: SurfaceTool, wood: Color, cush: Color) -
 			var a := Vector3(sx, _runner_y(z0) + 0.022, z0)
 			var b := Vector3(sx, _runner_y(z1) + 0.022, z1)
 			var dir := (b - a).normalized()
-			var bs := Basis(Vector3.RIGHT, dir.cross(Vector3.RIGHT).normalized() * -1.0, dir).orthonormalized()
+			var bs := Basis(Vector3.RIGHT, dir.cross(Vector3.RIGHT).normalized(), dir).orthonormalized()
 			Geo.box(st, (a + b) * 0.5, Vector3(0.014, 0.022, a.distance_to(b) * 0.5 + 0.004), dark, bs)
 	# ben: fyra svarvade ben från medarna till sitsen (tjockare mitt på)
 	var seat_y := 0.44

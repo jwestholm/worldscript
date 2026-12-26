@@ -70,6 +70,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		var ground_floor: String = en.get("floor", _floor_at(floors, order, 0.0))
 		doors.append({"floor": ground_floor, "at": Vector2(float(en["at"][0]), float(en["at"][1])), "w": float(en.get("w", 1.6)),
 			"type": en.get("type", "double"), "state": en.get("state", "open"), "ext": true, "side": en.get("side", "+z")})
+		if en.has("porch"):
+			doors[-1]["porch"] = en["porch"]
 	# väggar per våning
 	var pieces: Array = []
 	var windows: Array = []
@@ -196,7 +198,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		var paint: Array = pal[rng.pick(6, pal.size(), i)]
 		var wall_t: float = float(p["ext_t"]) if d4["ext"] else float(p["wall_t"])
 		var data := {"w": d4["w"], "type": d4["type"], "swing_deg": snappedf(swing * side, 0.1), "wall_t": wall_t, "state": state,
-			"paint": paint, "wear": snappedf(rng.f(7, i), 0.01)}
+			"paint": paint, "wear": snappedf(rng.f(7, i) * float(p.get("door_wear_scale", 1.0)), 0.01), "style": String(p.get("door_style", ""))}
 		var did := "door%d" % i
 		var at4: Vector2 = d4["at"]
 		if d4.has("locked"):
@@ -503,6 +505,31 @@ func _entrance_steps(st: Object, d: Dictionary, at: Vector2, y: float, terrain_y
 		return
 	var depth := maxf(1.2, drop * 1.6)
 	var side: String = d.get("side", "+z")
+	var porch: Dictionary = d.get("porch", {})
+	if not porch.is_empty() and side.ends_with("z"):
+		# glasad farstukvist framför dörren: golv i husets golvhöjd, väggar runt (öppning för ytterdörren
+		# mitt fram), trappan utanför kvistens dörr
+		var pw := float(porch.get("w", 2.8))
+		var pd := float(porch.get("d", 2.0))
+		var sgn := 1.0 if side == "+z" else -1.0
+		var face := at.y + sgn * 0.15
+		var pr := Rect2(at.x - pw * 0.5, face if sgn > 0.0 else face - pd, pw, pd)
+		st.add_walk(pr, y, y, "", lid)
+		var fz := face + sgn * pd
+		var dwid := float(porch.get("door_w", 1.0))
+		st.add_wall(Vector2(pr.position.x, face), Vector2(pr.position.x, fz), y - 0.5, y + 2.6, 0.08, lid)
+		st.add_wall(Vector2(pr.end.x, face), Vector2(pr.end.x, fz), y - 0.5, y + 2.6, 0.08, lid)
+		st.add_wall(Vector2(pr.position.x, fz), Vector2(at.x - dwid * 0.5, fz), y - 0.5, y + 2.6, 0.08, lid)
+		st.add_wall(Vector2(at.x + dwid * 0.5, fz), Vector2(pr.end.x, fz), y - 0.5, y + 2.6, 0.08, lid)
+		var sw := dwid + 0.6
+		var rs2 := Rect2(at.x - sw * 0.5, fz if sgn > 0.0 else fz - depth, sw, depth)
+		st.add_walk(rs2, terrain_y, y, "-z" if sgn > 0.0 else "z", lid)
+		if not spec.has("steps"):
+			spec["steps"] = []
+		spec["steps"].append({"rect": rs2, "y0": terrain_y, "y1": y, "axis": "-z" if sgn > 0.0 else "z", "door": Vector2(at.x, fz),
+			"porch": {"rect": pr, "y": y, "sgn": sgn, "door_w": dwid, "roof": porch.get("roof_color", [0.3, 0.42, 0.34]),
+				"color": porch.get("color", [0.62, 0.62, 0.58])}})
+		return
 	var w: float = d["w"] + 0.8
 	var r: Rect2
 	var axis := ""

@@ -14,28 +14,32 @@ vec3 orient(vec2 uv, vec3 base) {
 	vec2 m = uv * size;
 	vec2 d = min(m, size - m); // avstånd till kanterna (m)
 	float e = min(d.x, d.y);
-	vec3 navy = vec3(0.1, 0.13, 0.25);
-	vec3 cream = vec3(0.82, 0.74, 0.58);
-	vec3 gold = vec3(0.7, 0.5, 0.22);
+	vec3 navy = vec3(0.018, 0.022, 0.06);
+	vec3 cream = vec3(0.42, 0.34, 0.22);
+	vec3 gold = vec3(0.3, 0.18, 0.06);
 	vec3 c = base;
 	// fält: små romber och blommor i ett rutnät
-	vec2 g = fract(m * 3.0) - 0.5;
-	float rh = step(abs(g.x) + abs(g.y), 0.22);
-	c = mix(c, navy, rh * 0.7);
-	c = mix(c, gold, step(abs(g.x) + abs(g.y), 0.08) * 0.8);
+	vec2 g = fract(m * 6.0) - 0.5;
+	float rh = smoothstep(0.24, 0.2, abs(g.x) + abs(g.y)) - smoothstep(0.14, 0.1, abs(g.x) + abs(g.y));
+	c = mix(c, navy, rh * 0.45);
+	c = mix(c, gold, smoothstep(0.07, 0.04, abs(g.x) + abs(g.y)) * 0.5);
+	// små blomrankor i fältet (ojämnt, handknutet)
+	c = mix(c, c * 0.7, smoothstep(0.6, 0.75, gnoise(m * 9.0)) * 0.4);
 	// medaljong i mitten
 	vec2 cc = (uv - 0.5) * size / min(size.x, size.y);
-	float md = abs(cc.x) * 0.9 + abs(cc.y) * 1.3;
+	float md = (abs(cc.x) * 0.9 + abs(cc.y) * 1.3) * 1.5;
 	c = mix(c, navy, smoothstep(0.36, 0.34, md));
 	c = mix(c, cream, smoothstep(0.26, 0.24, md) - smoothstep(0.2, 0.18, md));
 	c = mix(c, base * 1.1, smoothstep(0.18, 0.16, md));
 	c = mix(c, gold, smoothstep(0.06, 0.04, md));
 	// bårder: mörkblå bård med ett slingrande band, smala ränder
-	float border = step(e, 0.24);
+	float border = step(e, 0.2);
 	c = mix(c, navy, border);
 	float vine = smoothstep(0.03, 0.0, abs(e - 0.12 - 0.04 * sin((m.x + m.y) * 18.0)));
 	c = mix(c, base, border * vine);
-	c = mix(c, cream, smoothstep(0.012, 0.0, abs(e - 0.25)));
+	c = mix(c, cream, smoothstep(0.01, 0.0, abs(e - 0.21)) * 0.8);
+	vec2 bm = fract(vec2(m.x + m.y, m.x - m.y) * 8.0) - 0.5;
+	c = mix(c, gold, border * smoothstep(0.12, 0.08, length(bm)) * step(0.05, e) * 0.6);
 	c = mix(c, cream, smoothstep(0.01, 0.0, abs(e - 0.03)));
 	return c;
 }
