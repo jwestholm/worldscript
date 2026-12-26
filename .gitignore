@@ -6,3 +6,4 @@ export/
 *.tmp
 # gamla fristående skogstestet (lokal referens, ersatt av repots struktur)
 test/
+__pycache__/

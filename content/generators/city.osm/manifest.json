@@ -144,6 +144,11 @@
    "default": 0,
    "doc": "cyklister på cykelvägarna (traffic_kind)"
   },
+  "subdivide": {
+   "type": "any",
+   "default": {},
+   "doc": "dela kvarter som kartan ritat som ett enda hus i fastigheter längs gatan: {min_area (m², 1500), depth: [m, m] (11–15), frontage: [m, m] (11–24), types: [t], max_lv (7), skip_named (true), city_only (true), flat (andel platta tak, 0.15), facades: [hex], roofs: [hex], court_building (andel gårdar med gårdshus, 0.5)}; {} = av"
+  },
   "districts": {
    "type": "any",
    "default": [],

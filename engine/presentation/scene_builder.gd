@@ -16,7 +16,12 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 	var cat: Object = Catalog.shared()
 	var root := Node3D.new()
 	root.name = "World"
+	# tid per steg och per kind (ms), för --build-profile
+	var ms := {}
+	var t0 := Time.get_ticks_usec()
 	root.add_child(TerrainBuilder.build(ctx, style, float(ctx.doc.get("ground_step_m", 1.0))))
+	ms["terrain"] = (Time.get_ticks_usec() - t0) / 1000
+	t0 = Time.get_ticks_usec()
 	var objects := Node3D.new()
 	objects.name = "Objects"
 	root.add_child(objects)
@@ -24,6 +29,8 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 	actors.name = "Actors"
 	root.add_child(actors)
 	var decor := run_decorators(ctx, style)
+	ms["decorators"] = (Time.get_ticks_usec() - t0) / 1000
+	var kus := {}
 	var cell: float = float(ctx.doc["cell_size_m"])
 	var groups := {}
 	var kinds := {}
@@ -46,7 +53,9 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 					if ks == null:
 						continue
 					var look := Schema.with_defaults(e.get("data", {}), m.get("params", {}))
+					var tk := Time.get_ticks_usec()
 					var nd: Node3D = ks.node(e, look, style, ctx)
+					kus[kid] = int(kus.get(kid, 0)) + Time.get_ticks_usec() - tk
 					if nd == null:
 						continue
 					nd.name = String(e["id"]).replace("/", "_").replace(":", "_")
@@ -63,7 +72,10 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 	for kid in kinds:
 		if (kinds[kid][0] as Dictionary).get("wall_fit", true) == false:
 			no_fit.append(kid)
+	t0 = Time.get_ticks_usec()
 	stats["wall_fit"] = WallCheck.fit(objects, ctx.structure, no_fit)
+	ms["wall_fit"] = (Time.get_ticks_usec() - t0) / 1000
+	t0 = Time.get_ticks_usec()
 	var meshes := {}
 	for key in groups:
 		var list: Array = groups[key]
@@ -113,6 +125,10 @@ static func build(ctx: Object, layout: Dictionary, style: Object) -> Dictionary:
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(mmi)
 		stats["instances"] += list.size()
+	ms["instanced"] = (Time.get_ticks_usec() - t0) / 1000
+	for kid in kus:
+		ms["kind " + String(kid)] = int(kus[kid]) / 1000
+	stats["ms"] = ms
 	root.set_meta("stats", stats)
 	return {"root": root, "stats": stats}
 

@@ -35,6 +35,8 @@ static func check(objects: Node, structure: Object, skip: Array = [], margin: fl
 static func fit(objects: Node, structure: Object, skip: Array = [], margin: float = -0.005) -> int:
 	var walls := _walls(structure)
 	var moved := 0
+	if walls.is_empty():
+		return 0 # inga väggar (en stad, en skog): inget att flytta ut, och ingen anledning att samla hörn
 	for nd in objects.get_children():
 		if not nd is Node3D or not nd.has_meta("entity"):
 			continue

@@ -8211,6 +8211,15 @@
      ]
     ],
     "buses": 40,
+    "subdivide": {
+     "min_area": 1400,
+     "depth": [11, 15],
+     "frontage": [11, 22],
+     "flat": 0.12,
+     "court_building": 0.45,
+     "facades": ["e2c68e", "d9a07a", "ece2c6", "e6d394", "d2cdc2", "c98a62", "e8c2a8", "efe9dc", "b8a68a", "9a4a32", "dcb478", "c9b8a0"],
+     "roofs": ["b5603a", "a85432", "c06a3e", "9c4c2e", "b86a44", "3a3a3c", "2c2c2e", "b5603a", "a85432", "6f9a85"]
+    },
     "districts": [
      {
       "center": [

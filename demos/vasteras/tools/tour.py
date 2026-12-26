@@ -1,44 +1,10 @@
 # Drönarfilmen över Västerås: skriver demos/vasteras/demo.json:s tour och kontrollerar banorna mot höjdkartan.
-import json, math, sys
-import numpy as np
-H=np.load('demos/vasteras/tools/out/hmap.npy'); C=4.0; N=H.shape[0]
-def hat(x,z):
-    xi,zi=int(x/C),int(z/C)
-    return float(H[zi,xi]) if 0<=xi<N and 0<=zi<N else 0.0
-def cr(keys,e):
-    n=len(keys); V=lambda a:np.array(a,float)
-    cum=[0.0]
-    for i in range(1,n):
-        cum.append(cum[-1]+max(0.01,np.linalg.norm(V(keys[i][0])-V(keys[i-1][0]))+0.1*np.linalg.norm(V(keys[i][1])-V(keys[i-1][1]))))
-    t0=e*cum[-1]; i=1
-    while i<n-1 and cum[i]<t0: i+=1
-    t=min(1,max(0,(t0-cum[i-1])/max(1e-6,cum[i]-cum[i-1])))
-    out=[]
-    for k in range(2):
-        p1=V(keys[i-1][k]); p2=V(keys[i][k])
-        p0=V(keys[i-2][k]) if i-2>=0 else p1-(p2-p1)
-        p3=V(keys[i+1][k]) if i+1<n else p2+(p2-p1)
-        out.append(0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t**3))
-    return out, cum[-1]
-def check(name,seg):
-    worst=(1e9,None)
-    if 'keys' in seg:
-        for j in range(201):
-            (p,l),L=cr(seg['keys'],j/200)
-            cl=p[1]-hat(p[0],p[2])
-            if cl<worst[0]: worst=(cl,[round(v) for v in p])
-        sp=L/seg['s']
-    elif seg.get('do')=='orbit':
-        c=seg['center']; r=seg['radius_m']
-        for j in range(101):
-            a=math.radians(seg['start_deg']+seg['sweep_deg']*j/100)
-            p=[c[0]+math.sin(a)*r,c[1]+seg['height'],c[2]+math.cos(a)*r]
-            cl=p[1]-hat(p[0],p[2])
-            if cl<worst[0]: worst=(cl,[round(v) for v in p])
-        sp=math.radians(seg['sweep_deg'])*r/seg['s']
-    else: return
-    flag='  <<< FÖR LÅGT' if worst[0]<4 else ''
-    print('%-12s fri höjd %6.1f m vid %s, fart %.1f m/s%s'%(name,worst[0],worst[1],sp,flag))
+import json, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..', 'tools'))
+from osm_tour import City, Clearance, check_segment
+# fri höjd mot husen och träden; Domkyrkans och Stadshusets torn är högre än husen i datan
+CLR = Clearance(City('demos/vasteras/data/vasteras.json'), tall=[(590, 1365, 95), (911, 1823, 68)])
+def check(name, seg): check_segment(name, seg, CLR)
 K=lambda p,l:[list(p),list(l)]
 L=5664
 segs=[]

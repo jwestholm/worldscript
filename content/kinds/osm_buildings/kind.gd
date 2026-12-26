@@ -218,8 +218,10 @@ func _building(b: Dictionary, walls: SurfaceTool, roofs: SurfaceTool) -> int:
 	var st: int = sty[0]
 	var col: Color = (sty[1] as Color).srgb_to_linear()
 	col.a = (float(st) + 16.0 * float(sty[2])) / 64.0
-	# rektangeln längs längsta sidan
+	# rektangeln längs längsta sidan, eller längs ax (gatans riktning: fastigheter i ett kvarter, nocken längs gatan)
 	var fr := _frame(pts)
+	if b.has("ax"):
+		fr = _frame_axis(pts, Vector2(float(b["ax"][0]), float(b["ax"][1])).normalized())
 	var hw: float = fr[3]
 	# oregelbundna grundplaner (förskjutna radhus, L-hus): taket följer avståndet till närmaste vägg ("skel"),
 	# ett valmat tak över vilken form som helst; mycket konstiga former får platt tak
@@ -229,7 +231,7 @@ func _building(b: Dictionary, walls: SurfaceTool, roofs: SurfaceTool) -> int:
 		per += pts[i].distance_to(pts[(i + 1) % pts.size()])
 	# kvarter med gård (hål): taket följer avståndet till närmaste vägg, ute och mot gården (sadeltak runt gården);
 	# innerstadens kvarter (ci) får det även om formen är oregelbunden
-	var pitched := roof != "flat" and roof != "pyramidal"
+	var pitched := roof != "flat" and roof != "pyramidal" and not b.has("ax")
 	if pitched and (b.has("rk") and (rect < 0.86 or not holes.is_empty())):
 		roof = "skel"
 	elif pitched and b.has("ci") and h < 28.0 and rect > 0.2 and (rect < 0.86 or not holes.is_empty()):
@@ -297,6 +299,16 @@ static func _frame(pts: PackedVector2Array) -> Array:
 		if e.length() > best:
 			best = e.length()
 			ax = e.normalized()
+	var fr := _frame_axis(pts, ax)
+	if float(fr[5]) > float(fr[4]):
+		# längsta kanten var inte husets längd (oregelbunden form): byt axlar
+		return [Vector2(-ax.y, ax.x), fr[1], fr[3], fr[2]]
+	return [fr[0], fr[1], fr[2], fr[3]]
+
+
+## Rektangeln runt grundplanen längs axeln ax: [ax, mitt, halv längd längs ax, halv bredd, halv längd, halv bredd]
+## (de två sista före max, för _frame).
+static func _frame_axis(pts: PackedVector2Array, ax: Vector2) -> Array:
 	var ay := Vector2(-ax.y, ax.x)
 	var mn := Vector2(1e9, 1e9)
 	var mx := Vector2(-1e9, -1e9)
@@ -308,13 +320,7 @@ static func _frame(pts: PackedVector2Array) -> Array:
 	var ctr := ax * cl.x + ay * cl.y
 	var hl := (mx.x - mn.x) * 0.5
 	var hw := (mx.y - mn.y) * 0.5
-	if hw > hl:
-		# längsta kanten var inte husets längd (oregelbunden form): byt axlar
-		ax = ay
-		var t := hl
-		hl = hw
-		hw = t
-	return [ax, ctr, maxf(hl, 0.5), maxf(hw, 0.5)]
+	return [ax, ctr, maxf(hl, 0.5), maxf(hw, 0.5), hl, hw]
 
 
 ## Takets höjd i en punkt (lokal grundplan): fältet för taktypen över rektangeln.
@@ -372,7 +378,7 @@ func _roof(b: Dictionary, st_r: SurfaceTool, pts: PackedVector2Array, holes: Arr
 	var rc: Color
 	if roof == "flat":
 		rc = ROOF_FLAT[int(_hash(s, 21) * ROOF_FLAT.size()) % ROOF_FLAT.size()]
-	elif low or st == 2 or not b.has("ci"):
+	elif low or st == 2 or not b.has("ci") or b.has("rt"):
 		rc = ROOF_TILE[int(_hash(s, 21) * ROOF_TILE.size()) % ROOF_TILE.size()]
 	else:
 		rc = ROOF_TIN[int(_hash(s, 21) * ROOF_TIN.size()) % ROOF_TIN.size()]
@@ -382,7 +388,7 @@ func _roof(b: Dictionary, st_r: SurfaceTool, pts: PackedVector2Array, holes: Arr
 	if roof == "flat":
 		var hr := _hash(s, 23)
 		rc.a = 0.85 if (hr < 0.07 and ar0 > 300.0) else (0.3 if hr < 0.45 else 0.1)
-	elif low or st == 2 or not b.has("ci"):
+	elif low or st == 2 or not b.has("ci") or b.has("rt"):
 		rc.a = 0.7 if _hash(s, 24) < 0.8 else 0.5
 	else:
 		rc.a = 0.5

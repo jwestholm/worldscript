@@ -8,6 +8,7 @@ extends RefCounted
 const Rng = preload("res://engine/core/rng.gd")
 const Layout = preload("res://engine/core/layout.gd")
 const Polyline = preload("res://engine/world/polyline.gd")
+const BlockSplit = preload("res://content/generators/city.osm/block_split.gd")
 
 const CAR := ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link",
 	"tertiary", "tertiary_link", "residential", "unclassified", "living_street"]
@@ -38,6 +39,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 		ctx.add_anchor(String(p["route"]) + "_end", {"pos": rl[rl.size() - 1], "radius": 6.0})
 	var chunks := {}
 	var patch: Dictionary = p["patch"]
+	var sub: Dictionary = p.get("subdivide", {})
 	# hus (specialhusen för sig); patch: rättelser per OSM-id (färg, tak, höjd, skylt ...)
 	for b0 in d.get("buildings", []):
 		var b: Dictionary = b0
@@ -89,6 +91,12 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 					sd[k] = extra[k]
 			out.append(Layout.entity("osm_" + sid, kid, 0, c.x, ctx.height(c.x, c.y), c.y, 0.0, 1.0, sd))
 			continue
+		if not sub.is_empty() and not patch.has(pid) and _splittable(b, sub):
+			var parts := _subdivide(b, sub, rng)
+			if not parts.is_empty():
+				for pb in parts:
+					_put(chunks, _centroid(pb["pts"]), cm, "b", pb)
+				continue
 		_put(chunks, c, cm, "b", b)
 	for r in d.get("roads", []):
 		if String(r["c"]) == "tree_row":
@@ -146,7 +154,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			var bl: Array = []
 			for b in ch["b"]:
 				var e := {"p": _local(b["pts"], o), "h": float(b["h"]), "lv": int(b["lv"]), "t": String(b["t"]), "r": String(b.get("roof", "flat")), "s": int(b["id"]) % 99991}
-				for k in [["low", "lo"], ["col", "c"], ["rcol", "rc"], ["mat", "m"], ["mh", "mh"], ["city", "ci"], ["sub", "su"], ["part", "pa"], ["rh", "rh"], ["sign", "sg"], ["style", "st"], ["roof_keep", "rk"]]:
+				for k in [["low", "lo"], ["col", "c"], ["rcol", "rc"], ["mat", "m"], ["mh", "mh"], ["city", "ci"], ["sub", "su"], ["part", "pa"], ["rh", "rh"], ["sign", "sg"], ["style", "st"], ["roof_keep", "rk"], ["ax", "ax"], ["rt", "rt"]]:
 					if b.has(k[0]):
 						e[k[1]] = b[k[0]]
 				if b.has("sign_at"):
@@ -272,6 +280,77 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 			yaw = atan2(float(fc[0]) - px, float(fc[1]) - pz)
 		out.append(Layout.entity(String(it["id"]), String(it["kind"]), int(it.get("variant", 0)), px, ctx.height(px, pz) + float(it.get("y_m", 0.0)), pz,
 			yaw, 1.0, (it.get("data", {}) as Dictionary).duplicate(true)))
+	return out
+
+
+## Kvarter som kartan ritat som ett enda hus: stort, inte namngivet, inte en del, av en vanlig typ, inte för högt.
+static func _splittable(b: Dictionary, sub: Dictionary) -> bool:
+	if b.has("part") or b.has("low") or (bool(sub.get("skip_named", true)) and String(b.get("name", "")) != ""):
+		return false
+	if bool(sub.get("city_only", true)) and not b.has("city"):
+		return false
+	if not String(b.get("t", "yes")) in sub.get("types", ["yes", "apartments", "residential", "commercial"]):
+		return false
+	if int(b.get("lv", 1)) > int(sub.get("max_lv", 7)) or int(b.get("lv", 1)) < 2:
+		return false
+	return absf(_area(b["pts"])) >= float(sub.get("min_area", 1500.0))
+
+
+## Fastigheterna längs gatan (block_split) som egna hus: våningar ±1, egen fasad och eget tak, nocken längs gatan
+## (ax: taket ramas in efter gatans riktning), hörnhusen ofta valmade; gården blir ett lågt gårdshus eller öppen.
+static func _subdivide(b: Dictionary, sub: Dictionary, rng: Rng) -> Array:
+	var id := int(b["id"])
+	var res := BlockSplit.split(b["pts"], b.get("holes", []), id, rng, sub.get("depth", [11.0, 15.0]), sub.get("frontage", [11.0, 24.0]))
+	if res.is_empty():
+		return []
+	var out: Array = []
+	var lv0 := int(b["lv"])
+	var h0 := float(b["h"])
+	var fac: Array = sub.get("facades", [])
+	var rfs: Array = sub.get("roofs", [])
+	var flat_p := float(sub.get("flat", 0.15))
+	var signs: Array = b.get("signs", [])
+	var pieces: Array = res["pieces"]
+	var used := {}
+	for k in pieces.size():
+		var pc: Dictionary = pieces[k]
+		var pb := {"id": (id * 37 + k + 1) % 2147483647, "pts": pc["pts"], "t": String(b["t"]), "city": 1, "ax": pc["ax"], "rt": 1}
+		var dl: int = [-1, 0, 0, 0, 1][int(rng.f(820, id, k) * 5.0) % 5]
+		var lv := maxi(2, lv0 + dl)
+		pb["lv"] = lv
+		pb["h"] = snappedf(h0 * float(lv) / float(lv0), 0.1)
+		var r := rng.f(821, id, k)
+		pb["roof"] = "flat" if r < flat_p else ("hipped" if bool(pc["corner"]) and r < 0.6 else "gabled")
+		if not fac.is_empty():
+			pb["col"] = String(fac[int(rng.f(822, id, k) * fac.size()) % fac.size()])
+		if not rfs.is_empty() and pb["roof"] != "flat":
+			pb["rcol"] = String(rfs[int(rng.f(823, id, k) * rfs.size()) % rfs.size()])
+		if b.has("mat") and rng.f(824, id, k) < 0.5:
+			pb["mat"] = b["mat"]
+		# skyltarna till fastigheten närmast
+		var ps: Array = []
+		var c := _centroid(pc["pts"])
+		for si in signs.size():
+			var sg: Array = signs[si]
+			var q := Vector2(float(sg[1]), float(sg[2]))
+			var best := true
+			for k2 in pieces.size():
+				if k2 != k and _centroid(pieces[k2]["pts"]).distance_squared_to(q) < c.distance_squared_to(q):
+					best = false
+					break
+			if best and not used.has(si):
+				used[si] = true
+				ps.append(sg)
+		if not ps.is_empty():
+			pb["signs"] = ps
+		out.append(pb)
+	var inner: Array = res["inner"]
+	var holes: Array = b.get("holes", [])
+	if not inner.is_empty() and (not holes.is_empty() or rng.f(825, id) < float(sub.get("court_building", 0.5))):
+		var gb := {"id": (id * 37) % 2147483647, "pts": inner, "t": "yes", "lv": 1, "h": 4.2, "roof": "flat", "city": 1}
+		if not holes.is_empty():
+			gb["holes"] = holes
+		out.append(gb)
 	return out
 
 

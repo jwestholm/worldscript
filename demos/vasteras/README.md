@@ -25,15 +25,20 @@ Utan statustext i hörnet: `--no-hud`. Bygget tar ungefär 30–40 s.
 
 ## Hjälpskript (`tools/`, Python med numpy, körs från repots rot)
 
-1. `clear.py` gör en höjdkarta över hus och träd (`tools/out/hmap.npy`). Den används för kamerans fria höjd.
-2. `tour.py` skriver turen i `demo.json` och kontrollerar varje bana mot höjdkartan ("<<< FÖR LÅGT").
-3. `place_bb.py ads.json ut.json` placerar reklamskyltar vid vägarna.
-4. `boats.py` lägger båtarnas banor på vatten.
+1. `tour.py` skriver turen i `demo.json` och kontrollerar varje bana mot husens och trädens höjder ("<<< FÖR LÅGT").
+2. `boats.py` lägger båtarnas banor på vatten (`tools/out/boats_out.json`).
+
+Båda använder det generella verktyget `tools/osm_tour.py`, som också går att köra direkt på vilket OSM-demo som helst:
+
+    python3 tools/osm_tour.py check demos/vasteras/demo.json demos/vasteras/data/vasteras.json --tall 590,1365,95
+    python3 tools/osm_tour.py place demos/vasteras/tools/ads.json ut.json demos/vasteras/data/vasteras.json   # reklamskyltar längs vägen
+
+Bygget: `--build-profile` skriver ut tiden per generator och kind.
 
 ## Bygga om stadsdatan
 
     xz -dk demos/vasteras/data/src/*.xz
     python3 tools/osm_city.py demos/vasteras/data/src/overpass.json demos/vasteras/data/src/osrm_route.json \
-        demos/vasteras/data/vasteras.json --bbox 59.5985,16.5330,59.6235,16.6160
+        demos/vasteras/data/vasteras.json --bbox 59.5985,16.5330,59.6235,16.6160 --center 59.6114,16.5440
 
 (Ta bort de uppackade .json-filerna efteråt.) Ny data ger ny layout och därmed en ny världshash.

@@ -1,13 +1,8 @@
-import json, math
-d=json.load(open('demos/vasteras/data/vasteras.json'))
-W=[a['pts'] for a in d['areas'] if a['c']=='water']
-def inside(q,pts):
-    c=False
-    for i in range(len(pts)):
-        a=pts[i];b=pts[i-1]
-        if (a[1]>q[1])!=(b[1]>q[1]) and q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0]: c=not c
-    return c
-def wet(q): return any(inside(q,p) for p in W) or q[1]>4971
+# Båtarnas banor på Mälaren: skriver tools/out/boats_out.json (rekvisita) och listar punkter på land.
+import json, math, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..', 'tools'))
+from osm_tour import City, dry_points
+CITY = City('demos/vasteras/data/vasteras.json')
 def ellipse(cx,cz,rx,rz,rot=0,n=24):
     out=[]
     for i in range(n):
@@ -23,13 +18,8 @@ B=[("tur","tour",ellipse(1440,2640,290,70,0.08),5.5,[0.95,0.95,0.93]),
    ("motor3","motor",ellipse(2150,2900,160,60,0.2),8,[0.95,0.95,0.95])]
 out=[]
 for bid,t,path,v,col in B:
-    # tätare punkter för kontroll
-    dry=[]
-    for i in range(len(path)):
-        a=path[i-1]; b=path[i]
-        for k in range(10):
-            q=(a[0]+(b[0]-a[0])*k/10,a[1]+(b[1]-a[1])*k/10)
-            if not wet(q): dry.append([round(q[0]),round(q[1])])
+    dry=[q for q in dry_points(CITY, path) if q[1] <= CITY.size]  # söder om kartan är det sjö
     print(bid,'torra:',len(dry),dry[:4])
     out.append({"id":"bat_"+bid,"kind":"city_boats","at":path[0],"data":{"type":t,"path":path,"speed_mps":v,"color":col}})
+os.makedirs('demos/vasteras/tools/out', exist_ok=True)
 json.dump(out,open('demos/vasteras/tools/out/boats_out.json','w'))

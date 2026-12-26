@@ -885,12 +885,21 @@ func _rebuild() -> void:
 
 ## Bakgrundstråd: data, resurser och en fristående nodgren. Rör inte scenträdet.
 static func _build_job(p: Dictionary) -> Dictionary:
+	var t := Time.get_ticks_msec()
 	var res := WorldBuilder.build(p["doc"], p["seed"])
 	var c: Object = res["ctx"]
+	var ms: Dictionary = c.get_meta("timing", {}).duplicate()
+	ms["layout"] = Time.get_ticks_msec() - t
+	t = Time.get_ticks_msec()
 	var st: Object = Style.make(res["doc"], p["quality"], c.rng.value)
 	var scene := SceneBuilder.build(c, res["layout"], st)
+	ms["scene"] = Time.get_ticks_msec() - t
+	t = Time.get_ticks_msec()
+	var h := Layout.layout_hash(res["layout"])
+	ms["hash"] = Time.get_ticks_msec() - t
+	ms.merge(scene["stats"].get("ms", {}))
 	return {"ctx": c, "layout": res["layout"], "doc": res["doc"], "style": st, "root": scene["root"], "stats": scene["stats"],
-		"hash": Layout.layout_hash(res["layout"]), "t0": p["t0"]}
+		"hash": h, "t0": p["t0"], "ms": ms}
 
 
 func _poll_job() -> void:
@@ -1001,6 +1010,13 @@ func _apply_build(res: Dictionary) -> void:
 		_set_view(cli["view"])
 	print("BUILD world=%s seed=%s season=%s quality=%s entities=%d decor=%d ms=%d hash=%s" % [layout["world_id"], layout["seed"],
 		style.season_id, style.quality, layout["entities"].size(), stats["decor"], build_ms, layout_hash.substr(0, 12)])
+	if "--build-profile" in ua2:
+		var bms: Dictionary = res.get("ms", {})
+		var ks: Array = bms.keys()
+		ks.sort_custom(func(a: Variant, b: Variant) -> bool: return int(bms[a]) > int(bms[b]))
+		for k in ks:
+			if int(bms[k]) >= 20:
+				print("  %6d ms  %s" % [int(bms[k]), k])
 
 
 func _exit_tree() -> void:

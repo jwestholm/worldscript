@@ -4,7 +4,10 @@
 Körs en gång när ett demo skapas; spelaren gör aldrig nätanrop (utvecklingskontraktet punkt 7).
 Data © OpenStreetMap-bidragsgivare, ODbL (https://www.openstreetmap.org/copyright). Kräver numpy (bara verktyget).
 
-  python3 tools/osm_city.py overpass.json route.json ut.json [--center lat,lon] [--seed N]
+  python3 tools/osm_city.py overpass.json route.json|- ut.json [--bbox s,w,n,e] [--center lat,lon] [--seed N]
+
+route.json kan vara - (ingen körväg). --center är stadens centrum för husgissningen (standard: mitten av --bbox,
+annars mitten av datan).
 
 Allt i Overpass-svaret tas med. Hus utan våningar får en gissning efter markanvändning, storlek, form och avstånd
 till centrum (--center). Träd, gatlyktor och övergångsställen läggs ut på fria ytor (deterministiskt, --seed).
@@ -252,7 +255,7 @@ def main():
         print(__doc__)
         sys.exit(1)
     osm = json.load(open(a[0]))
-    route = json.load(open(a[1]))["routes"][0]["geometry"]["coordinates"]
+    route = [] if a[1] == "-" else json.load(open(a[1]))["routes"][0]["geometry"]["coordinates"]
     seed = int(a[a.index("--seed") + 1]) if "--seed" in a else 7
     lats, lons = [], []
     for e in osm["elements"]:
@@ -265,7 +268,7 @@ def main():
     lat0 = (bb[0] + bb[2]) / 2 if bb else sum(lats) / len(lats)
     lon0 = (bb[1] + bb[3]) / 2 if bb else sum(lons) / len(lons)
     P = proj(lat0, lon0)
-    cen = (59.6114, 16.5440)
+    cen = (lat0, lon0)
     if "--center" in a:
         cen = tuple(float(v) for v in a[a.index("--center") + 1].split(","))
     C = P(*cen)

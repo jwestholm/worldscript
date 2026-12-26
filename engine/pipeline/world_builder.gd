@@ -126,7 +126,9 @@ static func build(doc_in: Dictionary, seed_override: String = "") -> Dictionary:
 	ctx.size = float(doc["size_m"])
 	ctx.margin = float(doc["margin_m"])
 	var entities: Array = []
+	var timing := {}
 	for layer in doc["layers"]:
+		var t0 := Time.get_ticks_usec()
 		var gid := cat.resolve(layer["use"], "generator")
 		var lid: String = layer.get("id", layer["use"])
 		var m: Dictionary = cat.get_entry(gid)
@@ -136,6 +138,8 @@ static func build(doc_in: Dictionary, seed_override: String = "") -> Dictionary:
 		for e in out:
 			e["id"] = lid + "/" + String(e["id"])
 			entities.append(e)
+		timing["gen " + lid] = (Time.get_ticks_usec() - t0) / 1000
+	ctx.set_meta("timing", timing)
 	var layout := {
 		"world_id": doc["world_id"], "seed": ctx.seed_text, "engine_version": ENGINE_VERSION,
 		"rng_version": Rng.VERSION, "entities": entities, "anchors": ctx.anchors_to_dict(),
