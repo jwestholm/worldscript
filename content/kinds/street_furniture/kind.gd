@@ -41,6 +41,16 @@ func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 				_tree_grate(st, c, fw, rt)
 			"bronze_cyclists":
 				_bronze_cyclists(st, c, fw, rt)
+			"parked":
+				_parked(st, c, fw, rt, int(w))
+			"container":
+				_container(st, c, fw, rt, int(w) % 10, maxi(1, int(w) / 10))
+			"trailer":
+				_trailer(st, c, fw, rt, int(w))
+			"heap":
+				_heap(st, c, int(w))
+			"pallets":
+				_pallets(st, c, fw, rt, int(w))
 			"group":
 				_group(st, c, fw, rt, int(w), int(absf(c.x * 13.0 + c.z * 5.0)))
 			"sitters":
@@ -285,4 +295,82 @@ static func _bronze_cyclists(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vecto
 		Geo.box(st, q + fw * 0.25 + Vector3(0, 1.0, 0), Vector3(0.24, 0.05, 0.22), br, B)
 		Geo.box(st, q + fw * 0.08 + Vector3(0, 1.5, 0), Vector3(0.1, 0.12, 0.11), br, B)
 		Geo.box(st, q + fw * 0.12 + Vector3(0, 1.62, 0), Vector3(0.11, 0.03, 0.15), br, B)
+
+
+const BOX_COLS := [Color(0.55, 0.12, 0.08), Color(0.12, 0.3, 0.55), Color(0.2, 0.42, 0.25), Color(0.75, 0.55, 0.15),
+	Color(0.5, 0.5, 0.5), Color(0.6, 0.25, 0.1), Color(0.85, 0.85, 0.82), Color(0.15, 0.4, 0.45)]
+
+
+## Container 6,1 x 2,44 x 2,6 m (längs fw), staplade h högt; korrugerade sidor som ljusa och mörka ränder.
+static func _container(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vector3, v: int, h: int) -> void:
+	var B := Basis(rt, Vector3.UP, fw)
+	for lv in h:
+		var col: Color = BOX_COLS[(v + lv * 3) % BOX_COLS.size()]
+		var y := 1.3 + float(lv) * 2.6
+		Geo.box(st, c + Vector3(0, y, 0), Vector3(1.22, 1.28, 3.05), col, B)
+		# korrugering: tunna ribbor på långsidorna
+		for k in 12:
+			var u := -2.8 + float(k) * 0.51
+			for sg in [-1.0, 1.0]:
+				Geo.box(st, c + fw * u + rt * sg * 1.24 + Vector3(0, y, 0), Vector3(0.02, 1.2, 0.08), col.darkened(0.2), B)
+		# dörrändans låsstänger
+		Geo.box(st, c + fw * 3.07 + Vector3(0, y, 0), Vector3(1.1, 1.2, 0.02), col.darkened(0.12), B)
+
+
+## Påhängsvagn 13,6 m (längs fw): skåp på en ram, hjul bak, stödben fram; variant = färg.
+static func _trailer(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vector3, v: int) -> void:
+	var B := Basis(rt, Vector3.UP, fw)
+	var body: Color = [Color(0.9, 0.9, 0.88), Color(0.85, 0.85, 0.85), Color(0.2, 0.3, 0.55), Color(0.6, 0.12, 0.1), Color(0.3, 0.32, 0.34), Color(0.92, 0.92, 0.9)][v % 6]
+	Geo.box(st, c + Vector3(0, 2.55, 0), Vector3(1.25, 1.35, 6.8), body, B)
+	Geo.box(st, c + Vector3(0, 1.05, 0), Vector3(1.0, 0.15, 6.7), Color(0.12, 0.12, 0.13), B)
+	var tyre := Color(0.08, 0.08, 0.09)
+	for az in [-4.6, -5.9]:
+		for sg in [-1.0, 1.0]:
+			Geo.box(st, c + fw * az + rt * sg * 1.0 + Vector3(0, 0.5, 0), Vector3(0.28, 0.5, 0.5), tyre, B)
+	for sg in [-1.0, 1.0]:
+		Geo.box(st, c + fw * 4.5 + rt * sg * 0.8 + Vector3(0, 0.5, 0), Vector3(0.06, 0.5, 0.06), Color(0.3, 0.3, 0.3), B)
+
+
+## Grus-, sand- eller flishög: en flack kon (åttkant) i två avsatser.
+static func _heap(st: SurfaceTool, c: Vector3, v: int) -> void:
+	var col: Color = [Color(0.55, 0.5, 0.42), Color(0.7, 0.6, 0.42), Color(0.45, 0.32, 0.2)][v % 3]
+	var r0 := 4.2
+	var h := 2.6
+	for i in 10:
+		var a0 := TAU * float(i) / 10.0
+		var a1 := TAU * float(i + 1) / 10.0
+		var p0 := c + Vector3(cos(a0) * r0, 0.0, sin(a0) * r0)
+		var p1 := c + Vector3(cos(a1) * r0, 0.0, sin(a1) * r0)
+		var m0 := c + Vector3(cos(a0) * r0 * 0.45, h * 0.75, sin(a0) * r0 * 0.45)
+		var m1 := c + Vector3(cos(a1) * r0 * 0.45, h * 0.75, sin(a1) * r0 * 0.45)
+		var top := c + Vector3(0, h, 0)
+		var n := (p1 - p0).cross(m0 - p0).normalized()
+		if n.y < 0.0:
+			n = -n
+		Geo.tri(st, p0, p1, m1, n, col.darkened(0.05 * float(i % 3)))
+		Geo.tri(st, p0, m1, m0, n, col.darkened(0.05 * float(i % 3)))
+		Geo.tri(st, m0, m1, top, Vector3.UP, col.lightened(0.05))
+
+
+## Lastpallar i en stapel (n st).
+static func _pallets(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vector3, n: int) -> void:
+	var B := Basis(rt, Vector3.UP, fw)
+	var wood := Color(0.62, 0.5, 0.34)
+	for k in n:
+		var y := 0.07 + float(k) * 0.145
+		Geo.box(st, c + Vector3(0, y, 0), Vector3(0.6, 0.07, 0.4), wood.darkened(0.06 * float(k % 2)), B)
+
+
+## Parkerad personbil (längs fw): kaross, glasad kupé, tak; variant = färg (vanliga bilfärger).
+static func _parked(st: SurfaceTool, c: Vector3, fw: Vector3, rt: Vector3, v: int) -> void:
+	var B := Basis(rt, Vector3.UP, fw)
+	var cols := [Color(0.85, 0.85, 0.86), Color(0.08, 0.08, 0.09), Color(0.45, 0.47, 0.5), Color(0.6, 0.1, 0.1),
+		Color(0.12, 0.2, 0.4), Color(0.7, 0.7, 0.72), Color(0.25, 0.27, 0.3), Color(0.9, 0.9, 0.88)]
+	var cc: Color = cols[v % cols.size()]
+	Geo.box(st, c + Vector3(0, 0.5, 0), Vector3(0.88, 0.32, 2.25), cc, B)
+	Geo.box(st, c + Vector3(0, 1.05, 0) - fw * 0.15, Vector3(0.8, 0.24, 1.2), Color(0.12, 0.14, 0.17), B)
+	Geo.box(st, c + Vector3(0, 1.3, 0) - fw * 0.15, Vector3(0.78, 0.02, 1.05), cc, B)
+	for sx in [-0.78, 0.78]:
+		for sz in [-1.4, 1.4]:
+			Geo.box(st, c + rt * sx + fw * sz + Vector3(0, 0.32, 0), Vector3(0.12, 0.32, 0.32), Color(0.06, 0.06, 0.07), B)
 

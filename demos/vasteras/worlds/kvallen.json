@@ -50,7 +50,7 @@
     "traffic_kind": "city_traffic",
     "cars": 650,
     "walkers": 1200,
-    "parked": 900,
+    "parked": 3500,
     "place": [
      {
       "id": "volvon",
@@ -8215,6 +8215,7 @@
     "buses": 40,
     "tree_scale": [1.15, 1.7],
     "quay_max_area": 400000,
+    "yards": {"min_area": 3000, "cluster_m": 28, "density": 0.68},
     "plazas": {"min_area": 600, "feature_area": 1100, "fountain": 0.5, "market_area": 1400, "market": 0.75, "cafes": 2, "trees": 0.4,
       "cafe_colors": [[[0.85, 0.15, 0.12], [0.95, 0.93, 0.88]], [[0.12, 0.3, 0.2], [0.9, 0.88, 0.8]], [[0.2, 0.22, 0.3], [0.85, 0.82, 0.7]]]},
     "subdivide": {

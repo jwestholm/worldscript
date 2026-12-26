@@ -102,10 +102,15 @@ static func _parked(lots: Array, cap: int, rng: RandomNumberGenerator) -> Array:
 						face = -face if fmod(absf(v), 16.0) >= 8.0 else face
 					var yaw := atan2(face.x, face.y) + (PI if rng.randf() < 0.25 else 0.0)
 					out.append(Transform3D(Basis(Vector3.UP, yaw + rng.randf_range(-0.04, 0.04)), Vector3(c2.x, 0.05, c2.y)))
-					if out.size() >= cap:
-						return out
 				m += 1.0
 			u += 2.5
+	# fler platser än bilar: välj jämnt över alla parkeringar (inte de första fulla och resten tomma)
+	if out.size() > cap and cap > 0:
+		var picked: Array = []
+		var stepf := float(out.size()) / float(cap)
+		for i in cap:
+			picked.append(out[int(float(i) * stepf)])
+		return picked
 	return out
 
 

@@ -10,6 +10,7 @@ const Layout = preload("res://engine/core/layout.gd")
 const Polyline = preload("res://engine/world/polyline.gd")
 const BlockSplit = preload("res://content/generators/city.osm/block_split.gd")
 const Plaza = preload("res://content/generators/city.osm/plaza.gd")
+const Yard = preload("res://content/generators/city.osm/yard.gd")
 
 const CAR := ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link",
 	"tertiary", "tertiary_link", "residential", "unclassified", "living_street"]
@@ -182,6 +183,9 @@ func run(ctx: Object, p: Dictionary, rng: Rng, _lid: String) -> Array:
 	var plz: Dictionary = p.get("plazas", {})
 	if not plz.is_empty() and String(p.get("furniture_kind", "")) != "":
 		plaza_cafes = _furnish_plazas(d, p, plz, rng, chunks, cm, gen, court_trees)
+	var yrd: Dictionary = p.get("yards", {})
+	if not yrd.is_empty() and String(p.get("furniture_kind", "")) != "":
+		_furnish_plazas(d, p, yrd, rng, chunks, cm, gen, court_trees, Yard, ["industrial"])
 	var keys := chunks.keys()
 	keys.sort()
 	for key in keys:
@@ -699,7 +703,7 @@ static func _rail_free(roads: Array, bridges: bool = false) -> Dictionary:
 ## Torg (square/pedestrian-ytor) möbleras av Plaza; upptaget är träd, handplacerade saker, gatumöbler, lyktor,
 ## bilvägar och hus. Möbler och lyktor läggs i rutorna, träden i trees; uteserveringarna returneras som entiteter.
 static func _furnish_plazas(d: Dictionary, p: Dictionary, pz: Dictionary, rng: Object, chunks: Dictionary, cm: float,
-		gen: Dictionary, trees: Array) -> Array:
+		gen: Dictionary, trees: Array, module: GDScript = Plaza, def_areas: Array = ["square", "pedestrian"]) -> Array:
 	var cell := 4.0
 	var occ := {} # Vector2i -> [[Vector2, r]]
 	var mark := func(q: Vector2, r: float) -> void:
@@ -721,7 +725,7 @@ static func _furnish_plazas(d: Dictionary, p: Dictionary, pz: Dictionary, rng: O
 		var fp: Variant = (it0 as Dictionary).get("data", {}).get("length_m", 6.0)
 		mark.call(Vector2(float(at[0]), float(at[1])), float(fp) * 0.5 + 2.0)
 	var cafes: Array = []
-	var kinds: Array = pz.get("areas", ["square", "pedestrian"])
+	var kinds: Array = pz.get("areas", def_areas)
 	for a0 in d.get("areas", []):
 		var a: Dictionary = a0
 		if not String(a["c"]) in kinds:
@@ -761,10 +765,11 @@ static func _furnish_plazas(d: Dictionary, p: Dictionary, pz: Dictionary, rng: O
 				if Geometry2D.get_closest_point_to_segment(q, sg[0], sg[1]).distance_to(q) < float(sg[2]) + r:
 					return true
 			for hp: PackedVector2Array in houses:
-				if Geometry2D.is_point_in_polygon(q, hp):
-					return true
+				for o2 in [Vector2.ZERO, Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
+					if Geometry2D.is_point_in_polygon(q + o2, hp):
+						return true
 			return false
-		var res := Plaza.furnish(pts, int(a.get("id", 0)) % 2147483647, rng, blocked, pz)
+		var res: Dictionary = module.furnish(pts, int(a.get("id", 0)) % 2147483647, rng, blocked, pz)
 		for f in res["f"]:
 			_put(chunks, Vector2(float(f[1]), float(f[2])), cm, "f", f)
 		for l in res["lamps"]:

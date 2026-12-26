@@ -4,7 +4,7 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Gatumöbler i en ruta (generatorn city.osm): övergångsställen (vita zebraränder tvärs över gatan), trafikljus (stolpar på båda sidor med lampor), busshållplatser (kur i glas med tak och skylt, bänk), parkbänkar och fontäner. Lamporna i trafikljusen lyser. På torg: torgstånd med randiga tak och varor, blomlådor i granit, cykelställ, skulpturer på sockel, trädgaller, sällskap som står och pratar och folk som sitter på bänkarna.",
+ "summary": "Gatumöbler i en ruta (generatorn city.osm): övergångsställen (vita zebraränder tvärs över gatan), trafikljus (stolpar på båda sidor med lampor), busshållplatser (kur i glas med tak och skylt, bänk), parkbänkar och fontäner. Lamporna i trafikljusen lyser. På torg: torgstånd med randiga tak och varor, blomlådor i granit, cykelställ, skulpturer på sockel, trädgaller, sällskap som står och pratar och folk som sitter på bänkarna. På industrigårdar: containrar i staplar, påhängsvagnar, grus- och sandhögar, lastpallar och parkerade bilar.",
  "tags": [
   "street",
   "crossing",
@@ -18,7 +18,11 @@
   "stall",
   "planter",
   "sculpture",
-  "people"
+  "people",
+  "container",
+  "trailer",
+  "industrial",
+  "yard"
  ],
  "footprint_m": [
   1.0,

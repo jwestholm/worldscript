@@ -155,6 +155,11 @@
    "default": {},
    "doc": "möblera torg (plaza.gd): {areas: [klasser], min_area, feature_area, fountain, market_area, market, cafes, cafe_kind, cafe_colors, trees, lamp_sort}; {} = av"
   },
+  "yards": {
+   "type": "any",
+   "default": {},
+   "doc": "möblera industrigårdar (yard.gd): {areas: [klasser], min_area, cluster_m, density}: containrar, släp, grushögar och pallar; {} = av"
+  },
   "tree_scale": {
    "type": "any",
    "default": [0.75, 1.25],

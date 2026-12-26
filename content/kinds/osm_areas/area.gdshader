@@ -84,8 +84,34 @@ void fragment() {
 	} else if (k < 8.5) {
 		c *= 0.9 + 0.15 * fine + 0.1 * n;
 	} else if (k < 9.5) {
-		c *= 0.8 + 0.35 * n;
-		c *= 1.0 - 0.15 * smoothstep(0.6, 0.65, fbm2(wp.xz * 0.05));
+		// industrimark: oregelbundna fält (~45 m, förvrängt rutnät) av asfalt med parkeringsrutor, betong, grus
+		// och gräs; mörka fläckar av olja och slitage
+		vec2 q = wp.xz + 18.0 * vec2(fbm2(wp.xz * 0.02), fbm2(wp.xz * 0.02 + 5.0));
+		vec2 cell = floor(q / 45.0);
+		float h = hash12(cell + 3.1);
+		vec2 f = fract(q / 45.0);
+		float edge = smoothstep(0.0, 0.03, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+		vec3 asphalt = vec3(0.25, 0.25, 0.26);
+		vec3 concrete = vec3(0.55, 0.54, 0.51);
+		vec3 gravel = vec3(0.47, 0.43, 0.37);
+		vec3 grass = vec3(0.3, 0.38, 0.17);
+		vec3 base = h < 0.42 ? asphalt : (h < 0.62 ? concrete : (h < 0.82 ? gravel : grass));
+		base *= 0.85 + 0.3 * n;
+		if (h < 0.42) {
+			// parkeringsrutor 2,7 m i rader längs fältet
+			float row = fract(q.y / 16.0);
+			float stall = step(abs(fract(q.x / 2.7) - 0.5), 0.025) * (step(row, 0.3) + step(0.7, row));
+			paint = stall * edge * step(0.75, hash12(cell + 9.0)) * 0.7;
+			base *= 1.0 - 0.18 * smoothstep(0.55, 0.62, fbm2(wp.xz * 0.15));
+		} else if (h < 0.62) {
+			// betongplattor 5 m med fogar
+			float j = max(step(0.97, fract(q.x / 5.0)), step(0.97, fract(q.y / 5.0)));
+			base *= 1.0 - 0.15 * j;
+		} else if (h < 0.82) {
+			base *= 0.8 + 0.4 * fine;
+		}
+		// kanten mellan fälten: en remsa gräs och lite skräp (övergången ser annars ritad ut)
+		c = mix(grass * (0.8 + 0.3 * n), base, edge);
 	} else if (k < 10.5) {
 		c *= 0.75 + 0.5 * gnoise(wp.xz * 7.0);
 	} else if (k < 11.5) {
