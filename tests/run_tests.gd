@@ -1175,7 +1175,8 @@ func _test_framryckning() -> void:
 				bad.append(String(wv.get("name", "")))
 	_ok((d["game_data"]["waves"] as Array).size() >= 3 and bad.is_empty(), "FRAMRYCKNING: tre vågor, varje fiende har minst ett skydd %s" % [bad])
 	# spelen i katalogen (typen game): demonas game_data följer spelets manifest
-	for pair: Array in [["game.framryckning", "res://demos/framryckning/demo.json"], ["game.pang", "res://demos/pang/demo.json"]]:
+	for pair: Array in [["game.framryckning", "res://demos/framryckning/demo.json"], ["game.pang", "res://demos/pang/demo.json"],
+			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"]]:
 		var gm: Dictionary = Catalog.shared().get_entry(String(pair[0]))
 		var dd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(pair[1])))
 		var errs := PackedStringArray()

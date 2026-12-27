@@ -1,0 +1,108 @@
+{
+ "demo": 1,
+ "title": "FRAMRYCKNING",
+ "summary": "Jag vill ha två fiender som rycker fram i en skitig stadsmiljö, vi ska bekämpa dem innan de hinner skjuta oss",
+ "worlds_dir": "worlds",
+ "start_world": "gatan.json",
+ "player": {
+  "eye_m": 1.65,
+  "walk_mps": 1.6,
+  "fly_mps": 4.0,
+  "radius_m": 0.3,
+  "quality": "High",
+  "hud": false,
+  "shoot": {
+   "_note": "5,56x45 mm NATO (M855: 4,0 g, ca 940 m/s): ca 1750 J, 3,8 Ns",
+   "energy_j": 1750,
+   "impulse_ns": 3.76,
+   "penetration": 24,
+   "sound": "gunshot",
+   "db": -4
+  }
+ },
+ "range": {
+  "wall_distance_m": 6.3,
+  "screen_w_cm": 90,
+  "screen_h_cm": 70,
+  "screen_bottom_cm": 105,
+  "eye_cm": 165,
+  "scale": 3.0,
+  "view_m": 3.8,
+  "screen_on_floor": true,
+  "screen_bottom_m": 0.6,
+  "_note": "mått från skjutbanan (range_projection); scale 3 och view_m 3,8: gatan som ett foto från ögonhöjd (horisonten mitt i bilden), så att skydden och husen ryms"
+ },
+ "views": [
+  {
+   "name": "Bakgatan",
+   "screen": [
+    35.0,
+    18.0
+   ],
+   "toward": [
+    35.0,
+    60.0
+   ]
+  }
+ ],
+ "game": "res://content/games/framryckning/game.gd",
+ "game_data": {
+  "title": "FRAMRYCKNING",
+  "lives": 3,
+  "kind": "soldier",
+  "waves": [
+   {
+    "name": "Bakgatan",
+    "view": 0,
+    "enemies": [
+     {
+      "path": [
+       [
+        33.0,
+        52.0
+       ],
+       [
+        33.7,
+        41.2
+       ],
+       [
+        36.3,
+        33.6
+       ],
+       [
+        33.8,
+        22.5
+       ]
+      ],
+      "delay": 0.0,
+      "aim_s": 3.3,
+      "walk_mps": 2.1
+     },
+     {
+      "path": [
+       [
+        37.5,
+        54.0
+       ],
+       [
+        36.3,
+        47.6
+       ],
+       [
+        32.8,
+        35.6
+       ],
+       [
+        35.6,
+        24.0
+       ]
+      ],
+      "delay": 1.6,
+      "aim_s": 3.5,
+      "walk_mps": 2.0
+     }
+    ]
+   }
+  ]
+ }
+}
