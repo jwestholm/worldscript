@@ -12,7 +12,7 @@ processen över stdin/stdout. Inget nätverk används (kontraktet: inget nätver
 
 | flagga | vad |
 |---|---|
-| `--window X,Y,B,H` | ramlöst fönster med klientytan exakt där (skrivbordets bildpunkter), t.ex. värdens kalibrerade spelyta |
+| `--window X,Y,B,H` | ramlöst fönster med klientytan exakt där (skrivbordets bildpunkter), t.ex. värdens kalibrerade spelyta; med `--stdin-shots` även alltid överst (ett klick i värdens fönster under döljer inte spelet) |
 | `--stdin-shots` | läser skott och kommandon på stdin (`engine/player/remote_shots.gd`) |
 | `--colorsafe <val>` | färglager över hela bilden så att en kamera ser kulhål (`engine/presentation/colorsafe.gd`), samma formel som skjutbanans colorsafe |
 | `--debug` | visar debugtexten (annars dold i demon med `player.hud = false`) |

@@ -1912,6 +1912,9 @@ func _place_window() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
 	DisplayServer.window_set_size(Vector2i(int(v[2]), int(v[3])))
 	DisplayServer.window_set_position(Vector2i(int(v[0]), int(v[1])))
+	if ua.has("--stdin-shots"):
+		# styrd av en värd (skjutbanan) vars eget fönster ligger under: ett klick där får inte dölja spelet
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, true)
 
 
 func _process(delta: float) -> void:
