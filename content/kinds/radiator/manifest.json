@@ -30,5 +30,15 @@
    0.5,
    0
   ]
+ },
+ "break": {
+  "material": "metal",
+  "surfaces": {
+   "body": "metal",
+   "iron": "metal"
+  },
+  "anchor": "fixed",
+  "value_sek": 2500,
+  "name": "Element"
  }
 }

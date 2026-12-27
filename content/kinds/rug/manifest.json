@@ -37,5 +37,11 @@
    "default": [],
    "doc": "grundfärg [r,g,b]; tomt = efter variant"
   }
+ },
+ "break": {
+  "material": "fabric",
+  "anchor": "fixed",
+  "value_sek": 1200,
+  "name": "Matta"
  }
 }
