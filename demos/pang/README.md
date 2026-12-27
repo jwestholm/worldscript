@@ -1,14 +1,24 @@
-# PANG!
+# PANG2!
 
-Ett vanligt svenskt hem där allt går sönder på riktigt. Fem skott per rum; skadan räknas i kronor
-och fakturan kommer när rummet är slut. Reglerna (vad som ersätts, lagas eller räknas som
+Vanliga svenska hem där allt går sönder på riktigt. Fem skott per rum; skadan räknas i kronor
+och fakturan kommer när rummet är slut. Tio banor (lägenheter, kök, villa, kontor, stuga, hotell, kafé,
+fest, prylbutik); vänster/höger pil byter bana, `--bana N` börjar på bana N. Debugtexten syns bara med `--debug`.
+I skjutbanan är spelet PANG2! i menyn: riktiga skott, kameran hittar hålen (integrations/skjutbana/README.md). Reglerna (vad som ersätts, lagas eller räknas som
 kedjereaktion) kommer från skjutbanans PANG!; grafiken och fysiken är WorldScripts egna
 (ADR 0007, docs/breakables-plan.md).
 
     demos/pang/spela.sh          # i ett fönster
 
 - Vänsterklick: skott (siktet är muspekaren). Höger musknapp + mus: titta runt.
-- Klick eller Enter: vidare från fakturan.
+- Klick eller Enter: vidare från fakturan. Vänster/höger pil: byt bana.
+
+## Banorna
+
+`demos/pang/tools/banlib.py` bygger en bana ur ett litet Python-recept (rum i meter, köksrader längs väggar, vyer
+genom duken) och vägrar spara färger som skjutbanans kamera har svårt att se (skjutbana/docs/COLOR_GUIDE.md:
+kameran ser nästan bara grönt; mörkt, mörkrött, rent rött, blått och mörkt trä bakom målen ger missade hål).
+`python3 demos/pang/tools/mk_banor.py` bygger banorna och skriver dem i demo.json (`game_data.banor`,
+`views_by_world`); bana 1 är `mk_lagenhet.py`. `python3 tools/range_color_check.py bild.png` mäter en färdig bild.
 
 ## Delar
 
