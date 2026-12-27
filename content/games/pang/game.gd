@@ -78,6 +78,7 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 	if _bar == null:
 		_build_ui()
 		_prewarm_fonts()
+		_warm_tracer.call_deferred()
 	brk.set("deflect", Callable(self, "_deflect"))
 	for sig: String in ["struck", "broke", "fell", "flew"]:
 		var cb := Callable(self, "_on_" + sig)
@@ -384,10 +385,10 @@ func _start_crazy() -> void:
 	var l := Label.new()
 	l.text = "GALEN KULA!"
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 46)
+	l.add_theme_font_size_override("font_size", 48)
 	l.add_theme_color_override("font_color", Color(1.0, 0.35, 0.25))
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	l.add_theme_constant_override("outline_size", 9)
+	l.add_theme_constant_override("outline_size", 8)
 	_feed.add_child(l)
 	var vs := get_viewport().get_visible_rect().size
 	l.size = Vector2(vs.x, 120)
@@ -399,6 +400,15 @@ func _start_crazy() -> void:
 		var tw := l.create_tween()
 		tw.tween_property(l, "modulate:a", 0.0, 0.8)
 		tw.tween_callback(l.queue_free))
+
+
+## Spårljusets material ritas en gång när rummet laddas (annars kompileras det vid första studsen).
+func _warm_tracer() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var c := cam.project_position(get_viewport().get_visible_rect().size * 0.5, cam.near + 0.5)
+	_tracer(c, c + cam.global_transform.basis.x * 0.0005 + cam.global_transform.basis.x * 0.02)
 
 
 ## Ett spårljus längs en studsande kulas väg, så att man ser vart den tog vägen.
@@ -474,7 +484,7 @@ func _pop_combo(n: int) -> void:
 	var l := Label.new()
 	l.text = "KOMBO ×%d" % n
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 34 + mini(n, 10) * 3)
+	l.add_theme_font_size_override("font_size", 48) # en storlek (förvärmd); större kombo = större skala
 	l.add_theme_color_override("font_color", Color(1.0, 0.55 + 0.04 * mini(n, 8), 0.2))
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	l.add_theme_constant_override("outline_size", 8)
@@ -483,9 +493,10 @@ func _pop_combo(n: int) -> void:
 	l.size = Vector2(vs.x, 80)
 	l.position = Vector2(0, vs.y * 0.14)
 	l.pivot_offset = Vector2(vs.x * 0.5, 40)
-	l.scale = Vector2(1.35, 1.35)
+	var big := 1.0 + 0.06 * float(mini(n, 10) - COMBO_MIN)
+	l.scale = Vector2.ONE * big * 1.35
 	var tw := l.create_tween()
-	tw.tween_property(l, "scale", Vector2.ONE, 0.18).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "scale", Vector2.ONE * big, 0.18).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.9)
 	tw.tween_property(l, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(l.queue_free)
@@ -547,8 +558,8 @@ func _final() -> void:
 ## Tecknen ritas första gången de syns (en bildruta på 25–35 ms per ny storlek och kontur):
 ## visa alla storlekar och tecken en gång, osynligt, när rummet laddas.
 func _prewarm_fonts() -> void:
-	var chars := "0123456789 +-.,:!()●○ abcdefghijklmnopqrstuvwxyzåäöABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖé"
-	for spec: Array in [[20, 5], [22, 6], [40, 8], [18, 0], [20, 0], [26, 0], [34, 0]]:
+	var chars := "0123456789 +-.,:!()●○× abcdefghijklmnopqrstuvwxyzåäöABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖé"
+	for spec: Array in [[20, 5], [22, 6], [40, 8], [48, 8], [18, 0], [20, 0], [26, 0], [34, 0]]:
 		var l := Label.new()
 		l.text = chars
 		l.add_theme_font_size_override("font_size", int(spec[0]))

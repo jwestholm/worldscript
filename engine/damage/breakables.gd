@@ -139,6 +139,29 @@ func _prewarm() -> void:
 	var pm := MeshInstance3D.new()
 	pm.mesh = F.to_mesh(p, StandardMaterial3D.new(), _inner_mat("wood", null, Color.WHITE))
 	holder.add_child(pm)
+	# studsar, fönsterglas och vätskor: deras material byggs och ritas en gång nu (annars 15–30 ms mitt i spelet)
+	_sparks(at, Vector3.UP)
+	var gw := MeshInstance3D.new()
+	gw.mesh = F.to_mesh(p, _window_glass_mat(), _window_glass_mat())
+	holder.add_child(gw)
+	var water := Color(0.72, 0.78, 0.8)
+	var wine := Color(0.4, 0.04, 0.09)
+	for jet: bool in [true, false]:
+		var dp := CPUParticles3D.new()
+		dp.amount = 4
+		dp.lifetime = 0.2
+		var dq := QuadMesh.new()
+		dq.size = Vector2(0.001, 0.001)
+		dp.mesh = dq
+		dp.material_override = _drop_mat(water, jet)
+		holder.add_child(dp)
+		dp.emitting = true
+	for c: Color in [water, wine]:
+		var pd := MeshInstance3D.new()
+		pd.mesh = _puddle_mesh(1)
+		pd.scale = Vector3.ONE * 0.001
+		pd.material_override = _puddle_mat(c)
+		holder.add_child(pd)
 	for i: int in 4:
 		await get_tree().process_frame
 	holder.queue_free()
@@ -273,6 +296,15 @@ func _process(delta: float) -> void:
 				var rb := kb as RigidBody3D
 				rb.apply_impulse(kl[1] as Vector3, (kl[2] as Vector3) - rb.global_position)
 		k -= 1
+	var tw0 := Time.get_ticks_usec()
+	var n_w := 0
+	while not _wake_q.is_empty() and n_w < 2 and Time.get_ticks_usec() - tw0 < 2000:
+		var wn: Variant = _wake_q.pop_front()
+		n_w += 1
+		if is_instance_valid(wn) and (wn as Node).is_inside_tree() and _body_of(wn as Node) == null:
+			var wb := promote(wn as Node3D)
+			if wb != null:
+				wb.sleeping = false
 	if not _rebreak_wait.is_empty() and _clock - _last_rebreak >= 0.05:
 		var rw: Array = _rebreak_wait.pop_front()
 		if is_instance_valid(rw[0]):
@@ -745,7 +777,9 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		var liq := _liquid_of(brk, int(e.get("variant", 0)))
 		if not liq.is_empty() and (bool(res["broke"]) or (bool(liq.get("jet", false)) and imp["cause"] == "shot")):
 			ent_node.set_meta("ws_leaked", true)
+			var tlk := Time.get_ticks_usec()
 			_leak(ent_node, pos, nrm, liq)
+			_prof("leak", tlk)
 			res["liquid"] = liq
 	struck.emit(res)
 	return res
@@ -780,13 +814,7 @@ func _leak(ent_node: Node3D, at: Vector3, nrm: Vector3, liq: Dictionary) -> void
 	var qm := QuadMesh.new()
 	qm.size = Vector2(0.012, 0.012) if jet else Vector2(0.01, 0.01)
 	drops.mesh = qm
-	var dm := StandardMaterial3D.new()
-	dm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dm.albedo_color = Color(minf(col.r * 1.1, 1.0), minf(col.g * 1.1, 1.0), minf(col.b * 1.15, 1.0), 0.8) if jet else Color(col.r, col.g, col.b, 0.85)
-	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if jet else BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	dm.roughness = 0.1
-	drops.material_override = dm
+	drops.material_override = _drop_mat(col, jet)
 	add_child(drops)
 	drops.global_position = at + nrm * 0.01
 	drops.emitting = true
@@ -823,13 +851,7 @@ func _leak(ent_node: Node3D, at: Vector3, nrm: Vector3, liq: Dictionary) -> void
 	var r_end := clampf(sqrt(litres / 1000.0 / 0.002 / PI), 0.06, 0.3 if raised else 1.1)
 	var pm := MeshInstance3D.new()
 	pm.mesh = _puddle_mesh(Rng.hash32(ent_node.get_instance_id()))
-	var mm := StandardMaterial3D.new()
-	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mm.albedo_color = Color(col.r * 0.6, col.g * 0.6, col.b * 0.6, 0.55) if col.get_luminance() > 0.4 else Color(col.r, col.g, col.b, 0.8)
-	mm.roughness = 0.03
-	mm.metallic_specular = 0.9
-	mm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	pm.material_override = mm
+	pm.material_override = _puddle_mat(col)
 	pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pm)
 	var pc := Vector3(land.x, fy + 0.003, land.z) if jet else Vector3((floor_hit["position"] as Vector3).x, fy + 0.003, (floor_hit["position"] as Vector3).z)
@@ -849,6 +871,33 @@ func _leak(ent_node: Node3D, at: Vector3, nrm: Vector3, liq: Dictionary) -> void
 	pm.scale = Vector3.ONE * 0.02
 	var tw := pm.create_tween()
 	tw.tween_property(pm, "scale", Vector3(r_end, 1.0, r_end), secs if jet else 1.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+
+
+## Materialen för droppar och pölar: ett per färg (samma inställningar = samma shader, förvärmd vid laddningen).
+func _drop_mat(col: Color, jet: bool) -> Material:
+	var key := "drop_%s_%s" % [jet, col.to_html()]
+	if not _mat_cache.has(key):
+		var dm := StandardMaterial3D.new()
+		dm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		dm.albedo_color = Color(minf(col.r * 1.1, 1.0), minf(col.g * 1.1, 1.0), minf(col.b * 1.15, 1.0), 0.8) if jet else Color(col.r, col.g, col.b, 0.85)
+		dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if jet else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		dm.roughness = 0.1
+		_mat_cache[key] = dm
+	return _mat_cache[key]
+
+
+func _puddle_mat(col: Color) -> Material:
+	var key := "puddle_%s" % col.to_html()
+	if not _mat_cache.has(key):
+		var mm := StandardMaterial3D.new()
+		mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mm.albedo_color = Color(col.r * 0.6, col.g * 0.6, col.b * 0.6, 0.55) if col.get_luminance() > 0.4 else Color(col.r, col.g, col.b, 0.8)
+		mm.roughness = 0.03
+		mm.metallic_specular = 0.9
+		mm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mat_cache[key] = mm
+	return _mat_cache[key]
 
 
 ## Ytan under en punkt (golvet, bordsskivan), förbi lösa bitar och föremålets egen form.
@@ -1460,6 +1509,9 @@ func _remove_comps(mi: MeshInstance3D, which: Dictionary) -> void:
 	_jobs.append(job)
 	mi.mesh = out
 	_tri.erase(src.get_instance_id())
+	var er := _entity_root(mi)
+	if er != null:
+		_box_cache.erase(er.get_instance_id())
 
 
 static func _compute_tri(job: Dictionary) -> void:
@@ -1582,7 +1634,10 @@ func promote(ent_node: Node3D, brk: Dictionary = {}) -> DebrisBody:
 	var sb: Variant = _statics.get(ent_node.get_instance_id())
 	if sb != null and is_instance_valid(sb) and (sb as Node3D).global_transform.is_equal_approx(bxf):
 		ready = (sb as Node).get_meta("shapes", [])
+	var tp := Time.get_ticks_usec()
 	if ready.is_empty():
+		if log_ms:
+			print("  promote %s: formerna räknas om (statiska formen saknas eller har flyttats)" % ent_node.name)
 		var inv0 := bxf.affine_inverse()
 		for pts: PackedVector3Array in _hull_shapes(ent_node, 12):
 			var local := PackedVector3Array()
@@ -1601,9 +1656,14 @@ func promote(ent_node: Node3D, brk: Dictionary = {}) -> DebrisBody:
 		var sh := CollisionShape3D.new()
 		sh.shape = cs as Shape3D
 		body.add_child(sh)
+	_prof("promote shapes", tp)
+	tp = Time.get_ticks_usec()
 	body.mass = _mass_of(ent_node, brk)
 	_drop_static(ent_node)
+	_prof("promote body", tp)
+	tp = Time.get_ticks_usec()
 	_wake_above(_node_box(ent_node), ent_node)
+	_prof("promote wake", tp)
 	return body
 
 
@@ -1992,18 +2052,19 @@ func _wake_above(box: AABB, except: Node) -> void:
 		if b.freeze and probe.has_point(b.global_position):
 			b.freeze = false
 			b.sleeping = false
+	var pc := probe.get_center()
+	var reach := probe.size.length() * 0.5 + 2.5
 	for n: Node in _entity_nodes(world):
-		if n == except or _body_of(n) != null:
+		if n == except or (n as Node3D).global_position.distance_to(pc) > reach or _body_of(n) != null:
 			continue
-		var nb := _node_box(n as Node3D)
+		var nb := _cached_box(n as Node3D)
 		if nb.size == Vector3.ZERO:
 			continue
 		if absf(nb.position.y - top) < 0.08 and nb.intersects(probe) and nb.size.y < 1.2:
 			var brk := break_of(n.get_meta("entity", {}) as Dictionary)
-			if String(brk.get("anchor", "rest")) == "rest":
-				var b := promote(n as Node3D, brk)
-				if b != null:
-					b.sleeping = false
+			if String(brk.get("anchor", "rest")) == "rest" and not _wake_q.has(n):
+				# görs i de närmaste bildrutorna, ett par i taget (sex saker på ett bord i samma bildruta: 9 ms)
+				_wake_q.append(n)
 
 
 # ============================================================ kolliderare
@@ -2632,6 +2693,20 @@ func _meshes(n: Node) -> Array:
 			continue
 		out.append_array(_meshes(c))
 	return out
+
+
+## _node_box för stående föremål, sparad så länge föremålet inte flyttats eller ändrats (en kedja av saker
+## som välter frågade om alla rummets lådor flera gånger: 20 ms).
+var _box_cache := {}
+var _wake_q: Array = [] # föremål som stod på något som började röra sig: blir kroppar strax
+func _cached_box(n: Node3D) -> AABB:
+	var id := n.get_instance_id()
+	var c: Variant = _box_cache.get(id)
+	if c != null and ((c as Array)[0] as Transform3D).is_equal_approx(n.global_transform):
+		return (c as Array)[1]
+	var b := _node_box(n)
+	_box_cache[id] = [n.global_transform, b]
+	return b
 
 
 func _node_box(n: Node3D) -> AABB:
