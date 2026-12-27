@@ -353,3 +353,34 @@ static func loft(st: SurfaceTool, sections: Array, col: Color, seg: int = 3, cap
 		var cf := Vector3(0, (float(sf[2]) + float(sf[3])) * 0.5, sf[0])
 		cap_top(st, last[0], (last[0] as Array).map(func(_x): return Vector3.FORWARD * -1.0), cols, cl, Vector3(0, 0, 1), col, col.a)
 		cap_bottom(st, cf, Vector3(0, 0, -1), col, first[0], (first[0] as Array).map(func(_x): return Vector3(0, 0, -1)), cols, col.a)
+
+
+## Bygger detaljnivåer för en tung mesh. Godot väljer nivå efter skärmstorlek.
+## Full detaljgrad, egna vertexkanaler och ytornas material behålls.
+static func with_lods(mesh: ArrayMesh) -> ArrayMesh:
+	var tris := 0
+	for si: int in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(si)
+		var idx: Variant = arr[Mesh.ARRAY_INDEX]
+		tris += ((idx as PackedInt32Array).size() if idx != null else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+	if tris < 1000:
+		return mesh
+	var im := ImporterMesh.new()
+	for si: int in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(si)
+		if arr[Mesh.ARRAY_INDEX] == null:
+			# LOD kräver index: bygg ett rakt index
+			var nv := (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			var ix := PackedInt32Array()
+			ix.resize(nv)
+			for i: int in nv:
+				ix[i] = i
+			arr[Mesh.ARRAY_INDEX] = ix
+		# behåll egna kanalers format (CUSTOM0-3) och flaggorna, inte vilka fält som finns (det ger arr)
+		var keep := 0xFFFF0000
+		for ci: int in 4:
+			keep |= Mesh.ARRAY_FORMAT_CUSTOM_MASK << (Mesh.ARRAY_FORMAT_CUSTOM_BASE + ci * Mesh.ARRAY_FORMAT_CUSTOM_BITS)
+		im.add_surface(mesh.surface_get_primitive_type(si), arr, [], {}, mesh.surface_get_material(si), mesh.surface_get_name(si), mesh.surface_get_format(si) & keep)
+	im.generate_lods(25.0, 60.0, [])
+	var out: ArrayMesh = im.get_mesh()
+	return out

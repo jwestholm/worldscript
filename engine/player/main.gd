@@ -2009,7 +2009,7 @@ func _do_shot() -> void:
 	get_tree().quit()
 
 
-## Kameran går längs första vyns rutt. Vsync av (om inte --vsync) så att marginalen syns.
+## Mät en namngiven tur eller första vyns rutt. Vsync är av om --vsync saknas.
 func _do_bench() -> void:
 	var dur: float = cli["bench"]
 	var vsync := "--vsync" in OS.get_cmdline_user_args()
@@ -2017,14 +2017,22 @@ func _do_bench() -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	while ctx == null or _job != null:
 		await get_tree().process_frame
-	for i in 30:
+	while _loading != null:
 		await get_tree().process_frame
+	for i: int in 30:
+		await get_tree().process_frame
+	var measure_tour: bool = cli["tour"]
+	if measure_tour:
+		_start_tour(cli["tour_name"])
 	var times := PackedFloat32Array()
 	var draws := 0.0
 	var prims := 0.0
 	var vram := 0.0
 	var t := 0.0
-	var route: Object = ctx.route(String(_views()[0].get("route", "")))
+	var route: Object = null
+	if not measure_tour and not _views().is_empty():
+		route = ctx.route(String(_views()[0].get("route", "")))
+	var frame_us := Time.get_ticks_usec()
 	while t < dur:
 		var dt := get_process_delta_time()
 		t += dt
@@ -2033,7 +2041,9 @@ func _do_bench() -> void:
 			cam.position = pose[0]
 			cam.look_at(pose[1], Vector3.UP)
 		await get_tree().process_frame
-		times.append(get_process_delta_time() * 1000.0)
+		var now := Time.get_ticks_usec()
+		times.append(float(now - frame_us) / 1000.0)
+		frame_us = now
 		draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 		prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 		vram = maxf(vram, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED))
@@ -2045,9 +2055,10 @@ func _do_bench() -> void:
 	for v in times:
 		mean += v
 	mean /= n
-	print("BENCH renderer=%s driver=%s gpu=%s quality=%s vsync=%s season=%s seed=%s entities=%d decor=%d frames=%d avg_fps=%.0f p50=%.1fms p95=%.1fms p99=%.1fms max=%.1fms draw_calls=%.0f primitives=%.0fk vram=%.0fMB ram_static=%.0fMB nodes=%d build=%dms" % [
+	print("BENCH renderer=%s driver=%s gpu=%s tour=%s viewport=%s quality=%s vsync=%s season=%s seed=%s hash=%s entities=%d decor=%d frames=%d avg_fps=%.1f p50=%.3fms p95=%.3fms p99=%.3fms max=%.3fms draw_calls=%.0f primitives=%.0fk vram=%.0fMB ram_static=%.0fMB nodes=%d build=%dms" % [
 		RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name(),
-		RenderingServer.get_video_adapter_name(), quality_names[quality], "on" if vsync else "off", style.season_id, layout["seed"],
+		RenderingServer.get_video_adapter_name(), tour_name if measure_tour else "-", get_viewport().get_visible_rect().size,
+		quality_names[quality], "on" if vsync else "off", style.season_id, layout["seed"], layout_hash.substr(0, 12),
 		layout["entities"].size(), stats.get("decor", 0), times.size(), 1000.0 / mean, pct.call(0.5), pct.call(0.95), pct.call(0.99), sorted[sorted.size() - 1],
 		draws / n, prims / n / 1000.0, vram / 1048576.0, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
 		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), build_ms])

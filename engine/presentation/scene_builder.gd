@@ -7,6 +7,7 @@ extends RefCounted
 ## Körs i en bakgrundstråd: rör inte scenträdet.
 
 const Catalog = preload("res://engine/core/catalog.gd")
+const Geo = preload("res://engine/presentation/geo.gd")
 const Schema = preload("res://engine/core/schema.gd")
 const TerrainBuilder = preload("res://engine/presentation/terrain_builder.gd")
 const WallCheck = preload("res://engine/presentation/wall_check.gd")
@@ -242,37 +243,11 @@ static func build_deferred(jobs: Array, kinds: Dictionary, style: Object, ctx: O
 	return out
 
 
-## Detaljnivåer (LOD) för meshar som finns i många exemplar: Godot väljer en förenklad nivå efter hur stor
-## meshen blir på skärmen (mesh_lod_threshold). Bara för tunga meshar (träd), med samma ytor och material.
+## Delade instansmeshar får detaljnivåer när gruppen är tillräckligt stor.
 static func with_lods(mesh: Mesh, count: int) -> Mesh:
 	if mesh == null or not (mesh is ArrayMesh) or count < 8:
 		return mesh
-	var tris := 0
-	for si in mesh.get_surface_count():
-		var arr := mesh.surface_get_arrays(si)
-		var idx: Variant = arr[Mesh.ARRAY_INDEX]
-		tris += ((idx as PackedInt32Array).size() if idx != null else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
-	if tris < 1000:
-		return mesh
-	var im := ImporterMesh.new()
-	for si in mesh.get_surface_count():
-		var arr := mesh.surface_get_arrays(si)
-		if arr[Mesh.ARRAY_INDEX] == null:
-			# LOD kräver index: bygg ett rakt index
-			var nv := (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-			var ix := PackedInt32Array()
-			ix.resize(nv)
-			for i in nv:
-				ix[i] = i
-			arr[Mesh.ARRAY_INDEX] = ix
-		# behåll egna kanalers format (CUSTOM0-3) och flaggorna, inte vilka fält som finns (det ger arr)
-		var keep := 0xFFFF0000
-		for ci in 4:
-			keep |= Mesh.ARRAY_FORMAT_CUSTOM_MASK << (Mesh.ARRAY_FORMAT_CUSTOM_BASE + ci * Mesh.ARRAY_FORMAT_CUSTOM_BITS)
-		im.add_surface(mesh.surface_get_primitive_type(si), arr, [], {}, mesh.surface_get_material(si), "", mesh.surface_get_format(si) & keep)
-	im.generate_lods(25.0, 60.0, [])
-	var out: ArrayMesh = im.get_mesh()
-	return out
+	return Geo.with_lods(mesh)
 
 
 static func run_decorators(ctx: Object, style: Object) -> Array:

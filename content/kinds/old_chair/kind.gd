@@ -39,7 +39,7 @@ static func _build(v: int, style: Object, wood: Color = Color(0.36, 0.22, 0.12),
 				"back_t": 0.2, "tilt": -0.12, "col": blue, "wood": Color(0.3, 0.18, 0.1),
 				"col_fn": func(q: Vector3) -> Color: return _damask(q, blue),
 				"loose_seat": true, "wing": true, "legs": "taper"})
-	return F.commit(S, style, 0.5)
+	return Geo.with_lods(F.commit(S, style, 0.5))
 
 
 ## Diskret mönstrat tyg: små ljusare romber i rader (vävt mönster).

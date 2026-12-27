@@ -86,7 +86,7 @@ static func _build(v: int, cover: Color, style: Object) -> ArrayMesh:
 		var pw := 0.29 if pillows == 2 else minf(0.3, hw - 0.1)
 		_pillow(S, Vector3(px, mt + 0.08, -ml + 0.27), pw, v)
 	_spread(S, v, hw, -ml + 0.5, ml, mt, float(spec[3]), float(spec[4]), cover)
-	return F.commit(S, style, 0.55)
+	return Geo.with_lods(F.commit(S, style, 0.55))
 
 
 ## Kudde: platt i hörnen och puffig på mitten, lutad mot gaveln, med en intryckt grop där huvudet legat.

@@ -126,10 +126,13 @@ func ground(x: float, z: float, y_ref: float, terrain_h: float, step: float = 0.
 func push_out(p: Vector2, y: float, r: float, body_h: float = 1.6, min_t: float = 0.0) -> Vector2:
 	var k := Vector2i(floori(p.x / CELL), floori(p.y / CELL))
 	var ids: Array = _wall_grid.get(k, [])
-	for it in 2:
-		for i in ids:
+	var low := y + 0.3
+	var high := y + body_h
+	for iteration: int in 2:
+		var start := p
+		for i: int in ids:
 			var w: Dictionary = walls[i]
-			if w["y1"] < y + 0.3 or w["y0"] > y + body_h or float(w["t"]) < min_t:
+			if w["y1"] < low or w["y0"] > high or float(w["t"]) < min_t:
 				continue
 			var a: Vector2 = w["a"]
 			var b: Vector2 = w["b"]
@@ -145,6 +148,10 @@ func push_out(p: Vector2, y: float, r: float, body_h: float = 1.6, min_t: float 
 					d = Vector2(-ab.y, ab.x).normalized()
 					dl = 1.0
 				p = c + d / dl * lim
+		# Samma punkt ger samma svar i nästa pass. De flesta siktprov
+		# står redan fria, så den andra genomgången behövs bara efter en knuff.
+		if p == start:
+			break
 	return p
 
 
