@@ -9,3 +9,10 @@
 - Kräver en ADR: datakälla, licens (Lantmäteriets öppna data är CC0), format och upplösning.
 - Första användning: Västerås, så att Mälarstranden, Djäkneberget och åsen får rätt höjder och broarna
   får verkliga höjdskillnader.
+
+## Godot låser sig ibland vid avslut
+- Efter `--shot` med `--wait` (även i dagsläge, även före december 2026) blir processen ibland kvar efter
+  `get_tree().quit()`: main.gd:s `_exit_tree` hinner klart, sedan väntar alla trådar på en futex och
+  ingen rör sig (dödläge i motorns nedstängning). Slumpmässigt: tre körningar i rad gick bra direkt efter.
+- Ljudsyntesen (cachen växer inte) och laddningszonerna (inga deferred) är uteslutna.
+- Nästa steg: starta under gdb (attach nekas av ptrace_scope) och ta `thread apply all bt` när det hänger.
