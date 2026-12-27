@@ -699,6 +699,8 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	var dir: Vector3 = imp["dir"]
 	if imp["cause"] == "shot":
 		_play("gunshot", pos, -30.0, 0.0) # nedslaget (själva knallen spelas av den som skjuter)
+		if bool(m.get("sparks", false)):
+			_sparks(pos, (nrm - dir * 0.3).normalized()) # stålkärnan mot plåt
 	if loose and not big and not (bool(m.get("brittle", false)) and imp["cause"] == "shot"):
 		# lös del (en bok i hyllan): lossnar och flyger, får ett hål (en tallrik i diskstället krossas i stället)
 		var tl := Time.get_ticks_usec()

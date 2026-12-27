@@ -11,7 +11,7 @@
   "plastic":   {"stop_j_cm": 80, "mode": "split", "form": "shell", "thick": 0.003, "shots": 0.3, "fall_mps": 0, "density": 1100, "inner": [0.85, 0.85, 0.83], "cells": [3, 7], "sound": "plastic_crack", "land": "plastic_tap"},
   "wood":      {"stop_j_cm": 58, "mode": "split", "form": "solid", "shots": 0.2, "fall_mps": 0, "density": 600, "inner": [0.86, 0.72, 0.52], "cells": [3, 7], "grain": true, "sound": "wood_crack", "land": "wood_tap"},
   "board":     {"stop_j_cm": 75, "mode": "split", "form": "solid", "shots": 0.35, "fall_mps": 0, "density": 650, "inner": [0.8, 0.7, 0.55], "cells": [3, 6], "grain": false, "sound": "wood_crack", "land": "wood_tap"},
-  "metal":     {"stop_j_cm": 1800, "mode": "dent", "form": "shell", "thick": 0.001, "shots": 4.0, "fall_mps": 0, "density": 7800, "inner": [0.55, 0.55, 0.56], "cells": [2, 4], "sound": "metal_clang", "land": "metal_tap"},
+  "metal":     {"sparks": true, "stop_j_cm": 1800, "mode": "dent", "form": "shell", "thick": 0.001, "shots": 4.0, "fall_mps": 0, "density": 7800, "inner": [0.55, 0.55, 0.56], "cells": [2, 4], "sound": "metal_clang", "land": "metal_tap"},
   "fabric":    {"stop_j_cm": 5, "mode": "tear", "form": "solid", "shots": 0, "fall_mps": 0, "density": 250, "inner": [0.92, 0.9, 0.86], "cells": [3, 5], "sound": "fabric_rip", "land": "soft_tap"},
   "cloth":     {"stop_j_cm": 5, "mode": "tear", "form": "shell", "thick": 0.002, "shots": 0, "fall_mps": 0, "density": 300, "inner": [0.92, 0.9, 0.86], "cells": [3, 5], "sound": "fabric_rip", "land": "soft_tap"},
   "paper":     {"stop_j_cm": 62, "mode": "tear", "form": "solid", "shots": 0, "fall_mps": 0, "density": 700, "inner": [0.95, 0.94, 0.9], "cells": [3, 5], "sound": "paper_rip", "land": "book_drop"},
