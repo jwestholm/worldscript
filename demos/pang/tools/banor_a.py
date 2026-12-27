@@ -206,7 +206,7 @@ def villa() -> dict:
     m.put("radiator", 0, 0, 0, 0, place="each_window", condition=0.0)
     m.put("curtains", 0, 0, 0, 0, place="each_window", fabric=True, valance=False, color=LINEN)
     b.view("Soffan", "vardag", (3.3, 4.35), (3.3, 0.0), scale=3.4, view_m=3.6)
-    b.view("TV-väggen", "vardag", (3.3, 2.4), (3.3, 5.0), scale=2.7, view_m=3.3)
+    b.view("TV-väggen", "vardag", (3.3, 2.1), (3.3, 5.0), scale=3.0, view_m=3.5, screen_bottom_m=0.3)
     b.view("Matsalen", "matsal", (2.0, 4.45), (2.0, 0.0), scale=3.0, view_m=3.4)
     return b.save()
 
