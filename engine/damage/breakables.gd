@@ -289,7 +289,8 @@ func _process(delta: float) -> void:
 	var k := _kick_later.size() - 1
 	while k >= 0:
 		var kl: Array = _kick_later[k]
-		kl[3] = int(kl[3]) - 1
+		if _wake_q.is_empty():
+			kl[3] = int(kl[3]) - 1 # det som står ovanpå ska ha blivit kroppar först (statiska former håller fast)
 		if int(kl[3]) <= 0:
 			_kick_later.remove_at(k)
 			var kb: Variant = kl[0]
@@ -302,6 +303,10 @@ func _process(delta: float) -> void:
 			elif is_instance_valid(kb):
 				var rb := kb as RigidBody3D
 				rb.apply_impulse(kl[1] as Vector3, (kl[2] as Vector3) - rb.global_position)
+				if log_ms:
+					get_tree().create_timer(1.0).timeout.connect(func() -> void:
+						if is_instance_valid(rb):
+							print("  knuff %s +1 s: lutar %s" % [rb.name, rb.rotation_degrees]))
 		k -= 1
 	var tw0 := Time.get_ticks_usec()
 	var n_w := 0
@@ -1065,7 +1070,8 @@ func _fracture(mi: MeshInstance3D, si: int, ci: int, m: Dictionary, mat_id: Stri
 	var job := {"comp": comp, "m": m, "mat_id": mat_id, "sname": sname, "local_hit": local_hit, "energy": energy,
 		"dir": dir, "imp": imp, "e": e, "mi": mi, "si": si, "pkey": pkey,
 		"seed": Rng.hash32(hash(String(e.get("id", str(mi.get_instance_id())))) ^ (si * 7919) ^ (ci * 104729) ^ (_n * 2654435761)),
-		"framed": _surface_count_live(mi) > 1 or comps.size() > 1, "wall_glass": _is_wall_glass(mi)}
+		"framed": _surface_count_live(mi) > 1 or comps.size() > 1, "wall_glass": _is_wall_glass(mi),
+		"snap": _lying(mi, F.bounds(comp))}
 	# uppdelningen räknas i en bakgrundstråd; delen syns tills bitarna är klara
 	job["task"] = WorkerThreadPool.add_task(_compute_pieces.bind(job), false, "fracture")
 	_jobs.append(job)
@@ -1118,7 +1124,7 @@ static func _compute_pieces(job: Dictionary) -> void:
 	else:
 		var sd := F.seeds(box, local_hit, cells, seed_value, 0.5, 0.3)
 		var longest: int = order[2][1]
-		if String(m.get("mode", "")) == "split" and float(order[2][0]) > 2.5 * float(order[1][0]) and float(order[0][0]) < 0.06 and float(order[2][0]) > 0.3:
+		if bool(job.get("snap", false)) and String(m.get("mode", "")) == "split" and float(order[2][0]) > 2.5 * float(order[1][0]) and float(order[0][0]) < 0.06 and float(order[2][0]) > 0.3:
 			# en bräda (hyllplan, bordsben, ribba): knäcks där kulan tog, två halvor och flisor i brottet
 			var h := local_hit[longest]
 			var d := maxf(minf(h - box.position[longest], box.end[longest] - h) * 0.9, 0.012)
@@ -2476,6 +2482,20 @@ func _sparks(at: Vector3, dir: Vector3) -> void:
 	p.global_position = at
 	p.emitting = true
 	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+
+
+## Ligger delens längsta axel ner (ett hyllplan), eller står den (ett ben)? Ben splittras i stället för att
+## delas i två halvor som blir stående på varandra.
+static func _lying(mi: MeshInstance3D, box: AABB) -> bool:
+	var e := box.size
+	var ax := 0
+	if e.y > e[ax]:
+		ax = 1
+	if e.z > e[ax]:
+		ax = 2
+	var v := Vector3.ZERO
+	v[ax] = 1.0
+	return absf((mi.global_transform.basis * v).normalized().y) < 0.7
 
 
 ## Glaset i ett fönster i byggnadens skal (en spegelyta av sorten glass), eller en skärva som sitter kvar i det.
