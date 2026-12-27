@@ -23,9 +23,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var dv := (_prev_v - v).length()
 		if dv > 0.7:
 			var at := state.get_contact_collider_position(0)
+			var other := state.get_contact_collider_object(0)
 			_cool = 0.1
 			if owner_b != null:
-				owner_b.call_deferred("landed", self, dv, at)
+				owner_b.call_deferred("landed", self, dv, at, other.get_instance_id() if other != null else 0)
 	_prev_v = v
 
 

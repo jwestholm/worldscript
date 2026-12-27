@@ -1834,10 +1834,11 @@ func _hang_count(h: Dictionary, strength: int, at: Vector3, j: Vector3) -> void:
 
 
 ## Något slog i något: går det sönder?
-func landed(body: DebrisBody, speed: float, at: Vector3) -> void:
+func landed(body: DebrisBody, speed: float, at: Vector3, other_id: int = 0) -> void:
 	if not is_instance_valid(body):
 		return
 	var info := body.info
+	_crush(body, speed, at, other_id)
 	var mat_id: String = info.get("material", "")
 	if info.has("piece"):
 		var m: Dictionary = mats.get(mat_id, {})
@@ -1877,6 +1878,58 @@ func landed(body: DebrisBody, speed: float, at: Vector3) -> void:
 					any = true
 	if not any:
 		_play("thud", at, clampf(-24.0 + speed * 3.0, -26.0, -4.0), 0.1)
+
+
+## Det som faller slår sönder det det landar på (glaset under boken, tallriken under hyllbrädan):
+## fallenergin mot sprött material nära kontakten. Kombos.
+const CRUSH_J := 4.0 # så mycket fallenergi krossar glas och porslin
+func _crush(body: DebrisBody, speed: float, at: Vector3, other_id: int) -> void:
+	if other_id == 0 or speed < 1.2:
+		return
+	var ke := 0.5 * body.mass * speed * speed
+	if ke < CRUSH_J:
+		return
+	var other: Object = instance_from_id(other_id)
+	if other is DebrisBody:
+		var ob := other as DebrisBody
+		if ob != body and bool(ob.info.get("whole", false)) and bool((mats.get(String(ob.info.get("material", "")), {}) as Dictionary).get("brittle", false)):
+			_rebreak(ob, speed, at)
+		return
+	var ent: Node3D = null
+	for sid: Variant in _statics:
+		if _statics[sid] == other:
+			var on: Object = instance_from_id(int(sid))
+			if on is Node3D:
+				ent = on as Node3D
+			break
+	if log_ms:
+		print("  landar på %s (%s) %.1f J" % [ent.name if ent != null else str(other), String(ent.get_meta("entity", {}).get("kind", "")) if ent != null else "-", ke])
+	if ent == null or not is_instance_valid(ent) or _structural(ent):
+		return
+	var e: Dictionary = ent.get_meta("entity", {})
+	var brk := break_of(e)
+	var man := _manifest(e)
+	for mi: MeshInstance3D in _meshes(ent):
+		for si: int in mi.mesh.get_surface_count():
+			var sname := _surface_name(mi.mesh, si)
+			var mat2 := material_of(sname, brk, man)
+			var m2: Dictionary = mats.get(mat2, {})
+			if not bool(m2.get("brittle", false)):
+				continue
+			var comps := _comps(mi, si)
+			for ci: int in comps.size():
+				var cb := _global_box(mi, F.bounds(comps[ci] as Dictionary))
+				if not cb.grow(0.03).has_point(at):
+					continue
+				var local := mi.global_transform.affine_inverse() * at
+				var res := {"entity": String(e.get("id", "")), "kind": String(e.get("kind", "")), "variant": int(e.get("variant", 0)), "material": mat2,
+					"at": at, "cause": "fall", "surface": sname, "value": brk.get("value_sek", 0), "broke": true}
+				_fracture(mi, si, ci, m2, mat2, sname, local, clampf(ke / 40.0, 0.2, 1.0), Vector3.DOWN,
+					{"cause": "fall", "energy": speed, "depth": 0}, e)
+				broke.emit(res)
+				if log_ms:
+					print("  krossad av fall: %s %s (%.0f J)" % [ent.name, mat2, ke])
+				return
 
 
 func _rebreak(body: DebrisBody, speed: float, at: Vector3) -> void:
