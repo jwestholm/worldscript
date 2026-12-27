@@ -53,7 +53,12 @@ var _guess_cache := {}
 var _brk_cache := {}
 var _pick_list: Array[Node3D] = []
 var _pick_dirty := true
-var _pick_stale := false # något har tagits bort: listan rensas när det är lugnt
+var _pick_stale := false
+var _measuring := false
+var _structure_built := false
+var _shot_t := -10.0
+var _shot_rest: Array[Dictionary] = [] # kulor som gått igenom något och fortsätter nästa bildruta
+var _last_proc_ms := 0.0 # hur lång förra bildrutans _process var (för SLOW FRAME) # något har tagits bort: listan rensas när det är lugnt
 var _warm: Array[Material] = []
 var _static_pending := {} # entitets-id -> jobb
 var _was_ready := false
@@ -108,7 +113,7 @@ func _prewarm() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	var at := cam.global_position - cam.global_transform.basis.z * 0.6
+	var at := _warm_point(cam, 0.1)
 	var holder := Node3D.new()
 	add_child(holder)
 	holder.global_position = at
@@ -155,13 +160,20 @@ func _note_materials(n: Node3D) -> void:
 				_warm.append(mat)
 
 
+## En punkt mitt i bilden strax bortom kamerans närplan: det som förvärms måste ritas på riktigt (i
+## skjutbanevyn klipps allt närmare än duken, 6 m bort, och då kompilerades ingenting i förväg).
+func _warm_point(cam: Camera3D, extra: float) -> Vector3:
+	var c := get_viewport().get_visible_rect().size * 0.5
+	return cam.project_position(c, cam.near + 0.4 + extra)
+
+
 func _warm_some() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	var holder := Node3D.new()
 	add_child(holder)
-	holder.global_transform = Transform3D(cam.global_transform.basis, cam.global_position - cam.global_transform.basis.z * 0.5)
+	holder.global_transform = Transform3D(cam.global_transform.basis, _warm_point(cam, 0.0))
 	var p := F.prism(PackedVector2Array([Vector2(0, 0), Vector2(0.0008, 0), Vector2(0, 0.0008)]), 0.0004, Color.WHITE, Color.WHITE)
 	var n := 0
 	while not _warm.is_empty() and n < 24:
@@ -179,9 +191,15 @@ func _warm_some() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	var t_proc := Time.get_ticks_usec()
+	if log_ms and not _measuring:
+		_measuring = true
+		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	if log_ms and delta > 0.022 and _clock > 3.0:
-		print("SLOW FRAME %.1f ms bodies=%d jobs=%d spawn_q=%d queue=%d  draws %d prims %d" % [delta * 1000.0, _bodies.size(), _jobs.size(), _spawn_q.size(), _queue.size(),
-			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		var vp := get_viewport().get_viewport_rid()
+		print("SLOW FRAME %.1f ms bodies=%d jobs=%d spawn_q=%d queue=%d  draws %d prims %d  render cpu %.1f gpu %.1f  last process %.1f" % [delta * 1000.0, _bodies.size(), _jobs.size(), _spawn_q.size(), _queue.size(),
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+			RenderingServer.viewport_get_measured_render_time_cpu(vp), RenderingServer.viewport_get_measured_render_time_gpu(vp), _last_proc_ms])
 	_jobs_tick()
 	if _pick_dirty and _jobs.is_empty() and _spawn_q.is_empty():
 		# i ett lugnt ögonblick, inte när nästa skott kommer
@@ -214,8 +232,18 @@ func _process(delta: float) -> void:
 			_note_materials(n as Node3D)
 			if _clock > 3.0:
 				_prof("static queued %s" % (n as Node).name, tsf)
+	if _queue.is_empty() and not _structure_built and world != null:
+		_structure_built = true
+		var cam := get_viewport().get_camera_3d()
+		_structure_colliders(cam.global_position if cam != null else Vector3.ZERO, 1.0e5)
 	if _queue.is_empty() and not _warm.is_empty():
 		_warm_some()
+	if not _shot_rest.is_empty():
+		var r: Dictionary = _shot_rest.pop_front()
+		_shot_step(r["from"], r["dir"], float(r["energy"]), float(r["impulse"]), int(r["pen"]), int(r["depth"]))
+	_last_proc_ms = (Time.get_ticks_usec() - t_proc) / 1000.0
+	if log_ms and _clock - _shot_t < 0.4:
+		print("  frame %.1f ms (process %.1f, physics %.1f) t=%.3f" % [delta * 1000.0, _last_proc_ms, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, _clock - _shot_t])
 
 
 # ============================================================ skott och träffar
@@ -227,31 +255,30 @@ func shoot(origin: Vector3, dir: Vector3, weapon: Dictionary = {}) -> Dictionary
 	var energy := float(weapon.get("energy_j", 120.0))
 	var impulse := float(weapon.get("impulse_ns", 0.9))
 	var pen := int(weapon.get("penetration", 2))
-	var first: Dictionary = {}
-	var from := origin
-	for depth: int in pen + 1:
-		var tq := Time.get_ticks_usec()
-		var hit := pick(from, dir, 80.0)
-		_prof("pick", tq)
-		if hit.is_empty():
-			break
-		tq = Time.get_ticks_usec()
-		_colliders_near(hit["pos"] as Vector3, 3.0)
-		_prof("colliders", tq)
-		var imp := {"cause": "shot", "point": hit["pos"], "dir": dir, "energy": energy, "impulse": impulse,
-			"contact": "point", "depth": depth}
-		var ta := Time.get_ticks_usec()
-		var res := _apply(hit, imp)
-		_prof("apply total", ta)
-		if first.is_empty():
-			first = res
-		# genom tunt och sprött (glas, tyg, papper, tunna skivor) fortsätter kulan, svagare
-		if not bool(res.get("pass", false)):
-			break
-		energy *= 0.55
-		impulse *= 0.6
-		from = (hit["pos"] as Vector3) + dir * 0.02
-	return first
+	_shot_t = _clock
+	return _shot_step(origin, dir, energy, impulse, pen, 0)
+
+
+## Ett steg av kulans väg. Går den igenom (glas, tyg, papper, tunna skivor) fortsätter den, svagare, i
+## nästa bildruta: hela vägen i en och samma bildruta tog 7 ms och fick bildrutan att missa 60 Hz.
+func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen: int, depth: int) -> Dictionary:
+	var tq := Time.get_ticks_usec()
+	var hit := pick(from, dir, 80.0)
+	_prof("pick", tq)
+	if hit.is_empty():
+		return {}
+	tq = Time.get_ticks_usec()
+	_colliders_near(hit["pos"] as Vector3, 3.0)
+	_prof("colliders", tq)
+	var imp := {"cause": "shot", "point": hit["pos"], "dir": dir, "energy": energy, "impulse": impulse,
+		"contact": "point", "depth": depth}
+	var ta := Time.get_ticks_usec()
+	var res := _apply(hit, imp)
+	_prof("apply total", ta)
+	if bool(res.get("pass", false)) and depth < pen:
+		_shot_rest.append({"from": (hit["pos"] as Vector3) + dir * 0.02, "dir": dir, "energy": energy * 0.55,
+			"impulse": impulse * 0.6, "pen": pen, "depth": depth + 1})
+	return res
 
 
 ## Generell påverkan på en punkt (spöken, kast, explosioner): samma väg som ett skott.
@@ -1479,6 +1506,15 @@ func _wake_above(box: AABB, except: Node) -> void:
 # ============================================================ kolliderare
 
 func _colliders_near(at: Vector3, r: float) -> void:
+	_structure_colliders(at, r)
+	for n: Node in _entity_nodes(world):
+		if (n as Node3D).global_position.distance_to(at) < r + 1.5:
+			_static_for(n as Node3D, true)
+
+
+## Väggar, bjälklag och marken som enkla lådor (de som är närmare än r från at). Byggs alla under
+## laddningen; förut byggdes de vid första skottet och det kostade 7 ms mitt i skottet.
+func _structure_colliders(at: Vector3, r: float) -> void:
 	if ctx != null and ctx.get("structure") != null:
 		var stc: Object = ctx.structure
 		var walls: Array = stc.walls
@@ -1531,9 +1567,6 @@ func _colliders_near(at: Vector3, r: float) -> void:
 		_ground.add_child(sh)
 		add_child(_ground)
 		_ground.global_position = Vector3(0, float(ctx.height(at.x, at.z)), 0)
-	for n: Node in _entity_nodes(world):
-		if (n as Node3D).global_position.distance_to(at) < r + 1.5:
-			_static_for(n as Node3D, true)
 
 
 func _static_for(n: Node3D, sync := false) -> void:
