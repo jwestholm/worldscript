@@ -142,6 +142,11 @@
    "Väggskåp med porslin",
    "Vitrinskåp med porslin och glas",
    "Kyl/frys"
-  ]
+  ],
+  "part_share": {
+   "smoked": 0.15,
+   "glass": 0.2,
+   "hob": 0.35
+  }
  }
 }

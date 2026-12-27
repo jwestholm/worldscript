@@ -16,7 +16,7 @@ const TEAR := ["fabric", "paper", "plant"]
 const TEAR_SHARE := 0.15
 
 var main: Node = null
-var _torn := {} # entitet -> skottet då den senast fick ett hål
+var _hit_kr := {} # entitet -> [skottnummer, det skottet har kostat]
 var brk: Node = null
 var data: Dictionary = {}
 var rooms: Array = []
@@ -118,7 +118,7 @@ func _on_struck(info: Dictionary) -> void:
 		_charge("wall", String(room.get("wall", "Väggen")), int(room.get("wall_sek", 150)), "%d hål" % _walls if _walls > 1 else "hål", info.get("at", Vector3.ZERO) as Vector3)
 		return
 	var price := _price(info)
-	_charge(id, _name(info), int(round(price * REPAIR_SHARE)), "lagas", info.get("at", Vector3.ZERO) as Vector3, price)
+	_charge_hit(info, id, int(round(price * REPAIR_SHARE)), "lagas", price)
 
 
 func _on_broke(info: Dictionary) -> void:
@@ -129,16 +129,34 @@ func _on_broke(info: Dictionary) -> void:
 	var mat := String(info.get("material", ""))
 	var chain := String(info.get("cause", "shot")) != "shot"
 	if not chain and mat in TEAR:
-		# ett skott genom flera lager (täcke, bäddmadrass, madrass) räknas en gång
-		if int(_torn.get(id, -1)) == shots:
-			return
-		_torn[id] = shots
-		_charge(id, _name(info), maxi(1, int(round(price * TEAR_SHARE))), "lagas", info.get("at", Vector3.ZERO) as Vector3, price)
+		# ett hål i tyget lagas; ett skott genom flera lager (täcke, bäddmadrass, madrass) räknas en gång
+		_charge_hit(info, id, maxi(1, int(round(price * TEAR_SHARE))), "lagas", price)
 		return
-	if mat in NO_REPAIR or chain:
-		_charge(id, _name(info), price, "kedjereaktion" if chain else "ersätts", info.get("at", Vector3.ZERO) as Vector3, price)
+	var share := _part_share(info)
+	if share > 0.0 and not chain:
+		# en utbytbar del (ugnsluckans glas, vitrinskåpets glasdörr, garderobens spegel): delen byts, inte allt
+		_charge_hit(info, id, maxi(1, int(round(price * share))), "ny del", price)
+		return
+	if chain:
+		_charge(id, _name(info), price, "kedjereaktion", info.get("at", Vector3.ZERO) as Vector3, price)
+	elif mat in NO_REPAIR:
+		_charge_hit(info, id, price, "ersätts", price)
 	else:
-		_charge(id, _name(info), int(round(price * 0.5)), "lagas", info.get("at", Vector3.ZERO) as Vector3, price)
+		_charge_hit(info, id, int(round(price * 0.5)), "lagas", price)
+
+
+## Ett skott kostar ett föremål en gång: går kulan genom glaset och in i ugnen räknas det dyraste av de två.
+func _charge_hit(info: Dictionary, id: String, kr: int, note: String, price: int) -> void:
+	var sn := int(info.get("shot", -1))
+	var prev: Array = _hit_kr.get(id, [-2, 0])
+	if int(prev[0]) == sn:
+		var extra := kr - int(prev[1])
+		_hit_kr[id] = [sn, maxi(kr, int(prev[1]))]
+		if extra > 0:
+			_charge(id, _name(info), extra, note, info.get("at", Vector3.ZERO) as Vector3, price)
+		return
+	_hit_kr[id] = [sn, kr]
+	_charge(id, _name(info), kr, note, info.get("at", Vector3.ZERO) as Vector3, price)
 
 
 func _on_fell(info: Dictionary) -> void:
@@ -183,6 +201,12 @@ func _price(info: Dictionary) -> int:
 	return int((data.get("prices", {}) as Dictionary).get(String(info.get("kind", "")), 300))
 
 
+## Andel av priset när just den här ytan går sönder (kindens break.part_share), annars 0.
+func _part_share(info: Dictionary) -> float:
+	var b: Dictionary = brk.break_of({"kind": info.get("kind", ""), "variant": info.get("variant", 0)})
+	return float((b.get("part_share", {}) as Dictionary).get(String(info.get("surface", "")), 0.0))
+
+
 func _name(info: Dictionary) -> String:
 	var b: Dictionary = brk.break_of({"kind": info.get("kind", ""), "variant": info.get("variant", 0)})
 	var names: Array = b.get("name_by_variant", [])
@@ -215,7 +239,7 @@ func _start_room(i: int) -> void:
 func _reset_all() -> void:
 	total = 0
 	charged.clear()
-	_torn.clear()
+	_hit_kr.clear()
 	full.clear()
 	_start_room(0)
 

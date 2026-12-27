@@ -50,6 +50,9 @@
    "Garderob i ek, tre dörrar",
    "Garderob med skjutdörrar"
   ],
-  "name": "Garderob med spegeldörr"
+  "name": "Garderob med spegeldörr",
+  "part_share": {
+   "mirror": 0.12
+  }
  }
 }

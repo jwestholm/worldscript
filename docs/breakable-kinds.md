@@ -48,9 +48,14 @@ mer kinden berättar om sig själv.
   "hang": {"node": "Hang", "strength": 2},  // del som hänger i en punkt: gungar och släpper efter 'strength' skott/stötar
   "mass_kg": 12,                      // annars uppskattat ur volym och densitet
   "light_requires": ["bulb"],
-  "value_sek": 899                    // (spel) vad saken kostar, används av PANG!
+  "value_sek": 899,                   // (spel) vad saken kostar, används av PANG!
+  "part_share": {"smoked": 0.15}      // (spel) ytor som är en utbytbar del: andel av priset när de går sönder
 }
 ```
+
+Det som vilar på en del som krossas (frukten i skålen, blommorna i vasen, skärmen på bordslampans fot)
+lossnar och faller av sig självt; lossnar ytan i `light_requires` slocknar lampan. Inget att
+deklarera, utom i taklampor (`anchor: ceiling`) där inget faller den vägen.
 
 ## Utseende
 

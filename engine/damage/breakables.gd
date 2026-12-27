@@ -440,7 +440,7 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	var m: Dictionary = mats.get(mat_id, mats.get("wood", {}))
 	var res := {"entity": String(e.get("id", "")), "kind": String(e.get("kind", "")), "variant": int(e.get("variant", 0)), "material": mat_id,
 		"at": hit["pos"], "normal": hit["normal"], "broke": false, "cause": imp["cause"], "surface": sname,
-		"value": brk.get("value_sek", 0)}
+		"value": brk.get("value_sek", 0), "shot": _shot_no}
 	if ci < 0:
 		struck.emit(res)
 		return res
