@@ -70,6 +70,7 @@ var stereo: MeshInstance3D ## 3D-läget (av som standard): demo.stereo {mode, di
 var reflections: Node3D # speglar och glas (engine/presentation/reflections.gd)
 var breakables: Node3D # saker som går sönder (engine/damage/breakables.gd); på när demot har player.shoot
 var _shoot_cfg: Dictionary = {} # demo.player.shoot: musen siktar, vänsterklick skjuter, högerknapp tittar
+var _fresh_once := false # nästa ombyggnad återanvänder inget (reset_world)
 var game: Node = null # demots spelregler (demo.game: sökväg till ett skript med setup(main, breakables))
 var avatar: Node3D # spelarens kropp, bara synlig i speglar
 var dread: Node # rädsla: hjärta, andning, synfält, bildfel (demo.player.dread)
@@ -994,6 +995,9 @@ func _rebuild() -> void:
 ## nycklarna på de byggda noderna (scene_builder sätter meta "ws_key") och terrängens signatur och rutnät.
 ## --no-reuse (eller demots player.reuse = false) bygger alltid allt.
 func _reuse_cfg() -> Dictionary:
+	if _fresh_once:
+		_fresh_once = false
+		return {}
 	if world_root == null or "--no-reuse" in OS.get_cmdline_user_args() or demo.get("player", {}).get("reuse", true) == false:
 		return {}
 	var keys := {}
@@ -1216,7 +1220,8 @@ func _apply_build(res: Dictionary) -> void:
 		weather.flashed.connect(haunt.on_flash)
 	build_ms = Time.get_ticks_msec() - int(res["t0"])
 	var ua2 := OS.get_cmdline_user_args()
-	if "--no-hud" in ua2 or (first and not bool(demo.get("player", {}).get("hud", true)) and not "--hud" in ua2):
+	# --debug (eller --hud) visar debugtexten även i demon som döljer den
+	if "--no-hud" in ua2 or (first and not bool(demo.get("player", {}).get("hud", true)) and not "--hud" in ua2 and not "--debug" in ua2):
 		hud_visible = false # rena bilder (filminspelning, skärmdumpar, visning: demots player.hud = false; H visar)
 	var hv := ua2.find("--haunt-verify")
 	if first and hv >= 0 and hv + 1 < ua2.size():
@@ -1519,6 +1524,13 @@ func shoot_at(screen: Vector2) -> Dictionary:
 
 
 ## Ställer kameran i en av demots vyer (för spelskript).
+## Bygger om världen från dokumentet utan att återanvända något (ett spel som börjar om: allt som gått
+## sönder blir helt igen). Spelet får setup() på nytt när den nya världen står klar.
+func reset_world() -> void:
+	_fresh_once = true
+	_rebuild()
+
+
 func set_view(i: int) -> void:
 	_set_view(i)
 

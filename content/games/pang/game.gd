@@ -74,6 +74,8 @@ var _last_bounce := {}   # skottnummer -> var den senast studsade
 var _first_dir := {}     # skottnummer -> riktningen kulan sköts i
 var _crazy_label: Label = null
 var _floors := 0
+var _resetting := false # lägenheten byggs om (spela igen)
+var _started := false
 
 
 func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
@@ -94,18 +96,22 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 		if brk.is_connected(sig, cb):
 			continue
 		brk.connect(sig, cb)
-	# --view N på kommandoraden börjar i det rum som har den vyn (för att prova ett rum direkt)
+	_resetting = false
+	# --view N på kommandoraden börjar i det rum som har den vyn (för att prova ett rum direkt; bara första gången)
 	var want := -1
-	if "cli" in main:
+	if "cli" in main and not _started:
 		want = int((main.get("cli") as Dictionary).get("view", 0))
 	if want > 0:
 		for k: int in rooms.size():
 			if int((rooms[k] as Dictionary).get("view", -1)) == want:
 				room_i = k
+	_started = true
 	_start_room(room_i)
 
 
 func can_shoot() -> bool:
+	if _resetting:
+		return false
 	if brk != null and brk.has_method("is_ready") and not bool(brk.call("is_ready")):
 		return false
 	return shots < per_room and not _invoice.visible and not _done
@@ -113,6 +119,10 @@ func can_shoot() -> bool:
 
 ## Klick när man inte kan skjuta: vidare från fakturan.
 func click() -> void:
+	if _done and not _resetting:
+		_done = false # slutfakturan: ett skott (eller klick) börjar om
+		_reset_all()
+		return
 	if _invoice.visible:
 		_invoice.visible = false
 		if room_i + 1 < rooms.size():
@@ -560,6 +570,13 @@ func _reset_all() -> void:
 	charged.clear()
 	_hit_kr.clear()
 	full.clear()
+	room_i = 0
+	if main != null and main.has_method("reset_world"):
+		# lägenheten byggs om hel; setup() kommer igen när den står klar och börjar i första rummet
+		_resetting = true
+		_invoice.visible = false
+		main.call("reset_world")
+		return
 	_start_room(0)
 
 
@@ -596,7 +613,7 @@ func _final() -> void:
 		st += "\nBästa kombo: %d saker" % game_best_combo
 	if game_ricochets > 0:
 		st += "\nRikoschetter: %d" % game_ricochets
-	_invoice_text.text = "[font_size=34][b]SLUTFAKTURA[/b][/font_size]\n\n[font_size=26]%s kr[/font_size]\n\n%d rum, %d skott.\n[color=#ffb040]%s[/color]\n\n[color=#9a9a9a]Enter: spela igen[/color]" % [_kr(total), rooms.size(), rooms.size() * per_room, st]
+	_invoice_text.text = "[font_size=34][b]SLUTFAKTURA[/b][/font_size]\n\n[font_size=26]%s kr[/font_size]\n\n%d rum, %d skott.\n[color=#ffb040]%s[/color]\n\n[color=#9a9a9a]Skjut eller klicka: spela igen[/color]" % [_kr(total), rooms.size(), rooms.size() * per_room, st]
 	_invoice.visible = true
 	_done = true
 

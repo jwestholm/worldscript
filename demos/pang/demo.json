@@ -10,6 +10,7 @@
   "fly_mps": 4.0,
   "radius_m": 0.3,
   "quality": "High",
+  "hud": false,
   "shoot": {
    "_note": "5,56x45 mm NATO (M855: 4,0 g, ca 940 m/s): ca 1750 J, 3,8 Ns",
    "energy_j": 1750,
