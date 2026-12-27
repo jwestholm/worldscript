@@ -43,21 +43,22 @@ static func fit(objects: Node, structure: Object, skip: Array = [], margin: floa
 		var e: Dictionary = nd.get_meta("entity")
 		if String(e.get("kind", "")) in skip or nd.get_meta("wall_fit", true) == false:
 			continue
-		var pts := _points(nd, 1500, false)
-		if pts.is_empty():
+		# först meshernas boxar (AABB:ns hörn, utan att läsa hörnpunkterna: surface_get_arrays väntar in
+		# renderingstråden, ungefär en bildruta per yta). Boxen innehåller alla hörnpunkter: går den fri från
+		# väggarna gör föremålet det också. Bara de som når in läses exakt.
+		var box := _points(nd, 0, false, true)
+		if box.is_empty():
 			continue
-		var near: Array = _near(pts, walls).filter(func(w: Dictionary) -> bool: return w["owner"] != e.get("id", ""))
+		var near: Array = _near(box, walls).filter(func(w: Dictionary) -> bool: return w["owner"] != e.get("id", ""))
 		if near.is_empty():
 			continue
 		var c3: Vector3 = (nd as Node3D).position
-		var total := Vector2.ZERO
-		for it in 3:
-			var push := Vector2.ZERO
-			for w in near:
-				push += _push(pts, w, Vector2(c3.x, c3.z) + total, total, margin)
-			if push.length() < 0.001:
-				break
-			total += push
+		if _fit_push(box, near, c3, margin).length() < 0.002:
+			continue
+		var pts := _points(nd, 1500, false)
+		if pts.is_empty():
+			continue
+		var total := _fit_push(pts, near, c3, margin)
 		if total.length() < 0.002:
 			continue
 		if total.length() > MAX_PUSH:
@@ -69,6 +70,19 @@ static func fit(objects: Node, structure: Object, skip: Array = [], margin: floa
 		structure.move_owner(String(e.get("id", "")), Transform2D(0.0, total))
 		moved += 1
 	return moved
+
+
+## Hur långt punkterna måste flyttas ut ur väggarna (några varv, väggarna kan knuffa åt olika håll).
+static func _fit_push(pts: PackedVector3Array, near: Array, c3: Vector3, margin: float) -> Vector2:
+	var total := Vector2.ZERO
+	for it in 3:
+		var push := Vector2.ZERO
+		for w in near:
+			push += _push(pts, w, Vector2(c3.x, c3.z) + total, total, margin)
+		if push.length() < 0.001:
+			break
+		total += push
+	return total
 
 
 static func _walls(structure: Object) -> Array:
@@ -159,18 +173,23 @@ static func _near(pts: PackedVector3Array, walls: Array) -> Array:
 
 
 ## Hörnpunkterna i nodens meshar, i förälderns rum (= världen för entitetsnoder). all = även wall_fit=false.
-static func _points(nd: Node3D, max_pts: int, all: bool) -> PackedVector3Array:
+## box = bara hörnen på varje mesh AABB (billigt, ingen läsning från renderingsservern).
+static func _points(nd: Node3D, max_pts: int, all: bool, box: bool = false) -> PackedVector3Array:
 	var pts := PackedVector3Array()
-	_collect(nd, nd.transform, pts, max_pts, all)
+	_collect(nd, nd.transform, pts, max_pts, all, box)
 	return pts
 
 
-static func _collect(n: Node, xf: Transform3D, pts: PackedVector3Array, max_pts: int, all: bool) -> void:
+static func _collect(n: Node, xf: Transform3D, pts: PackedVector3Array, max_pts: int, all: bool, box: bool = false) -> void:
 	if n.has_meta("in_wall"):
 		return
 	if not all and n.get_meta("wall_fit", true) == false:
 		return
-	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and (n as MeshInstance3D).visible:
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and (n as MeshInstance3D).visible and box:
+		var bb: AABB = (n as MeshInstance3D).mesh.get_aabb()
+		for ci in 8:
+			pts.append(xf * bb.get_endpoint(ci))
+	elif n is MeshInstance3D and (n as MeshInstance3D).mesh != null and (n as MeshInstance3D).visible:
 		var m: Mesh = (n as MeshInstance3D).mesh
 		for si in m.get_surface_count():
 			var arr: Array = m.surface_get_arrays(si)
@@ -180,9 +199,9 @@ static func _collect(n: Node, xf: Transform3D, pts: PackedVector3Array, max_pts:
 				pts.append(xf * vs[i])
 	for c in n.get_children():
 		if c is Node3D:
-			_collect(c, xf * (c as Node3D).transform, pts, max_pts, all)
+			_collect(c, xf * (c as Node3D).transform, pts, max_pts, all, box)
 		else:
-			_collect(c, xf, pts, max_pts, all)
+			_collect(c, xf, pts, max_pts, all, box)
 
 
 ## Dörrblad: svängintervallet [min, max] krymps så att bladet aldrig går in i en vägg (uppslaget mot väggen,
