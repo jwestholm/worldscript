@@ -21,6 +21,7 @@
  "height_m": 1.9,
  "variants": 8,
  "params": {
+  "pane": {"type": "bool", "default": false, "doc": "en riktig glasruta framför bilden (för världar där saker går sönder)"},
   "backboard_color": {"type": "any", "doc": "valfri färg på en målad väggskiva bakom ramen [r,g,b] sRGB eller #rrggbb"},
   "standing": {"type": "bool", "default": false, "doc": "ställ ramen på fönsterbänk eller möbel med ett stöd bakom"},
   "subject": {

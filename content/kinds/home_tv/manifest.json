@@ -1,0 +1,80 @@
+{
+ "catalog": 1,
+ "id": "home_tv",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Modern platt-TV för PANG!: 55 tum på mittfot, 65 tum på två smala fötter eller 43 tum på väggen. Svart blank panel som spricker när den träffas; påslagen visar den en lugn bild av berg och sjö. Väggvarianten hänger på ett fäste och kan gunga loss och falla.",
+ "tags": [
+  "tv",
+  "television",
+  "screen",
+  "electronics",
+  "interior",
+  "home",
+  "modern",
+  "breakable"
+ ],
+ "footprint_m": [
+  1.25,
+  0.3
+ ],
+ "height_m": 0.79,
+ "solid": true,
+ "variants": 3,
+ "params": {
+  "on": {
+   "type": "bool",
+   "default": false,
+   "doc": "påslagen: lugn bild (himmel, berg, sjö) på skärmen"
+  },
+  "base_y": {
+   "type": "num",
+   "min": 0,
+   "max": 2,
+   "default": 0.0,
+   "doc": "höjd att stå på (m), t.ex. tv-bänkens ovansida (varianterna 0 och 1)"
+  },
+  "hang_y": {
+   "type": "num",
+   "min": 0.6,
+   "max": 2.2,
+   "default": 1.3,
+   "doc": "höjd till TV:ns mitt på väggen (variant 2)"
+  }
+ },
+ "break": {
+  "material": "plastic",
+  "surfaces": {
+   "screen": "screen"
+  },
+  "anchor": "rest",
+  "mass_kg": 16,
+  "value_sek": 7990,
+  "value_sek_by_variant": [
+   7990,
+   12990,
+   4490
+  ],
+  "mass_kg_by_variant": [
+   16,
+   24,
+   9
+  ],
+  "by_variant": {
+   "2": {
+    "anchor": "wall",
+    "hang": {
+     "node": "Hang",
+     "strength": 2
+    }
+   }
+  },
+  "name_by_variant": [
+   "TV 55\"",
+   "TV 65\"",
+   "Väggmonterad TV 43\""
+  ],
+  "name": "TV 55\""
+ }
+}

@@ -51,6 +51,11 @@ var _clock := 0.0
 var _last_rebreak := -9.0
 var _guess_cache := {}
 var _brk_cache := {}
+var _pick_list: Array[Node3D] = []
+var _pick_dirty := true
+var _warm: Array[Material] = []
+var _static_pending := {} # entitets-id -> jobb
+var _warmed := {}
 var _md := {}             # mesh instance_id -> {arrays, fmts, names, ends} (läst en gång)
 var _jobs: Array = []     # uppdelningar som räknas i bakgrunden
 var _pending := {}        # komponenter som håller på att delas
@@ -63,6 +68,9 @@ func setup(context: Object, world_root: Node3D, audio_director: Node, profile: D
 	audio = audio_director
 	max_bodies = int(profile.get("debris_bodies", max_bodies))
 	log_ms = "--break-log" in OS.get_cmdline_user_args()
+	if is_inside_tree() and not get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.connect(_on_node_added)
+		get_tree().node_removed.connect(_on_node_added)
 	var j := JSON.new()
 	if j.parse(FileAccess.get_file_as_string("res://engine/damage/break_materials.json")) == OK:
 		var d: Dictionary = j.data
@@ -116,11 +124,63 @@ func _prewarm() -> void:
 	holder.queue_free()
 
 
+## Materialen på det som kan gå sönder ritas en gång i bitarnas vertexformat medan rummet laddas:
+## annars kompileras en ny pipeline första gången en bit lossnar (en bildruta på 50–80 ms).
+## Klart att skjuta: alla kolliderare och träffytor är byggda (spelet väntar in det, så att första
+## skottet inte får vänta på bakgrundsjobben).
+func is_ready() -> bool:
+	return _queue.is_empty() and _static_pending.is_empty()
+
+
+func _note_materials(n: Node3D) -> void:
+	if n == null:
+		return
+	for c: Node in n.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = c
+		if mi.mesh == null:
+			continue
+		for si: int in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(si)
+			if mat != null and not _warmed.has(mat.get_instance_id()):
+				_warmed[mat.get_instance_id()] = true
+				_warm.append(mat)
+
+
+func _warm_some() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var holder := Node3D.new()
+	add_child(holder)
+	holder.global_transform = Transform3D(cam.global_transform.basis, cam.global_position - cam.global_transform.basis.z * 0.5)
+	var p := F.prism(PackedVector2Array([Vector2(0, 0), Vector2(0.0008, 0), Vector2(0, 0.0008)]), 0.0004, Color.WHITE, Color.WHITE)
+	var n := 0
+	while not _warm.is_empty() and n < 24:
+		var mat: Material = _warm.pop_back()
+		n += 1
+		if not is_instance_valid(mat):
+			continue
+		var pm := MeshInstance3D.new()
+		pm.mesh = F.to_mesh(p, mat, _inner_mat("wood", null, Color.WHITE))
+		holder.add_child(pm)
+	get_tree().create_timer(0.25).timeout.connect(holder.queue_free)
+	if log_ms:
+		print("  warm %d materials (%d left)" % [n, _warm.size()])
+
+
 func _process(delta: float) -> void:
 	_clock += delta
 	if log_ms and delta > 0.022 and _clock > 3.0:
-		print("SLOW FRAME %.1f ms bodies=%d jobs=%d spawn_q=%d queue=%d" % [delta * 1000.0, _bodies.size(), _jobs.size(), _spawn_q.size(), _queue.size()])
+		print("SLOW FRAME %.1f ms bodies=%d jobs=%d spawn_q=%d queue=%d  process %.1f physics %.1f nav %.1f objs %d draws %d prims %d" % [delta * 1000.0, _bodies.size(), _jobs.size(), _spawn_q.size(), _queue.size(),
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+			Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS) * 1000.0, Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	_jobs_tick()
+	if _pick_dirty and _jobs.is_empty() and _spawn_q.is_empty():
+		# i ett lugnt ögonblick, inte när nästa skott kommer
+		_pick_list.clear()
+		_collect_pick(world)
+		_pick_dirty = false
 	var t0 := Time.get_ticks_usec()
 	while not _queue.is_empty() and Time.get_ticks_usec() - t0 < 2500:
 		var n: Variant = _queue.pop_front()
@@ -131,7 +191,13 @@ func _process(delta: float) -> void:
 			if mesh != null and not _tri.has(mesh.get_instance_id()):
 				_tri[mesh.get_instance_id()] = mesh.generate_triangle_mesh()
 		else:
+			var tsf := Time.get_ticks_usec()
 			_static_for(n as Node3D)
+			_note_materials(n as Node3D)
+			if _clock > 3.0:
+				_prof("static queued %s" % (n as Node).name, tsf)
+	if _queue.is_empty() and not _warm.is_empty():
+		_warm_some()
 
 
 # ============================================================ skott och träffar
@@ -156,7 +222,9 @@ func shoot(origin: Vector3, dir: Vector3, weapon: Dictionary = {}) -> Dictionary
 		_prof("colliders", tq)
 		var imp := {"cause": "shot", "point": hit["pos"], "dir": dir, "energy": energy, "impulse": impulse,
 			"contact": "point", "depth": depth}
+		var ta := Time.get_ticks_usec()
 		var res := _apply(hit, imp)
+		_prof("apply total", ta)
 		if first.is_empty():
 			first = res
 		# genom tunt och sprött (glas, tyg, papper, tunna skivor) fortsätter kulan, svagare
@@ -184,10 +252,38 @@ func impact(at: Vector3, dir: Vector3, energy: float, impulse: float, cause: Str
 func pick(origin: Vector3, dir: Vector3, max_d: float) -> Dictionary:
 	var best := {"d": INF}
 	var end := origin + dir * max_d
-	_ray(world, origin, end, best)
+	if _pick_dirty:
+		# platt lista över det som kan träffas (att gå igenom hela trädet varje skott tar flera ms)
+		_pick_list.clear()
+		_collect_pick(world)
+		_pick_dirty = false
+	for n: Node3D in _pick_list:
+		if not is_instance_valid(n) or not n.is_visible_in_tree():
+			continue
+		if n is MeshInstance3D:
+			var mi: MeshInstance3D = n
+			if mi.mesh != null and not mi.has_meta("ws_no_pick"):
+				_mesh_ray(mi, mi.mesh, mi.global_transform, origin, end, best, -1)
+		else:
+			var g: MultiMeshInstance3D = n
+			if g.multimesh != null and g.get_aabb().intersects_segment(g.to_local(origin), g.to_local(end)) != null:
+				for i: int in g.multimesh.instance_count:
+					_mesh_ray(g, g.multimesh.mesh, g.global_transform * g.multimesh.get_instance_transform(i), origin, end, best, i)
 	if not best.has("mi"):
 		return {}
 	return best
+
+
+func _collect_pick(node: Node) -> void:
+	if node is MeshInstance3D or (node is MultiMeshInstance3D and node.has_meta("ws_edit_entities")):
+		_pick_list.append(node)
+	for c: Node in node.get_children():
+		_collect_pick(c)
+
+
+func _on_node_added(n: Node) -> void:
+	if not _pick_dirty and (n is MeshInstance3D or n is MultiMeshInstance3D) and world != null and world.is_ancestor_of(n):
+		_pick_dirty = true
 
 
 func _ray(node: Node, a: Vector3, b: Vector3, best: Dictionary) -> void:
@@ -310,14 +406,20 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		_play("gunshot", pos, -30.0, 0.0) # nedslaget (själva knallen spelas av den som skjuter)
 	if loose and not big:
 		# lös del (en bok i hyllan): lossnar och flyger, får ett hål
+		var tl := Time.get_ticks_usec()
 		var body := _detach(mi, si, ci, m, mat_id, sname, e)
+		_prof("detach", tl)
+		tl = Time.get_ticks_usec()
 		if body != null:
 			body.apply_impulse(dir * float(imp["impulse"]) * 1.6, pos - body.global_position)
 			_mark_on(body.get_child(0) as Node3D, pos, nrm, 4 if mode == "tear" else 0, m, 0.03)
+		_prof("mark", tl)
+		tl = Time.get_ticks_usec()
 		_sound_for(m, "sound", pos, -8.0)
 		res["broke"] = true
 		res["pass"] = false
 		_wake_above(_global_box(mi, cbox), ent_node)
+		_prof("sound+wake", tl)
 		broke.emit(res)
 		struck.emit(res)
 		return res
@@ -337,12 +439,18 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		res["pass"] = true
 	if breaks:
 		var energy := clampf(float(imp["energy"]) / 140.0, 0.15, 1.0)
+		var tf := Time.get_ticks_usec()
 		_fracture(mi, si, ci, m, mat_id, sname, local, energy, dir, imp, e)
+		_prof("fracture (main)", tf)
+		tf = Time.get_ticks_usec()
 		res["broke"] = true
 		res["pass"] = mat_id in ["glass", "mirror", "bulb", "plastic", "fabric", "paper", "plant"] or _thin(cbox, mi)
 		if bool(m.get("light", false)) or mat_id in (brk.get("light_requires", []) as Array) or sname in (brk.get("light_requires", []) as Array):
 			_lights_off(ent_node if ent_node != null else mi)
 		broke.emit(res)
+		_prof("after fracture", tf)
+	elif bool(res["broke"]):
+		broke.emit(res) # skärmen spricker, tyget får hål: förstört, fast inget faller isär
 	elif mode != "crack" and mode != "tear":
 		var kind_mark := 2 if mode == "dent" else (1 if mode == "shatter" else 0)
 		_mark(mi, pos, nrm, kind_mark, m, 0.045 if kind_mark == 0 else (0.06 if kind_mark == 2 else 0.14))
@@ -537,12 +645,29 @@ static func _compute_pieces(job: Dictionary) -> void:
 
 func _jobs_tick() -> void:
 	var i := 0
+	var t_tick := Time.get_ticks_usec()
 	while i < _jobs.size():
 		var job: Dictionary = _jobs[i]
+		if job.get("type", "") == "static" and Time.get_ticks_usec() - t_tick > 3000:
+			i += 1 # färdiga kolliderare läggs ut några per bildruta
+			continue
 		if WorkerThreadPool.is_task_completed(int(job["task"])):
 			WorkerThreadPool.wait_for_task_completion(int(job["task"]))
 			_jobs.remove_at(i)
 			_pending.erase(job.get("pkey", ""))
+			if job.get("type", "") == "static":
+				var tst := Time.get_ticks_usec()
+				_finish_static(job)
+				if log_ms and job.has("ms"):
+					var jm: Array = job["ms"]
+					if float(jm[0]) > 20.0:
+						print("  static job %s: %.0f ms (tri %.0f, comps %.0f, %d delar)" % [(job["node"] as Node).name if is_instance_valid(job["node"]) else "?", jm[0], jm[1], jm[2], jm[3]])
+				continue
+			if job.get("type", "") == "tri":
+				var tmesh: Mesh = job["mesh"]
+				if is_instance_valid(tmesh) and _tri.has(tmesh.get_instance_id()):
+					_tri[tmesh.get_instance_id()] = job.get("tm", null)
+				continue
 			var t_f := Time.get_ticks_usec()
 			if job.get("type", "") == "piece":
 				_finish_rebreak(job)
@@ -703,7 +828,9 @@ func _detach(mi: MeshInstance3D, si: int, ci: int, m: Dictionary, mat_id: String
 	var c := box.get_center()
 	var piece := {"outer": comp.duplicate(true), "inner": F.soup(), "center": c, "volume": box.get_volume() * 0.8}
 	F._shift(piece["outer"], -c)
+	var tr := Time.get_ticks_usec()
 	_remove_comp(mi, si, ci)
+	_prof("remove comp", tr)
 	var xf := mi.global_transform
 	var sc := xf.basis.get_scale()
 	_scale_piece(piece, sc)
@@ -869,9 +996,19 @@ func _remove_comp(mi: MeshInstance3D, si: int, ci: int) -> void:
 			if not live.has(i_v):
 				live[i_v] = cc[i_v]
 	var nd := _register(out, new_arrays, new_fmts, sd["names"] as Array)
-	_trimesh_from(out, nd)
+	# träffytan byggs i bakgrunden; under tiden (några bildrutor) går skott rakt igenom föremålet
+	_tri[out.get_instance_id()] = null
+	var job := {"type": "tri", "mesh": out, "arrays": nd["arrays"]}
+	job["task"] = WorkerThreadPool.add_task(_compute_tri.bind(job), false, "trimesh")
+	_jobs.append(job)
 	mi.mesh = out
 	_tri.erase(src.get_instance_id())
+
+
+static func _compute_tri(job: Dictionary) -> void:
+	var tm := TriangleMesh.new()
+	if tm.create_from_faces(F.faces(job["arrays"] as Array)):
+		job["tm"] = tm
 
 
 ## En instans i en MultiMesh blir en egen nod (så att den kan gå sönder ensam).
@@ -1347,33 +1484,145 @@ func _colliders_near(at: Vector3, r: float) -> void:
 		_ground.global_position = Vector3(0, float(ctx.height(at.x, at.z)), 0)
 	for n: Node in _entity_nodes(world):
 		if (n as Node3D).global_position.distance_to(at) < r + 1.5:
-			_static_for(n as Node3D)
+			_static_for(n as Node3D, true)
 
 
-func _static_for(n: Node3D) -> void:
+func _static_for(n: Node3D, sync := false) -> void:
 	var id := n.get_instance_id()
 	if _statics.has(id) or _body_of(n) != null or not n.is_inside_tree():
 		return
-	# träffytorna förbereds här (under laddningen), så att första skottet inte hackar
-	for mi: MeshInstance3D in _meshes(n):
-		var mk := mi.mesh.get_instance_id()
-		if not _tri.has(mk):
-			_trimesh_from(mi.mesh, _mdata(mi.mesh))
+	if _static_pending.has(id):
+		if not sync:
+			return
+		# ett skott alldeles intill: vänta in bakgrundsjobbet (sällsynt; kön är klar långt innan)
+		var pj: Dictionary = _static_pending[id]
+		WorkerThreadPool.wait_for_task_completion(int(pj["task"]))
+		_jobs.erase(pj)
+		_finish_static(pj)
+		return
 	var box := _node_box(n)
-	if box.size == Vector3.ZERO or _largest(box.size) > 6.0:
+	var structural := box.size == Vector3.ZERO or _largest(box.size) > 6.0
+	# meshdata läses här på huvudtråden (en gång, under laddningen); resten räknas i bakgrunden:
+	# träffytor, komponenter och konvexa former (en full bokhylla tar annars ~100 ms)
+	var items: Array = []
+	for mi: MeshInstance3D in _meshes(n):
+		var mesh := mi.mesh
+		var mk := mesh.get_instance_id()
+		var d := _mdata(mesh)
+		var surf: Array = []
+		for si: int in mesh.get_surface_count():
+			var live: Variant = null
+			var lid := mi.get_instance_id()
+			if _live.has(lid) and (_live[lid] as Dictionary).has(si):
+				live = (_live[lid] as Dictionary)[si]
+			elif _comp_cache.has(mk) and (_comp_cache[mk] as Dictionary).has(si):
+				live = (_comp_cache[mk] as Dictionary)[si]
+			surf.append(live)
+		items.append({"mi": mi, "mk": mk, "xf": mi.global_transform, "arrays": d["arrays"], "surf": surf,
+			"need_tri": not _tri.has(mk), "mesh": mesh})
+	var job := {"type": "static", "node": n, "id": id, "items": items, "structural": structural, "max_n": 40}
+	if sync:
+		_compute_static(job)
+		_finish_static(job)
+		return
+	job["task"] = WorkerThreadPool.add_task(_compute_static.bind(job), false, "static")
+	_static_pending[id] = job
+	_jobs.append(job)
+
+
+static func _compute_static(job: Dictionary) -> void:
+	var t_c := Time.get_ticks_usec()
+	var t_tri := 0
+	var t_comp := 0
+	var hulls: Array = []
+	for it: Dictionary in job["items"]:
+		var arrays: Array = it["arrays"]
+		if bool(it["need_tri"]):
+			var t0 := Time.get_ticks_usec()
+			var tm := TriangleMesh.new()
+			if tm.create_from_faces(F.faces(arrays)):
+				it["tri"] = tm
+			t_tri += Time.get_ticks_usec() - t0
+		if bool(job["structural"]):
+			continue
+		var surf: Array = it["surf"]
+		var comps_out: Array = []
+		var xf: Transform3D = it["xf"]
+		for si: int in surf.size():
+			var comps: Variant = surf[si]
+			if comps == null:
+				var t1 := Time.get_ticks_usec()
+				comps = F.components(F.from_arrays(arrays[si] as Array)) if si < arrays.size() else []
+				t_comp += Time.get_ticks_usec() - t1
+				comps_out.append(comps)
+			else:
+				comps_out.append(null) # fanns redan
+			for c: Dictionary in comps:
+				var v: PackedVector3Array = c["v"]
+				if v.size() < 9:
+					continue
+				var bx := F.bounds(c)
+				var pts := F.hull_points({"outer": c, "inner": F.soup()}, 32)
+				var g := PackedVector3Array()
+				for q: Vector3 in pts:
+					g.append(xf * q)
+				hulls.append([bx.get_volume() + bx.size.length() * 1e-4, g])
+		it["comps"] = comps_out
+	hulls.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]))
+	var out: Array = []
+	var rest := PackedVector3Array()
+	var max_n := int(job["max_n"])
+	for i: int in hulls.size():
+		if i < max_n - 1:
+			out.append(hulls[i][1])
+		else:
+			rest.append_array(hulls[i][1] as PackedVector3Array)
+	if rest.size() >= 4:
+		var thin := PackedVector3Array()
+		var step := maxi(1, rest.size() / 48)
+		for i: int in range(0, rest.size(), step):
+			thin.append(rest[i])
+		out.append(thin)
+	job["shapes"] = out
+	job["ms"] = [(Time.get_ticks_usec() - t_c) / 1000.0, t_tri / 1000.0, t_comp / 1000.0, hulls.size()]
+
+
+func _finish_static(job: Dictionary) -> void:
+	var id: int = job["id"]
+	_static_pending.erase(id)
+	if _static_pending.is_empty() and _queue.is_empty() and log_ms:
+		print("BREAK READY t=%.2f s" % _clock)
+	var n: Node3D = job["node"] if is_instance_valid(job["node"]) else null
+	for it: Dictionary in job["items"]:
+		var mesh: Mesh = it["mesh"]
+		if not is_instance_valid(mesh):
+			continue
+		var mk := mesh.get_instance_id()
+		if it.has("tri") and not _tri.has(mk):
+			_tri[mk] = it["tri"]
+		if it.has("comps"):
+			if not _comp_cache.has(mk):
+				_comp_cache[mk] = {}
+			var cc: Dictionary = _comp_cache[mk]
+			var co: Array = it["comps"]
+			for si: int in co.size():
+				if co[si] != null and not cc.has(si):
+					cc[si] = co[si]
+	if n == null or not n.is_inside_tree() or _statics.has(id) or _body_of(n) != null:
+		return
+	if bool(job["structural"]):
 		_statics[id] = null # skal och terräng: structure sköter dem
 		return
-	var shapes := _hull_shapes(n, 40)
 	var sb := StaticBody3D.new()
 	add_child(sb)
 	# i föremålets egen ram: formerna kan flyttas över till en kropp om det börjar röra sig
 	sb.global_transform = Transform3D(n.global_transform.basis.orthonormalized(), n.global_transform.origin)
 	var inv := sb.global_transform.affine_inverse()
 	var keep: Array = []
-	for pts: PackedVector3Array in shapes:
+	for pts: PackedVector3Array in job["shapes"]:
 		var local := PackedVector3Array()
-		for p: Vector3 in pts:
-			local.append(inv * p)
+		for q: Vector3 in pts:
+			local.append(inv * q)
 		var cs := ConvexPolygonShape3D.new()
 		cs.points = local
 		var sh := CollisionShape3D.new()
@@ -1382,7 +1631,7 @@ func _static_for(n: Node3D) -> void:
 		keep.append(cs)
 	sb.set_meta("shapes", keep)
 	_statics[id] = sb
-	# hängande del (tavla, taklampa): formen i upphängningens ram görs också nu
+	# hängande del (tavla, taklampa): formen i upphängningens ram görs också nu (komponenterna finns nu)
 	for hname: String in ["Hang", "Pendant"]:
 		var hn := n.get_node_or_null(hname) as Node3D
 		if hn != null and not hn.has_meta("ws_hang_shapes"):
@@ -1403,8 +1652,10 @@ func _refresh_static(n: Node3D) -> void:
 	if n == null or _body_of(n) != null:
 		return
 	if _statics.has(n.get_instance_id()):
+		# den gamla formen bort direkt (den lossade delen ska inte fastna i den), den nya byggs i kön
 		_drop_static(n)
-		_static_for(n)
+		if not _queue.has(n):
+			_queue.push_front(n)
 
 
 # ============================================================ syn och ljud

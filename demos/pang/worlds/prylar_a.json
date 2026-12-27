@@ -1,0 +1,221 @@
+{
+ "schema_version": 3,
+ "world_id": "pang_prylar_a",
+ "title": "PANG! prylar A (möbler)",
+ "seed": "0x9a46",
+ "size_m": 40,
+ "margin_m": 20,
+ "environment": "park",
+ "season": "summer",
+ "time_of_day": "day",
+ "layers": [
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 0.0,
+    "detail_m": 0.0,
+    "edge_rise_m": 0
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "shelves",
+   "params": {
+    "kind": "home_shelf",
+    "at": [
+     [
+      8.4,
+      15.6,
+      0,
+      0
+     ],
+     [
+      9.25,
+      15.6,
+      0,
+      2
+     ],
+     [
+      11.6,
+      15.6,
+      0,
+      1
+     ]
+    ],
+    "data": {
+     "fill": 0.85
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "bench",
+   "params": {
+    "kind": "home_media_bench",
+    "at": [
+     [
+      6.2,
+      19.0,
+      90,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "tv",
+   "params": {
+    "kind": "home_tv",
+    "at": [
+     [
+      6.17,
+      19.0,
+      90,
+      0
+     ]
+    ],
+    "data": {
+     "on": true,
+     "base_y": 0.45
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "sofa",
+   "params": {
+    "kind": "home_sofa",
+    "at": [
+     [
+      13.8,
+      19.0,
+      -90,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "coffee",
+   "params": {
+    "kind": "home_coffee_table",
+    "at": [
+     [
+      10.2,
+      19.0,
+      90,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "g_sofa",
+   "params": {
+    "kind": "home_sofa",
+    "at": [
+     [
+      4.5,
+      10.5,
+      0,
+      1
+     ],
+     [
+      9.0,
+      10.5,
+      0,
+      2
+     ]
+    ],
+    "data": {
+     "color": "#4a5560",
+     "accent": "#c8553d"
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "g_tables",
+   "params": {
+    "kind": "home_coffee_table",
+    "at": [
+     [
+      12.0,
+      10.6,
+      0,
+      1
+     ],
+     [
+      14.0,
+      10.6,
+      0,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "g_bench",
+   "params": {
+    "kind": "home_media_bench",
+    "at": [
+     [
+      17.0,
+      10.4,
+      0,
+      1
+     ],
+     [
+      20.0,
+      10.4,
+      0,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "g_tv1",
+   "params": {
+    "kind": "home_tv",
+    "at": [
+     [
+      20.0,
+      10.35,
+      0,
+      1
+     ]
+    ],
+    "data": {
+     "on": false,
+     "base_y": 0.48
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "g_tv0",
+   "params": {
+    "kind": "home_tv",
+    "at": [
+     [
+      17.0,
+      10.35,
+      0,
+      0
+     ]
+    ],
+    "data": {
+     "on": true,
+     "base_y": 0.48
+    }
+   }
+  }
+ ]
+}

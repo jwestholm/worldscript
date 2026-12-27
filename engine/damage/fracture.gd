@@ -305,27 +305,66 @@ static func components(s: Dictionary) -> Array:
 	parent.resize(n_t)
 	for t: int in n_t:
 		parent[t] = t
+	# hörn som delas (svetsade på 0,1 mm) binder ihop trianglar; nyckeln är ett heltal (snabbare än Vector3i)
 	var owner := {}
-	for t: int in n_t:
-		for k: int in 3:
-			var key := _key(v[t * 3 + k])
-			if owner.has(key):
-				_union(parent, t, int(owner[key]))
-			else:
-				owner[key] = t
-	var groups := {}
-	var order: Array = []
+	for j: int in n_t * 3:
+		var p := v[j]
+		var key := ((roundi(p.x * Q) + 1048576) << 42) | ((roundi(p.y * Q) + 1048576) << 21) | (roundi(p.z * Q) + 1048576)
+		var o: int = owner.get(key, -1)
+		if o >= 0:
+			_union(parent, j / 3, o)
+		else:
+			owner[key] = j / 3
+	# grupp per triangel (i den ordning grupperna först dyker upp), sedan raka kopior per grupp
+	var gid := PackedInt32Array()
+	gid.resize(n_t)
+	var root_g := {}
+	var counts := PackedInt32Array()
 	for t: int in n_t:
 		var r := _find(parent, t)
-		if not groups.has(r):
-			groups[r] = soup()
-			order.append(r)
-		var tri := _corner3(s, t)
-		for k: int in 3:
-			_put(groups[r], tri[k] as Dictionary)
+		var g: int = root_g.get(r, -1)
+		if g < 0:
+			g = counts.size()
+			root_g[r] = g
+			counts.append(0)
+		gid[t] = g
+		counts[g] += 1
+	var start := PackedInt32Array()
+	start.resize(counts.size() + 1)
+	for g: int in counts.size():
+		start[g + 1] = start[g] + counts[g]
+	var fill := start.duplicate()
+	var order := PackedInt32Array()
+	order.resize(n_t)
+	for t: int in n_t:
+		var g := gid[t]
+		order[fill[g]] = t
+		fill[g] += 1
+	var sn: PackedVector3Array = s["n"]
+	var sc: PackedColorArray = s["c"]
+	var su: PackedVector2Array = s["u"]
 	var out: Array = []
-	for r: Variant in order:
-		out.append(groups[r])
+	for g: int in counts.size():
+		var m := counts[g] * 3
+		var gv := PackedVector3Array()
+		var gn := PackedVector3Array()
+		var gc := PackedColorArray()
+		var gu := PackedVector2Array()
+		gv.resize(m)
+		gn.resize(m)
+		gc.resize(m)
+		gu.resize(m)
+		var w := 0
+		for oi: int in range(start[g], start[g + 1]):
+			var t := order[oi]
+			for k: int in 3:
+				var j := t * 3 + k
+				gv[w] = v[j]
+				gn[w] = sn[j]
+				gc[w] = sc[j]
+				gu[w] = su[j]
+				w += 1
+		out.append({"v": gv, "n": gn, "c": gc, "u": gu})
 	return out
 
 
@@ -402,8 +441,6 @@ static func _solid(s: Dictionary, cell_seeds: PackedVector3Array, inner: Color, 
 				_put(outer, poly[0] as Dictionary)
 				_put(outer, poly[k] as Dictionary)
 				_put(outer, poly[k + 1] as Dictionary)
-		if tri_count(outer) == 0:
-			continue
 		var inner_s := soup()
 		for a: int in cell_planes.size():
 			var pl: Plane = cell_planes[a]
@@ -419,6 +456,9 @@ static func _solid(s: Dictionary, cell_seeds: PackedVector3Array, inner: Color, 
 				face = _clip_pts(face, hp)
 			for k: int in range(1, face.size() - 1):
 				_tri_facing(inner_s, face[0], face[k], face[k + 1], pl.normal, inner)
+		# en cell helt inne i föremålet har bara brottytor; en cell utanför har ingenting
+		if tri_count(outer) == 0 and tri_count(inner_s) == 0:
+			continue
 		pieces.append(_finish(outer, inner_s, "solid", 0.0))
 	return pieces
 
@@ -528,7 +568,16 @@ static func _finish(outer: Dictionary, inner: Dictionary, mode: String, thick: f
 		var ar := (b - a).cross(c - a).length() * 0.5
 		cen += (a + b + c) / 3.0 * ar
 		area += ar
-	cen = cen / area if area > 1e-12 else ov[0]
+	if area <= 1e-12:
+		# ingen yttre yta (en inre cell): mitten av brottytorna
+		for t: int in iv.size() / 3:
+			var a := iv[t * 3]
+			var b := iv[t * 3 + 1]
+			var c := iv[t * 3 + 2]
+			var ar := (b - a).cross(c - a).length() * 0.5
+			cen += (a + b + c) / 3.0 * ar
+			area += ar
+	cen = cen / area if area > 1e-12 else (ov[0] if not ov.is_empty() else (iv[0] if not iv.is_empty() else Vector3.ZERO))
 	var vol := 0.0
 	if mode == "solid":
 		for arr: PackedVector3Array in [ov, iv]:
@@ -538,7 +587,10 @@ static func _finish(outer: Dictionary, inner: Dictionary, mode: String, thick: f
 				var c := arr[t * 3 + 2] - cen
 				vol += a.dot(c.cross(b)) / 6.0
 		vol = absf(vol)
+		# lådan runt HELA biten (en bit som bara rör en sida av föremålet har en platt yttre yta)
 		var box := bounds(outer)
+		if not iv.is_empty():
+			box = box.merge(bounds(inner))
 		if vol < 1e-9 or vol > box.get_volume() * 1.5:
 			vol = box.get_volume() * 0.5
 	else:

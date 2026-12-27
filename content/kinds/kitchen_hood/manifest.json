@@ -1,0 +1,111 @@
+{
+ "catalog": 1,
+ "id": "kitchen_hood",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Köksfläkt, vägghylla och kakel i ett modernt svenskt kök (PANG!): väggmonterad köksfläkt i borstat stål med lådformad kåpa, skorsten upp till taket, fettfilter och två LED-spotar som lyser ner på hällen (0), och en öppen ekhylla på svarta vinkelkonsoler med tre glasburkar (pasta, ris, kaffe) med eklock, en trave skålar, två muggar och en oljeflaska (1), och kakel (stänkskydd) med 10x10 cm plattor mellan bänkskivan och väggskåpen (2). Spotarna går sönder och släcker ljuset; varje burk, lock, skål, mugg och kakelplatta är en egen del. Baksidan ligger vid z = -0,25 så att möbleraren ställer den mot väggen.",
+ "tags": [
+  "home",
+  "modern",
+  "interior",
+  "kitchen",
+  "hood",
+  "extractor",
+  "shelf",
+  "jar",
+  "glass",
+  "porcelain",
+  "breakable",
+  "pang",
+  "tile",
+  "backsplash"
+ ],
+ "footprint_m": [
+  0.6,
+  0.5
+ ],
+ "height_m": 2.6,
+ "solid": false,
+ "variants": 3,
+ "params": {
+  "mount_y_m": {
+   "type": "num",
+   "min": 0.0,
+   "max": 2.2,
+   "default": 0.0,
+   "doc": "underkant över golvet; 0 = variantens egen (kåpan 1.55, 65 cm över hällen; hyllan 1.5; kaklet 0.9 = bänkskivans överkant)"
+  },
+  "top_m": {
+   "type": "num",
+   "min": 1.5,
+   "max": 4.0,
+   "default": 2.6,
+   "doc": "skorstenens överkant (0) = rummets takhöjd"
+  },
+  "width_m": {
+   "type": "num",
+   "min": 0.0,
+   "max": 2.4,
+   "default": 0.0,
+   "doc": "bredd; 0 = variantens egen (fläkten 0.6 över en 60 cm häll, hyllan 0.8, kaklet 0.6); kakel i hela decimeter fortsätter mönstret mellan bitar"
+  },
+  "on": {
+   "type": "bool",
+   "default": true,
+   "doc": "fläktens spotar tända (0)"
+  },
+  "tile_h_m": {
+   "type": "num",
+   "min": 0.1,
+   "max": 1.5,
+   "default": 0.55,
+   "doc": "kaklets höjd (2); 0.55 når från bänken (0.9) till väggskåpen (1.45)"
+  },
+  "tile": {
+   "type": "enum",
+   "values": [
+    "white",
+    "green",
+    "black"
+   ],
+   "default": "white",
+   "doc": "kaklets färg (2)"
+  }
+ },
+ "break": {
+  "material": "metal",
+  "surfaces": {
+   "filter": "metal",
+   "iron": "metal",
+   "cork": "wood",
+   "tile": "porcelain",
+   "grout": "plaster"
+  },
+  "loose": [
+   "porcelain",
+   "food"
+  ],
+  "light_requires": [
+   "bulb"
+  ],
+  "anchor": "wall",
+  "value_sek": 4990,
+  "value_sek_by_variant": [
+   4990,
+   899,
+   750
+  ],
+  "mass_kg_by_variant": [
+   12.0,
+   6.0,
+   9.0
+  ],
+  "name": "Köksfläkt",
+  "name_by_variant": [
+   "Köksfläkt",
+   "Vägghylla med burkar och porslin",
+   "Kakel"
+  ]
+ }
+}

@@ -18,7 +18,9 @@
  "solid": false,
  "height_m": 0.7,
  "variants": 2,
- "params": {},
+ "params": {
+  "condition": {"type": "num", "default": 0.9, "doc": "skick 0 (nymålat) .. 1 (rost, flagnad färg)"}
+ },
  "haunt": [
   "knock"
  ],

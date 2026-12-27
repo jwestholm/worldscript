@@ -50,7 +50,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		if v == 6:
 			_frame_beads(st, w, h, fw, fd)
 		var m := ArrayMesh.new()
-		Geo.commit(st, m, Wear.material(style, spec[4], spec[5], 0.85))
+		# ytnamnet är brottmaterialet (docs/breakable-kinds.md)
+		Geo.commit(st, m, Wear.material(style, spec[4], spec[5], 0.85), "gilt" if spec[4] == "brass" else "wood")
 		return m)
 	var fmi := MeshInstance3D.new()
 	fmi.mesh = fm
@@ -113,6 +114,23 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	cmi.set_instance_shader_parameter("dust", float(p.get("dust", 0.7)) * rs.rng(0.8, 1.1))
 	cmi.set_instance_shader_parameter("glass", float(spec[7]))
 	hang.add_child(cmi)
+	# pane: en riktig glasruta framför bilden (kan krossas); bara när världen ber om den
+	if bool(p.get("pane", false)):
+		var pane := MeshInstance3D.new()
+		pane.name = "Pane"
+		pane.mesh = style.cached("picture_pane:%s" % str([w, h]), func() -> ArrayMesh:
+			var gs := Geo.begin()
+			Geo.box(gs, Vector3.ZERO, Vector3(w * 0.5 + fw * 0.3, h * 0.5 + fw * 0.3, 0.0012), Color(0.9, 0.95, 0.94, 0.12))
+			var pm := ArrayMesh.new()
+			var gm := StandardMaterial3D.new()
+			gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			gm.vertex_color_use_as_albedo = true
+			gm.roughness = 0.04
+			gm.metallic_specular = 0.9
+			Geo.commit(gs, pm, gm, "glass")
+			return pm)
+		pane.position = Vector3(0, hang_y, fd * 0.7 + 0.005) - nail
+		hang.add_child(pane)
 	# hänger lite snett; ibland mycket
 	var tilt := float(p.get("tilt_deg", 0.0))
 	if tilt == 0.0 and not standing:

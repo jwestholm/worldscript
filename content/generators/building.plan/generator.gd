@@ -43,7 +43,7 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 			"type": r.get("type", "room"), "scheme": r.get("scheme", r.get("type", "room")), "ceiling": r.get("ceiling", "flat"),
 			"windows": r.get("windows", "auto"), "decay": float(r.get("decay", 0.5)), "burnt": bool(r.get("burnt", false)),
 			"name": r.get("name", r["id"]), "floor_mat": r.get("floor_mat", ""), "turn": turn,
-			"window_count": int(r.get("window_count", 0))}
+			"window_count": int(r.get("window_count", 0)), "window_sides": r.get("window_sides", [])}
 		if rr["ceiling"] == "slope":
 			rr["slope_knee_m"] = float(r.get("slope_knee_m", 1.2))
 			rr["slope_run_m"] = float(r.get("slope_run_m", 1.5))
@@ -417,7 +417,12 @@ func _walls_for_floor(p: Dictionary, f: Dictionary, rooms: Array, doors: Array, 
 				if ext:
 					var room: Dictionary = rb if ra.is_empty() else ra
 					var outward := -1.0 if ra.is_empty() else 1.0
-					for wn in _windows(p, f, room, s0, s1, ops, hz, c):
+					# window_sides: bara de här ytterväggarna får fönster (n = lägsta z, s = högsta z, w = lägsta x, e = högsta x)
+					var sides: Array = room.get("window_sides", [])
+					var wrc: Rect2 = room["rect"]
+					var side := ("n" if absf(c - wrc.position.y) < 0.01 else "s") if hz else ("w" if absf(c - wrc.position.x) < 0.01 else "e")
+					var wins: Array = [] if not sides.is_empty() and not sides.has(side) else _windows(p, f, room, s0, s1, ops, hz, c)
+					for wn in wins:
 						ops.append(wn)
 						windows.append({"c": Vector2((wn["s0"] + wn["s1"]) * 0.5, c) if hz else Vector2(c, (wn["s0"] + wn["s1"]) * 0.5),
 							"w": wn["s1"] - wn["s0"], "y0": wn["y0"], "y1": wn["y1"], "horizontal": hz, "out": outward,

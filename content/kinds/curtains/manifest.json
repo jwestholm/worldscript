@@ -25,6 +25,7 @@
   "sway"
  ],
  "params": {
+  "valance": {"type": "bool", "default": true, "doc": "spetskappan upptill (false: bara längderna, ett modernt hem)"},
   "color": {
    "type": "any",
    "default": [],

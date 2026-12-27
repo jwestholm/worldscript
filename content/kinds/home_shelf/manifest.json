@@ -1,0 +1,65 @@
+{
+ "catalog": 1,
+ "id": "home_shelf",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Bokhylla 80 x 202 cm för PANG! (som en Billy): vit, ek, eller vit med glasdörrar på övre halvan. Full av böcker i olika höjd, tjocklek och färg, några lutar, en liggande trave och bokstöd. Varje bok är en egen del som kan skjutas ut ur hyllan; glaset krossas och hyllplanen spricker.",
+ "tags": [
+  "bookshelf",
+  "bookcase",
+  "books",
+  "shelf",
+  "furniture",
+  "interior",
+  "home",
+  "living_room",
+  "modern",
+  "breakable"
+ ],
+ "footprint_m": [
+  0.8,
+  0.28
+ ],
+ "height_m": 2.02,
+ "solid": true,
+ "variants": 3,
+ "params": {
+  "fill": {
+   "type": "num",
+   "min": 0,
+   "max": 1,
+   "default": 0.8,
+   "doc": "hur full hyllan är (0 = tom, 1 = fullproppad); böckerna slumpas ur föremålets id"
+  }
+ },
+ "break": {
+  "material": "board",
+  "surfaces": {
+   "books": "paper",
+   "glass": "glass"
+  },
+  "loose": [
+   "books"
+  ],
+  "anchor": "rest",
+  "mass_kg": 30,
+  "value_sek": 1290,
+  "value_sek_by_variant": [
+   1290,
+   1490,
+   2290
+  ],
+  "mass_kg_by_variant": [
+   30,
+   30,
+   36
+  ],
+  "name_by_variant": [
+   "Bokhylla med böcker",
+   "Bokhylla i ek med böcker",
+   "Vitrinskåp med böcker"
+  ],
+  "name": "Bokhylla med böcker"
+ }
+}

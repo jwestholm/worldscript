@@ -1,0 +1,60 @@
+{
+ "catalog": 1,
+ "id": "home_sofa",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Modern soffa för PANG!: tresits på ekben, hörnsoffa med schäslong eller tvåsits. Lösa sitt- och ryggdynor och prydnadskuddar, var och en en egen mjuk del som kan skjutas sönder (tyget rivs upp och stoppningen yr).",
+ "tags": [
+  "sofa",
+  "couch",
+  "seat",
+  "furniture",
+  "interior",
+  "home",
+  "living_room",
+  "modern",
+  "breakable"
+ ],
+ "footprint_m": [
+  2.2,
+  0.92
+ ],
+ "height_m": 0.86,
+ "solid": true,
+ "variants": 3,
+ "params": {
+  "color": {
+   "type": "any",
+   "default": [],
+   "doc": "tygets färg [r,g,b] sRGB eller \"#rrggbb\"; tomt ger ljusgrått"
+  },
+  "accent": {
+   "type": "any",
+   "default": [],
+   "doc": "prydnadskuddarnas färg; tomt ger senapsgult (den andra kudden blir ljus)"
+  }
+ },
+ "break": {
+  "material": "fabric",
+  "anchor": "rest",
+  "mass_kg": 75,
+  "value_sek": 8995,
+  "value_sek_by_variant": [
+   8995,
+   14995,
+   6495
+  ],
+  "mass_kg_by_variant": [
+   75,
+   110,
+   55
+  ],
+  "name_by_variant": [
+   "Soffa, tresits",
+   "Hörnsoffa",
+   "Soffa, tvåsits"
+  ],
+  "name": "Soffa, tresits"
+ }
+}

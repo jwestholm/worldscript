@@ -1,0 +1,53 @@
+{
+ "catalog": 1,
+ "id": "home_media_bench",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Låg tv-bänk för PANG!: vit högglans med två dörrar och ett öppet mittfack där spelkonsolen och routern står, ek med tre lådor på smala ben, eller svart på en ram av fyrkantsrör. Varje skiva, dörr och lådfront är en egen del som kan spricka loss.",
+ "tags": [
+  "tv_bench",
+  "media",
+  "sideboard",
+  "furniture",
+  "interior",
+  "home",
+  "modern",
+  "breakable"
+ ],
+ "footprint_m": [
+  1.8,
+  0.45
+ ],
+ "height_m": 0.45,
+ "solid": true,
+ "variants": 3,
+ "params": {},
+ "top_y": [
+  0.45,
+  0.48,
+  0.48
+ ],
+ "break": {
+  "material": "board",
+  "anchor": "rest",
+  "mass_kg": 38,
+  "value_sek": 2495,
+  "value_sek_by_variant": [
+   2495,
+   3995,
+   2995
+  ],
+  "mass_kg_by_variant": [
+   38,
+   34,
+   32
+  ],
+  "name_by_variant": [
+   "TV-bänk (vit)",
+   "Skänk i ek",
+   "TV-bänk (svart)"
+  ],
+  "name": "TV-bänk (vit)"
+ }
+}

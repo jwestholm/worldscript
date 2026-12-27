@@ -5,29 +5,103 @@
  "script": "kind.gd",
  "render": "node",
  "summary": "Lampor i ett modernt svenskt hem (PANG!): golvlampa med rund fot och stång i svart metall och en cylinderskärm av tyg (0), bordslampa med blåglaserad keramikfot, mässingshals och linneskärm (1), taklampa med svart metallkupa i textilsladd från en takrosett (2) och taklampa med glob av opalglas (3). Glödlampan lyser och ger ett varmt rumsljus; när den går sönder slocknar lampan. Taklamporna hänger i en pendel och kan gunga och falla.",
- "tags": ["home", "modern", "interior", "lamp", "light", "ceiling", "pendant", "floor_lamp", "table_lamp", "breakable", "pang"],
- "footprint_m": [0.45, 0.45],
+ "tags": [
+  "home",
+  "modern",
+  "interior",
+  "lamp",
+  "light",
+  "ceiling",
+  "pendant",
+  "floor_lamp",
+  "table_lamp",
+  "breakable",
+  "pang"
+ ],
+ "footprint_m": [
+  0.45,
+  0.45
+ ],
  "height_m": 1.55,
  "solid": false,
  "variants": 4,
  "params": {
-  "on": {"type": "bool", "default": true, "doc": "tänd: glödlampan lyser och lampan ger ett varmt rumsljus"},
-  "color": {"type": "any", "default": [], "doc": "skärmens färg [r,g,b] sRGB eller #rrggbb (0-2; globen är alltid opalvit); tomt ger linne (0, 1) eller svart (2)"},
-  "ceiling_h": {"type": "num", "min": 2.0, "max": 6.0, "default": 2.5, "doc": "takhöjden där taklamporna (2, 3) sitter"},
-  "hang_m": {"type": "num", "min": 0.05, "max": 3.0, "default": 0.75, "doc": "sladdens längd från taket ner till skärmen eller globen (2, 3)"},
-  "lift_m": {"type": "num", "min": 0.0, "max": 3.0, "default": 0.0, "doc": "höjd över golvet där lampan står (bordslampan på ett bord, t.ex. 0.75) när den ställs ut med structure.place"}
+  "on": {
+   "type": "bool",
+   "default": true,
+   "doc": "tänd: glödlampan lyser och lampan ger ett varmt rumsljus"
+  },
+  "color": {
+   "type": "any",
+   "default": [],
+   "doc": "skärmens färg [r,g,b] sRGB eller #rrggbb (0-2; globen är alltid opalvit); tomt ger linne (0, 1) eller svart (2)"
+  },
+  "ceiling_h": {
+   "type": "num",
+   "min": 2.0,
+   "max": 6.0,
+   "default": 2.5,
+   "doc": "takhöjden där taklamporna (2, 3) sitter"
+  },
+  "hang_m": {
+   "type": "num",
+   "min": 0.05,
+   "max": 3.0,
+   "default": 0.75,
+   "doc": "sladdens längd från taket ner till skärmen eller globen (2, 3)"
+  },
+  "lift_m": {
+   "type": "num",
+   "min": 0.0,
+   "max": 3.0,
+   "default": 0.0,
+   "doc": "höjd över golvet där lampan står (bordslampan på ett bord, t.ex. 0.75) när den ställs ut med structure.place"
+  }
  },
  "break": {
   "material": "metal",
-  "surfaces": {"cord": "plastic"},
+  "surfaces": {
+   "cord": "plastic"
+  },
   "anchor": "rest",
-  "light_requires": ["bulb"],
+  "light_requires": [
+   "bulb"
+  ],
   "value_sek": 1299,
-  "value_sek_by_variant": [1499, 899, 1199, 999],
-  "mass_kg_by_variant": [6.5, 2.8, 1.4, 1.8],
+  "value_sek_by_variant": [
+   1499,
+   899,
+   1199,
+   999
+  ],
+  "mass_kg_by_variant": [
+   6.5,
+   2.8,
+   1.4,
+   1.8
+  ],
   "by_variant": {
-   "2": {"anchor": "ceiling", "hang": {"node": "Pendant", "strength": 2}},
-   "3": {"anchor": "ceiling", "hang": {"node": "Pendant", "strength": 2}}
-  }
+   "2": {
+    "anchor": "ceiling",
+    "hang": {
+     "node": "Pendant",
+     "strength": 2
+    }
+   },
+   "3": {
+    "anchor": "ceiling",
+    "hang": {
+     "node": "Pendant",
+     "strength": 2
+    }
+   }
+  },
+  "name_by_variant": [
+   "Golvlampa",
+   "Bordslampa",
+   "Taklampa",
+   "Taklampa (opalglas)"
+  ],
+  "name": "Golvlampa"
  }
 }

@@ -11,6 +11,9 @@ const SOLID_TAGS := ["tree", "building", "vehicle", "structure"]
 static func view_pose(v: Dictionary, ctx: Object, layout: Dictionary, actors: Object, demo: Dictionary) -> Array:
 	var s: float = ctx.size
 	var eye := float(demo.get("player", {}).get("eye_m", 1.7))
+	if not v.has("type") and v.has("pos") and v.has("look_at"):
+		# fast kameraläge i världen (som i turerna): [x, y, z] och en punkt att titta på
+		return [_v3(v["pos"]), _v3(v["look_at"]), true]
 	match v.get("type", ""):
 		"route":
 			var r: Object = ctx.route(v["route"])

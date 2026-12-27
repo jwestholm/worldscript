@@ -5,22 +5,82 @@
  "script": "kind.gd",
  "render": "node",
  "summary": "Hemelektronik i ett modernt svenskt hem (PANG!): vit spelkonsol med svart galler och en handkontroll (0), golvhögtalare i valnöt med tyggaller på en sockel med spikes (1), stativhögtalare med synligt baselement av papper, metalldiskant och basport (2), bärbar dator halvöppen med skärmen på (3), wifi-router med tre antenner och lysdioder (4), retroradio i valnöt med tyggaller, skala bakom glas och vred (5) och fjärrkontroll (6). Knappar, tangenter, element och antenner är egna delar som kan lossna; skärmen spricker.",
- "tags": ["home", "modern", "interior", "electronics", "console", "speaker", "laptop", "router", "radio", "remote", "screen", "breakable", "pang"],
- "footprint_m": [0.32, 0.34],
+ "tags": [
+  "home",
+  "modern",
+  "interior",
+  "electronics",
+  "console",
+  "speaker",
+  "laptop",
+  "router",
+  "radio",
+  "remote",
+  "screen",
+  "breakable",
+  "pang"
+ ],
+ "footprint_m": [
+  0.32,
+  0.34
+ ],
  "height_m": 1.0,
  "solid": false,
  "variants": 7,
  "params": {
-  "on": {"type": "bool", "default": true, "doc": "påslagen: datorns skärm (3) visar ett skrivbord och routerns (4) lysdioder lyser"},
-  "lift_m": {"type": "num", "min": 0.0, "max": 3.0, "default": 0.0, "doc": "höjd över golvet där saken står (t.ex. 0.75 på ett bord eller en tv-bänk) när den ställs ut med structure.place"}
+  "on": {
+   "type": "bool",
+   "default": true,
+   "doc": "påslagen: datorns skärm (3) visar ett skrivbord och routerns (4) lysdioder lyser"
+  },
+  "lift_m": {
+   "type": "num",
+   "min": 0.0,
+   "max": 3.0,
+   "default": 0.0,
+   "doc": "höjd över golvet där saken står (t.ex. 0.75 på ett bord eller en tv-bänk) när den ställs ut med structure.place"
+  }
  },
  "break": {
   "material": "plastic",
-  "surfaces": {"led": "plastic", "keys": "plastic", "alu": "metal"},
-  "loose": ["keys", "rubber"],
+  "surfaces": {
+   "led": "plastic",
+   "keys": "plastic",
+   "alu": "metal"
+  },
+  "loose": [
+   "keys",
+   "rubber"
+  ],
   "anchor": "rest",
   "value_sek": 2999,
-  "value_sek_by_variant": [5990, 12990, 4990, 14990, 1290, 2490, 249],
-  "mass_kg_by_variant": [2.0, 24.0, 6.0, 1.4, 0.5, 2.3, 0.12]
+  "value_sek_by_variant": [
+   5990,
+   12990,
+   4990,
+   14990,
+   1290,
+   2490,
+   249
+  ],
+  "mass_kg_by_variant": [
+   2.0,
+   24.0,
+   6.0,
+   1.4,
+   0.5,
+   2.3,
+   0.12
+  ],
+  "name_by_variant": [
+   "Spelkonsol",
+   "Golvhögtalare",
+   "Stativhögtalare",
+   "Bärbar dator",
+   "Router",
+   "Radio",
+   "Fjärrkontroll"
+  ],
+  "name": "Elektronik"
  }
 }

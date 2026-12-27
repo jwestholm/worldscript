@@ -951,6 +951,7 @@ func _test_kitchen(layout: Dictionary, structure: Object, style: Object) -> void
 func _test_interaction(style: Object) -> void:
 	_test_editor_pointer()
 	_test_laundry(style)
+	_test_fracture()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
 	quit(1 if failed > 0 else 0)
@@ -1038,6 +1039,45 @@ func _test_laundry(style: Object) -> void:
 			settled = settled and absf(ground - 0.006) < 0.001
 	_ok(fallen >= 1 and fallen <= 2 and settled, "tvätt rycks från linan och lägger sig på golvet")
 	laundry.free()
+
+
+## Saker som går sönder (ADR 0007): uppdelningen är deterministisk och bevarar volym och yta.
+func _test_fracture() -> void:
+	var F := preload("res://engine/damage/fracture.gd")
+	var box := BoxMesh.new()
+	box.size = Vector3(0.2, 0.1, 0.08)
+	var s: Dictionary = F.from_arrays(box.get_mesh_arrays())
+	var vol := 0.2 * 0.1 * 0.08
+	var run := func(sd: int) -> Array:
+		return F.voronoi(s, F.seeds(F.bounds(s), Vector3(0.02, 0.0, 0.04), 10, sd, 0.5, 0.4), {"mode": "solid"})
+	var a: Array = run.call(7)
+	var b: Array = run.call(7)
+	var sum := 0.0
+	var same := a.size() == b.size()
+	for i: int in a.size():
+		sum += float(a[i]["volume"])
+		if same and not (a[i]["center"] as Vector3).is_equal_approx(b[i]["center"] as Vector3):
+			same = false
+	_ok(a.size() >= 6 and same, "en låda delas i bitar, likadant varje gång (%d bitar)" % a.size())
+	_ok(absf(sum - vol) < vol * 0.03, "bitarnas volym är lådans (%.6f mot %.6f)" % [sum, vol])
+	var panes: Array = F.pane(Vector2(0.5, 0.4), 0.004, Vector2(0.1, 0.05), 3, 0.8, Color(0.9, 0.95, 0.95, 0.2), Color(0.5, 0.7, 0.6))
+	var area := 0.0
+	for p: Dictionary in panes:
+		area += float(p.get("area", 0.0))
+	_ok(panes.size() > 20 and (area == 0.0 or absf(area - 0.2) < 0.01), "en glasruta spricker i många skärvor kring träffen (%d)" % panes.size())
+	var mats := _read_json("res://engine/damage/break_materials.json")
+	var mm: Dictionary = mats.get("materials", {})
+	var al: Dictionary = mats.get("aliases", {})
+	var bad: Array = []
+	for k: String in al:
+		if not mm.has(String(al[k])):
+			bad.append(k)
+	for d: String in ["home_tv", "home_vessel", "home_lamp", "home_shelf", "home_sofa"]:
+		var man := _read_json("res://content/kinds/%s/manifest.json" % d)
+		var brk: Dictionary = man.get("break", {})
+		if brk.is_empty() or not mm.has(String(al.get(String(brk.get("material", "")), brk.get("material", "")))):
+			bad.append(d)
+	_ok(bad.is_empty(), "brottmaterialens alias och kindernas break-block pekar på kända material %s" % str(bad))
 
 
 func _bad(base: Dictionary, mutate: Callable, what: String) -> void:

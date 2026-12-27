@@ -1185,7 +1185,7 @@ func _apply_build(res: Dictionary) -> void:
 		if not _shoot_cfg.is_empty() and cli["shot"] == "":
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			Input.set_default_cursor_shape(Input.CURSOR_CROSS)
-	if demo.has("game") and breakables != null:
+	if demo.has("game") and breakables != null and not "--no-game" in OS.get_cmdline_user_args():
 		if game == null:
 			var gs: Script = load(String(demo["game"]))
 			if gs != null:

@@ -3,7 +3,7 @@
  "title": "PANG!",
  "summary": "Ett hem fullt av saker. Klicka för att skjuta: allt går sönder, faller och krossas på riktigt. Fem skott per rum, skadan räknas i kronor.",
  "worlds_dir": "worlds",
- "start_world": "prylar.json",
+ "start_world": "lagenhet.json",
  "player": {
   "eye_m": 1.6,
   "walk_mps": 1.6,
@@ -20,17 +20,108 @@
  },
  "views": [
   {
-   "name": "Prylarna",
+   "name": "Vardagsrummet",
    "pos": [
-    10,
-    1.9,
-    24
+    15.1,
+    1.65,
+    14.7
    ],
    "look_at": [
-    10,
-    0.6,
-    16
+    11.57,
+    0.5,
+    12.82
+   ]
+  },
+  {
+   "name": "Köket",
+   "pos": [
+    15.75,
+    1.65,
+    11.3
+   ],
+   "look_at": [
+    19.37,
+    0.65,
+    13.0
+   ]
+  },
+  {
+   "name": "Soffhörnan",
+   "pos": [
+    11.2,
+    1.65,
+    11.0
+   ],
+   "look_at": [
+    13.2,
+    0.8,
+    14.46
+   ]
+  },
+  {
+   "name": "Arbetsrummet",
+   "pos": [
+    15.7,
+    1.6,
+    14.75
+   ],
+   "look_at": [
+    19.1,
+    0.45,
+    12.62
    ]
   }
- ]
+ ],
+ "game": "res://content/games/pang/game.gd",
+ "game_data": {
+  "shots": 5,
+  "rooms": [
+   {
+    "name": "Vardagsrummet",
+    "view": 0,
+    "wall": "Väggen (spackel och målning)",
+    "wall_sek": 180
+   },
+   {
+    "name": "Köket",
+    "view": 1,
+    "wall": "Väggen (spackel och målning)",
+    "wall_sek": 180
+   },
+   {
+    "name": "Soffhörnan",
+    "view": 2,
+    "wall": "Väggen (spackel och målning)",
+    "wall_sek": 180
+   },
+   {
+    "name": "Arbetsrummet",
+    "view": 3,
+    "wall": "Väggen (spackel och målning)",
+    "wall_sek": 180
+   }
+  ],
+  "names": {
+   "picture": "Tavla",
+   "potted_plant": "Krukväxt",
+   "rug": "Matta",
+   "curtains": "Gardiner",
+   "radiator": "Element",
+   "wall_mirror": "Spegel",
+   "table": "Bord",
+   "chair": "Stol",
+   "ceiling_lamp": "Taklampa"
+  },
+  "prices": {
+   "picture": 650,
+   "potted_plant": 180,
+   "rug": 1200,
+   "curtains": 400,
+   "radiator": 2500,
+   "wall_mirror": 900,
+   "table": 1500,
+   "chair": 600,
+   "ceiling_lamp": 700
+  }
+ }
 }

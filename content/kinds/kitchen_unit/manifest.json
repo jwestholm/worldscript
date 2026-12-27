@@ -1,0 +1,147 @@
+{
+ "catalog": 1,
+ "id": "kitchen_unit",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "En sektion i ett modernt svenskt kök (PANG!), mått som ett IKEA-kök: bänkskåp med tre lådor (0), diskbänksskåp med diskho i borstat stål och hög krom-kran (1), bänkskåp med inbyggnadsugn (rökglaslucka, galler) och induktionshäll av svart glas (2), väggskåp med porslin bakom luckorna (3), vitrinskåp med glasdörrar och tallrikar, skålar, dricksglas och vinglas (4) och kyl/frys, fristående i rostfritt eller integrerad bakom luckor (5). Bänken är 90 cm hög och 62 cm djup, väggskåpen 35 cm djupa med underkanten på 1,45 m. Varje lucka, lådfront, skiva, handtag, glasruta, tallrik och glas är en egen del. Baksidan ligger vid z = -0,30 så att möbleraren ställer sektionen mot väggen.",
+ "tags": [
+  "home",
+  "modern",
+  "interior",
+  "kitchen",
+  "cabinet",
+  "sink",
+  "oven",
+  "hob",
+  "fridge",
+  "worktop",
+  "porcelain",
+  "glass",
+  "breakable",
+  "pang"
+ ],
+ "footprint_m": [
+  0.6,
+  0.6
+ ],
+ "height_m": 0.9,
+ "solid": false,
+ "variants": 6,
+ "params": {
+  "width_m": {
+   "type": "num",
+   "min": 0.3,
+   "max": 1.2,
+   "default": 0.6,
+   "doc": "sektionens bredd (ugn och kyl minst 0.6); 70 cm och bredare får två luckor"
+  },
+  "color": {
+   "type": "enum",
+   "values": [
+    "white",
+    "greygreen",
+    "oak",
+    "grey",
+    "black"
+   ],
+   "default": "white",
+   "doc": "luckornas och fronternas färg"
+  },
+  "counter": {
+   "type": "enum",
+   "values": [
+    "white_stone",
+    "grey_stone",
+    "black_stone",
+    "oak"
+   ],
+   "default": "white_stone",
+   "doc": "bänkskivan: ljus komposit, grå betong, svart komposit eller ek"
+  },
+  "worktop": {
+   "type": "bool",
+   "default": true,
+   "doc": "egen bit bänkskiva ovanpå bänkskåpet (0-2)"
+  },
+  "end_panel": {
+   "type": "enum",
+   "values": [
+    "none",
+    "left",
+    "right",
+    "both"
+   ],
+   "default": "none",
+   "doc": "täcksida i luckornas färg på en synlig gavel"
+  },
+  "fridge": {
+   "type": "enum",
+   "values": [
+    "steel",
+    "integrated"
+   ],
+   "default": "steel",
+   "doc": "kyl/frys (5): fristående rostfri (186 cm) eller integrerad bakom luckor upp till väggskåpens överkant"
+  },
+  "mount_y_m": {
+   "type": "num",
+   "min": 1.2,
+   "max": 1.8,
+   "default": 1.45,
+   "doc": "väggskåpens underkant över golvet (3, 4); väggskåpen är 75 cm höga"
+  },
+  "on": {
+   "type": "bool",
+   "default": false,
+   "doc": "hällen påslagen (en glödande knapp)"
+  },
+  "under_light": {
+   "type": "bool",
+   "default": true,
+   "doc": "LED-list och varm spot under väggskåpen (3, 4) som lyser på bänken; släcks när listen skjuts sönder"
+  }
+ },
+ "break": {
+  "material": "board",
+  "surfaces": {
+   "carcass": "board",
+   "hob": "screen",
+   "smoked": "glass",
+   "enamel": "metal"
+  },
+  "loose": [
+   "porcelain"
+  ],
+  "light_requires": [
+   "bulb"
+  ],
+  "anchor": "fixed",
+  "value_sek": 2495,
+  "value_sek_by_variant": [
+   2495,
+   5990,
+   16990,
+   1295,
+   3495,
+   12990
+  ],
+  "mass_kg_by_variant": [
+   38,
+   45,
+   80,
+   22,
+   30,
+   72
+  ],
+  "name": "Köksskåp",
+  "name_by_variant": [
+   "Bänkskåp med lådor",
+   "Diskbänksskåp med diskho och kran",
+   "Ugn och induktionshäll",
+   "Väggskåp med porslin",
+   "Vitrinskåp med porslin och glas",
+   "Kyl/frys"
+  ]
+ }
+}

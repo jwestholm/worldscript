@@ -19,9 +19,10 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var y1 := float(p.get("win_y1", 2.45))
 	var drop := float(p.get("drop", 0.0))
 	var fabric := bool(p.get("fabric", false))
+	var valance := bool(p.get("valance", true))
 	var bottom := drop if drop > 0.0 else y0 - 0.05
 	var top := y1 + 0.12
-	var key := "curtains:%d:%s:%.2f:%.2f:%.2f:%.2f:%s" % [v, col.to_html(), ww, y0, y1, drop, fabric]
+	var key := "curtains:%d:%s:%.2f:%.2f:%.2f:%.2f:%s:%s" % [v, col.to_html(), ww, y0, y1, drop, fabric, valance]
 	var mesh: ArrayMesh = style.cached(key, func() -> ArrayMesh:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -34,7 +35,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 			var x1 := sx * (ww * 0.5 + 0.18 - panel_w)
 			_folds(st, x0, x1, top - 0.03, bottom, 0.1, 7, col, 0.0 if fabric else 1.0, 0.09)
 		# spetskappa: kort, tätt veckad, över hela bredden
-		_folds(st, -(ww * 0.5 + 0.22), ww * 0.5 + 0.22, top, top - 0.32, 0.12, 22, lace_col if v < 2 else col, 1.0, 0.03)
+		if valance:
+			_folds(st, -(ww * 0.5 + 0.22), ww * 0.5 + 0.22, top, top - 0.32, 0.12, 22, lace_col if v < 2 else col, 1.0, 0.03)
 		var m := ArrayMesh.new()
 		var lm := ShaderMaterial.new()
 		lm.shader = LACE

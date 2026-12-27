@@ -29,6 +29,9 @@ var _feed: Control
 var _invoice: PanelContainer
 var _invoice_text: RichTextLabel
 var _over_t := -1.0
+var _walls := 0
+var _bar_wait := false
+var _recent: Array = [] # [skärmposition, tid] för de senaste siffrorna, så att de inte hamnar på varandra
 var _done := false
 
 
@@ -40,6 +43,7 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 	rooms = data.get("rooms", [{"name": "Rummet", "view": 0}])
 	if _bar == null:
 		_build_ui()
+		_prewarm_fonts()
 	for sig: String in ["struck", "broke", "fell"]:
 		var cb := Callable(self, "_on_" + sig)
 		if brk.is_connected(sig, cb):
@@ -49,6 +53,8 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 
 
 func can_shoot() -> bool:
+	if brk != null and brk.has_method("is_ready") and not bool(brk.call("is_ready")):
+		return false
 	return shots < per_room and not _invoice.visible and not _done
 
 
@@ -70,6 +76,9 @@ func shot(_hit: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	if _bar_wait and brk != null and bool(brk.call("is_ready")):
+		_bar_wait = false
+		_update_bar()
 	if _over_t > 0.0:
 		_over_t -= delta
 		if _over_t <= 0.0:
@@ -93,7 +102,8 @@ func _on_struck(info: Dictionary) -> void:
 	var id := String(info.get("entity", ""))
 	if String(info.get("kind", "")) == "" or info.get("kind", "") == "building_shell" or id == "":
 		var room: Dictionary = rooms[room_i]
-		_charge("wall:" + str(lines.size()), String(room.get("wall", "Väggen")), int(room.get("wall_sek", 150)), "hål", info.get("at", Vector3.ZERO) as Vector3)
+		_walls += 1
+		_charge("wall", String(room.get("wall", "Väggen")), int(room.get("wall_sek", 150)), "%d hål" % _walls if _walls > 1 else "hål", info.get("at", Vector3.ZERO) as Vector3)
 		return
 	var price := _price(info)
 	_charge(id, _name(info), int(round(price * REPAIR_SHARE)), "lagas", info.get("at", Vector3.ZERO) as Vector3, price)
@@ -148,7 +158,10 @@ func _charge(id: String, name: String, kr: int, note: String, at: Vector3, cap: 
 
 func _price(info: Dictionary) -> int:
 	var b: Dictionary = brk.break_of({"kind": info.get("kind", ""), "variant": info.get("variant", 0)})
-	return int(b.get("value_sek", info.get("value", 300)))
+	if b.has("value_sek"):
+		return int(b["value_sek"])
+	# äldre kinder utan "break": priset från demot (game_data.prices), annars ett schablonbelopp
+	return int((data.get("prices", {}) as Dictionary).get(String(info.get("kind", "")), 300))
 
 
 func _name(info: Dictionary) -> String:
@@ -159,6 +172,9 @@ func _name(info: Dictionary) -> String:
 		return String(names[v])
 	if b.has("name"):
 		return String(b["name"])
+	var dn: Dictionary = data.get("names", {})
+	if dn.has(String(info.get("kind", ""))):
+		return String(dn[String(info.get("kind", ""))])
 	return String(info.get("kind", "sak")).trim_prefix("home_").replace("_", " ").capitalize()
 
 
@@ -168,6 +184,7 @@ func _start_room(i: int) -> void:
 	room_i = i
 	shots = 0
 	room_total = 0
+	_walls = 0
 	lines.clear()
 	var room: Dictionary = rooms[i]
 	if main != null and main.has_method("set_view"):
@@ -188,10 +205,13 @@ func _show_invoice() -> void:
 	var t := "[font_size=34][b]FAKTURA[/b][/font_size]\n[font_size=18]%s[/font_size]\n\n" % String(room.get("name", ""))
 	var sorted := lines.duplicate()
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["kr"]) > int(b["kr"]))
-	for l: Dictionary in sorted:
-		t += "%s  [color=#8a8a8a](%s)[/color][right]%s kr[/right]\n" % [l["name"], l["note"], _kr(int(l["kr"]))]
 	if sorted.is_empty():
 		t += "[color=#8a8a8a]Inget gick sönder.[/color]\n"
+	else:
+		t += "[table=2]"
+		for l: Dictionary in sorted:
+			t += "[cell expand=4]%s  [color=#8a8a8a](%s)[/color][/cell][cell expand=1][right]%s kr[/right][/cell]" % [l["name"], l["note"], _kr(int(l["kr"]))]
+		t += "[/table]\n"
 	t += "\n[b]Summa rummet: %s kr[/b]\nTotalt: %s kr\n\n[color=#9a9a9a]Klicka för %s[/color]" % [_kr(room_total), _kr(total),
 		"nästa rum" if room_i + 1 < rooms.size() else "slutsumman"]
 	_invoice_text.text = t
@@ -205,6 +225,32 @@ func _final() -> void:
 
 
 # ------------------------------------------------------------ skärm
+
+## Tecknen ritas första gången de syns (en bildruta på 25–35 ms per ny storlek och kontur):
+## visa alla storlekar och tecken en gång, osynligt, när rummet laddas.
+func _prewarm_fonts() -> void:
+	var chars := "0123456789 +-.,:!()●○ abcdefghijklmnopqrstuvwxyzåäöABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖé"
+	for spec: Array in [[20, 5], [22, 6], [40, 8], [18, 0], [20, 0], [26, 0], [34, 0]]:
+		var l := Label.new()
+		l.text = chars
+		l.add_theme_font_size_override("font_size", int(spec[0]))
+		if int(spec[1]) > 0:
+			l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+			l.add_theme_constant_override("outline_size", int(spec[1]))
+		l.modulate.a = 0.01
+		_feed.add_child(l)
+		get_tree().create_timer(0.5).timeout.connect(l.queue_free)
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.custom_minimum_size = Vector2(900, 0)
+	r.add_theme_font_size_override("normal_font_size", 18)
+	r.add_theme_font_size_override("bold_font_size", 20)
+	r.text = "[b]%s[/b] %s [font_size=34][b]%s[/b][/font_size] [font_size=26]%s[/font_size] [font_size=18][b]%s[/b][/font_size]" % [chars, chars, chars, chars, chars]
+	r.modulate.a = 0.01
+	_feed.add_child(r)
+	get_tree().create_timer(0.5).timeout.connect(r.queue_free)
+
 
 func _build_ui() -> void:
 	layer = 5
@@ -263,6 +309,9 @@ func _update_bar() -> void:
 	for k: int in per_room:
 		dots += "●" if k >= shots else "○"
 	_bar.text = "PANG!   %s   %s   Skada: %s kr" % [String(room.get("name", "")), dots, _kr(total)]
+	if brk != null and brk.has_method("is_ready") and not bool(brk.call("is_ready")):
+		_bar.text += "   (laddar ...)"
+		_bar_wait = true
 
 
 ## Flytande "+399 kr" där det gick sönder.
@@ -277,7 +326,18 @@ func _pop(at: Vector3, text: String, note: String) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	l.add_theme_constant_override("outline_size", 5)
 	_feed.add_child(l)
-	l.position = cam.unproject_position(at) + Vector2(-30, -20)
+	var sp := cam.unproject_position(at) + Vector2(-30, -20)
+	var now := Time.get_ticks_msec()
+	_recent = _recent.filter(func(r: Array) -> bool: return now - int(r[1]) < 900)
+	var moved := true
+	while moved:
+		moved = false
+		for r: Array in _recent:
+			if (r[0] as Vector2).distance_to(sp) < 26.0:
+				sp.y -= 28.0
+				moved = true
+	_recent.append([sp, now])
+	l.position = sp
 	var tw := l.create_tween()
 	tw.tween_property(l, "position:y", l.position.y - 60.0, 1.6).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.6).set_delay(0.6)
