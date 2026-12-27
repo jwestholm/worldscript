@@ -22,56 +22,60 @@
   {
    "name": "Vardagsrummet",
    "screen": [
-    14.9,
-    13.3
+    15.05,
+    12.5
    ],
    "toward": [
     10.0,
-    13.75
+    12.5
    ]
   },
   {
    "name": "Köket",
    "screen": [
-    16.0,
+    15.75,
     11.4
    ],
    "toward": [
     19.4,
-    12.4
-   ]
+    11.4
+   ],
+   "scale": 2.85,
+   "view_m": 3.2
   },
   {
    "name": "Soffhörnan",
    "screen": [
-    12.2,
-    10.55
+    12.7,
+    11.0
    ],
    "toward": [
-    12.2,
+    12.7,
     15.0
    ]
   },
   {
    "name": "Arbetsrummet",
    "screen": [
-    16.55,
-    14.45
+    15.75,
+    13.88
    ],
    "toward": [
-    16.9,
-    12.8
-   ]
+    19.4,
+    13.9
+   ],
+   "scale": 2.2,
+   "view_m": 2.9
   },
   {
    "name": "Sovrummet",
    "screen": [
-    14.55,
-    16.85
+    12.7,
+    17.95
    ],
    "toward": [
-    10.0,
-    16.85
+    12.7,
+    15.0
    ]
   }
  ],
@@ -138,6 +142,10 @@
   "screen_w_cm": 90,
   "screen_h_cm": 70,
   "screen_bottom_cm": 105,
-  "_note": "mått från skjutbanan (content/settings.json range_projection); ögat = dukens mitt (horisonten mitt i bilden som i AK-skyttet)"
+  "_note": "mått från skjutbanan (content/settings.json range_projection); skyttarna står upp: ögat 165 cm; scale: rummet syns mindre så att hela det möblerade rummet ryms (skyttens vinklar och perspektiv)",
+  "eye_cm": 165,
+  "scale": 3.5,
+  "screen_on_floor": true,
+  "view_m": 3.6
  }
 }

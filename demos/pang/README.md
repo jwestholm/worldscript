@@ -31,13 +31,22 @@ kedjereaktion) kommer från skjutbanans PANG!; grafiken och fysiken är WorldScr
 Prova ett rum direkt: `--view N` börjar spelet i det rum som har vy N (1 vardagsrum, 2 kök,
 3 soffhörnan, 4 arbetsrum, 5 sovrum), t.ex. `demos/pang/tools/shot.sh /tmp/s.png - lagenhet.json --view 5`.
 
-## Skjutbanans mått (en meter är en meter)
+## Skjutbanans mått och känslan av att stå i rummet
 
-Kameran är skytten och bilden är duken (`engine/player/range_view.gd`, `demo.json` → `range`). Måtten
-kommer från skjutbanans `content/settings.json` (`range_projection`): duken är 90 × 70 cm, sitter
-6,3 m från skytten och dess nederkant är 105 cm över golvet (golvet = 0). Ögat sitter i dukens mitt,
-140 cm, som i AK-skyttet (horisonten mitt i bilden). I dukens plan är skalan 1:1; längre in i rummet
-krymper allt med 6,3 / avstånd. Allt närmare skytten än duken syns inte och skotten börjar i dukens plan,
-som när man står i korridoren och skjuter. En vy anges med dukens mittpunkt på golvet och en riktning:
-`{"name": "Köket", "screen": [16.0, 11.4], "toward": [19.4, 12.4]}`; golvhöjden mäts under duken.
-Testet `skjutbanevy` i tests/run_tests.gd kontrollerar att dukens kanter hamnar i bildens kanter.
+Kameran är skytten och bilden är duken (`engine/player/range_view.gd`, `demo.json` → `range`). Dukens mått
+kommer från skjutbanans `content/settings.json` (`range_projection`): 90 × 70 cm, 6,3 m från skytten,
+nederkanten 105 cm över golvet. Skyttarna står upp: ögat 165 cm (`eye_cm`).
+
+Två lägen:
+- **1:1** (`scale` 1, utan `view_m`): en meter i dukens plan är en meter på duken och skytten ser med sina
+  riktiga vinklar. Då blir varje vy ett smalt utsnitt (~1–1,5 m brett), som att titta genom ett fönster.
+- **Hela rummet** (som PANG! använder): `screen_on_floor` gör duken till rummets tvärsnitt från golvet,
+  `scale` hur stort det tvärsnittet är (3,5 = 3,15 × 2,45 m) och `view_m` hur långt bakom duken kameran står
+  (3–4 m ger ~45–50° synvinkel, som ett arkitektfoto). Ögat sitter på 165 cm i rummet och tittar rakt fram:
+  horisonten i ögonhöjd, lodräta linjer raka. Det ska kännas som att stå i rummet.
+
+Allt närmare kameran än dukens plan syns inte och skotten börjar i dukens plan. Lägg dukens plan 0,3 m
+innanför väggen (0,5 m vid fönsterväggar: gardiner och element sticker ut), annars skär planet karmar och
+gardiner. En vy: `{"name": "Köket", "screen": [15.75, 11.4], "toward": [19.4, 11.4], "scale": 2.85}`;
+golvhöjden mäts på några ställen in i rummet. Testet `skjutbanevy` kontrollerar skalan och att skottet går
+dit man siktar (Camera3D.project_ray_normal tar inte med frustum_offset, därför RangeView.ray).

@@ -572,11 +572,123 @@
       {
        "kind": "home_lamp",
        "at": [
-        0.9167,
-        0.09
+        0.8796,
+        0.19
        ],
        "rot_deg": 0,
        "variant": 0
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.5,
+        0.26
+       ],
+       "rot_deg": 90,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.5,
+        0.124
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.5,
+        0.396
+       ],
+       "rot_deg": 180,
+       "variant": 0
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.4852,
+        0.264
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.5333,
+        0.224
+       ],
+       "rot_deg": 0,
+       "variant": 5,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.4481,
+        0.316
+       ],
+       "rot_deg": 0,
+       "variant": 4,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.5556,
+        0.304
+       ],
+       "rot_deg": 0,
+       "variant": 4,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.5148,
+        0.324
+       ],
+       "rot_deg": 0,
+       "variant": 11,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.4444,
+        0.216
+       ],
+       "rot_deg": 0,
+       "variant": 8,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.5,
+        0.26
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "place": "ceiling",
+       "data": {
+        "hang_m": 0.95
+       }
       },
       {
        "kind": "home_lamp",
@@ -1243,6 +1355,42 @@
        ],
        "rot_deg": -90,
        "variant": 0
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.87,
+        0.3182
+       ],
+       "rot_deg": -80,
+       "variant": 1,
+       "data": {
+        "lift_m": 0.75
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.9375,
+        0.4182
+       ],
+       "rot_deg": -90,
+       "variant": 5,
+       "data": {
+        "lift_m": 0.75
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.825,
+        0.6364
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "data": {
+        "y_off": 0.75
+       }
       },
       {
        "kind": "home_shelf",

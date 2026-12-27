@@ -1066,6 +1066,23 @@ func _test_range_view() -> void:
 	_ok(absf(right.x - 900.0) < 1.0, "skjutbanevy: 45 cm åt sidan i dukens plan = bildens kant (%.1f)" % right.x)
 	var far := cam.unproject_position(Vector3(0.45, 0.3 + 1.4, -6.3))
 	_ok(absf(far.x - 675.0) < 1.0, "skjutbanevy: på dubbla avståndet är allt hälften så stort (%.1f)" % far.x)
+	# stående skytt: ögat 165 cm, duken sitter kvar på 105–175 cm (skytten tittar ner genom den)
+	var g2: Dictionary = RV.geometry({"range": {"wall_distance_m": 6.3, "screen_w_cm": 90, "screen_h_cm": 70, "screen_bottom_cm": 105, "eye_cm": 165}})
+	var pose2: Array = RV.pose({"screen": [0.0, 0.0], "toward": [0.0, -5.0]}, g2, 0.3)
+	cam.position = pose2[0]
+	cam.look_at(pose2[1], Vector3.UP)
+	RV.apply(cam, g2, 900.0 / 700.0)
+	var top2 := cam.unproject_position(Vector3(0, 0.3 + 1.75, 0))
+	var bottom2 := cam.unproject_position(Vector3(0, 0.3 + 1.05, 0))
+	_ok(absf(top2.y) < 1.0 and absf(bottom2.y - 700.0) < 1.0, "skjutbanevy: ögat 165 cm, duken kvar på 105–175 cm (%.1f, %.1f)" % [top2.y, bottom2.y])
+	# skottets stråle genom en skärmpunkt går genom samma punkt i världen som syns där
+	var target := Vector3(0.2, 0.3 + 1.2, -2.0)
+	var px := cam.unproject_position(target)
+	var rr: Array = RV.ray(cam, g2, px, Vector2(900, 700))
+	var o2: Vector3 = rr[0]
+	var d2: Vector3 = rr[1]
+	var miss := (target - o2).cross(d2).length()
+	_ok(miss < 0.005, "skjutbanevy: skottet går dit man siktar (%.1f mm fel)" % (miss * 1000.0))
 	vp.queue_free()
 
 

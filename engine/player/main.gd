@@ -1280,11 +1280,21 @@ func _set_view(i: int, step: int = 1) -> void:
 	for k in n:
 		var idx := posmod(i + k * step, n)
 		var v: Dictionary = _views()[idx]
-		var g := RangeView.geometry(demo)
+		var g := RangeView.for_view(RangeView.geometry(demo), v)
 		var rp: Array = []
 		if not g.is_empty() and v.has("screen"):
 			var sc: Array = v["screen"]
-			rp = RangeView.pose(v, g, float(v["floor_y"]) if v.has("floor_y") else _floor_at(float(sc[0]), float(sc[1])))
+			var fy := 0.0
+			if v.has("floor_y"):
+				fy = float(v["floor_y"])
+			else:
+				# golvet mäts på några ställen in i rummet och det lägsta gäller (under duken kan ett element stå)
+				var tw: Array = v.get("toward", sc)
+				var dv := (Vector2(float(tw[0]), float(tw[1])) - Vector2(float(sc[0]), float(sc[1]))).normalized()
+				fy = INF
+				for along: float in [0.0, 0.8, 1.6, 2.4]:
+					fy = minf(fy, _floor_at(float(sc[0]) + dv.x * along, float(sc[1]) + dv.y * along))
+			rp = RangeView.pose(v, g, fy)
 		var pose: Array = Camera.view_pose(v, ctx, layout, actors, demo) if rp.is_empty() else [rp[0], rp[1], true]
 		if pose.is_empty():
 			continue
@@ -1488,7 +1498,9 @@ func shoot_at(screen: Vector2) -> Dictionary:
 	var o := cam.project_ray_origin(screen)
 	var d := cam.project_ray_normal(screen)
 	if not _range.is_empty():
-		o = RangeView.shot_origin(cam, _range, o, d)
+		var rr: Array = RangeView.ray(cam, _range, screen, get_viewport().get_visible_rect().size)
+		o = rr[0]
+		d = rr[1]
 	if audio != null:
 		audio.play(String(_shoot_cfg.get("sound", "gunshot")), "near", float(_shoot_cfg.get("db", -4.0)))
 	var hit: Dictionary = breakables.shoot(o, d, _shoot_cfg)
