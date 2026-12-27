@@ -9,7 +9,7 @@ const SR := 22050
 const VERSION := 10 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
 	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring", "scream", "stinger", "bell", "sob", "baby",
-	"shot", "shatter", "crack", "rip"]
+	"shot", "shatter", "crack", "rip", "ricochet"]
 
 
 static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloat32Array:
@@ -51,6 +51,7 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		"shatter": x = _shatter(p, rs)
 		"crack": x = _crack(p, rs)
 		"rip": x = _rip(p, rs)
+		"ricochet": x = _ricochet(p, rs)
 		_:
 			x = PackedFloat32Array()
 			x.resize(SR / 10)
@@ -1078,4 +1079,31 @@ static func _rip(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 		_svf_step(s, rs.rng(-1.0, 1.0), _fc(hz * (1.0 - 0.3 * t / dur)), 0.6)
 		x[i] = s[1] * (0.25 + grain) * _env(t, 0.01, dur * 0.45)
 	_hit(x, 0.0, {"thump_hz": 400.0, "thump_d": 0.01, "noise_hz": hz, "noise_d": 0.01, "click": 0.6}, rs, 0.5)
+	return x
+
+
+## Rikoschett: en hård smäll mot ytan och kulan som tumlar iväg, ett vinande som faller i tonhöjd
+## (dopplern när den far bort) och fladdrar (kulan snurrar ojämnt).
+static func _ricochet(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = p.get("seconds", 0.7)
+	var x := _buf(dur)
+	var hz0: float = p.get("hz", 2400.0) * rs.rng(0.85, 1.15)
+	var hz1: float = hz0 * rs.rng(0.32, 0.45)
+	var flutter: float = rs.rng(40.0, 90.0)
+	var ph := 0.0
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var start := 0.012
+	for i in x.size():
+		var t := float(i) / SR
+		if t < start:
+			continue
+		var u := (t - start) / (dur - start)
+		var hz := lerpf(hz0, hz1, pow(u, 0.6))
+		ph += TAU * hz / SR
+		var wob := 0.6 + 0.4 * sin(TAU * flutter * t)
+		_svf_step(s, rs.rng(-1.0, 1.0), _fc(hz), 0.08)
+		var tone := sin(ph) * 0.6 + s[1] * 0.5
+		var env := minf(1.0, (t - start) / 0.01) * pow(1.0 - u, 1.6)
+		x[i] = tone * wob * env * 0.55
+	_hit(x, 0.0, {"thump_hz": 900.0, "thump_d": 0.01, "noise_hz": 5000.0, "noise_d": 0.012, "click": 1.0}, rs, 1.0)
 	return x

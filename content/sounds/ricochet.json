@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "sound.ricochet",
+ "type": "sound",
+ "summary": "Kula som studsar mot något hårt och viner iväg.",
+ "tags": [
+  "shot",
+  "ricochet",
+  "metal",
+  "stone"
+ ],
+ "recipe": "ricochet",
+ "synth": {
+  "seconds": 0.7,
+  "hz": 2400.0
+ },
+ "variants": 3,
+ "gain_db": -3
+}

@@ -954,6 +954,7 @@ func _test_interaction(style: Object) -> void:
 	_test_fracture()
 	_test_drop_resting()
 	_test_penetration()
+	_test_ricochet_rule()
 	_test_range_view()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
@@ -1120,6 +1121,46 @@ func _test_penetration() -> void:
 	var cup := AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.09, 0.08))
 	var c_cost: float = B._through(mats["porcelain"], cup, Vector3(-0.04, 0.05, 0.0), Vector3.RIGHT)[0]
 	_ok(absf(c_cost - 2.0 * p_cost) < 1.0, "en kopp har två väggar, en tallrik en")
+
+
+func _test_ricochet_rule() -> void:
+	# PANG!:s studsregel (spelet, inte motorn): flackt mot metall studsar oftast, brant nästan aldrig, tyg aldrig
+	var G: GDScript = load("res://content/games/pang/game.gd")
+	var g: Object = G.new()
+	g.set("per_room", 5)
+	g.set("rooms", [{}, {}, {}, {}, {}])
+	var nrm := Vector3.UP
+	var flat := Vector3(cos(deg_to_rad(8.0)), -sin(deg_to_rad(8.0)), 0.0)
+	var steep := Vector3(cos(deg_to_rad(80.0)), -sin(deg_to_rad(80.0)), 0.0)
+	var n_flat := 0
+	var n_steep := 0
+	var n_soft := 0
+	var leaves := true
+	for i: int in 200:
+		var base := {"material": "metal", "normal": nrm, "kind": "home_x", "depth": 0, "left": 0.0, "broke": false}
+		var a: Dictionary = base.duplicate()
+		a["shot"] = 10000 + i
+		a["dir"] = flat
+		var r: Dictionary = g.call("_deflect", a)
+		if not r.is_empty():
+			n_flat += 1
+			leaves = leaves and (r["dir"] as Vector3).dot(nrm) > 0.0
+		var b: Dictionary = base.duplicate()
+		b["shot"] = 20000 + i
+		b["dir"] = steep
+		if not (g.call("_deflect", b) as Dictionary).is_empty():
+			n_steep += 1
+		var c: Dictionary = base.duplicate()
+		c["shot"] = 30000 + i
+		c["dir"] = flat
+		c["material"] = "fabric"
+		if not (g.call("_deflect", c) as Dictionary).is_empty():
+			n_soft += 1
+	_ok(n_flat > 100 and n_flat < 200, "flackt mot metall: studsar oftast men inte alltid (%d av 200)" % n_flat)
+	_ok(n_steep < 12, "brant mot metall: nästan aldrig (%d av 200)" % n_steep)
+	_ok(n_soft <= 2, "tyg studsar inte (utom en galen kula) (%d)" % n_soft)
+	_ok(leaves, "studsen lämnar ytan")
+	(g as Node).free()
 
 
 func _test_fracture() -> void:

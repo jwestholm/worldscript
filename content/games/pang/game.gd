@@ -15,6 +15,20 @@ const NO_REPAIR := ["glass", "mirror", "bulb", "porcelain", "ceramic", "screen",
 const TEAR := ["fabric", "cloth", "paper", "plant"]
 const TEAR_SHARE := 0.15
 
+const Rng = preload("res://engine/core/rng.gd")
+## Rikoschetter (spelregel): en 5,56-kula studsar mot hårda ytor när den tar flackt, oftare ju flackare.
+## [hur hårt, kritisk vinkel i grader mot ytan]; golvet räknas som betong under mattan/parketten.
+const HARD := {"metal": [1.0, 25.0], "stone": [0.9, 22.0], "floor": [0.8, 24.0]}
+const MAX_BOUNCES := 2
+## Lufttryck: tryckvågen runt en överljudskula rubbar lätta saker som den passerar nära.
+const AIR_R := 0.12      # m från kulbanan
+const AIR_NS := 0.06     # knuff (Ns) alldeles intill, avtar med avståndet
+const COMBO_MIN := 3     # så många saker i ett skott räknas som kombo
+## Galen kula: ungefär en gång per tio spel studsar en kula hejvilt, som en flipperkula (--galen-kula tvingar fram den).
+const CRAZY_GAMES := 10.0
+const CRAZY_BOUNCES := 12
+const SOFT := ["fabric", "cloth", "plant", "paper", "soil", "food"]
+
 var main: Node = null
 var _hit_kr := {} # entitet -> [skottnummer, det skottet har kostat]
 var brk: Node = null
@@ -37,6 +51,17 @@ var _walls := 0
 var _bar_wait := false
 var _recent: Array = [] # [skärmposition, tid] för de senaste siffrorna, så att de inte hamnar på varandra
 var _done := false
+var _bounces := {}       # skottnummer (motorns) -> antal studsar
+var _rico_from := {}     # skottnummer -> djupet där den första studsen skedde
+var _air_shot := -1      # skottnummer som redan fått sin "lufttryck"-text
+var _combo: Array = []   # entiteter som skottet (och det som föll av det) har kostat
+var _combo_shown := 0
+var best_combo := 0
+var _crazy := {}         # skottnummer -> galen kula?
+var _last_bounce := {}   # skottnummer -> var den senast studsade
+var _first_dir := {}     # skottnummer -> riktningen kulan sköts i
+var _crazy_label: Label = null
+var _floors := 0
 
 
 func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
@@ -48,7 +73,8 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 	if _bar == null:
 		_build_ui()
 		_prewarm_fonts()
-	for sig: String in ["struck", "broke", "fell"]:
+	brk.set("deflect", Callable(self, "_deflect"))
+	for sig: String in ["struck", "broke", "fell", "flew"]:
 		var cb := Callable(self, "_on_" + sig)
 		if brk.is_connected(sig, cb):
 			continue
@@ -82,6 +108,8 @@ func click() -> void:
 
 func shot(_hit: Dictionary) -> void:
 	shots += 1
+	_combo.clear()
+	_combo_shown = 0
 	_update_bar()
 	if shots >= per_room:
 		_over_t = 3.2 # låt det som faller hinna landa innan fakturan kommer
@@ -114,6 +142,12 @@ func _on_struck(info: Dictionary) -> void:
 	var id := String(info.get("entity", ""))
 	if String(info.get("kind", "")) == "" or info.get("kind", "") == "building_shell" or id == "":
 		var room: Dictionary = rooms[room_i]
+		if (info.get("normal", Vector3.ZERO) as Vector3).y > 0.7:
+			# kulhål i golvet: spackla och laga parketten/mattan
+			_floors += 1
+			var fk := int(room.get("floor_sek", 450)) if _floors == 1 else int(room.get("floor_more_sek", 150))
+			_charge("floor", String(room.get("floor", "Golvet")), fk, "%d hål" % _floors if _floors > 1 else "hål", info.get("at", Vector3.ZERO) as Vector3)
+			return
 		_walls += 1
 		_charge("wall", String(room.get("wall", "Väggen")), int(room.get("wall_sek", 150)), "%d hål" % _walls if _walls > 1 else "hål", info.get("at", Vector3.ZERO) as Vector3)
 		return
@@ -148,6 +182,8 @@ func _on_broke(info: Dictionary) -> void:
 ## Ett skott kostar ett föremål en gång: går kulan genom glaset och in i ugnen räknas det dyraste av de två.
 func _charge_hit(info: Dictionary, id: String, kr: int, note: String, price: int) -> void:
 	var sn := int(info.get("shot", -1))
+	if _rico_from.has(sn) and int(info.get("depth", 0)) > int(_rico_from[sn]):
+		note += ", rikoschett"
 	var prev: Array = _hit_kr.get(id, [-2, 0])
 	if int(prev[0]) == sn:
 		var extra := kr - int(prev[1])
@@ -189,8 +225,15 @@ func _charge(id: String, name: String, kr: int, note: String, at: Vector3, cap: 
 			merged = true
 	if not merged:
 		lines.append({"entity": id, "name": name, "kr": kr, "note": note})
-	_pop(at, "+%s kr" % _kr(kr), note)
+	if not ((id == "wall" or id == "floor") and _crazy_label != null and is_instance_valid(_crazy_label)):
+		_pop(at, "+%s kr" % _kr(kr), note)
 	_update_bar()
+	if id != "wall" and not id in _combo:
+		_combo.append(id)
+		if _combo.size() >= COMBO_MIN and _combo.size() > _combo_shown:
+			_combo_shown = _combo.size()
+			best_combo = maxi(best_combo, _combo.size())
+			_pop_combo(_combo.size())
 
 
 func _price(info: Dictionary) -> int:
@@ -221,13 +264,218 @@ func _name(info: Dictionary) -> String:
 	return String(info.get("kind", "sak")).trim_prefix("home_").replace("_", " ").capitalize()
 
 
+## Motorn frågar vid varje träff om kulan studsar. Flack vinkel mot något hårt: oftast; brant: nästan aldrig.
+func _deflect(info: Dictionary) -> Dictionary:
+	var sn := int(info.get("shot", 0))
+	if not _first_dir.has(sn):
+		_first_dir[sn] = info.get("dir", Vector3.FORWARD)
+	if not _crazy.has(sn):
+		var p_crazy := 1.0 / (CRAZY_GAMES * float(per_room * rooms.size()))
+		_crazy[sn] = _roll(sn, 0, 9) < p_crazy or "--galen-kula" in OS.get_cmdline_user_args()
+		if bool(_crazy[sn]):
+			_start_crazy()
+	if bool(_crazy[sn]):
+		return _crazy_bounce(info, sn)
+	if int(_bounces.get(sn, 0)) >= MAX_BOUNCES:
+		return {}
+	var mat := String(info.get("material", ""))
+	var nrm: Vector3 = info.get("normal", Vector3.UP)
+	var dir: Vector3 = info.get("dir", Vector3.FORWARD)
+	var kind := String(info.get("kind", ""))
+	if (kind == "" or kind == "building_shell") and nrm.y > 0.7:
+		mat = "floor"
+	if not HARD.has(mat):
+		return {}
+	if mat != "floor" and bool(info.get("broke", false)) and float(info.get("left", 0.0)) > 0.0:
+		return {} # gick sönder och kulan gick igenom
+	var hard: Array = HARD[mat]
+	var graze := rad_to_deg(asin(clampf(-dir.dot(nrm), 0.0, 1.0)))
+	var crit := float(hard[1])
+	var p := 0.0
+	if graze < crit:
+		p = float(hard[0]) * lerpf(0.85, 0.3, graze / crit)
+	elif graze < 50.0 and mat == "metal":
+		p = 0.05 # ibland, även brant: kulan tar snett på en kant
+	var r := _roll(sn, int(info.get("depth", 0)), 1)
+	if brk != null and brk.get("log_ms") == true:
+		print("  studs? %s %.0f° p=%.2f slump=%.2f" % [mat, graze, p, r])
+	if r >= p:
+		return {}
+	_bounces[sn] = int(_bounces.get(sn, 0)) + 1
+	if not _rico_from.has(sn):
+		_rico_from[sn] = int(info.get("depth", 0))
+	# ut flackare än in, med lite spridning (kulan deformeras och tumlar)
+	var out := dir.bounce(nrm)
+	out = (out - nrm * out.dot(nrm) * 0.5).normalized()
+	var side := nrm.cross(out).normalized()
+	out = out.rotated(nrm, deg_to_rad(lerpf(-7.0, 7.0, _roll(sn, int(info.get("depth", 0)), 2))))
+	out = out.rotated(side, deg_to_rad(lerpf(-3.0, 5.0, _roll(sn, int(info.get("depth", 0)), 3))))
+	if out.dot(nrm) < 0.03:
+		out = (out + nrm * 0.05).normalized()
+	var keep := lerpf(0.35, 0.65, _roll(sn, int(info.get("depth", 0)), 4)) * (1.0 - graze / 90.0)
+	_pop(info.get("at", Vector3.ZERO) as Vector3, "RIKOSCHETT!", "studs")
+	return {"dir": out, "keep": keep, "sound": "ricochet", "db": -4.0, "sparks": mat != "floor" or graze < 10.0}
+
+
+## Galen kula: studsar mot nästan allt (inte i mjukt) och behåller farten länge.
+func _crazy_bounce(info: Dictionary, sn: int) -> Dictionary:
+	var n_b := int(_bounces.get(sn, 0))
+	var mat := String(info.get("material", ""))
+	if n_b >= CRAZY_BOUNCES or mat in SOFT:
+		return {}
+	var depth := int(info.get("depth", 0))
+	if _roll(sn, depth, 6) > 0.92:
+		return {}
+	_bounces[sn] = n_b + 1
+	if not _rico_from.has(sn):
+		_rico_from[sn] = depth
+	var nrm: Vector3 = info.get("normal", Vector3.UP)
+	var dir: Vector3 = info.get("dir", Vector3.FORWARD)
+	var out := dir.bounce(nrm)
+	var side := nrm.cross(out).normalized() if absf(nrm.dot(out)) < 0.99 else nrm.cross(Vector3.RIGHT).normalized()
+	out = out.rotated(nrm, deg_to_rad(lerpf(-30.0, 30.0, _roll(sn, depth, 7))))
+	out = out.rotated(side, deg_to_rad(lerpf(-15.0, 15.0, _roll(sn, depth, 8))))
+	# håll den i rummet man tittar in i: inte tillbaka ut mot skytten
+	var fwd: Vector3 = _first_dir.get(sn, -nrm)
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	if out.dot(fwd) < -0.35:
+		out = (out - fwd * 2.0 * out.dot(fwd)).normalized()
+	# fast i ett hörn (två studsar tätt): ut i rummet i stället
+	var at: Vector3 = info.get("at", Vector3.ZERO)
+	var last: Variant = _last_bounce.get(sn)
+	if last != null and (last as Vector3).distance_to(at) < 0.5:
+		out = (out * 0.3 + fwd * 0.5 + nrm * 0.6 + Vector3.UP * 0.25).normalized()
+	_last_bounce[sn] = at
+	if out.dot(nrm) < 0.15:
+		out = (out + nrm * 0.3).normalized()
+	if _crazy_label != null and is_instance_valid(_crazy_label):
+		_crazy_label.text = "GALEN KULA!\nSTUDS ×%d" % (n_b + 1)
+	return {"dir": out, "keep": 0.88, "sound": "ricochet", "db": -3.0, "sparks": true}
+
+
+func _start_crazy() -> void:
+	if not is_inside_tree():
+		return
+	var l := Label.new()
+	l.text = "GALEN KULA!"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 46)
+	l.add_theme_color_override("font_color", Color(1.0, 0.35, 0.25))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 9)
+	_feed.add_child(l)
+	var vs := get_viewport().get_visible_rect().size
+	l.size = Vector2(vs.x, 120)
+	l.position = Vector2(0, vs.y * 0.26)
+	_crazy_label = l
+	Engine.time_scale = 0.35
+	get_tree().create_timer(2.4, true, false, true).timeout.connect(func() -> void:
+		Engine.time_scale = 1.0
+		var tw := l.create_tween()
+		tw.tween_property(l, "modulate:a", 0.0, 0.8)
+		tw.tween_callback(l.queue_free))
+
+
+## Ett spårljus längs en studsande kulas väg, så att man ser vart den tog vägen.
+func _tracer(a: Vector3, b: Vector3) -> void:
+	var len := a.distance_to(b)
+	if len < 0.02 or brk == null:
+		return
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.02, 0.02, len)
+	mi.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1.0, 0.45, 0.1, 1.0)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(brk as Node).add_child(mi)
+	var mid := (a + b) * 0.5
+	var up := Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT
+	mi.global_transform = Transform3D(Basis.looking_at(b - a, up), mid)
+	var tw := mi.create_tween()
+	tw.tween_interval(0.5)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.9)
+	tw.tween_callback(mi.queue_free)
+
+
+## Kulan for förbi: lätta saker nära banan får en knuff av tryckvågen (och kan välta och gå sönder).
+func _on_flew(info: Dictionary) -> void:
+	if brk == null or not brk.has_method("near_path"):
+		return
+	var a: Vector3 = info["from"]
+	var b: Vector3 = info["to"]
+	var dir: Vector3 = info["dir"]
+	if a.distance_to(b) < 0.05:
+		return
+	var sn0 := int(info.get("shot", 0))
+	if _rico_from.has(sn0) and int(info.get("depth", 0)) > int(_rico_from[sn0]):
+		_tracer(a, b)
+	var moved := false
+	var near: Array = brk.call("near_path", a, b, AIR_R)
+	var n_done := 0
+	for e: Dictionary in near:
+		if n_done >= 6:
+			break
+		var at: Vector3 = e["at"]
+		if at.distance_to(b) < 0.03 and bool(info.get("hit", false)):
+			continue # det kulan träffar
+		var q := Geometry3D.get_closest_point_to_segment(at, a, b)
+		var away := at - q
+		var push := (away.normalized() * 0.7 + dir * 0.3).normalized() if away.length() > 1e-4 else dir
+		var d := float(e["d"])
+		var j := AIR_NS * pow(1.0 - clampf(d / AIR_R, 0.0, 1.0), 2.0) * lerpf(0.7, 1.3, _roll(int(info.get("shot", 0)), n_done, 5))
+		if j < 0.004:
+			continue
+		var did := bool(brk.call("nudge", e["node"], push * j, at))
+		if brk.get("log_ms") == true:
+			print("  lufttryck %s %.0f mm j=%.3f flyttad=%s" % [(e["node"] as Node).name, d * 1000.0, j, did])
+		if did:
+			moved = true
+		n_done += 1
+	if moved and _air_shot != int(info.get("shot", 0)):
+		_air_shot = int(info.get("shot", 0))
+		_pop(b.lerp(a, 0.4), "lufttryck", "")
+
+
+## Samma slump varje gång för samma skott (0..1).
+static func _roll(shot_no: int, depth: int, salt: int) -> float:
+	return float(Rng.hash32(shot_no * 7907 + depth * 131 + salt * 1000003) & 0xFFFF) / 65536.0
+
+
+func _pop_combo(n: int) -> void:
+	var l := Label.new()
+	l.text = "KOMBO ×%d" % n
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 34 + mini(n, 10) * 3)
+	l.add_theme_color_override("font_color", Color(1.0, 0.55 + 0.04 * mini(n, 8), 0.2))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 8)
+	_feed.add_child(l)
+	var vs := get_viewport().get_visible_rect().size
+	l.size = Vector2(vs.x, 80)
+	l.position = Vector2(0, vs.y * 0.14)
+	l.pivot_offset = Vector2(vs.x * 0.5, 40)
+	l.scale = Vector2(1.35, 1.35)
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.18).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.9)
+	tw.tween_property(l, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(l.queue_free)
+
+
 # ------------------------------------------------------------ rum
 
 func _start_room(i: int) -> void:
 	room_i = i
 	shots = 0
 	room_total = 0
+	best_combo = 0
 	_walls = 0
+	_floors = 0
 	lines.clear()
 	var room: Dictionary = rooms[i]
 	if main != null and main.has_method("set_view"):
@@ -256,6 +504,8 @@ func _show_invoice() -> void:
 		for l: Dictionary in sorted:
 			t += "[cell expand=4]%s  [color=#8a8a8a](%s)[/color][/cell][cell expand=1][right]%s kr[/right][/cell]" % [l["name"], l["note"], _kr(int(l["kr"]))]
 		t += "[/table]\n"
+	if best_combo >= COMBO_MIN:
+		t += "\n[color=#ffb040]Bästa kombo: %d saker på ett skott[/color]\n" % best_combo
 	t += "\n[b]Summa rummet: %s kr[/b]\nTotalt: %s kr\n\n[color=#9a9a9a]Klicka för %s[/color]" % [_kr(room_total), _kr(total),
 		"nästa rum" if room_i + 1 < rooms.size() else "slutsumman"]
 	_invoice_text.text = t
@@ -360,6 +610,8 @@ func _update_bar() -> void:
 
 ## Flytande "+399 kr" där det gick sönder.
 func _pop(at: Vector3, text: String, note: String) -> void:
+	if not is_inside_tree():
+		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or cam.is_position_behind(at):
 		return

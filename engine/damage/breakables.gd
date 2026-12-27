@@ -19,6 +19,7 @@ const PARTICLE_SHADER = preload("res://engine/presentation/shaders/debris_partic
 signal struck(info: Dictionary)   ## varje träff: {entity, kind, material, at, broke, cause}
 signal broke(info: Dictionary)    ## en del gick sönder: {entity, kind, material, surface, at, cause, depth}
 signal fell(info: Dictionary)     ## ett föremål slog i golvet/något: {entity, kind, speed, at}
+signal flew(info: Dictionary)     ## en kula for en sträcka: {from, to, dir, energy, shot, depth, hit} (spelet kan låta luften röra saker)
 
 const MAX_PIECES_PER_BREAK := 42
 const MIN_PIECE_VOL := 2.5e-7     # mindre bitar blir glitter (partiklar), inga kroppar
@@ -29,6 +30,10 @@ var world: Node3D = null
 var audio: Node = null
 var enabled := true
 var log_ms := false     # --break-log: tid per träff
+## Spelets regel för studsar (rikoschetter): får träffen ({material, at, normal, dir, energy, left, broke, ...})
+## och svarar {} (ingen studs) eller {"dir": ny riktning, "keep": andel av energin, "sound": ljud-id, "sparks": bool}.
+## Motorn avgör inte själv när något studsar: det är spelets sak.
+var deflect := Callable()
 var max_bodies := 220
 var mats: Dictionary = {}
 var aliases: Dictionary = {}
@@ -303,6 +308,8 @@ func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen:
 		hit = pick((hit["pos"] as Vector3) + dir * 0.003, dir, 80.0)
 		guard += 1
 	_prof("pick", tq)
+	flew.emit({"from": from, "to": (hit["pos"] as Vector3) if not hit.is_empty() else from + dir * 30.0, "dir": dir,
+		"energy": energy, "shot": _shot_no, "depth": depth, "hit": not hit.is_empty()})
 	if hit.is_empty():
 		return {}
 	tq = Time.get_ticks_usec()
@@ -318,7 +325,32 @@ func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen:
 	if cost < INF:
 		cost *= 0.8 + 0.4 * float(Rng.hash32(_shot_no * 7919 + depth * 104729) & 0xFFFF) / 65536.0
 	var left := energy - cost
-	if left > MIN_SHOT_J and depth < pen:
+	var bounce := {}
+	if deflect.is_valid() and not res.is_empty() and depth < pen + 2:
+		var q := res.duplicate()
+		q["dir"] = dir
+		q["energy"] = energy
+		q["left"] = maxf(left, 0.0)
+		q["depth"] = depth
+		var dv: Variant = deflect.call(q)
+		if dv is Dictionary:
+			bounce = dv
+	if not bounce.is_empty():
+		# studs: kulan lämnar ytan i en ny riktning med en del av energin (går inte igenom)
+		var nrm: Vector3 = hit["normal"]
+		var nd: Vector3 = (bounce.get("dir", dir.bounce(nrm)) as Vector3).normalized()
+		var keep := energy * clampf(float(bounce.get("keep", 0.3)), 0.0, 1.0)
+		var at_b: Vector3 = hit["pos"]
+		if bool(bounce.get("sparks", false)):
+			_sparks(at_b, nd)
+		if String(bounce.get("sound", "")) != "":
+			_play(String(bounce["sound"]), at_b, float(bounce.get("db", -6.0)))
+		if keep > MIN_SHOT_J:
+			_shot_rest.append({"from": at_b + nrm * 0.004 + nd * 0.002, "dir": nd, "energy": keep,
+				"impulse": impulse * sqrt(keep / maxf(energy, 1.0)), "pen": pen, "depth": depth + 1, "skips": []})
+		if log_ms:
+			print("  shot depth %d: studs från %s %s, %.0f J kvar i riktning %s" % [depth, res.get("kind", "-"), res.get("material", ""), keep, nd])
+	elif left > MIN_SHOT_J and depth < pen:
 		var sk: Array = skips.duplicate()
 		if res.has("skip"):
 			sk.append(res["skip"])
@@ -350,7 +382,7 @@ func _hit_piece(body: DebrisBody, mi: MeshInstance3D, hit: Dictionary, imp: Dict
 	_sound_for(m, "land", pos, -10.0, 0.03)
 	var res := {"entity": "", "kind": String(body.info.get("kind", "")), "variant": 0, "material": mat_id, "at": pos,
 		"normal": hit["normal"], "broke": bool(m.get("brittle", false)), "cause": "shot", "surface": String(body.info.get("surface", "")),
-		"value": 0, "shot": _shot_no, "through_j": float(thr[0]), "exit_m": float(thr[1]), "piece": true, "skip": [mi.get_instance_id(), -1, ""]}
+		"value": 0, "shot": _shot_no, "through_j": float(thr[0]), "exit_m": float(thr[1]), "piece": true, "skip": [mi.get_instance_id(), -1, ""], "dir": dir, "energy": imp["energy"]}
 	struck.emit(res)
 	return res
 
@@ -570,7 +602,7 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	var m: Dictionary = mats.get(mat_id, mats.get("wood", {}))
 	var res := {"entity": String(e.get("id", "")), "kind": String(e.get("kind", "")), "variant": int(e.get("variant", 0)), "material": mat_id,
 		"at": hit["pos"], "normal": hit["normal"], "broke": false, "cause": imp["cause"], "surface": sname,
-		"value": brk.get("value_sek", 0), "shot": _shot_no}
+		"value": brk.get("value_sek", 0), "shot": _shot_no, "dir": imp["dir"], "energy": imp["energy"], "depth": imp["depth"]}
 	if ci < 0:
 		struck.emit(res)
 		return res
@@ -2050,6 +2082,104 @@ func _mark_on(parent: Node3D, at: Vector3, nrm: Vector3, kind: int, m: Dictionar
 
 
 ## Partiklar: glitter av glas, damm av puts och trä, flisor, tygludd.
+## Gnistor där något hårt tog emot (en studs i metall eller sten): korta, ljusa, snabba.
+func _sparks(at: Vector3, dir: Vector3) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.amount = 18
+	p.lifetime = 0.35
+	p.explosiveness = 1.0
+	p.direction = dir if dir.length() > 0.1 else Vector3.UP
+	p.spread = 35.0
+	p.initial_velocity_min = 3.0
+	p.initial_velocity_max = 9.0
+	p.gravity = Vector3(0, -9.8, 0)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.004, 0.004)
+	p.mesh = quad
+	if not _mat_cache.has("spark"):
+		var sm := StandardMaterial3D.new()
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		sm.albedo_color = Color(1.0, 0.78, 0.4)
+		sm.emission_enabled = true
+		sm.emission = Color(1.0, 0.6, 0.2)
+		sm.emission_energy_multiplier = 6.0
+		_mat_cache["spark"] = sm
+	p.material_override = _mat_cache["spark"]
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.5
+	add_child(p)
+	p.global_position = at
+	p.emitting = true
+	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+
+
+## Föremål vars låda ligger närmare än r från sträckan from-to: [{node, entity, d, at, mass, body}],
+## närmast först. Både stående föremål och lösa kroppar (det som redan flyger eller ligger).
+func near_path(from: Vector3, to: Vector3, r: float) -> Array:
+	var out: Array = []
+	var seg := AABB(from, Vector3.ZERO).expand(to).grow(r)
+	for n: Node in _entity_nodes(world):
+		var n3 := n as Node3D
+		var box := _node_box(n3)
+		if box.size == Vector3.ZERO or not box.intersects(seg) or _largest(box.size) > 6.0:
+			continue
+		var c := box.get_center()
+		var q := Geometry3D.get_closest_point_to_segment(c, from, to)
+		# avstånd från sträckan till lådans yta (ungefär: till närmaste punkt i lådan)
+		var inside := Vector3(clampf(q.x, box.position.x, box.end.x), clampf(q.y, box.position.y, box.end.y), clampf(q.z, box.position.z, box.end.z))
+		var q2 := Geometry3D.get_closest_point_to_segment(inside, from, to)
+		var d := q2.distance_to(inside)
+		if d > r:
+			continue
+		var body := _body_of(n3)
+		out.append({"node": n3, "entity": n3.get_meta("entity", {}), "d": d, "at": inside,
+			"mass": body.mass if body != null else _mass_of(n3, break_of(n3.get_meta("entity", {}) as Dictionary)), "body": body})
+	for b_v: Variant in _bodies:
+		if not is_instance_valid(b_v):
+			continue
+		var b: DebrisBody = b_v
+		if not b.info.has("piece"):
+			continue
+		var bp := b.global_position
+		var q3 := Geometry3D.get_closest_point_to_segment(bp, from, to)
+		var d3 := q3.distance_to(bp)
+		if d3 <= r:
+			out.append({"node": b, "entity": {}, "d": d3, "at": bp, "mass": b.mass, "body": b})
+	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["d"]) < float(y["d"]))
+	return out
+
+
+## En liten knuff utan träff (lufttryck, en vindstöt): lösa saker rör sig, lätta stående saker kan välta,
+## hängande gungar (utan att räknas mot att de lossnar). Inget går sönder av själva knuffen.
+func nudge(n: Node3D, j: Vector3, at: Vector3) -> bool:
+	if n == null or not is_instance_valid(n):
+		return false
+	var body: DebrisBody = n as DebrisBody if n is DebrisBody else _body_of(n)
+	if body != null:
+		body.freeze = false
+		body.sleeping = false
+		body.apply_impulse(j, at - body.global_position)
+		return true
+	var e: Dictionary = n.get_meta("entity", {})
+	var brk := break_of(e)
+	var hang: Dictionary = brk.get("hang", {})
+	if not hang.is_empty():
+		return false # en tavla eller lampa rubbas inte av en fläkt
+	if String(brk.get("anchor", "rest")) != "rest" or not _supported(n):
+		return false
+	var mass := _mass_of(n, brk)
+	if j.length() / maxf(mass, 0.01) < 0.05:
+		return false
+	_colliders_near(at, 1.0)
+	var b := promote(n, brk)
+	if b != null:
+		b.sleeping = false
+		_kick_later.append([b, j, at, 1])
+	return b != null
+
+
 func _burst(at: Vector3, nrm: Vector3, mat_id: String, amount: int) -> void:
 	if amount <= 0:
 		return
