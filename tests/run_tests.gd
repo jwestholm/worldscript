@@ -953,6 +953,7 @@ func _test_interaction(style: Object) -> void:
 	_test_laundry(style)
 	_test_fracture()
 	_test_drop_resting()
+	_test_penetration()
 	_test_range_view()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
@@ -1099,6 +1100,26 @@ func _test_drop_resting() -> void:
 	_ok(B._rests_on(AABB(Vector3(-0.02, 0.07, -0.02), Vector3(0.06, 0.06, 0.06)), fruit), "frukten överst vilar på frukten under")
 	var pane: Array[AABB] = [AABB(Vector3(-0.2, 1.2, 0.0), Vector3(0.4, 0.3, 0.004))]
 	_ok(not B._rests_on(AABB(Vector3(-0.2, 1.48, -0.005), Vector3(0.4, 0.03, 0.02)), pane), "ramens överlist vilar inte på tavelglaset")
+
+
+func _test_penetration() -> void:
+	# genomslag kalibrerat för 5,56x45 NATO (ca 1750 J): böcker på sidan, tallrikar i ett diskställ, en kopp
+	var B := preload("res://engine/damage/breakables.gd")
+	var mats: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://engine/damage/break_materials.json")) as Dictionary)["materials"]
+	var book := AABB(Vector3(-0.014, -0.1, -0.08), Vector3(0.028, 0.2, 0.16)) # 2,8 cm tjock
+	var one_book: float = B._through(mats["paper"], book, Vector3(-0.014, 0.0, 0.0), Vector3.RIGHT)[0]
+	var n_books := 0
+	var e := 1750.0
+	while e > one_book and n_books < 50:
+		e -= one_book
+		n_books += 1
+	_ok(n_books >= 8 and n_books <= 12, "en 5,56 går igenom ungefär tio böcker på sidan (%d)" % n_books)
+	var plate := AABB(Vector3(-0.13, -0.13, -0.012), Vector3(0.26, 0.26, 0.024))
+	var p_cost: float = B._through(mats["porcelain"], plate, Vector3(0.0, 0.0, -0.012), Vector3.BACK)[0]
+	_ok(p_cost * 5.0 < 1750.0, "kulan går igenom fem tallrikar i rad (%.0f J per tallrik)" % p_cost)
+	var cup := AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.09, 0.08))
+	var c_cost: float = B._through(mats["porcelain"], cup, Vector3(-0.04, 0.05, 0.0), Vector3.RIGHT)[0]
+	_ok(absf(c_cost - 2.0 * p_cost) < 1.0, "en kopp har två väggar, en tallrik en")
 
 
 func _test_fracture() -> void:

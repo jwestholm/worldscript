@@ -57,6 +57,7 @@ var _pick_stale := false
 var _measuring := false
 var _structure_built := false
 var _shot_t := -10.0
+var _md_q: Array[Mesh] = [] # meshar vars ytdata ska läsas innan första skottet
 var _shot_rest: Array[Dictionary] = [] # kulor som gått igenom något och fortsätter nästa bildruta
 var _last_proc_ms := 0.0 # hur lång förra bildrutans _process var (för SLOW FRAME) # något har tagits bort: listan rensas när det är lugnt
 var _warm: Array[Material] = []
@@ -141,7 +142,7 @@ func _prewarm() -> void:
 ## skottet inte får vänta på bakgrundsjobben).
 func is_ready() -> bool:
 	# bara första gången: ombyggen efter en träff (några bildrutor) ska inte stoppa nästa skott
-	if not _was_ready and _queue.is_empty() and _static_pending.is_empty():
+	if not _was_ready and _queue.is_empty() and _static_pending.is_empty() and _md_q.is_empty():
 		_was_ready = true
 	return _was_ready
 
@@ -226,6 +227,8 @@ func _process(delta: float) -> void:
 			var mesh: Mesh = (n as MeshInstance3D).mesh
 			if mesh != null and not _tri.has(mesh.get_instance_id()):
 				_tri[mesh.get_instance_id()] = mesh.generate_triangle_mesh()
+			if mesh != null and not _md.has(mesh.get_instance_id()):
+				_md_q.append(mesh) # ytdata läses under laddningen, inte vid första träffen (9 ms mitt i ett skott)
 		else:
 			var tsf := Time.get_ticks_usec()
 			_static_for(n as Node3D)
@@ -238,7 +241,15 @@ func _process(delta: float) -> void:
 		_structure_colliders(cam.global_position if cam != null else Vector3.ZERO, 1.0e5)
 	if _queue.is_empty() and not _warm.is_empty():
 		_warm_some()
-	if not _shot_rest.is_empty():
+	if _queue.is_empty() and not _md_q.is_empty():
+		var t_md := Time.get_ticks_usec()
+		while not _md_q.is_empty() and Time.get_ticks_usec() - t_md < 4000:
+			var mq: Mesh = _md_q.pop_back()
+			if is_instance_valid(mq):
+				_mdata(mq)
+	# kulans fortsatta väg: flera steg per bildruta så länge det ryms (ett diskställ ska inte ta en halv sekund)
+	var t_rest := Time.get_ticks_usec()
+	while not _shot_rest.is_empty() and Time.get_ticks_usec() - t_rest < 3500:
 		var r: Dictionary = _shot_rest.pop_front()
 		_shot_step(r["from"], r["dir"], float(r["energy"]), float(r["impulse"]), int(r["pen"]), int(r["depth"]))
 	_last_proc_ms = (Time.get_ticks_usec() - t_proc) / 1000.0
@@ -276,10 +287,75 @@ func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen:
 	var ta := Time.get_ticks_usec()
 	var res := _apply(hit, imp)
 	_prof("apply total", ta)
-	if bool(res.get("pass", false)) and depth < pen:
-		_shot_rest.append({"from": (hit["pos"] as Vector3) + dir * 0.02, "dir": dir, "energy": energy * 0.55,
-			"impulse": impulse * 0.6, "pen": pen, "depth": depth + 1})
+	# genomslag: kulan fortsätter med det som är kvar (lite olika varje gång: vinkel, var den tar)
+	var cost := float(res.get("through_j", INF))
+	if cost < INF:
+		cost *= 0.8 + 0.4 * float(Rng.hash32(_shot_no * 7919 + depth * 104729) & 0xFFFF) / 65536.0
+	var left := energy - cost
+	if left > MIN_SHOT_J and depth < pen:
+		var out := float(res.get("exit_m", 0.02)) + 0.004
+		_shot_rest.append({"from": (hit["pos"] as Vector3) + dir * out, "dir": dir, "energy": left,
+			"impulse": impulse * sqrt(left / maxf(energy, 1.0)), "pen": pen, "depth": depth + 1})
+	if log_ms:
+		print("  shot depth %d: %s %s in %.0f J, kostar %.0f J, kvar %.0f J" % [depth, res.get("kind", "-"), res.get("material", ""), energy, minf(cost, 99999.0), maxf(left, 0.0)])
 	return res
+
+
+## Kulan träffar en lös bit (en bok som redan flyger, en skärva, en tallrik på golvet): den knuffas,
+## spröda bitar går sönder igen, och kulan förlorar det biten tar upp.
+func _hit_piece(body: DebrisBody, mi: MeshInstance3D, hit: Dictionary, imp: Dictionary) -> Dictionary:
+	var mat_id := String(body.info.get("material", "wood"))
+	var m: Dictionary = mats.get(mat_id, mats.get("wood", {}))
+	var dir: Vector3 = imp["dir"]
+	var pos: Vector3 = hit["pos"]
+	var box := mi.get_aabb()
+	var local := mi.global_transform.affine_inverse() * pos
+	var thr := _through(m, box, local, mi.global_transform.basis.inverse() * dir)
+	var e_in := maxf(float(imp["energy"]), 1.0)
+	var took := minf(float(thr[0]), e_in)
+	body.freeze = false
+	body.sleeping = false
+	body.apply_impulse(dir * float(imp["impulse"]) * clampf(sqrt(took / e_in), 0.05, 1.0), pos - body.global_position)
+	_mark_on(mi, pos, hit["normal"] as Vector3, 0, m, 0.02)
+	if bool(m.get("brittle", false)):
+		_rebreak(body, 30.0, pos)
+	_sound_for(m, "land", pos, -10.0, 0.03)
+	var res := {"entity": "", "kind": String(body.info.get("kind", "")), "variant": 0, "material": mat_id, "at": pos,
+		"normal": hit["normal"], "broke": bool(m.get("brittle", false)), "cause": "shot", "surface": String(body.info.get("surface", "")),
+		"value": 0, "shot": _shot_no, "through_j": float(thr[0]), "exit_m": float(thr[1]), "piece": true}
+	struck.emit(res)
+	return res
+
+
+const MIN_SHOT_J := 15.0 # under det fastnar kulan i det den träffar
+
+
+## [energi kulan förlorar, sträcka till utgången] för en träff i delen (lokala koordinater). Skal (glas,
+## porslin, plåt) räknas på väggtjockleken, en vägg i tallrikar och rutor, två i ihåliga saker (koppar,
+## vaser, glober); massiva delar på hela sträckan genom delens låda.
+static func _through(m: Dictionary, box: AABB, p: Vector3, dl: Vector3) -> Array:
+	var t_out := 0.0
+	var found := false
+	var dlen := dl.length()
+	if dlen > 1e-6:
+		var d := dl / dlen
+		var t := INF
+		for a: int in 3:
+			if absf(d[a]) > 1e-6:
+				var edge: float = box.end[a] if d[a] > 0.0 else box.position[a]
+				var ta := (edge - p[a]) / d[a]
+				if ta >= 0.0:
+					t = minf(t, ta)
+		if t < INF:
+			t_out = t
+			found = true
+		# lokal sträcka -> världens (dl = basis^-1 * dir, |dir| = 1)
+		t_out = t_out / dlen if found else 0.0
+	var per_cm := float(m.get("stop_j_cm", 60.0))
+	if String(m.get("form", "solid")) == "shell":
+		var walls := 2.0 if t_out > 0.05 else 1.0
+		return [per_cm * float(m.get("thick", 0.003)) * 100.0 * walls, t_out]
+	return [per_cm * maxf(t_out, 0.003) * 100.0, t_out]
 
 
 ## Generell påverkan på en punkt (spöken, kast, explosioner): samma väg som ett skott.
@@ -415,6 +491,10 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		return {}
 	var t1 := Time.get_ticks_usec()
 	var ent_node := _entity_root(mi)
+	if ent_node == null:
+		var piece := _body_of(mi)
+		if piece != null and piece.info.has("piece") and imp["cause"] == "shot":
+			return _hit_piece(piece, mi, hit, imp)
 	var e: Dictionary = ent_node.get_meta("entity") if ent_node != null else {}
 	var man := _manifest(e)
 	_prof("manifest", t1)
@@ -454,13 +534,23 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	var big := structural or _largest(cbox.size) * _scale_of(mi) > BIG_M
 	var need := _shots_needed(m, cbox, mi)
 	var loose := sname in (brk.get("loose", []) as Array)
+	# genomslag: vad kulan förlorar i den här delen och var den kommer ut (stora saker och väggar stoppar)
+	var thr := _through(m, cbox, local, mi.global_transform.basis.inverse() * (imp["dir"] as Vector3))
+	var cost: float = INF if structural else float(thr[0]) # bara byggnaden stoppar allt; en stor bakskiva kostar sin tjocklek
+	res["through_j"] = cost
+	res["exit_m"] = float(thr[1])
+	if imp["cause"] == "shot":
+		# föremålet får den del av kulans rörelsemängd som motsvarar energin det tog upp
+		var e_in := maxf(float(imp["energy"]), 1.0)
+		imp["absorbed"] = minf(cost, e_in)
+		imp["impulse"] = float(imp["impulse"]) * clampf(sqrt(minf(cost, e_in) / e_in), 0.05, 1.0)
 	var pos: Vector3 = hit["pos"]
 	var nrm: Vector3 = hit["normal"]
 	var dir: Vector3 = imp["dir"]
 	if imp["cause"] == "shot":
 		_play("gunshot", pos, -30.0, 0.0) # nedslaget (själva knallen spelas av den som skjuter)
-	if loose and not big:
-		# lös del (en bok i hyllan): lossnar och flyger, får ett hål
+	if loose and not big and not (bool(m.get("brittle", false)) and imp["cause"] == "shot"):
+		# lös del (en bok i hyllan): lossnar och flyger, får ett hål (en tallrik i diskstället krossas i stället)
 		var tl := Time.get_ticks_usec()
 		var body := _detach(mi, si, ci, m, mat_id, sname, e)
 		_prof("detach", tl)
@@ -472,7 +562,6 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		tl = Time.get_ticks_usec()
 		_sound_for(m, "sound", pos, -8.0)
 		res["broke"] = true
-		res["pass"] = false
 		_wake_above(_global_box(mi, cbox), ent_node)
 		_prof("sound+wake", tl)
 		broke.emit(res)
@@ -507,15 +596,13 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		_burst(pos, nrm, mat_id, 10)
 		_sound_for(m, "sound", pos, -14.0)
 		res["broke"] = n_hits == 1
-		res["pass"] = true
 	if breaks:
-		var energy := clampf(float(imp["energy"]) / 140.0, 0.15, 1.0)
+		var energy := clampf(float(imp.get("absorbed", imp["energy"])) / 140.0, 0.15, 1.0)
 		var tf := Time.get_ticks_usec()
 		_fracture(mi, si, ci, m, mat_id, sname, local, energy, dir, imp, e)
 		_prof("fracture (main)", tf)
 		tf = Time.get_ticks_usec()
 		res["broke"] = true
-		res["pass"] = mat_id in ["glass", "mirror", "bulb", "plastic", "fabric", "paper", "plant"] or _thin(cbox, mi)
 		if bool(m.get("light", false)) or mat_id in (brk.get("light_requires", []) as Array) or sname in (brk.get("light_requires", []) as Array):
 			_lights_off(ent_node if ent_node != null else mi)
 		broke.emit(res)
@@ -619,11 +706,6 @@ func _shots_needed(m: Dictionary, box: AABB, mi: Node3D) -> int:
 	e.sort()
 	var cross_cm := sqrt(maxf(float(e[0]), 0.002) * maxf(float(e[1]), 0.002)) * 100.0
 	return maxi(1, roundi(shots * cross_cm))
-
-
-func _thin(box: AABB, mi: Node3D) -> bool:
-	var s := box.size * _scale_of(mi)
-	return minf(s.x, minf(s.y, s.z)) < 0.012
 
 
 func _largest(v: Vector3) -> float:

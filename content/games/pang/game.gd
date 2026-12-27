@@ -109,8 +109,8 @@ func _unhandled_input(event: InputEvent) -> void:
 # ------------------------------------------------------------ regler
 
 func _on_struck(info: Dictionary) -> void:
-	if bool(info.get("broke", false)):
-		return # räknas i _on_broke
+	if bool(info.get("broke", false)) or bool(info.get("piece", false)):
+		return # räknas i _on_broke; lösa bitar är redan betalda
 	var id := String(info.get("entity", ""))
 	if String(info.get("kind", "")) == "" or info.get("kind", "") == "building_shell" or id == "":
 		var room: Dictionary = rooms[room_i]

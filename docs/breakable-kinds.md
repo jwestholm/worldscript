@@ -53,6 +53,12 @@ mer kinden berättar om sig själv.
 }
 ```
 
+Genomslag: varje material har `stop_j_cm` i engine/damage/break_materials.json, energin kulan förlorar per cm
+(kalibrerat för 5,56x45 NATO, ca 1750 J: papper ca 28 cm, furu ca 30 cm, gips ca 20 cm). Skal räknas på
+väggtjockleken (en vägg i tallrikar och rutor, två i koppar och vaser), massiva delar på sträckan genom delen.
+Kulan fortsätter med det som är kvar; föremålet får den del av rörelsemängden som motsvarar energin det tog upp.
+Bara byggnaden stoppar allt. Spröda lösa delar (tallrikar i ett diskställ) krossas av ett skott.
+
 Det som vilar på en del som krossas (frukten i skålen, blommorna i vasen, skärmen på bordslampans fot)
 lossnar och faller av sig självt; lossnar ytan i `light_requires` slocknar lampan. Inget att
 deklarera, utom i taklampor (`anchor: ceiling`) där inget faller den vägen.
