@@ -46,11 +46,11 @@ rooms = {
            deco(2, [0.45, 0.02], 0, "Jag är A och O, begynnelsen och änden", hang=1.6),
            pic(0, [0.2, 0.02], 0), lamp(0), RAD, curt(2)],
  "n_rosa": [  # Rosa rummet: cerise spetsgardiner, vit moraklocka, Madonnan, runt bord med spetsduk, röd sammetsfåtölj (RUM.md)
-            K("old_bed", at=[0.76, 0.55], rot=-90, variant=0),
+            K("old_bed", at=[0.8, 0.64], rot=180, variant=0),  # gaveln mot innerväggen, inte mot fönstret
             K("old_table", at=[0.35, 0.2], variant=0),
             K("old_chair", at=[0.2, 0.3], rot=120, variant=1), K("old_chair", at=[0.45, 0.78], rot=200, variant=2),
             K("mora_clock", at=[0.07, 0.9], rot=90, variant=0),
-            deco(0, [0.03, 0.18], 90, hang=1.6), pic(1, [0.3, 0.97], 180, 1.7), deco(1, [0.62, 0.97], 180, hang=1.8),
+            deco(0, [0.03, 0.18], 90, hang=1.6), pic(1, [0.3, 0.97], 180, 1.7), deco(1, [0.8, 0.97], 180, hang=1.75),
             K("rug", at=[0.5, 0.55], rot=90, variant=4, data={"w": 2.6, "d": 2.0, "color": [0.34, 0.12, 0.13]}),
             lamp(0), RAD, curt(0)],
  "n_kok": [K("hearth", at=[0.15, 0.5], rot=90, variant=2),
@@ -98,15 +98,17 @@ rooms = {
               K("old_sofa", at=[0.5, 0.06], rot=0, variant=1), K("old_table", at=[0.5, 0.22], variant=1),
               K("old_chair", at=[0.85, 0.3], rot=-110, variant=2),
               K("rug", at=[0.5, 0.45], variant=0, data={"w": 3.0, "d": 2.0}),
-              pic(3, [0.97, 0.62], -90), deco(2, [0.2, 0.02], 0, "Vaken och bed"), lamp(1), RAD, curt(2)],
+              pic(3, [0.97, 0.75], -90), deco(2, [0.2, 0.02], 0, "Vaken och bed"), lamp(1), RAD, curt(2),
+              K("bookshelf", at=[0.955, 0.5], rot=-90, variant=0),  # prästens böcker
+              K("mora_clock", at=[0.04, 0.5], rot=90, variant=1)],
  "n_wc": [K("toilet", at=[0.5, 0.15], rot=0), K("sink", at=[0.1, 0.55], rot=90), lamp(2)],
  "n_skafferi": [K("old_cabinet", at=[0.5, 0.15], variant=1)],
  "o_grat": [K("old_bed", at=[0.4, 0.2], rot=0, variant=1),
             dict(K("old_sofa", at=[0.06, 0.72], rot=90, variant=0), by_window=True),  # under gavelfönstret, ryggen lägre än bänken
-            K("old_table", at=[0.5, 0.55], variant=1),
+            K("old_table", at=[0.5, 0.7], variant=1),  # fritt från sängens fotgavel
             K("old_cabinet", at=[0.94, 0.3], rot=-90, variant=4),
             K("old_cabinet", at=[0.72, 0.05], rot=0, variant=0),
-            K("rug", at=[0.5, 0.55], variant=0, data={"w": 2.4, "d": 1.6}), pic(1, [0.4, 0.02], 0, 1.75), pic(2, [0.25, 0.02], 0, 1.6), lamp(1), RAD, curt(2)],
+            K("rug", at=[0.5, 0.66], variant=0, data={"w": 2.4, "d": 1.6}), pic(1, [0.4, 0.02], 0, 1.75), pic(2, [0.25, 0.02], 0, 1.6), lamp(1), RAD, curt(2)],
  "o_bla": [  # Blå rummet: två sängar med blå överkast, porträttet av pojken, symaskinen under fönstret, blå fåtölj (RUM.md)
            K("old_bed", at=[[0.25, 0.2], [0.5, 0.2]], rot=[0, 0], variant=3, count=[2, 2], data={"cover": [0.1, 0.22, 0.58]}),
            dict(K("sewing_machine", at=[0.85, 0.85], rot=180), by_window=True),  # under fönstret som på fotot
@@ -173,7 +175,7 @@ DOCS = {
  "n_salen": [doc(1, [0.47, 0.42], 10, title="Vippande gungstolen ett slagrutefenomen!", kicker="Tidningsurklipp, sommaren 1947",
                   sub="Biskopen vill ha prästgården i Borgvattnet undersökt", text=NEWS_TEXT, table_h=0.762,
                   foot="Fri återgivning efter tidningsreferat från 1947.")],
- "o_grat": [doc(3, [0.52, 0.53], -15, title="Gästboken", text=GUEST_TEXT, table_h=0.76,
+ "o_grat": [doc(3, [0.52, 0.68], -15, title="Gästboken", text=GUEST_TEXT, table_h=0.76,
                 foot="Påhittade inlägg i spelets gästbok.")],
 }
 for rid, lst in DOCS.items():

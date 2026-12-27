@@ -2942,10 +2942,10 @@
        "kind": "old_bed",
        "variants": 1,
        "at": [
-        0.76,
-        0.55
+        0.8,
+        0.64
        ],
-       "rot_deg": -90,
+       "rot_deg": 180,
        "variant": 0
       },
       {
@@ -3020,13 +3020,13 @@
        "kind": "wall_decor",
        "variants": 1,
        "at": [
-        0.62,
+        0.8,
         0.97
        ],
        "rot_deg": 180,
        "variant": 1,
        "data": {
-        "hang_y": 1.8
+        "hang_y": 1.75
        }
       },
       {
@@ -3996,7 +3996,7 @@
        "variants": 1,
        "at": [
         0.97,
-        0.62
+        0.75
        ],
        "rot_deg": -90,
        "variant": 3,
@@ -4040,6 +4040,26 @@
        "variants": 1,
        "variant": 2,
        "place": "each_window"
+      },
+      {
+       "kind": "bookshelf",
+       "variants": 1,
+       "at": [
+        0.955,
+        0.5
+       ],
+       "rot_deg": -90,
+       "variant": 0
+      },
+      {
+       "kind": "mora_clock",
+       "variants": 1,
+       "at": [
+        0.04,
+        0.5
+       ],
+       "rot_deg": 90,
+       "variant": 1
       }
      ],
      "n_wc": [
@@ -4108,7 +4128,7 @@
        "variants": 1,
        "at": [
         0.5,
-        0.55
+        0.7
        ],
        "variant": 1
       },
@@ -4136,7 +4156,7 @@
        "variants": 1,
        "at": [
         0.5,
-        0.55
+        0.66
        ],
        "variant": 0,
        "data": {
@@ -4200,7 +4220,7 @@
        "variants": 1,
        "at": [
         0.48,
-        0.53
+        0.68
        ],
        "rot_deg": 15,
        "variant": 3,
