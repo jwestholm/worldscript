@@ -955,6 +955,7 @@ func _test_interaction(style: Object) -> void:
 	_test_drop_resting()
 	_test_penetration()
 	_test_ricochet_rule()
+	_test_break_helpers()
 	_test_range_view()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
@@ -1121,6 +1122,29 @@ func _test_penetration() -> void:
 	var cup := AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.09, 0.08))
 	var c_cost: float = B._through(mats["porcelain"], cup, Vector3(-0.04, 0.05, 0.0), Vector3.RIGHT)[0]
 	_ok(absf(c_cost - 2.0 * p_cost) < 1.0, "en kopp har två väggar, en tallrik en")
+
+
+func _test_break_helpers() -> void:
+	var B := preload("res://engine/damage/breakables.gd")
+	# vätska per variant: vinflaskan har vin, tallrikarna ingenting
+	var vm := _read_json("res://content/kinds/home_vessel/manifest.json")
+	var vb: Dictionary = vm.get("break", {})
+	var wine: Dictionary = B._liquid_of(vb, 5)
+	_ok(not wine.is_empty() and float((wine["color"] as Array)[0]) > float((wine["color"] as Array)[1]) * 3.0 and B._liquid_of(vb, 7).is_empty(),
+		"vinflaskan rinner ut rött, tallrikarna har inget i sig")
+	var rb: Dictionary = (_read_json("res://content/kinds/radiator/manifest.json") as Dictionary).get("break", {})
+	_ok(bool(B._liquid_of(rb, 0).get("jet", false)), "elementet sprutar (vatten under tryck)")
+	# det som sitter fast på något som faller följer med (muggens öra), det som står bredvid gör det inte
+	var mug := AABB(Vector3(0, 0, 0), Vector3(0.08, 0.1, 0.08))
+	var handle := AABB(Vector3(0.078, 0.02, 0.03), Vector3(0.012, 0.06, 0.02))
+	var neighbour := AABB(Vector3(0.2, 0, 0), Vector3(0.08, 0.1, 0.08))
+	var fell: Array[AABB] = [mug]
+	_ok(B._attached_to(handle, fell) and not B._attached_to(neighbour, fell), "muggens öra följer med muggen, grannen står kvar")
+	var a: ArrayMesh = B._puddle_mesh(42)
+	var b: ArrayMesh = B._puddle_mesh(42)
+	var av: PackedVector3Array = a.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var bv: PackedVector3Array = b.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	_ok(av == bv and av.size() > 30, "en pöl ser likadan ut varje gång (deterministisk)")
 
 
 func _test_ricochet_rule() -> void:
