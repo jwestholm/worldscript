@@ -62,6 +62,12 @@ var _air_shot := -1      # skottnummer som redan fått sin "lufttryck"-text
 var _combo: Array = []   # entiteter som skottet (och det som föll av det) har kostat
 var _combo_shown := 0
 var best_combo := 0
+var _shot_kr := 0        # vad det senaste skottet (och det som föll av det) har kostat
+var best_shot := 0
+var ricochets := 0
+var game_best_combo := 0
+var game_best_shot := 0
+var game_ricochets := 0
 var _crazy := {}         # skottnummer -> galen kula?
 var _last_bounce := {}   # skottnummer -> var den senast studsade
 var _first_dir := {}     # skottnummer -> riktningen kulan sköts i
@@ -114,6 +120,7 @@ func click() -> void:
 
 func shot(_hit: Dictionary) -> void:
 	shots += 1
+	_shot_kr = 0
 	_combo.clear()
 	_combo_shown = 0
 	_update_bar()
@@ -242,6 +249,9 @@ func _charge(id: String, name: String, kr: int, note: String, at: Vector3, cap: 
 	charged[id] = before + kr
 	room_total += kr
 	total += kr
+	_shot_kr += kr
+	best_shot = maxi(best_shot, _shot_kr)
+	game_best_shot = maxi(game_best_shot, _shot_kr)
 	var merged := false
 	for l: Dictionary in lines:
 		if l["entity"] == id:
@@ -258,6 +268,7 @@ func _charge(id: String, name: String, kr: int, note: String, at: Vector3, cap: 
 		if _combo.size() >= COMBO_MIN and _combo.size() > _combo_shown:
 			_combo_shown = _combo.size()
 			best_combo = maxi(best_combo, _combo.size())
+			game_best_combo = maxi(game_best_combo, _combo.size())
 			_pop_combo(_combo.size())
 
 
@@ -338,6 +349,8 @@ func _deflect(info: Dictionary) -> Dictionary:
 	if out.dot(nrm) < 0.03:
 		out = (out + nrm * 0.05).normalized()
 	var keep := lerpf(0.35, 0.65, _roll(sn, int(info.get("depth", 0)), 4)) * (1.0 - graze / 90.0)
+	ricochets += 1
+	game_ricochets += 1
 	_pop(info.get("at", Vector3.ZERO) as Vector3, "RIKOSCHETT!", "studs")
 	return {"dir": out, "keep": keep, "sound": "ricochet", "db": -4.0, "sparks": mat != "floor" or graze < 10.0}
 
@@ -509,6 +522,8 @@ func _start_room(i: int) -> void:
 	shots = 0
 	room_total = 0
 	best_combo = 0
+	best_shot = 0
+	ricochets = 0
 	_walls = 0
 	_floors = 0
 	lines.clear()
@@ -521,6 +536,9 @@ func _start_room(i: int) -> void:
 
 func _reset_all() -> void:
 	total = 0
+	game_best_combo = 0
+	game_best_shot = 0
+	game_ricochets = 0
 	charged.clear()
 	_hit_kr.clear()
 	full.clear()
@@ -539,8 +557,15 @@ func _show_invoice() -> void:
 		for l: Dictionary in sorted:
 			t += "[cell expand=4]%s  [color=#8a8a8a](%s)[/color][/cell][cell expand=1][right]%s kr[/right][/cell]" % [l["name"], l["note"], _kr(int(l["kr"]))]
 		t += "[/table]\n"
+	var extra: Array = []
+	if best_shot > 0:
+		extra.append("Dyraste skottet: %s kr" % _kr(best_shot))
 	if best_combo >= COMBO_MIN:
-		t += "\n[color=#ffb040]Bästa kombo: %d saker på ett skott[/color]\n" % best_combo
+		extra.append("Bästa kombo: %d saker på ett skott" % best_combo)
+	if ricochets > 0:
+		extra.append("Rikoschetter: %d" % ricochets)
+	if not extra.is_empty():
+		t += "\n[color=#ffb040]%s[/color]\n" % "\n".join(PackedStringArray(extra))
 	t += "\n[b]Summa rummet: %s kr[/b]\nTotalt: %s kr\n\n[color=#9a9a9a]Klicka för %s[/color]" % [_kr(room_total), _kr(total),
 		"nästa rum" if room_i + 1 < rooms.size() else "slutsumman"]
 	_invoice_text.text = t
@@ -548,7 +573,12 @@ func _show_invoice() -> void:
 
 
 func _final() -> void:
-	_invoice_text.text = "[font_size=34][b]SLUTFAKTURA[/b][/font_size]\n\n[font_size=26]%s kr[/font_size]\n\n%d rum, %d skott.\n\n[color=#9a9a9a]Enter: spela igen[/color]" % [_kr(total), rooms.size(), rooms.size() * per_room]
+	var st := "Dyraste skottet: %s kr" % _kr(game_best_shot)
+	if game_best_combo >= COMBO_MIN:
+		st += "\nBästa kombo: %d saker" % game_best_combo
+	if game_ricochets > 0:
+		st += "\nRikoschetter: %d" % game_ricochets
+	_invoice_text.text = "[font_size=34][b]SLUTFAKTURA[/b][/font_size]\n\n[font_size=26]%s kr[/font_size]\n\n%d rum, %d skott.\n[color=#ffb040]%s[/color]\n\n[color=#9a9a9a]Enter: spela igen[/color]" % [_kr(total), rooms.size(), rooms.size() * per_room, st]
 	_invoice.visible = true
 	_done = true
 
