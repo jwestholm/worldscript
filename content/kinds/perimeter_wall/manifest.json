@@ -4,6 +4,7 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
+ "editable": false,
  "summary": "Hög putsad tegelmur (rastgård): följer marken, plåttäckt krön, putsen har flagnat och visar teglet, smuts och rinnränder.",
  "tags": [
   "wall",

@@ -43,13 +43,15 @@ func _grid_add(i: int) -> void:
 
 ## Flyttar väggarna som en ägare har (en möbel som glider eller välter): xf i planet.
 ## Gamla rutnätsceller behåller index (ofarligt: push_out läser väggens aktuella läge).
-func move_owner(owner: String, xf: Transform2D, lift: float = 0.0) -> void:
+func move_owner(owner: String, xf: Transform2D, lift: float = 0.0, lift_base: bool = false) -> void:
 	for i in walls.size():
 		var w: Dictionary = walls[i]
 		if w["owner"] != owner:
 			continue
 		w["a"] = xf * (w["a"] as Vector2)
 		w["b"] = xf * (w["b"] as Vector2)
+		if lift_base:
+			w["y0"] = float(w["y0"]) + lift
 		w["y1"] = float(w["y1"]) + lift
 		_grid_add(i)
 		_nav_cache.clear()

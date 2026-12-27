@@ -105,6 +105,18 @@ export/linux/worldscript.x86_64              # samma flaggor som ovan, t.ex. -- 
 
 Programmet är en enda fil på cirka 71 MB. Vid första start läggs alla världar ut i `worlds/` bredvid programmet, och de filerna är dokumenten: redigera och spara en, så byggs världen om. Skärmdumpar hamnar i `shots/` bredvid programmet.
 
+## Redigera föremål
+
+Starta spelaren med `--edit`, gärna tillsammans med `--world <fil>` för att välja vilket dokument som ska sparas.
+Klicka för att markera det synliga föremålet under pekaren, eller mitt i bilden när musen är fångad.
+Använd WASD för att gå. Pilarna flyttar det markerade föremålet i världens x/z-led och Page Up/Down i höjdled
+med 5 cm per tryck, eller 50 cm med Shift. Q/E vrider 15°, eller 90° med Shift. Ctrl+S sparar.
+
+Världsdokumentets fält `edits` innehåller relativa ändringar per stabilt entitets-id, exempelvis
+`"edits": {"inredning/bord": {"move": [0.05, 0, 0], "rot_deg": 15}}`.
+Ändringarna appliceras efter generatorerna. Föremål med egna entiteter kan flyttas.
+Byggnadsskal, dörrblad och markytor redigeras via sina generatorparametrar.
+
 ## Testa
 
 ```bash

@@ -4,6 +4,7 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
+ "editable": false,
  "summary": "Byggnadsskal till building.plan: väggar med flagnande färg, puts och tegel, golv (betong, linoleum, trä, klinker), innertak (platt, valv, undertak), fönster med galler, trappor, tak med pannor och brandhål.",
  "tags": [
   "building",

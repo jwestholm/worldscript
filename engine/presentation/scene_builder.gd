@@ -18,7 +18,7 @@ const WallCheck = preload("res://engine/presentation/wall_check.gd")
 ## nyckel (kind, data, läge, stil) finns där byggs inte om; den hamnar i "reused" och huvudtråden flyttar över den
 ## gamla noden. Terrängen likaså om dess signatur är oförändrad. Kinds med "reuse": false (de som skriver i
 ## världskontexten när de ritas) och aktörer byggs alltid.
-static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictionary = {}, reuse: Dictionary = {}) -> Dictionary:
+static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictionary = {}, reuse: Dictionary = {}, edit_mode: bool = false) -> Dictionary:
 	var cat: Object = Catalog.shared()
 	var root := Node3D.new()
 	root.name = "World"
@@ -176,6 +176,8 @@ static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictio
 			if not m.get("shadows", true):
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mmi.set_meta("ws_key", gk)
+			if edit_mode:
+				mmi.set_meta("ws_edit_entities", cl)
 			root.add_child(mmi)
 		stats["instances"] += list.size()
 	ms["instanced"] = (Time.get_ticks_usec() - t0) / 1000

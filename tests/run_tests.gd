@@ -72,6 +72,24 @@ func _init() -> void:
 	for k in ["cabin", "car_estate", "hunting_tower", "hunter", "trail", "forest_road", "spruce", "birch", "rock", "bush"]:
 		_ok(c17.has(k), "layouten innehåller %s" % k)
 
+	print("== redigeringar")
+	var we: Dictionary = world.duplicate(true)
+	var base: Dictionary = WorldBuilder.build(we)["layout"]
+	var entity: Dictionary = base["entities"].filter(func(e: Dictionary) -> bool: return e["kind"] == "cabin")[0]
+	var eid: String = entity["id"]
+	we["edits"] = {eid: {"move": [0.05, 0.5, -0.15], "rot_deg": 15}, "saknas/id": {"rot_deg": 12}}
+	_ok(WorldBuilder.validate(we).is_empty(), "redigeringar med giltiga koordinater godtas")
+	var edited: Dictionary = WorldBuilder.build(we)["layout"]
+	var moved := Layout.find(edited, eid)
+	_ok(is_equal_approx(float(moved["x"]), float(entity["x"]) + 0.05) and is_equal_approx(float(moved["y"]), float(entity["y"]) + 0.5)
+		and is_equal_approx(float(moved["z"]), float(entity["z"]) - 0.15)
+		and is_equal_approx(float(moved["rot"]), float(entity["rot"]) + PI / 12.0), "edit flyttar och vrider rätt entitet")
+	_ok((edited["entities"] as Array).filter(func(e: Dictionary) -> bool: return e["id"] != eid)
+		== (base["entities"] as Array).filter(func(e: Dictionary) -> bool: return e["id"] != eid), "övriga entiteter har samma värden")
+	_ok(Layout.layout_hash(edited) == Layout.layout_hash(WorldBuilder.build(we)["layout"]), "edits bevarar determinismen")
+	we["edits"][eid]["move"] = [1, 2]
+	_ok(not WorldBuilder.validate(we).is_empty(), "edit med fel antal koordinater avvisas")
+
 	print("== lagren är oberoende")
 	var w2: Dictionary = world.duplicate(true)
 	w2["layers"] = (w2["layers"] as Array).filter(func(l): return l.get("id", "") != "hunter")

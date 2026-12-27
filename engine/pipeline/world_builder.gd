@@ -10,7 +10,11 @@ const Layout = preload("res://engine/core/layout.gd")
 const WorldContext = preload("res://engine/world/world_context.gd")
 const Rules = preload("res://engine/script/rules.gd")
 const WORLD_SCHEMA := "res://engine/schema/world.json"
-const ENGINE_VERSION := "0.3.3"
+const ENGINE_VERSION := "0.3.4"
+const EDIT_FIELDS := {
+	"move": {"type": "array", "items": {"type": "num"}, "optional": true},
+	"rot_deg": {"type": "num", "optional": true},
+}
 
 
 static func world_schema() -> Dictionary:
@@ -86,6 +90,13 @@ static func validate(doc: Variant) -> PackedStringArray:
 		var p2 := Schema.merge(_env_defaults(doc, gid), params)
 		Schema.validate(p2, m.get("params", {}), "%s.params." % lid, errs)
 		_check_refs(Schema.with_defaults(p2, m.get("params", {})), m.get("params", {}), lid + ".params.", errs, cat, seen)
+	var edits: Dictionary = doc.get("edits", {})
+	for id: String in edits:
+		var change: Variant = edits[id]
+		var prefix := "edits." + id + "."
+		Schema.validate(change, EDIT_FIELDS, prefix, errs)
+		if change is Dictionary and change.get("move") is Array and change["move"].size() != 3:
+			errs.append(prefix + "move ska ha tre koordinater")
 	errs.append_array(Rules.validate(doc.get("rules", []), cat))
 	return errs
 
@@ -140,6 +151,26 @@ static func build(doc_in: Dictionary, seed_override: String = "") -> Dictionary:
 			e["id"] = lid + "/" + String(e["id"])
 			entities.append(e)
 		timing["gen " + lid] = (Time.get_ticks_usec() - t0) / 1000
+	var edits: Dictionary = doc.get("edits", {})
+	if not edits.is_empty():
+		for e: Dictionary in entities:
+			var id: String = e["id"]
+			if not edits.has(id):
+				continue
+			var kind: Dictionary = cat.get_entry(cat.resolve(e["kind"], "kind"))
+			if kind.get("editable", true) == false or kind.get("render") == "surface":
+				continue
+			var change: Dictionary = edits[id]
+			var move: Array = change.get("move", [0.0, 0.0, 0.0])
+			var rot := deg_to_rad(float(change.get("rot_deg", 0.0)))
+			var origin := Vector2(e["x"], e["z"])
+			var dxz := Vector2(move[0], move[2])
+			var xf := Transform2D(-rot, origin + dxz - origin.rotated(-rot))
+			ctx.structure.move_owner(id, xf, float(move[1]), true)
+			e["x"] = float(e["x"]) + float(move[0])
+			e["y"] = float(e["y"]) + float(move[1])
+			e["z"] = float(e["z"]) + float(move[2])
+			e["rot"] = float(e["rot"]) + rot
 	ctx.set_meta("timing", timing)
 	var layout := {
 		"world_id": doc["world_id"], "seed": ctx.seed_text, "engine_version": ENGINE_VERSION,

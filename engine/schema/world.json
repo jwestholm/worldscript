@@ -233,6 +233,11 @@
    }
   }
  },
+ "edits": {
+  "type": "object",
+  "optional": true,
+  "doc": "justering per stabilt entitets-id, med move i meter och rot_deg i grader"
+ },
  "rules": {
   "type": "array",
   "default": [],

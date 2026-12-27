@@ -117,6 +117,9 @@ var start_menu: CanvasLayer = null # demots start_menu, visas när världen är 
 var tour_name := "" # "" = demots "tour", annars en nyckel i demots "tours"
 
 var cli := {"shot": "", "view": 0, "dump": "", "catalog": "", "bench": 0.0, "tour": false, "tour_name": ""}
+var editor: RefCounted
+var _edit_original: Dictionary = {}
+var _edit_dirty: bool = false
 var _job: Thread = null
 var _job_again := false
 var _stream_job: Thread = null ## laddningszonerna: noderna utanför radien byggs här medan världen visas
@@ -221,6 +224,8 @@ func _parse_args() -> void:
 			"--time-scale":
 				Engine.time_scale = float(v)
 				i += 1
+			"--edit":
+				editor = preload("res://engine/player/world_editor.gd").new()
 			"--bench":
 				cli["bench"] = float(v)
 				i += 1
@@ -277,6 +282,9 @@ func _world_files() -> PackedStringArray:
 
 
 func _next_world() -> void:
+	if _edit_dirty:
+		_toast("Spara ändringarna med Ctrl+S först")
+		return
 	var files := _world_files()
 	if files.is_empty():
 		return
@@ -307,6 +315,9 @@ func _load_world() -> bool:
 		error_msg = "Fel i världen: " + "; ".join(errs)
 		return false
 	doc = ld[0]
+	if editor != null:
+		_edit_original = doc.duplicate(true)
+		_edit_dirty = false
 	error_msg = ""
 	return true
 
@@ -940,6 +951,8 @@ func _setup_nodes() -> void:
 	msg_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layer.add_child(msg_label)
 	_setup_menu(layer)
+	if editor != null:
+		editor.setup(layer)
 
 
 func _rebuild() -> void:
@@ -968,7 +981,7 @@ func _rebuild() -> void:
 		d["weather"] = weather_override
 	_job = Thread.new()
 	_job.start(_build_job.bind({"doc": d, "seed": seed_override, "quality": quality_names[quality], "t0": Time.get_ticks_msec(), "stream": _stream_cfg(),
-		"reuse": _reuse_cfg()}))
+		"reuse": _reuse_cfg(), "edit": editor != null}))
 
 
 ## Det som kan återanvändas från den nuvarande världen (inkrementell ombyggnad när världsfilen ändras):
@@ -1024,7 +1037,7 @@ func _move_reused(old: Node3D, nw: Node3D, reused: Array) -> void:
 func _stream_cfg() -> Dictionary:
 	var r := float(demo.get("player", {}).get("stream_radius_m", 0.0))
 	var ua := OS.get_cmdline_user_args()
-	if r <= 0.0 or not cli["tour"] or cli["shot"] != "" or "--no-stream" in ua or "--frames" in ua:
+	if editor != null or r <= 0.0 or not cli["tour"] or cli["shot"] != "" or "--no-stream" in ua or "--frames" in ua:
 		return {}
 	for sg0 in demo.get("tour", {}).get("segments", []):
 		var sg: Dictionary = sg0
@@ -1045,7 +1058,7 @@ static func _build_job(p: Dictionary) -> Dictionary:
 	ms["layout"] = Time.get_ticks_msec() - t
 	t = Time.get_ticks_msec()
 	var st: Object = Style.make(res["doc"], p["quality"], c.rng.value)
-	var scene := SceneBuilder.build(c, res["layout"], st, p.get("stream", {}), p.get("reuse", {}))
+	var scene := SceneBuilder.build(c, res["layout"], st, p.get("stream", {}), p.get("reuse", {}), bool(p.get("edit", false)))
 	ms["scene"] = Time.get_ticks_msec() - t
 	t = Time.get_ticks_msec()
 	var h := Layout.layout_hash(res["layout"])
@@ -1098,6 +1111,8 @@ func _apply_build(res: Dictionary) -> void:
 	if first and (touring or "--tour-list" in OS.get_cmdline_user_args()):
 		_print_tour_list()
 	layout = res["layout"]
+	if editor != null:
+		editor.refresh(world_root, layout)
 	style = res["style"]
 	stats = res["stats"]
 	layout_hash = res["hash"]
@@ -1324,6 +1339,8 @@ func _wipe_ahead() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if start_menu != null and start_menu.visible:
 		return # startmenyns knappar tar emot tangenter och mus själva
+	if editor != null and not menu.visible and _edit_input(event):
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if menu.visible:
 			return
@@ -1404,6 +1421,86 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_view(cur_view - 1, -1)
 
 
+func _edit_input(event: InputEvent) -> bool:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if world_root != null:
+			var screen: Vector2 = event.position
+			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+				screen = get_viewport().get_visible_rect().get_center()
+			editor.pick(world_root, cam, screen, layout)
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		return true
+	if not (event is InputEventKey and event.pressed):
+		return false
+	if event.keycode == KEY_S and event.ctrl_pressed:
+		if not event.echo:
+			_save_edits()
+		return true
+	if event.keycode == KEY_R and _edit_dirty:
+		_toast("Spara ändringarna med Ctrl+S först")
+		return true
+	var step := 0.5 if event.shift_pressed else 0.05
+	var turn := 90.0 if event.shift_pressed else 15.0
+	var move := Vector3.ZERO
+	var rot := 0.0
+	match event.keycode:
+		KEY_LEFT: move.x = -step
+		KEY_RIGHT: move.x = step
+		KEY_UP: move.z = -step
+		KEY_DOWN: move.z = step
+		KEY_PAGEUP: move.y = step
+		KEY_PAGEDOWN: move.y = -step
+		KEY_Q: rot = turn
+		KEY_E: rot = -turn
+		_: return false
+	var id: String = editor.selected
+	if id.is_empty():
+		return true
+	var e := Layout.find(layout, id)
+	var kind: Dictionary = Catalog.shared().get_entry(Catalog.shared().resolve(e["kind"], "kind"))
+	if kind.get("editable", true) == false or kind.get("render") == "surface":
+		return true
+	var edits: Dictionary = doc.get("edits", {})
+	var change: Dictionary = edits.get(id, {})
+	var pos: Array = change.get("move", [0.0, 0.0, 0.0])
+	change["move"] = [snappedf(float(pos[0]) + move.x, 0.000001), snappedf(float(pos[1]) + move.y, 0.000001), snappedf(float(pos[2]) + move.z, 0.000001)]
+	change["rot_deg"] = fposmod(float(change.get("rot_deg", 0.0)) + rot + 180.0, 360.0) - 180.0
+	edits[id] = change
+	doc["edits"] = edits
+	_edit_dirty = true
+	_rebuild()
+	return true
+
+
+func _save_edits() -> void:
+	if not _edit_dirty:
+		return
+	var current := WorldBuilder.load_doc(world_path)
+	if current[0] != _edit_original:
+		_toast("Världsfilen har ändrats på disk. Ändringarna är kvar i sessionen.")
+		return
+	# Spara i den aktiva filen och behåll eventuell extends-länk.
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(world_path))
+	raw["edits"] = doc["edits"]
+	var tmp := world_path + ".edits.tmp"
+	var file := FileAccess.open(tmp, FileAccess.WRITE)
+	if file == null:
+		_toast("Kunde inte skriva " + tmp)
+		return
+	file.store_string(JSON.stringify(raw, "  ", false, true) + "\n")
+	var err := file.get_error()
+	file.close()
+	if err == OK:
+		err = DirAccess.rename_absolute(tmp, world_path)
+	if err != OK:
+		_toast("Kunde inte spara världsfilen (%s)" % error_string(err))
+		return
+	last_mtime = FileAccess.get_modified_time(world_path)
+	_edit_original = doc.duplicate(true)
+	_edit_dirty = false
+	_toast("Sparat i " + world_path.get_file())
+
+
 func _step_seed(d: int) -> void:
 	if ctx == null:
 		return
@@ -1440,7 +1537,7 @@ func _next_mood() -> void:
 func _maybe_start_menu() -> void:
 	var sm: Dictionary = demo.get("start_menu", {})
 	var ua := OS.get_cmdline_user_args()
-	if sm.is_empty() or cli["tour"] or cli["shot"] != "" or cli["bench"] > 0.0 or "--no-start-menu" in ua or DisplayServer.get_name() == "headless":
+	if editor != null or sm.is_empty() or cli["tour"] or cli["shot"] != "" or cli["bench"] > 0.0 or "--no-start-menu" in ua or DisplayServer.get_name() == "headless":
 		return
 	if start_menu == null:
 		start_menu = StartMenu.new()
@@ -1581,7 +1678,7 @@ func _process_main(delta: float) -> void:
 	poll_t += delta
 	if poll_t > 0.5:
 		poll_t = 0.0
-		if FileAccess.file_exists(world_path) and FileAccess.get_modified_time(world_path) != last_mtime:
+		if not _edit_dirty and FileAccess.file_exists(world_path) and FileAccess.get_modified_time(world_path) != last_mtime:
 			if _load_world():
 				seed_override = ""
 				_rebuild()
@@ -1632,10 +1729,10 @@ func _process_main(delta: float) -> void:
 func _move(delta: float) -> void:
 	var pl: Dictionary = demo.get("player", {})
 	var mv := Vector2.ZERO
-	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP): mv.y += 1
-	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN): mv.y -= 1
-	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT): mv.x += 1
-	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT): mv.x -= 1
+	if Input.is_physical_key_pressed(KEY_W) or (editor == null and Input.is_physical_key_pressed(KEY_UP)): mv.y += 1
+	if Input.is_physical_key_pressed(KEY_S) and not Input.is_physical_key_pressed(KEY_CTRL) or (editor == null and Input.is_physical_key_pressed(KEY_DOWN)): mv.y -= 1
+	if Input.is_physical_key_pressed(KEY_D) or (editor == null and Input.is_physical_key_pressed(KEY_RIGHT)): mv.x += 1
+	if Input.is_physical_key_pressed(KEY_A) or (editor == null and Input.is_physical_key_pressed(KEY_LEFT)): mv.x -= 1
 	var jl := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
 	if jl.length() > 0.2:
 		mv += jl

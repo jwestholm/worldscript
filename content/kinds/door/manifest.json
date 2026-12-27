@@ -4,6 +4,7 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
+ "editable": false,
  "summary": "Dörr i en byggnad: karm och dörrblad (plain med speglar, cell med titthål och matlucka, double med glas). Tillstånd open, ajar, closed, hanging (i ett gångjärn), fallen (på golvet), gone. Bladen rör sig när man går emot dem.",
  "tags": [
   "door",
