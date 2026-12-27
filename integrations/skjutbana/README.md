@@ -37,7 +37,9 @@ Förväntat: fyra `[WORLDSCRIPT] HIT test<n> <kind>/<material>` (tv:n, bokhyllan
 2. Skjut ett skott på något tydligt (tv:n, en lampa). Väntat i loggen:
    `[WS] FROZEN ... rewind ~300 ms`, sedan `[WS] THAWED`, sedan `[WS] HIT <id> home_tv/screen u,v`.
 3. Jämför `u,v` med var hålet sitter i duken (andelar av spelytan från övre vänstra hörnet).
-4. Vänster/höger pil byter bana (tangentbordet i Godot-fönstret); ESC/stäng fönstret går tillbaka till menyn.
+4. Vänster/höger pil byter bana (skjutbanans fönster skickar tangenterna vidare med `KEY`; har Godot-fönstret
+   fokus fungerar de där direkt). ESC går tillbaka till menyn (i skjutbanans fönster via GameScene, i Godot-fönstret
+   avslutar ESC WorldScript och adaptern återgår till menyn).
 
 Om skott inte blir träffar: kontrollera att `[WS] FROZEN` kommer (mikrofonen) och att skjutbanans
 hit_input ger träffar (kameran). Rörelse i bilden ska inte synas mellan bilderna före och efter skottet tack vare

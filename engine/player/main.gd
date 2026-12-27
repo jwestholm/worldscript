@@ -1441,7 +1441,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE:
-				if reader != null and reader.is_open():
+				if has_node("RemoteShots"):
+					get_tree().quit() # ett värdprogram (skjutbanan) styr: ESC går tillbaka dit, ingen meny över banan
+				elif reader != null and reader.is_open():
 					reader.close()
 				else:
 					_toggle_menu()
