@@ -60,6 +60,8 @@ void vertex() {
 	ln = NORMAL;
 }
 
+global uniform float ws_still; // 1 = inga ständiga animationer (en skjutbanekamera ser rörelse som nya hål)
+
 void fragment() {
 	vec3 base = vec3(0.008, 0.009, 0.012);
 	ALBEDO = base;
@@ -70,7 +72,7 @@ void fragment() {
 	if (on > 0.5 && ln.z > 0.7) {
 		vec2 q = UV / (half * 2.0) + 0.5;
 		if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
-			vec3 pic = picture(q, TIME);
+			vec3 pic = picture(q, TIME * (1.0 - ws_still) + 3.0 * ws_still); // ws_still: bilden står still (skjutbanekamera)
 			EMISSION = pic * pic * glow;
 			ALBEDO = base + pic * 0.02;
 		}

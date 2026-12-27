@@ -66,4 +66,6 @@ hål. Därför sparar WorldScript de visade bilderna de senaste 0,9 sekunderna (
 grafikkortet, kopierade där utan tillbakaläsning: ingen väntan i bildrutan) och visar under frysningen den bild som syntes `REWIND` före skottet: samma
 bild som kamerans bilder före skottet såg (mätt: den frysta bilden är bildpunkt för bildpunkt lika den levande).
 Skjutbanans skyttegrav gör likadant (assets/games/infinite_trench/3d/skjutbana_bridge.py). `WS_REWIND_PNG=fil` sparar den
-frysta bilden för felsökning. Hur väl det fungerar med riktiga skott och kamerans fördröjning ska provas på banan.
+frysta bilden för felsökning. Med `--stdin-shots` sätts den globala shaderparametern `ws_still` = 1: inga ständiga
+animationer (tv-bilden står still, porträtten blinkar inte). Mätt i PANG2!: ingen bildpunkt ändras mellan två bilder
+när ingen skjuter (förut glittret i tv-bilden, 165 bildpunkter). Hur väl det fungerar med riktiga skott och kamerans fördröjning ska provas på banan.

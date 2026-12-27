@@ -61,6 +61,11 @@ ws_wet={
 "value": 0.0
 }
 
+ws_still={
+"type": "float",
+"value": 0.0
+}
+
 ws_ghost={
 "type": "float",
 "value": 0.0

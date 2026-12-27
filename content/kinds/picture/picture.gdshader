@@ -4,6 +4,7 @@ shader_type spatial;
 // mögel, och ett damm som bara går bort där någon torkat (wipe: 0..1, en hand som drar över bilden).
 #include "res://engine/presentation/shaders/noise.gdshaderinc"
 
+global uniform float ws_still; // 1 = inga ständiga animationer (skjutbanekamera)
 instance uniform float subject = 0.0;
 instance uniform float seed = 0.0;
 instance uniform float aspect = 0.75; // bredd / höjd
@@ -136,7 +137,7 @@ vec3 boy(vec2 uv, vec2 p) {
 	// ögonen: vitor, stora mörka pupiller som följer betraktaren
 	vec3 look = normalize(cam_l - vec3(0.0, 0.0, 0.0));
 	vec2 gaze = clamp(look.xy / max(look.z, 0.25), vec2(-1.0), vec2(1.0)) * 0.009;
-	float blink = step(0.985, fract(TIME * 0.07 + seed * 3.1)) ;
+	float blink = step(0.985, fract(TIME * 0.07 + seed * 3.1)) * (1.0 - ws_still); // ws_still: blinkar inte
 	for (int e = 0; e < 2; e++) {
 		vec2 ec = vec2(e == 0 ? -0.045 : 0.045, 0.475);
 		float white = step(length((q - ec) / vec2(0.024, 0.014)), 1.0);
