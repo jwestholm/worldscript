@@ -72,7 +72,7 @@ var reflections: Node3D # speglar och glas (engine/presentation/reflections.gd)
 var breakables: Node3D # saker som går sönder (engine/damage/breakables.gd); på när demot har player.shoot
 var _shoot_cfg: Dictionary = {} # demo.player.shoot: musen siktar, vänsterklick skjuter, högerknapp tittar
 var _fresh_once := false # nästa ombyggnad återanvänder inget (reset_world)
-var game: Node = null # demots spelregler (demo.game: skript med setup(main, breakables, data); frivilligt can_shoot(), click(), shot(träff), intercept(origin, riktning) -> träff som tar skottet före världen)
+var game: Node = null # demots spelregler (demo.game: skript med setup(main, breakables, data); frivilligt can_shoot(), click(), shot(träff), intercept(origin, riktning, ålder_s) -> träff som tar skottet före världen)
 var avatar: Node3D # spelarens kropp, bara synlig i speglar
 var dread: Node # rädsla: hjärta, andning, synfält, bildfel (demo.player.dread)
 var _end_card: Control
@@ -1553,7 +1553,9 @@ func _setup_range_io() -> void:
 		rs.call("setup", self)
 
 
-func shoot_at(screen: Vector2, silent: bool = false) -> Dictionary:
+## age_s: hur länge sedan skottet gick (skjutbanan: smällen kom fram och bilden frös); spel med rörliga mål prövar
+## träffen mot sitt läge då (intercept).
+func shoot_at(screen: Vector2, silent: bool = false, age_s: float = 0.0) -> Dictionary:
 	if breakables == null or cam == null:
 		return {}
 	if game != null and game.has_method("can_shoot") and not bool(game.call("can_shoot")):
@@ -1575,7 +1577,7 @@ func shoot_at(screen: Vector2, silent: bool = false) -> Dictionary:
 	# spelet får skottet först (t.ex. fiender som spelet själv flyttar); svarar det med en träff stannar kulan där
 	var hit: Dictionary = {}
 	if game != null and game.has_method("intercept"):
-		hit = game.call("intercept", o, d)
+		hit = game.call("intercept", o, d, age_s)
 	if hit.is_empty():
 		hit = breakables.shoot(o, d, _shoot_cfg)
 	if game != null and game.has_method("shot"):

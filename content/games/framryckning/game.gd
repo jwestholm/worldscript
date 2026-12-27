@@ -8,10 +8,13 @@ extends CanvasLayer
 ## path: där fienden dyker upp och sedan skydden den springer mellan (vid varje skydd: sikta, skjuta, vidare).
 ## Utseende, poser och kroppens kapslar kommer från kinden (soldier: hunter/rig.gd); reglerna är här.
 ## Skotten tas före världen (intercept): en fiende bakom ett skydd skyddas av det (bilen, muren tar kulan).
+## Rörliga mål: träffen prövas mot där fienderna var när skottet gick (age_s från skjutbanan: smällens ålder plus
+## projektorns fördröjning), inte där de hunnit springa när träffen kommer fram.
 
 const SCORE := {"head": 150, "body": 100, "arm": 60, "leg": 60}
 const ZONE_NAME := {"head": "HUVUD", "body": "KROPP", "arm": "ARM", "leg": "BEN"}
 const WARN_S := 0.9 # så länge före skottet syns varningen över fienden
+const HIST_S := 1.0 # så långt bakåt fiendernas lägen sparas (för skott som kommer fram en stund efter smällen)
 
 var main: Node = null
 var brk: Node = null
@@ -31,6 +34,7 @@ var _flash: ColorRect
 var _state := "load" # load | intro | play | cleared | over | done
 var _t := 0.0
 var _started := false
+var _clock := 0.0 # spelets klocka (står still när bilden är fryst)
 
 
 func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
@@ -83,7 +87,7 @@ func shot(_hit: Dictionary) -> void:
 
 
 ## Skottet genom fienderna först: närmaste kapsel som strålen går igenom, om inget i världen ligger framför.
-func intercept(o: Vector3, d: Vector3) -> Dictionary:
+func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 	if _state != "play":
 		return {}
 	var best_t := INF
@@ -95,8 +99,9 @@ func intercept(o: Vector3, d: Vector3) -> Dictionary:
 		var rig: Node = e["node"]
 		if not rig.has_method("hit_segments"):
 			continue
+		var back := _back(e, age_s)
 		for seg: Array in rig.call("hit_segments"):
-			var t := _ray_capsule(o, d, seg[0], seg[1], float(seg[2]))
+			var t := _ray_capsule(o, d, back * (seg[0] as Vector3), back * (seg[1] as Vector3), float(seg[2]))
 			if t < best_t:
 				best_t = t
 				best_e = e
@@ -123,6 +128,7 @@ func _process(delta: float) -> void:
 	if main == null:
 		return
 	_t += delta
+	_clock += delta
 	match _state:
 		"load":
 			if brk != null and brk.has_method("is_ready") and not bool(brk.call("is_ready")):
@@ -136,6 +142,7 @@ func _process(delta: float) -> void:
 			var alive := 0
 			for e: Dictionary in enemies:
 				_step(e, delta)
+				_remember(e)
 				if e["state"] != "down":
 					alive += 1
 			if alive == 0 and not enemies.is_empty():
@@ -174,7 +181,7 @@ func _start_wave(i: int) -> void:
 		_root.add_child(rig)
 		var e := {"node": rig, "path": path, "i": 1, "state": "wait", "t": float(ed.get("delay", 0.0)),
 			"aim_s": float(ed.get("aim_s", 2.6)), "walk": float(ed.get("walk_mps", 1.8)), "warn": null,
-			"pos": path[0], "yaw": 0.0}
+			"pos": path[0], "yaw": 0.0, "hist": []}
 		e["yaw"] = _yaw_to(path[0], path[1])
 		_place(e)
 		rig.visible = float(e["t"]) <= 0.0
@@ -223,6 +230,33 @@ func _step(e: Dictionary, delta: float) -> void:
 				e["state"] = "move"
 				rig.call("set_anim", "walk", float(e["walk"]))
 	_place(e)
+
+
+## Fiendens läge sparas varje bildruta (spelets klocka, riggens plats och vridning) en sekund bakåt.
+func _remember(e: Dictionary) -> void:
+	var h: Array = e["hist"]
+	h.append([_clock, (e["node"] as Node3D).global_transform])
+	while h.size() > 2 and _clock - float(h[0][0]) > HIST_S:
+		h.pop_front()
+
+
+## Flyttar kroppen från där fienden är nu till där den var för age_s sekunder sedan (bara läge och vridning;
+## benens steg spelar ingen roll på den tiden).
+func _back(e: Dictionary, age_s: float) -> Transform3D:
+	var h: Array = e["hist"]
+	if age_s <= 0.0 or h.is_empty():
+		return Transform3D.IDENTITY
+	var want := _clock - age_s
+	var then: Transform3D = h[0][1]
+	for k: int in range(h.size() - 1, -1, -1):
+		if float(h[k][0]) <= want:
+			then = h[k][1]
+			if k + 1 < h.size():
+				var t0 := float(h[k][0])
+				var t1 := float(h[k + 1][0])
+				then = then.interpolate_with(h[k + 1][1], clampf((want - t0) / maxf(t1 - t0, 1e-6), 0.0, 1.0))
+			break
+	return then * (e["node"] as Node3D).global_transform.affine_inverse()
 
 
 func _enemy_fires(e: Dictionary) -> void:

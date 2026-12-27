@@ -13,6 +13,8 @@ extends Node
 ##   DOT <x> <y> <w> <h> [r]        ett mörkt testhål (värdens projicerade provskott) som ligger kvar överst, över
 ##                                  frysbilden, som ett hål i duken; r i värdens bildpunkter (2,4)
 ##   DOTS CLEAR                     tar bort testhålen ("lappa tavlan")
+##   LAG <s>                        projektorns visningsfördröjning (0,05): en träff efter SHOT prövas mot spelets läge
+##                                  när skottet gick (SHOT:s ålder + LAG), för spel med rörliga mål (spelets intercept)
 ##   QUIT                           avslutar
 ## Svar på stdout: "[WS] READY", "[WS] HIT <id> <träffat> <kronor>", "[WS] FROZEN <t>", "[WS] THAWED".
 ## Ingen nätverkstrafik: bara processens egna strömmar (kontraktet: inget nätverk i spelaren).
@@ -21,6 +23,9 @@ var main: Node = null
 var freeze_s := 1.4
 ## Bilden före skottet (som skjutbanans skyttegrav: REWIND_S 0,28 s, samma som ballongspelets hit_freeze)
 var rewind_s := 0.28
+## Projektorns visningsfördröjning: skytten siktar på bilden som syns, ritad så här länge före skottet.
+var lag_s := 0.05
+var _shot_age := 0.0 # senaste SHOT:s ålder (tid från smällen till att den kom fram)
 const RING_S := 0.9
 const RING_STEP_S := 0.03
 var _ring: Array = [] # [klocka, Image]
@@ -116,11 +121,18 @@ func handle(ln: String) -> void:
 		return
 	match a[0]:
 		"SHOT":
-			_freeze(float(a[1]) if a.size() > 1 else 0.0, clampf(float(a[2]), 0.0, 0.5) if a.size() > 2 else 0.0)
+			_shot_age = clampf(float(a[2]), 0.0, 0.5) if a.size() > 2 else 0.0
+			_freeze(float(a[1]) if a.size() > 1 else 0.0, _shot_age)
 		"HIT":
 			if a.size() >= 5:
+				# hur länge sedan skottet gick när spelet tar träffen (bilden står still under frysningen): bara
+				# efter SHOT; en träff utan SHOT (simulerad) gäller spelet som det är
+				var age := _shot_age + lag_s if _frozen_until > 0.0 else 0.0
 				_pending.append([float(a[1]), float(a[2]), maxf(float(a[3]), 1.0), maxf(float(a[4]), 1.0),
-					a[5] if a.size() > 5 else "", a.size() > 6 and a[6] == "1"])
+					a[5] if a.size() > 5 else "", a.size() > 6 and a[6] == "1", age])
+		"LAG":
+			if a.size() > 1:
+				lag_s = clampf(float(a[1]), 0.0, 0.5)
 		"FREEZE":
 			if a.size() > 1:
 				freeze_s = clampf(float(a[1]), 0.0, 5.0)
@@ -297,7 +309,7 @@ func _fire(p: Array) -> void:
 		return
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var screen := Vector2(float(p[0]) / float(p[2]) * size.x, float(p[1]) / float(p[3]) * size.y)
-	var hit: Dictionary = main.call("shoot_at", screen, true)
+	var hit: Dictionary = main.call("shoot_at", screen, true, float(p[6]) if p.size() > 6 else 0.0)
 	var what := "-"
 	if not hit.is_empty():
 		what = "%s/%s" % [String(hit.get("kind", "")), String(hit.get("material", ""))]
@@ -306,6 +318,7 @@ func _fire(p: Array) -> void:
 
 func _exit_tree() -> void:
 	_quit = true
-	_still.texture = null
+	if _still != null:
+		_still.texture = null # (utan setup(), t.ex. i testerna, finns ingen frysbild)
 	_free_slots()
 	# tråden kan sitta i ett blockerande läs av stdin; processen avslutas ändå

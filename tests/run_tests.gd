@@ -1174,6 +1174,17 @@ func _test_framryckning() -> void:
 			if (e.get("path", []) as Array).size() < 2:
 				bad.append(String(wv.get("name", "")))
 	_ok((d["game_data"]["waves"] as Array).size() >= 3 and bad.is_empty(), "FRAMRYCKNING: tre vågor, varje fiende har minst ett skydd %s" % [bad])
+	# rörliga mål: träffen prövas mot där fienden var för age_s sedan (historiken), inte där den är nu
+	var g: Object = G.new()
+	var nd := Node3D.new()
+	get_root().add_child(nd)
+	nd.position = Vector3(2, 0, 10)
+	var e := {"node": nd, "hist": [[0.0, Transform3D(Basis(), Vector3(0, 0, 10))], [1.0, Transform3D(Basis(), Vector3(2, 0, 10))]]}
+	g.set("_clock", 1.0)
+	var was: Vector3 = (g.call("_back", e, 0.25) as Transform3D) * nd.position
+	_ok(was.distance_to(Vector3(1.5, 0, 10)) < 0.001 and (g.call("_back", e, 0.0) as Transform3D) == Transform3D.IDENTITY, "fiendens läge för 0,25 s sedan: %s" % [was])
+	nd.free()
+	(g as Node).free()
 	# spelen i katalogen (typen game): demonas game_data följer spelets manifest
 	for pair: Array in [["game.framryckning", "res://demos/framryckning/demo.json"], ["game.pang", "res://demos/pang/demo.json"],
 			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"]]:
@@ -1205,6 +1216,15 @@ func _test_host_protocol() -> void:
 	var pend: Array = rs.get("_pending")
 	_ok(pend.size() == 1 and is_equal_approx(float((pend[0] as Array)[2]), 760.0) and bool((pend[0] as Array)[5]) and is_equal_approx(float(rs.get("freeze_s")), 0.8),
 		"värdprotokollet: HIT köas med ytans mått, FREEZE sätter frysningen")
+	_ok(is_zero_approx(float((pend[0] as Array)[6])), "en träff utan SHOT gäller spelet som det är (ålder 0)")
+	# efter SHOT (fryst bild): träffen bär skottets ålder + projektorns fördröjning
+	get_root().add_child(rs)
+	rs.call("handle", "LAG 0.06")
+	rs.call("handle", "SHOT 0 0.1")
+	rs.call("handle", "HIT 100 100 760 580 s2")
+	pend = rs.get("_pending")
+	paused = false
+	_ok(pend.size() == 2 and absf(float((pend[1] as Array)[6]) - 0.16) < 0.001, "träff efter SHOT: skottets ålder 0,1 + LAG 0,06 = %.2f s" % float((pend[1] as Array)[6]))
 	rs.free()
 
 

@@ -71,3 +71,9 @@ animationer (tv-bilden står still, porträtten blinkar inte). Mätt i PANG2!: i
 när ingen skjuter (förut glittret i tv-bilden, 165 bildpunkter). Efter en träff (mätt i PANG2!): stilla efter 1 s
 (tv:n) till 2 s (väggen: puts och damm faller); spelet låter kronbeloppen stå still i värdläge (rörlig text med
 mörk kontur liknar hål). Hur väl det fungerar med riktiga skott och kamerans fördröjning ska provas på banan.
+
+**Rörliga mål (LAG):** en `HIT` efter `SHOT` bär skottets ålder (SHOT:s ålder + `LAG`, projektorns fördröjning,
+standard 0,05 s) till `main.shoot_at(..., age_s)` och spelets `intercept(origin, riktning, age_s)`. FRAMRYCKNING
+prövar då träffen mot där fienderna var när skottet gick (de sparar sina lägen en sekund bakåt); utan det hinner en
+springande fiende (2 m/s) flytta sig 0,2-0,3 m, ungefär ett huvud.
+
