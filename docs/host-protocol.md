@@ -58,8 +58,8 @@ Skjutbanans sida (adaptern) ligger i skjutbanan som `content/games/worldscript_g
 ## Rörelse under skottet
 
 Värdens kamera hittar hålet genom att jämföra bilder före och efter skottet. Allt som rör sig i bilden kan se ut som ett
-hål. Därför sparar WorldScript de visade bilderna de senaste 0,9 sekunderna (var 30:e ms, asynkron kopia från
-grafikkortet, ingen väntan i bildrutan) och visar under frysningen den bild som syntes `REWIND` före skottet: samma
+hål. Därför sparar WorldScript de visade bilderna de senaste 0,9 sekunderna (var 30:e ms, en ring av texturer på
+grafikkortet, kopierade där utan tillbakaläsning: ingen väntan i bildrutan) och visar under frysningen den bild som syntes `REWIND` före skottet: samma
 bild som kamerans bilder före skottet såg (mätt: den frysta bilden är bildpunkt för bildpunkt lika den levande).
 Skjutbanans skyttegrav gör likadant (assets/games/infinite_trench/3d/skjutbana_bridge.py). `WS_REWIND_PNG=fil` sparar den
 frysta bilden för felsökning. Hur väl det fungerar med riktiga skott och kamerans fördröjning ska provas på banan.

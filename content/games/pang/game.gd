@@ -138,16 +138,18 @@ func can_shoot() -> bool:
 		return false
 	if brk != null and brk.has_method("is_ready") and not bool(brk.call("is_ready")):
 		return false
-	return shots < per_room and not _invoice.visible and not _done
+	return shots < per_room and _invoice != null and not _invoice.visible and not _done
 
 
 ## Klick när man inte kan skjuta: vidare från fakturan.
 func click() -> void:
-	if _done and not _resetting:
+	if _resetting:
+		return # banan laddar (eller byggs om): skottet gör inget
+	if _done:
 		_done = false # slutfakturan: ett skott (eller klick) börjar om
 		_reset_all()
 		return
-	if _invoice.visible:
+	if _invoice != null and _invoice.visible:
 		_invoice.visible = false
 		if room_i + 1 < rooms.size():
 			_start_room(room_i + 1)
@@ -182,7 +184,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			go_bana(bana_i + (1 if kc == KEY_RIGHT else -1))
 			get_viewport().set_input_as_handled()
 			return
-	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode in [KEY_ENTER, KEY_SPACE] and (_invoice.visible or _done):
+	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode in [KEY_ENTER, KEY_SPACE] and ((_invoice != null and _invoice.visible) or _done):
 		if _done:
 			_done = false
 			_reset_all()

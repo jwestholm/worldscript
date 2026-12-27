@@ -957,6 +957,7 @@ func _test_interaction(style: Object) -> void:
 	_test_ricochet_rule()
 	_test_break_helpers()
 	_test_host_protocol()
+	_test_pang_banor()
 	_test_range_view()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
@@ -1123,6 +1124,22 @@ func _test_penetration() -> void:
 	var cup := AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.09, 0.08))
 	var c_cost: float = B._through(mats["porcelain"], cup, Vector3(-0.04, 0.05, 0.0), Vector3.RIGHT)[0]
 	_ok(absf(c_cost - 2.0 * p_cost) < 1.0, "en kopp har två väggar, en tallrik en")
+
+
+func _test_pang_banor() -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://demos/pang/demo.json"))
+	var banor: Array = (d.get("game_data", {}) as Dictionary).get("banor", [])
+	var vbw: Dictionary = d.get("views_by_world", {})
+	var bad: Array[String] = []
+	for b: Dictionary in banor:
+		var w := String(b.get("world", ""))
+		if not FileAccess.file_exists("res://demos/pang/worlds/" + w):
+			bad.append(w + " saknas")
+		var nv: int = (vbw[w] as Array).size() if vbw.has(w) else (d.get("views", []) as Array).size()
+		for r: Dictionary in b.get("rooms", []):
+			if int(r.get("view", -1)) < 0 or int(r.get("view", -1)) >= nv:
+				bad.append("%s: rummet %s saknar vy" % [w, String(r.get("name", ""))])
+	_ok(banor.size() == 10 and bad.is_empty(), "PANG2!: tio banor med världar och en vy per rum %s" % [bad])
 
 
 func _test_host_protocol() -> void:

@@ -1,0 +1,1903 @@
+{
+ "schema_version": 3,
+ "world_id": "pang_butik",
+ "title": "PANG2! Prylbutiken",
+ "seed": "0xb071",
+ "size_m": 40,
+ "margin_m": 20,
+ "environment": "park",
+ "season": "summer",
+ "time_of_day": "day",
+ "layers": [
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 0.0,
+    "detail_m": 0.0,
+    "edge_rise_m": 0
+   }
+  },
+  {
+   "use": "building.plan",
+   "id": "hem",
+   "params": {
+    "origin": [
+     10.0,
+     10.0
+    ],
+    "plinth_m": 0.3,
+    "floors": [
+     {
+      "id": "1",
+      "y": 0,
+      "h": 2.6
+     }
+    ],
+    "wall_t": 0.12,
+    "ext_t": 0.3,
+    "rooms": [
+     {
+      "id": "butik",
+      "floor": "1",
+      "rect": [
+       0,
+       0,
+       7.0,
+       5.6
+      ],
+      "type": "living",
+      "scheme": "s_butik",
+      "windows": "auto",
+      "window_count": 2,
+      "window_sides": [
+       "s"
+      ],
+      "decay": 0.0
+     }
+    ],
+    "doors": [],
+    "door_style": "home",
+    "door_wear_scale": 0,
+    "door_wear": {
+     "fallen": 0,
+     "hanging": 0,
+     "gone": 0
+    },
+    "style": {
+     "interior_ambient": 0.6,
+     "window_fill": 2.0,
+     "room_ambient": 0.72,
+     "glass_wear": 0.0,
+     "broken_glass": 0.0,
+     "facade_mode": "paint",
+     "sash_color": [
+      0.95,
+      0.95,
+      0.93
+     ],
+     "casing_in": [
+      0.95,
+      0.95,
+      0.93
+     ],
+     "casing_out": [
+      0.95,
+      0.95,
+      0.93
+     ],
+     "bars": false,
+     "sill_streaks": false,
+     "cell_shutters": 0.0
+    },
+    "shell_data": {
+     "schemes": {
+      "exterior": {
+       "lower": [
+        0.85,
+        0.84,
+        0.8
+       ],
+       "upper": [
+        0.85,
+        0.84,
+        0.8
+       ],
+       "dado": 0,
+       "mode": "paint",
+       "floor": "wood",
+       "floor_color": [
+        0.6,
+        0.45,
+        0.3
+       ],
+       "ceiling": [
+        0.95,
+        0.95,
+        0.94
+       ]
+      },
+      "room": {
+       "mode": "paint",
+       "lower": [
+        0.95,
+        0.92,
+        0.78
+       ],
+       "upper": [
+        0.95,
+        0.92,
+        0.78
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.88,
+        0.82,
+        0.7
+       ],
+       "ceiling": [
+        0.97,
+        0.97,
+        0.96
+       ]
+      },
+      "s_butik": {
+       "mode": "paint",
+       "lower": [
+        0.95,
+        0.92,
+        0.78
+       ],
+       "upper": [
+        0.95,
+        0.92,
+        0.78
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.88,
+        0.82,
+        0.7
+       ],
+       "ceiling": [
+        0.97,
+        0.97,
+        0.96
+       ]
+      }
+     }
+    },
+    "roof": {
+     "blocks": [
+      {
+       "rect": [
+        -0.3,
+        -0.3,
+        7.3,
+        5.8999999999999995
+       ],
+       "pitch": 20,
+       "ridge": "x"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "use": "interior.furnish",
+   "id": "inredning",
+   "params": {
+    "building": "hem",
+    "keep_clear_m": 0,
+    "min_passage_m": 0,
+    "by_type": {},
+    "by_room": {
+     "butik": [
+      {
+       "kind": "home_shelf",
+       "at": [
+        0.1071,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "fill": 0.6
+       }
+      },
+      {
+       "kind": "home_shelf",
+       "at": [
+        0.2214,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "fill": 0.5
+       }
+      },
+      {
+       "kind": "home_shelf",
+       "at": [
+        0.3357,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "fill": 0.65
+       }
+      },
+      {
+       "kind": "home_shelf",
+       "at": [
+        0.45,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "fill": 0.55
+       }
+      },
+      {
+       "kind": "home_shelf",
+       "at": [
+        0.5643,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "fill": 0.5
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.0886,
+        0.0589
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "color": [
+         0.78,
+         0.86,
+         0.76
+        ],
+        "y_off": 2.02
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.1257,
+        0.0589
+       ],
+       "rot_deg": 0,
+       "variant": 9,
+       "data": {
+        "y_off": 2.02
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.2071,
+        0.0589
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "y_off": 2.02
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.2429,
+        0.0589
+       ],
+       "rot_deg": 0,
+       "variant": 8,
+       "data": {
+        "color": [
+         0.95,
+         0.91,
+         0.78
+        ],
+        "y_off": 2.02
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.3214,
+        0.0589
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "color": [
+         0.96,
+         0.86,
+         0.5
+        ],
+        "size": 1.3,
+        "y_off": 2.02
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.3571,
+        0.0589
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "data": {
+        "y_off": 2.02
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.4357,
+        0.0589
+       ],
+       "rot_deg": 0,
+       "variant": 11,
+       "data": {
+        "y_off": 2.02
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.4686,
+        0.0589
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "color": [
+         0.8,
+         0.9,
+         0.86
+        ],
+        "size": 0.8,
+        "y_off": 2.02
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.55,
+        0.0589
+       ],
+       "rot_deg": 0,
+       "variant": 9,
+       "data": {
+        "y_off": 2.02
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.5829,
+        0.0589
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "y_off": 2.02
+       }
+      },
+      {
+       "kind": "home_dresser",
+       "at": [
+        0.7143,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.6857,
+        0.0607
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "color": [
+         0.96,
+         0.88,
+         0.55
+        ],
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.7314,
+        0.0607
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.75,
+        0.0839
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.8357,
+        0.0804
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "color": [
+         0.94,
+         0.93,
+         0.9
+        ]
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.9143,
+        0.0804
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "color": [
+         0.78,
+         0.86,
+         0.78
+        ]
+       }
+      },
+      {
+       "kind": "home_clock",
+       "at": [
+        0.7143,
+        0.0018
+       ],
+       "rot_deg": 0,
+       "data": {
+        "hang_y": 2.15,
+        "rim": "oak",
+        "time": "11:05"
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.8714,
+        0.0018
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.85,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 3,
+        "width_m": 0.4,
+        "height_m": 0.3,
+        "tilt_deg": -0.8
+       }
+      },
+      {
+       "kind": "home_media_bench",
+       "at": [
+        1.0,
+        0.2768
+       ],
+       "rot_deg": -90,
+       "variant": 1
+      },
+      {
+       "kind": "home_electronics",
+       "at": [
+        0.9486,
+        0.1696
+       ],
+       "rot_deg": -90,
+       "variant": 2,
+       "data": {
+        "y_off": 0.48
+       }
+      },
+      {
+       "kind": "home_electronics",
+       "at": [
+        0.9457,
+        0.2321
+       ],
+       "rot_deg": -90,
+       "variant": 5,
+       "data": {
+        "y_off": 0.48
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.9429,
+        0.2946
+       ],
+       "rot_deg": -90,
+       "variant": 1,
+       "data": {
+        "color": [
+         0.78,
+         0.86,
+         0.76
+        ],
+        "y_off": 0.48
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.9471,
+        0.3304
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "y_off": 0.48
+       }
+      },
+      {
+       "kind": "home_electronics",
+       "at": [
+        0.9486,
+        0.3839
+       ],
+       "rot_deg": -90,
+       "variant": 2,
+       "data": {
+        "y_off": 0.48
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        1.0,
+        0.5357
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "color": "white",
+        "counter": "birch",
+        "width_m": 0.8,
+        "end_panel": "left"
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        1.0,
+        0.6786
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "color": "white",
+        "counter": "birch",
+        "width_m": 0.8
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        1.0,
+        0.8036
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "color": "white",
+        "counter": "birch",
+        "width_m": 0.6,
+        "end_panel": "right"
+       }
+      },
+      {
+       "kind": "home_electronics",
+       "at": [
+        0.9429,
+        0.5268
+       ],
+       "rot_deg": -90,
+       "variant": 3,
+       "data": {
+        "on": true,
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_electronics",
+       "at": [
+        0.9571,
+        0.5893
+       ],
+       "rot_deg": -90,
+       "variant": 4,
+       "data": {
+        "on": true,
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_electronics",
+       "at": [
+        0.95,
+        0.6518
+       ],
+       "rot_deg": -90,
+       "variant": 5,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.9571,
+        0.7054
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.95,
+        0.7411
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.94,
+        0.7768
+       ],
+       "rot_deg": -90,
+       "variant": 6,
+       "data": {
+        "color": [
+         0.96,
+         0.86,
+         0.5
+        ],
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.94,
+        0.8125
+       ],
+       "rot_deg": -90,
+       "variant": 1,
+       "data": {
+        "color": [
+         0.94,
+         0.93,
+         0.9
+        ],
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.9357,
+        0.4911
+       ],
+       "rot_deg": -90,
+       "variant": 1,
+       "data": {
+        "color": [
+         0.8,
+         0.9,
+         0.86
+        ],
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.9286,
+        0.5625
+       ],
+       "rot_deg": -90,
+       "variant": 4,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.9286,
+        0.6161
+       ],
+       "rot_deg": -90,
+       "variant": 3,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.9286,
+        0.6875
+       ],
+       "rot_deg": -90,
+       "variant": 9,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.9571,
+        0.7679
+       ],
+       "rot_deg": -90,
+       "variant": 7,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.9257,
+        0.7143
+       ],
+       "rot_deg": -90,
+       "variant": 3,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.9357,
+        0.9107
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "color": [
+         0.96,
+         0.88,
+         0.55
+        ]
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.9429,
+        0.4286
+       ],
+       "rot_deg": 0,
+       "variant": 10,
+       "data": {
+        "size": 1.4
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.9986,
+        0.1696
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.45,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 0,
+        "width_m": 0.4,
+        "height_m": 0.3,
+        "tilt_deg": 0.4
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.9986,
+        0.2768
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.7,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 3,
+        "width_m": 0.6,
+        "height_m": 0.45,
+        "tilt_deg": -0.5
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.9986,
+        0.3839
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.4,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 4,
+        "width_m": 0.3,
+        "height_m": 0.4,
+        "tilt_deg": 0.9
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.9986,
+        0.5536
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.75,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 0,
+        "width_m": 0.5,
+        "height_m": 0.35,
+        "tilt_deg": -0.3
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.9986,
+        0.7679
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.75,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 2,
+        "width_m": 0.5,
+        "height_m": 0.35,
+        "tilt_deg": 0.6
+       }
+      },
+      {
+       "kind": "home_clock",
+       "at": [
+        0.9986,
+        0.3839
+       ],
+       "rot_deg": -90,
+       "data": {
+        "hang_y": 2.05,
+        "rim": "white",
+        "time": "11:05"
+       }
+      },
+      {
+       "kind": "home_clock",
+       "at": [
+        0.9986,
+        0.6607
+       ],
+       "rot_deg": -90,
+       "data": {
+        "hang_y": 1.8,
+        "rim": "oak",
+        "time": "04:40"
+       }
+      },
+      {
+       "kind": "home_clock",
+       "at": [
+        0.9986,
+        0.875
+       ],
+       "rot_deg": -90,
+       "data": {
+        "hang_y": 1.6,
+        "rim": "black",
+        "time": "08:20"
+       }
+      },
+      {
+       "kind": "home_dresser",
+       "at": [
+        0.0,
+        0.1786
+       ],
+       "rot_deg": 90,
+       "variant": 0
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.0514,
+        0.1071
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "data": {
+        "color": [
+         0.78,
+         0.86,
+         0.78
+        ],
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.0457,
+        0.1696
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "data": {
+        "color": [
+         0.95,
+         0.91,
+         0.78
+        ],
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.0686,
+        0.1929
+       ],
+       "rot_deg": 90,
+       "variant": 4,
+       "data": {
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.0514,
+        0.2143
+       ],
+       "rot_deg": 90,
+       "variant": 9,
+       "data": {
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "home_electronics",
+       "at": [
+        0.0514,
+        0.2536
+       ],
+       "rot_deg": 90,
+       "variant": 5,
+       "data": {
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.0714,
+        0.1518
+       ],
+       "rot_deg": 90,
+       "variant": 4,
+       "data": {
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "home_media_bench",
+       "at": [
+        0.0,
+        0.4643
+       ],
+       "rot_deg": 90,
+       "variant": 1
+      },
+      {
+       "kind": "home_electronics",
+       "at": [
+        0.0514,
+        0.3482
+       ],
+       "rot_deg": 90,
+       "variant": 2,
+       "data": {
+        "y_off": 0.48
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.0571,
+        0.4018
+       ],
+       "rot_deg": 90,
+       "variant": 7,
+       "data": {
+        "y_off": 0.48
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.05,
+        0.4375
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "data": {
+        "color": [
+         0.96,
+         0.88,
+         0.55
+        ],
+        "y_off": 0.48
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.0571,
+        0.4911
+       ],
+       "rot_deg": 90,
+       "variant": 8,
+       "data": {
+        "color": [
+         0.8,
+         0.9,
+         0.86
+        ],
+        "y_off": 0.48
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.0514,
+        0.5268
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "data": {
+        "y_off": 0.48
+       }
+      },
+      {
+       "kind": "home_electronics",
+       "at": [
+        0.0514,
+        0.5804
+       ],
+       "rot_deg": 90,
+       "variant": 2,
+       "data": {
+        "y_off": 0.48
+       }
+      },
+      {
+       "kind": "home_nightstand",
+       "at": [
+        0.0,
+        0.6696
+       ],
+       "rot_deg": 90,
+       "variant": 0
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.0543,
+        0.6696
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "data": {
+        "color": [
+         0.95,
+         0.85,
+         0.7
+        ],
+        "y_off": 0.55
+       }
+      },
+      {
+       "kind": "home_nightstand",
+       "at": [
+        0.0,
+        0.7679
+       ],
+       "rot_deg": 90,
+       "variant": 1
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.0486,
+        0.7536
+       ],
+       "rot_deg": 90,
+       "variant": 0,
+       "data": {
+        "y_off": 0.52
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.06,
+        0.7857
+       ],
+       "rot_deg": 90,
+       "variant": 6,
+       "data": {
+        "y_off": 0.52
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.0571,
+        0.9018
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "color": [
+         0.96,
+         0.88,
+         0.55
+        ]
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.0014,
+        0.0982
+       ],
+       "rot_deg": 90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.5,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 0,
+        "width_m": 0.35,
+        "height_m": 0.45,
+        "tilt_deg": -0.8
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.0014,
+        0.1875
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "data": {
+        "hang_y": 1.65,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 3,
+        "width_m": 0.55,
+        "height_m": 0.4,
+        "tilt_deg": 0.4
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.0014,
+        0.2679
+       ],
+       "rot_deg": 90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.4,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 4,
+        "width_m": 0.25,
+        "height_m": 0.35,
+        "tilt_deg": -0.5
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.0014,
+        0.375
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "data": {
+        "hang_y": 1.35,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 0,
+        "width_m": 0.45,
+        "height_m": 0.3,
+        "tilt_deg": 0.9
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.0014,
+        0.4375
+       ],
+       "rot_deg": 90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.85,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 2,
+        "width_m": 0.5,
+        "height_m": 0.35,
+        "tilt_deg": -0.3
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.0014,
+        0.5357
+       ],
+       "rot_deg": 90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.45,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 0,
+        "width_m": 0.6,
+        "height_m": 0.45,
+        "tilt_deg": 0.6
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.0014,
+        0.6607
+       ],
+       "rot_deg": 90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.5,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 3,
+        "width_m": 0.35,
+        "height_m": 0.3,
+        "tilt_deg": -0.8
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.0014,
+        0.7679
+       ],
+       "rot_deg": 90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.45,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 0,
+        "width_m": 0.3,
+        "height_m": 0.4,
+        "tilt_deg": 0.4
+       }
+      },
+      {
+       "kind": "home_clock",
+       "at": [
+        0.0014,
+        0.2946
+       ],
+       "rot_deg": 90,
+       "data": {
+        "hang_y": 2.0,
+        "rim": "oak",
+        "time": "02:50"
+       }
+      },
+      {
+       "kind": "home_clock",
+       "at": [
+        0.0014,
+        0.5982
+       ],
+       "rot_deg": 90,
+       "data": {
+        "hang_y": 2.05,
+        "rim": "white",
+        "time": "06:15"
+       }
+      },
+      {
+       "kind": "home_clock",
+       "at": [
+        0.0014,
+        0.8482
+       ],
+       "rot_deg": 90,
+       "data": {
+        "hang_y": 1.75,
+        "rim": "oak",
+        "time": "09:35"
+       }
+      },
+      {
+       "kind": "home_table",
+       "at": [
+        0.3286,
+        0.5
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.2214,
+        0.4554
+       ],
+       "rot_deg": 0,
+       "variant": 4,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.24,
+        0.45
+       ],
+       "rot_deg": 0,
+       "variant": 4,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.2571,
+        0.4554
+       ],
+       "rot_deg": 0,
+       "variant": 4,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.2286,
+        0.4821
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.2486,
+        0.4821
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.2429,
+        0.5321
+       ],
+       "rot_deg": 0,
+       "variant": 9,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.2786,
+        0.5268
+       ],
+       "rot_deg": 0,
+       "variant": 7,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.3071,
+        0.4643
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.3357,
+        0.5179
+       ],
+       "rot_deg": 0,
+       "variant": 8,
+       "data": {
+        "y_off": 0.74,
+        "color": [
+         0.96,
+         0.86,
+         0.5
+        ]
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.3643,
+        0.4607
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.3714,
+        0.5357
+       ],
+       "rot_deg": 0,
+       "variant": 11,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.4,
+        0.4911
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "y_off": 0.74,
+        "color": [
+         0.95,
+         0.91,
+         0.78
+        ]
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.4214,
+        0.5393
+       ],
+       "rot_deg": 0,
+       "variant": 6,
+       "data": {
+        "y_off": 0.74,
+        "color": [
+         0.8,
+         0.9,
+         0.86
+        ]
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.4357,
+        0.4554
+       ],
+       "rot_deg": 0,
+       "variant": 6,
+       "data": {
+        "y_off": 0.74,
+        "color": [
+         0.96,
+         0.86,
+         0.5
+        ]
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.4071,
+        0.5571
+       ],
+       "rot_deg": 0,
+       "variant": 5,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.2929,
+        0.5571
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.3457,
+        0.4429
+       ],
+       "rot_deg": 0,
+       "variant": 9,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.2714,
+        0.4821
+       ],
+       "rot_deg": 0,
+       "variant": 6,
+       "data": {
+        "y_off": 0.74,
+        "color": [
+         0.8,
+         0.9,
+         0.86
+        ]
+       }
+      },
+      {
+       "kind": "home_table",
+       "at": [
+        0.7571,
+        0.2589
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.7214,
+        0.2321
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "y_off": 0.74,
+        "color": [
+         0.95,
+         0.85,
+         0.7
+        ]
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.7929,
+        0.2232
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "y_off": 0.74,
+        "color": [
+         0.78,
+         0.86,
+         0.78
+        ]
+       }
+      },
+      {
+       "kind": "home_electronics",
+       "at": [
+        0.7643,
+        0.3036
+       ],
+       "rot_deg": 0,
+       "variant": 5,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.7143,
+        0.3036
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.8071,
+        0.2946
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "y_off": 0.74
+       }
+      },
+      {
+       "kind": "home_coffee_table",
+       "at": [
+        0.25,
+        0.9161
+       ],
+       "rot_deg": 0,
+       "variant": 2
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.2,
+        0.9161
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "y_off": 0.35,
+        "color": [
+         0.78,
+         0.86,
+         0.76
+        ]
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.2329,
+        0.9161
+       ],
+       "rot_deg": 0,
+       "variant": 11,
+       "data": {
+        "y_off": 0.35
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.2671,
+        0.9161
+       ],
+       "rot_deg": 0,
+       "variant": 9,
+       "data": {
+        "y_off": 0.35
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.3,
+        0.9161
+       ],
+       "rot_deg": 0,
+       "variant": 8,
+       "data": {
+        "y_off": 0.35,
+        "color": [
+         0.78,
+         0.86,
+         0.76
+        ]
+       }
+      },
+      {
+       "kind": "home_shelf",
+       "at": [
+        0.5,
+        1.0
+       ],
+       "rot_deg": 180,
+       "variant": 1,
+       "data": {
+        "fill": 0.7
+       }
+      },
+      {
+       "kind": "home_electronics",
+       "at": [
+        0.4929,
+        0.9411
+       ],
+       "rot_deg": 180,
+       "variant": 5,
+       "data": {
+        "y_off": 2.02
+       }
+      },
+      {
+       "kind": "home_chair",
+       "at": [
+        0.7071,
+        0.8929
+       ],
+       "rot_deg": 160,
+       "variant": 0
+      },
+      {
+       "kind": "home_chair",
+       "at": [
+        0.8,
+        0.8929
+       ],
+       "rot_deg": 200,
+       "variant": 1
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.2286,
+        0.2857
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "place": "ceiling",
+       "data": {
+        "hang_m": 0.35
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.4714,
+        0.5179
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "place": "ceiling",
+       "data": {
+        "hang_m": 0.35
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.7286,
+        0.6429
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "place": "ceiling",
+       "data": {
+        "hang_m": 0.35
+       }
+      },
+      {
+       "kind": "radiator",
+       "variant": 0,
+       "place": "each_window",
+       "data": {
+        "condition": 0.0
+       }
+      },
+      {
+       "kind": "potted_plant",
+       "variant": 0,
+       "place": "window_sill",
+       "data": {
+        "sill_offset_m": 0.3
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "aged": {
+  "dust": 0.0,
+  "grime": 0.0
+ }
+}

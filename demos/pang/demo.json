@@ -194,6 +194,192 @@
       "wall_sek": 180
      }
     ]
+   },
+   {
+    "name": "Familjeköket",
+    "world": "familjekok.json",
+    "rooms": [
+     {
+      "name": "Köksraden",
+      "view": 0,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Matplatsen",
+      "view": 1,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Spishörnan",
+      "view": 2,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     }
+    ]
+   },
+   {
+    "name": "Villans vardagsrum",
+    "world": "villa.json",
+    "rooms": [
+     {
+      "name": "Soffan",
+      "view": 0,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "TV-väggen",
+      "view": 1,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Matsalen",
+      "view": 2,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     }
+    ]
+   },
+   {
+    "name": "Hemmakontoret",
+    "world": "kontor.json",
+    "rooms": [
+     {
+      "name": "Skrivborden",
+      "view": 0,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Bokhyllorna",
+      "view": 1,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Fikarummet",
+      "view": 2,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     }
+    ]
+   },
+   {
+    "name": "Sommarstugan",
+    "world": "stuga.json",
+    "rooms": [
+     {
+      "name": "Stugköket",
+      "view": 0,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Matbordet",
+      "view": 1,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Kammaren",
+      "view": 2,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     }
+    ]
+   },
+   {
+    "name": "Hotellrummet",
+    "world": "hotell.json",
+    "rooms": [
+     {
+      "name": "Sängen",
+      "view": 0,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Skrivbordet och tv:n",
+      "view": 1,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     }
+    ]
+   },
+   {
+    "name": "Kaféet",
+    "world": "kafe.json",
+    "rooms": [
+     {
+      "name": "Disken",
+      "view": 0,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Soffan",
+      "view": 1,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Borden",
+      "view": 2,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     }
+    ]
+   },
+   {
+    "name": "Festvåningen",
+    "world": "fest.json",
+    "rooms": [
+     {
+      "name": "Långbordet",
+      "view": 0,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Soffan",
+      "view": 1,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Tv-väggen",
+      "view": 2,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     }
+    ]
+   },
+   {
+    "name": "Prylbutiken",
+    "world": "butik.json",
+    "rooms": [
+     {
+      "name": "Hyllorna",
+      "view": 0,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Disken",
+      "view": 1,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Möblerna",
+      "view": 2,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     }
+    ]
    }
   ]
  },
@@ -235,6 +421,326 @@
     ],
     "scale": 2.6,
     "view_m": 3.2
+   }
+  ],
+  "familjekok.json": [
+   {
+    "name": "Köksraden",
+    "screen": [
+     13.9,
+     13.95
+    ],
+    "toward": [
+     13.9,
+     10.0
+    ],
+    "scale": 3.2,
+    "view_m": 3.4
+   },
+   {
+    "name": "Matplatsen",
+    "screen": [
+     14.6,
+     12.5
+    ],
+    "toward": [
+     10.0,
+     12.5
+    ],
+    "scale": 3.0,
+    "view_m": 3.4
+   },
+   {
+    "name": "Spishörnan",
+    "screen": [
+     12.9,
+     12.6
+    ],
+    "toward": [
+     15.8,
+     10.6
+    ],
+    "scale": 2.8,
+    "view_m": 3.2
+   }
+  ],
+  "villa.json": [
+   {
+    "name": "Soffan",
+    "screen": [
+     13.3,
+     14.35
+    ],
+    "toward": [
+     13.3,
+     10.0
+    ],
+    "scale": 3.4,
+    "view_m": 3.6
+   },
+   {
+    "name": "TV-väggen",
+    "screen": [
+     13.3,
+     12.4
+    ],
+    "toward": [
+     13.3,
+     15.0
+    ],
+    "scale": 2.7,
+    "view_m": 3.3
+   },
+   {
+    "name": "Matsalen",
+    "screen": [
+     18.6,
+     14.45
+    ],
+    "toward": [
+     18.6,
+     10.0
+    ],
+    "scale": 3.0,
+    "view_m": 3.4
+   }
+  ],
+  "kontor.json": [
+   {
+    "name": "Skrivborden",
+    "screen": [
+     16.35,
+     13.4
+    ],
+    "toward": [
+     16.35,
+     10.0
+    ],
+    "scale": 3.0,
+    "view_m": 3.4
+   },
+   {
+    "name": "Bokhyllorna",
+    "screen": [
+     16.4,
+     11.95
+    ],
+    "toward": [
+     16.4,
+     14.6
+    ],
+    "scale": 2.9,
+    "view_m": 3.3
+   },
+   {
+    "name": "Fikarummet",
+    "screen": [
+     12.95,
+     12.35
+    ],
+    "toward": [
+     10.0,
+     12.35
+    ],
+    "scale": 2.6,
+    "view_m": 3.2
+   }
+  ],
+  "stuga.json": [
+   {
+    "name": "Stugköket",
+    "screen": [
+     13.0,
+     14.2
+    ],
+    "toward": [
+     12.9,
+     10.0
+    ],
+    "scale": 2.8,
+    "view_m": 3.2
+   },
+   {
+    "name": "Matbordet",
+    "screen": [
+     13.9,
+     13.3
+    ],
+    "toward": [
+     10.0,
+     13.3
+    ],
+    "scale": 2.6,
+    "view_m": 3.2
+   },
+   {
+    "name": "Kammaren",
+    "screen": [
+     16.6,
+     13.7
+    ],
+    "toward": [
+     16.6,
+     10.0
+    ],
+    "scale": 2.8,
+    "view_m": 3.2
+   }
+  ],
+  "hotell.json": [
+   {
+    "name": "Sängen",
+    "screen": [
+     13.75,
+     13.3
+    ],
+    "toward": [
+     10.0,
+     13.3
+    ],
+    "scale": 3.0,
+    "view_m": 3.4
+   },
+   {
+    "name": "Skrivbordet och tv:n",
+    "screen": [
+     12.3,
+     12.6
+    ],
+    "toward": [
+     14.6,
+     12.6
+    ],
+    "scale": 3.2,
+    "view_m": 3.2,
+    "floor_y": 0.3
+   }
+  ],
+  "kafe.json": [
+   {
+    "name": "Disken",
+    "screen": [
+     14.5,
+     12.7
+    ],
+    "toward": [
+     17.2,
+     12.7
+    ],
+    "scale": 2.9,
+    "view_m": 3.4,
+    "screen_bottom_m": 0.35
+   },
+   {
+    "name": "Soffan",
+    "screen": [
+     15.5,
+     12.3
+    ],
+    "toward": [
+     10.0,
+     12.3
+    ],
+    "scale": 3.2,
+    "view_m": 3.6
+   },
+   {
+    "name": "Borden",
+    "screen": [
+     13.4,
+     14.15
+    ],
+    "toward": [
+     13.4,
+     10.0
+    ],
+    "scale": 3.2,
+    "view_m": 3.4
+   }
+  ],
+  "fest.json": [
+   {
+    "name": "Långbordet",
+    "screen": [
+     14.25,
+     13.0
+    ],
+    "toward": [
+     10.0,
+     13.0
+    ],
+    "scale": 3.2,
+    "view_m": 3.6
+   },
+   {
+    "name": "Soffan",
+    "screen": [
+     16.8,
+     13.0
+    ],
+    "toward": [
+     20.4,
+     13.0
+    ],
+    "scale": 2.9,
+    "view_m": 3.4,
+    "screen_bottom_m": 0.25
+   },
+   {
+    "name": "Tv-väggen",
+    "screen": [
+     17.8,
+     13.0
+    ],
+    "toward": [
+     15.0,
+     13.0
+    ],
+    "scale": 2.8,
+    "view_m": 3.2,
+    "screen_bottom_m": 0.2
+   }
+  ],
+  "butik.json": [
+   {
+    "name": "Hyllorna",
+    "screen": [
+     12.8,
+     14.55
+    ],
+    "toward": [
+     12.8,
+     10.0
+    ],
+    "scale": 3.2,
+    "view_m": 3.6
+   },
+   {
+    "name": "Disken",
+    "screen": [
+     14.3,
+     13.4
+    ],
+    "toward": [
+     17.0,
+     13.4
+    ],
+    "scale": 2.7,
+    "view_m": 3.4,
+    "screen_bottom_m": 0.2
+   },
+   {
+    "name": "Möblerna",
+    "screen": [
+     14.4,
+     12.8
+    ],
+    "toward": [
+     10.0,
+     12.8
+    ],
+    "scale": 3.2,
+    "view_m": 3.6
    }
   ]
  }

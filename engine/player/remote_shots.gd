@@ -24,8 +24,11 @@ var _ring: Array = [] # [klocka, Image]
 var _last_grab := -1.0
 var _layer: CanvasLayer = null
 var _still: TextureRect = null
-var _grab_busy := false
-var _warned := false
+var _slots: Array[RID] = [] # texturer på grafikkortet (ringen)
+var _slot_t: Array[float] = []
+var _next_slot := 0
+var _slot_w := 0
+var _slot_h := 0
 var grab_ms := 0.0 # senaste bildkopians tid (mätning)
 var _thread: Thread = null
 var _mutex := Mutex.new()
@@ -151,7 +154,24 @@ func _freeze(t: float, age: float = 0.0) -> void:
 
 ## Visar den sparade bild som är närmast klockslaget; ger hur gammal den är (0 = ingen, levande bild).
 func _rewound(at: float) -> float:
-	if rewind_s <= 0.0 or _ring.is_empty():
+	if rewind_s <= 0.0:
+		return 0.0
+	if not _slots.is_empty():
+		var bk := -1
+		for i: int in _slots.size():
+			if float(_slot_t[i]) > -50.0 and (bk < 0 or absf(float(_slot_t[i]) - at) < absf(float(_slot_t[bk]) - at)):
+				bk = i
+		if bk < 0:
+			return 0.0
+		var tex := Texture2DRD.new()
+		tex.texture_rd_rid = _slots[bk]
+		_still.texture = tex
+		_still.visible = true
+		if OS.has_environment("WS_REWIND_PNG"): # felsökning: den frysta bilden som fil (väntar in kortet)
+			var data := RenderingServer.get_rendering_device().texture_get_data(_slots[bk] as RID, 0)
+			Image.create_from_data(_slot_w, _slot_h, false, Image.FORMAT_RGBA8, data).save_png(OS.get_environment("WS_REWIND_PNG"))
+		return _clock - float(_slot_t[bk])
+	if _ring.is_empty():
 		return 0.0
 	var best: Array = _ring[0]
 	for r: Array in _ring:
@@ -164,49 +184,60 @@ func _rewound(at: float) -> float:
 	return _clock - float(best[0])
 
 
-## Kopierar den visade bilden till ringen (var 30:e ms, 0,9 s bakåt). Läses tillbaka asynkront från grafikkortet
-## (en vanlig get_image väntar in kortet, ~17 ms per kopia); utan RenderingDevice (OpenGL) med get_image.
+## Kopierar den visade bilden till ringen (var 30:e ms, 0,9 s bakåt) helt på grafikkortet: en ring av texturer,
+## texture_copy på renderingstråden, ingen tillbakaläsning (get_image väntade in kortet, ~17 ms; asynkron
+## tillbakaläsning gav ändå ryck). Utan RenderingDevice (OpenGL): get_image.
 func _grab() -> void:
 	var t0 := Time.get_ticks_usec()
 	_last_grab = _clock
 	var rd := RenderingServer.get_rendering_device()
-	if rd != null and not _grab_busy:
-		var rid := RenderingServer.texture_get_rd_texture(get_viewport().get_texture().get_rid())
-		if rid.is_valid():
-			var fmt: RDTextureFormat = rd.texture_get_format(rid)
-			_grab_busy = true
-			var at := _clock
-			var w := int(fmt.width)
-			var h := int(fmt.height)
-			var df := int(fmt.format)
-			rd.texture_get_data_async(rid, 0, func(data: PackedByteArray) -> void: _grabbed(at, w, h, df, data))
-			grab_ms = float(Time.get_ticks_usec() - t0) / 1000.0
-			return
 	if rd == null:
 		var img := get_viewport().get_texture().get_image()
 		if img != null:
 			_keep(_clock, img)
+		grab_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+		return
+	var src := RenderingServer.texture_get_rd_texture(get_viewport().get_texture().get_rid())
+	if not src.is_valid():
+		return
+	var fmt: RDTextureFormat = rd.texture_get_format(src)
+	if _slots.is_empty() or _slot_w != int(fmt.width) or _slot_h != int(fmt.height):
+		_free_slots()
+		_slot_w = int(fmt.width)
+		_slot_h = int(fmt.height)
+		var f := RDTextureFormat.new()
+		f.width = fmt.width
+		f.height = fmt.height
+		f.format = fmt.format
+		f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
+		for i: int in int(ceil(RING_S / RING_STEP_S)) + 2:
+			var t := rd.texture_create(f, RDTextureView.new())
+			if not t.is_valid():
+				_free_slots()
+				return
+			_slots.append(t)
+			_slot_t.append(-100.0)
+	var k := _next_slot
+	_next_slot = (_next_slot + 1) % _slots.size()
+	_slot_t[k] = _clock
+	RenderingServer.call_on_render_thread(_copy.bind(src, _slots[k] as RID, _slot_w, _slot_h))
 	grab_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 
 
-func _grabbed(at: float, w: int, h: int, df: int, data: PackedByteArray) -> void:
-	_grab_busy = false
-	if _frozen_until > 0.0:
-		return
-	var f := Image.FORMAT_RGBA8
-	if df == RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT:
-		f = Image.FORMAT_RGBAH
-	elif df == RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT:
-		f = Image.FORMAT_RGBAF
-	elif df != RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM and df != RenderingDevice.DATA_FORMAT_R8G8B8A8_SRGB:
-		if not _warned:
-			_warned = true
-			print("[WS] okänt bildformat %d: ingen bakåtspolning" % df)
-		return
-	var px := 4 if f == Image.FORMAT_RGBA8 else (8 if f == Image.FORMAT_RGBAH else 16)
-	if data.size() < w * h * px:
-		return
-	_keep(at, Image.create_from_data(w, h, false, f, data))
+func _copy(src: RID, dst: RID, w: int, h: int) -> void:
+	var rd := RenderingServer.get_rendering_device()
+	if rd != null and src.is_valid() and dst.is_valid():
+		rd.texture_copy(src, dst, Vector3.ZERO, Vector3.ZERO, Vector3(w, h, 1), 0, 0, 0, 0)
+
+
+func _free_slots() -> void:
+	var rd := RenderingServer.get_rendering_device()
+	for t: RID in _slots:
+		if rd != null and t.is_valid():
+			rd.free_rid(t)
+	_slots.clear()
+	_slot_t.clear()
+	_next_slot = 0
 
 
 func _keep(at: float, img: Image) -> void:
@@ -221,6 +252,8 @@ func _thaw() -> void:
 	_still.visible = false
 	_still.texture = null
 	_ring.clear() # bilderna före frysningen hör inte till nästa skott
+	for i: int in _slot_t.size():
+		_slot_t[i] = -100.0
 	print("[WS] THAWED")
 
 
@@ -238,4 +271,6 @@ func _fire(p: Array) -> void:
 
 func _exit_tree() -> void:
 	_quit = true
+	_still.texture = null
+	_free_slots()
 	# tråden kan sitta i ett blockerande läs av stdin; processen avslutas ändå

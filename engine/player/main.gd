@@ -1322,11 +1322,12 @@ func _set_view(i: int, step: int = 1) -> void:
 			if v.has("floor_y"):
 				fy = float(v["floor_y"])
 			else:
-				# golvet mäts på några ställen in i rummet och det lägsta gäller (under duken kan ett element stå)
+				# golvet mäts på några ställen in i rummet och det lägsta gäller (under duken kan ett element stå);
+				# högst 1,5 m in: längre bort kan väggen mitt emot stå, och bakom den marken utanför huset
 				var tw: Array = v.get("toward", sc)
 				var dv := (Vector2(float(tw[0]), float(tw[1])) - Vector2(float(sc[0]), float(sc[1]))).normalized()
 				fy = INF
-				for along: float in [0.0, 0.8, 1.6, 2.4]:
+				for along: float in [0.0, 0.5, 1.0, 1.5]:
 					fy = minf(fy, _floor_at(float(sc[0]) + dv.x * along, float(sc[1]) + dv.y * along))
 			rp = RangeView.pose(v, g, fy)
 		var pose: Array = Camera.view_pose(v, ctx, layout, actors, demo) if rp.is_empty() else [rp[0], rp[1], true]
