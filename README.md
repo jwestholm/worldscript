@@ -108,9 +108,12 @@ Programmet är en enda fil på cirka 71 MB. Vid första start läggs alla värld
 ## Redigera föremål
 
 Starta spelaren med `--edit`, gärna tillsammans med `--world <fil>` för att välja vilket dokument som ska sparas.
-Klicka för att markera det synliga föremålet under pekaren, eller mitt i bilden när musen är fångad.
+Klicka för att markera ett föremål. En turkos låda visar markeringen och redigeringspanelen visar id, kind,
+läge och vinkel. Tab växlar mellan synliga föremål nära pekaren.
+Dra med vänster musknapp för att flytta markeringen vågrätt på samma höjd. Håll höger musknapp för att titta runt.
 Använd WASD för att gå. Pilarna flyttar det markerade föremålet i världens x/z-led och Page Up/Down i höjdled
-med 5 cm per tryck, eller 50 cm med Shift. Q/E vrider 15°, eller 90° med Shift. Ctrl+S sparar.
+med 5 cm per tryck, eller 50 cm med Shift. Q/E vrider 15°, eller 90° med Shift.
+Ctrl+Z ångrar den senaste ändringen och Ctrl+Y gör om den. Ctrl+S sparar och visar ”Sparat” i redigeringspanelen.
 
 Världsdokumentets fält `edits` innehåller relativa ändringar per stabilt entitets-id, exempelvis
 `"edits": {"inredning/bord": {"move": [0.05, 0, 0], "rot_deg": 15}}`.

@@ -4,6 +4,7 @@ extends SceneTree
 ##   ... -- --update-fixtures   skriver om facit (bara när layouten medvetet ändrats)
 
 const Catalog = preload("res://engine/core/catalog.gd")
+const WorldEditor = preload("res://engine/player/world_editor.gd")
 const Layout = preload("res://engine/core/layout.gd")
 const WorldBuilder = preload("res://engine/pipeline/world_builder.gd")
 const Schema = preload("res://engine/core/schema.gd")
@@ -89,6 +90,21 @@ func _init() -> void:
 	_ok(Layout.layout_hash(edited) == Layout.layout_hash(WorldBuilder.build(we)["layout"]), "edits bevarar determinismen")
 	we["edits"][eid]["move"] = [1, 2]
 	_ok(not WorldBuilder.validate(we).is_empty(), "edit med fel antal koordinater avvisas")
+
+	var old_edits: Dictionary = {eid: {"rot_deg": 30}}
+	var expected_edits := old_edits.duplicate(true)
+	var edit_session := WorldEditor.new()
+	_ok(edit_session.record(old_edits, eid, Vector3(0.35, 0, -0.21), 15)
+		and edit_session.record(old_edits, "nytt/id", Vector3.UP, 0), "redigeraren registrerar förflyttning och vridning")
+	var both_edits := old_edits.duplicate(true)
+	_ok(edit_session.history_step(old_edits, false) == "nytt/id" and not old_edits.has("nytt/id")
+		and edit_session.history_step(old_edits, false) == eid and old_edits == expected_edits,
+		"ångra tar bort nya poster och återställer tidigare ändringar exakt")
+	_ok(edit_session.history_step(old_edits, true) == eid and edit_session.history_step(old_edits, true) == "nytt/id"
+		and old_edits == both_edits, "gör om återställer ändringarna i rätt ordning")
+	edit_session.history_step(old_edits, false)
+	edit_session.record(old_edits, eid, Vector3.ZERO, -15)
+	_ok(edit_session.history_step(old_edits, true).is_empty(), "en ny ändring rensar gör om-historiken")
 
 	print("== lagren är oberoende")
 	var w2: Dictionary = world.duplicate(true)
@@ -672,7 +688,7 @@ func _init() -> void:
 	_bad(world, func(r): r["layers"][8]["params"]["bogus"] = 1, "okänd parameter i ett lager")
 
 	# Tween-testet behöver en aktiv scen och körs efter _init().
-	_test_laundry.call_deferred(ds_st)
+	_test_interaction.call_deferred(ds_st)
 
 
 func _test_kitchen(layout: Dictionary, structure: Object, style: Object) -> void:
@@ -713,6 +729,62 @@ func _test_kitchen(layout: Dictionary, structure: Object, style: Object) -> void
 	_ok(clear, "köksinredningen lämnar dörröppningarna och fönstren fria")
 
 
+func _test_interaction(style: Object) -> void:
+	_test_editor_pointer()
+	_test_laundry(style)
+	Catalog._shared = null
+	print("\n%d ok, %d fel" % [passed, failed])
+	quit(1 if failed > 0 else 0)
+
+
+func _test_editor_pointer() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(640, 480)
+	root.add_child(viewport)
+	var scene := Node3D.new()
+	viewport.add_child(scene)
+	var camera := Camera3D.new()
+	scene.add_child(camera)
+	camera.position = Vector3(0, 3, 5)
+	camera.look_at(Vector3(0, 0.3, 0))
+	var layer := CanvasLayer.new()
+	scene.add_child(layer)
+	var editor := WorldEditor.new()
+	editor.setup(layer)
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.13, 0.35, 0.13)
+	var first := MeshInstance3D.new()
+	first.mesh = mesh
+	first.position.y = 0.3
+	scene.add_child(first)
+	var screen := camera.unproject_position(first.position)
+	var depth := -camera.to_local(first.position).z
+	var second_pos := camera.project_position(screen + Vector2(18, 0), depth)
+	var second := MeshInstance3D.new()
+	second.mesh = mesh
+	second.position = second_pos
+	scene.add_child(second)
+	var a := Layout.entity("test/a", "bench", 0, 0, 0.3, 0, 0)
+	var b := Layout.entity("test/b", "bench", 0, second_pos.x, second_pos.y, second_pos.z, 0)
+	first.set_meta("entity", a)
+	second.set_meta("entity", b)
+	var layout := {"entities": [a, b]}
+	editor.pick(scene, camera, screen, layout)
+	_ok(editor.selected == "test/a", "pekaren markerar främsta synliga geometrin")
+	editor.cycle(scene, camera, screen, layout)
+	_ok(editor.selected == "test/b", "Tab växlar till nästa synliga föremål nära pekaren")
+	editor.cycle(scene, camera, screen, layout)
+	editor.begin_drag(camera, screen, a)
+	editor.drag(camera, camera.unproject_position(first.position + Vector3(0.5, 0, 0.25)))
+	_ok(first.position.is_equal_approx(Vector3(0.5, 0.3, 0.25)), "drag visar förflyttningen på det vågräta planet")
+	var moved := editor.finish_drag()
+	_ok(moved.is_equal_approx(Vector3(0.5, 0, 0.25)) and first.position.is_equal_approx(Vector3(0, 0.3, 0)),
+		"drag avslutas med en enda förändring och originalet återställs inför ombygget")
+	editor.saved(layout)
+	_ok(String(editor.get("_label").text).ends_with("Sparat"), "redigeringspanelen visar Sparat")
+	viewport.free()
+
+
 func _test_laundry(style: Object) -> void:
 	var kind: Object = Catalog.shared().instance("clothesline")
 	var laundry: Node3D = kind.node({}, {"count": 8, "length_m": 3.2, "height_m": 2.2, "draft": 0.0}, style, null)
@@ -747,9 +819,6 @@ func _test_laundry(style: Object) -> void:
 			settled = settled and absf(ground - 0.006) < 0.001
 	_ok(fallen >= 1 and fallen <= 2 and settled, "tvätt rycks från linan och lägger sig på golvet")
 	laundry.free()
-	Catalog._shared = null
-	print("\n%d ok, %d fel" % [passed, failed])
-	quit(1 if failed > 0 else 0)
 
 
 func _bad(base: Dictionary, mutate: Callable, what: String) -> void:

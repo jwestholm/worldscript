@@ -318,6 +318,7 @@ func _load_world() -> bool:
 	if editor != null:
 		_edit_original = doc.duplicate(true)
 		_edit_dirty = false
+		editor.reset()
 	error_msg = ""
 	return true
 
@@ -1099,6 +1100,8 @@ func _poll_job() -> void:
 
 
 func _apply_build(res: Dictionary) -> void:
+	if editor != null:
+		editor.cancel_drag()
 	var first := ctx == null
 	if world_root:
 		remove_child(world_root)
@@ -1421,20 +1424,54 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_view(cur_view - 1, -1)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and editor != null:
+		editor.cancel_drag()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
 func _edit_input(event: InputEvent) -> bool:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if world_root != null:
-			var screen: Vector2 = event.position
-			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-				screen = get_viewport().get_visible_rect().get_center()
-			editor.pick(world_root, cam, screen, layout)
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			if not editor.is_dragging():
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed else Input.MOUSE_MODE_VISIBLE
+			return true
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed and world_root != null:
+				var screen := _edit_screen(event.position)
+				editor.pick(world_root, cam, screen, layout)
+				if not String(editor.selected).is_empty() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and _job == null:
+					editor.begin_drag(cam, screen, Layout.find(layout, editor.selected))
+			elif not event.pressed and editor.is_dragging():
+				editor.drag(cam, event.position)
+				_finish_edit_drag()
+			return true
+	if event is InputEventMouseMotion and editor.is_dragging():
+		editor.drag(cam, event.position)
 		return true
 	if not (event is InputEventKey and event.pressed):
 		return false
 	if event.keycode == KEY_S and event.ctrl_pressed:
 		if not event.echo:
+			if editor.is_dragging():
+				_finish_edit_drag()
 			_save_edits()
+		return true
+	if event.keycode in [KEY_Z, KEY_Y] and event.ctrl_pressed:
+		if not event.echo:
+			editor.cancel_drag()
+			var edits: Dictionary = doc.get("edits", {})
+			var id: String = editor.history_step(edits, event.keycode == KEY_Y)
+			if not id.is_empty():
+				editor.selected = id
+				_edit_changed(edits)
+			else:
+				editor.refresh(world_root, layout)
+		return true
+	if event.keycode == KEY_TAB:
+		if not event.echo and world_root != null:
+			editor.cancel_drag()
+			editor.cycle(world_root, cam, _edit_screen(get_viewport().get_mouse_position()), layout)
 		return true
 	if event.keycode == KEY_R and _edit_dirty:
 		_toast("Spara ändringarna med Ctrl+S först")
@@ -1453,27 +1490,41 @@ func _edit_input(event: InputEvent) -> bool:
 		KEY_Q: rot = turn
 		KEY_E: rot = -turn
 		_: return false
-	var id: String = editor.selected
-	if id.is_empty():
-		return true
-	var e := Layout.find(layout, id)
-	var kind: Dictionary = Catalog.shared().get_entry(Catalog.shared().resolve(e["kind"], "kind"))
-	if kind.get("editable", true) == false or kind.get("render") == "surface":
-		return true
-	var edits: Dictionary = doc.get("edits", {})
-	var change: Dictionary = edits.get(id, {})
-	var pos: Array = change.get("move", [0.0, 0.0, 0.0])
-	change["move"] = [snappedf(float(pos[0]) + move.x, 0.000001), snappedf(float(pos[1]) + move.y, 0.000001), snappedf(float(pos[2]) + move.z, 0.000001)]
-	change["rot_deg"] = fposmod(float(change.get("rot_deg", 0.0)) + rot + 180.0, 360.0) - 180.0
-	edits[id] = change
-	doc["edits"] = edits
-	_edit_dirty = true
-	_rebuild()
+	editor.cancel_drag()
+	_edit_delta(move, rot)
 	return true
+
+
+func _edit_screen(screen: Vector2) -> Vector2:
+	return get_viewport().get_visible_rect().get_center() if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else screen
+
+
+func _finish_edit_drag() -> void:
+	var shift: Vector3 = editor.finish_drag()
+	if shift == Vector3.ZERO:
+		editor.refresh(world_root, layout)
+	else:
+		_edit_delta(shift, 0.0)
+
+
+func _edit_delta(move: Vector3, degrees: float) -> void:
+	var id: String = editor.selected
+	if id.is_empty() or not editor.editable(Layout.find(layout, id)):
+		return
+	var edits: Dictionary = doc.get("edits", {})
+	if editor.record(edits, id, move, degrees):
+		_edit_changed(edits)
+
+
+func _edit_changed(edits: Dictionary) -> void:
+	doc["edits"] = edits
+	_edit_dirty = edits != _edit_original.get("edits", {})
+	_rebuild()
 
 
 func _save_edits() -> void:
 	if not _edit_dirty:
+		editor.saved(layout)
 		return
 	var current := WorldBuilder.load_doc(world_path)
 	if current[0] != _edit_original:
@@ -1498,7 +1549,7 @@ func _save_edits() -> void:
 	last_mtime = FileAccess.get_modified_time(world_path)
 	_edit_original = doc.duplicate(true)
 	_edit_dirty = false
-	_toast("Sparat i " + world_path.get_file())
+	editor.saved(layout)
 
 
 func _step_seed(d: int) -> void:
@@ -1678,7 +1729,7 @@ func _process_main(delta: float) -> void:
 	poll_t += delta
 	if poll_t > 0.5:
 		poll_t = 0.0
-		if not _edit_dirty and FileAccess.file_exists(world_path) and FileAccess.get_modified_time(world_path) != last_mtime:
+		if not _edit_dirty and (editor == null or not editor.is_dragging()) and FileAccess.file_exists(world_path) and FileAccess.get_modified_time(world_path) != last_mtime:
 			if _load_world():
 				seed_override = ""
 				_rebuild()
@@ -2096,6 +2147,9 @@ func _setup_menu(layer: CanvasLayer) -> void:
 
 
 func _toggle_menu() -> void:
+	if editor != null and editor.is_dragging():
+		editor.cancel_drag()
+		editor.refresh(world_root, layout)
 	if menu.visible:
 		menu.visible = false
 		return
