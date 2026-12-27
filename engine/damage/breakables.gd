@@ -256,6 +256,7 @@ func shoot(origin: Vector3, dir: Vector3, weapon: Dictionary = {}) -> Dictionary
 	var impulse := float(weapon.get("impulse_ns", 0.9))
 	var pen := int(weapon.get("penetration", 2))
 	_shot_t = _clock
+	_shot_no += 1
 	return _shot_step(origin, dir, energy, impulse, pen, 0)
 
 
@@ -1340,8 +1341,12 @@ func _hang_hit(ent_node: Node3D, hang: Dictionary, at: Vector3, j: Vector3) -> v
 	_hang_count(_hang[id] as Dictionary, int(hang.get("strength", 2)), at, j)
 
 
+var _shot_no := 0
 func _hang_count(h: Dictionary, strength: int, at: Vector3, j: Vector3) -> void:
-	h["hits"] = int(h["hits"]) + 1
+	# ett skott räknas en gång, även när kulan går genom både globen och glödlampan
+	if int(h.get("shot", -1)) != _shot_no:
+		h["hits"] = int(h["hits"]) + 1
+		h["shot"] = _shot_no
 	var b: DebrisBody = h["body"]
 	if not is_instance_valid(b):
 		return
@@ -1506,6 +1511,8 @@ func _drop_resting(mi: MeshInstance3D, gone: AABB, e: Dictionary) -> void:
 	if mi.mesh == null:
 		return
 	var brk := break_of(e)
+	if String(brk.get("anchor", "rest")) == "ceiling":
+		return # i en taklampa hänger delarna i sladden: sladden ovanför globen vilar inte på den
 	var man := _manifest(e)
 	var which := {} # yta -> komponentindex som faller
 	var dropped := 0
