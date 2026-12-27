@@ -11,6 +11,7 @@ rooms = {
  'vardag': (0, 0, 5.4, 5.0, ['n'], 2, 'living', 'vardag'),
  'kok':    (5.4, 0, 9.4, 2.8, ['n'], 1, 'kitchen', 'kok'),
  'arbete': (5.4, 2.8, 9.4, 5.0, ['e'], 1, 'room', 'arbete'),
+ 'sovrum': (0, 5.0, 5.4, 8.6, ['w'], 1, 'bedroom', 'sovrum'),
 }
 plan = None
 for l in W['layers']:
@@ -21,6 +22,7 @@ plan['rooms'] = [{"id": k, "floor": "1", "rect": [r[0], r[1], r[2], r[3]], "type
 plan['doors'] = [
  {"floor": "1", "at": [5.4, 1.5], "type": "none", "w": 1.1, "state": "open"},
  {"floor": "1", "at": [5.4, 4.2], "type": "none", "w": 0.9, "state": "open"},
+ {"floor": "1", "at": [4.75, 5.0], "type": "none", "w": 0.9, "state": "open"},
 ]
 plan['style']['bars'] = False
 plan['style']['sill_streaks'] = False
@@ -31,8 +33,9 @@ white = {"mode": "paint", "lower": [0.93, 0.93, 0.91], "upper": [0.93, 0.93, 0.9
 sch['vardag'] = dict(white)
 sch['kok'] = dict(white, floor_color=[0.7, 0.62, 0.52])
 sch['arbete'] = dict(white, lower=[0.78, 0.83, 0.82], upper=[0.78, 0.83, 0.82])
+sch['sovrum'] = dict(white, lower=[0.86, 0.84, 0.8], upper=[0.86, 0.84, 0.8])
 sch['room'] = dict(white)
-plan['roof'] = {"blocks": [{"rect": [-0.3, -0.3, 9.7, 5.3], "pitch": 20, "ridge": "x"}]}
+plan['roof'] = {"blocks": [{"rect": [-0.3, -0.3, 9.7, 8.9], "pitch": 20, "ridge": "x"}]}
 
 def uv(room, x, z):
     r = rooms[room]
@@ -76,8 +79,9 @@ put(V, 'home_vessel', 2.75, 4.75, 0, 3, y_off=0.48)
 put(V, 'home_vessel', 2.9, 4.8, 0, 6, y_off=0.48)
 put(V, 'picture', 1.8, 4.97, 180, 2, hang_y=1.55, dust=0.0, pane=True, subject=0, width_m=0.62, height_m=0.46)
 put(V, 'picture', 2.65, 4.97, 180, 2, hang_y=1.55, dust=0.0, pane=True, subject=3, width_m=0.62, height_m=0.46)
-put(V, 'home_clock', 4.3, 4.97, 180, None, hang_y=1.8, rim='black', time='17:58')
+put(V, 'home_clock', 3.7, 4.97, 180, None, hang_y=1.8, rim='black', time='17:58')
 put(V, 'potted_plant', 0, 0, 0, 0, place='window_sill', sill_offset_m=0.3)
+put(V, 'home_vessel', 0.4, 0.33, 0, 10, size=1.9)
 put(V, 'potted_plant', 0.35, 4.75, 0, 2)
 put(V, 'radiator', 0, 0, 0, 0, place='each_window', condition=0.0)
 put(V, 'curtains', 0, 0, 0, 0, place='each_window', fabric=True, valance=False, color=[0.55, 0.6, 0.58])

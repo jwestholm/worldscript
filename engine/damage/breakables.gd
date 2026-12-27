@@ -55,6 +55,7 @@ var _pick_list: Array[Node3D] = []
 var _pick_dirty := true
 var _warm: Array[Material] = []
 var _static_pending := {} # entitets-id -> jobb
+var _was_ready := false
 var _warmed := {}
 var _md := {}             # mesh instance_id -> {arrays, fmts, names, ends} (läst en gång)
 var _jobs: Array = []     # uppdelningar som räknas i bakgrunden
@@ -65,6 +66,8 @@ var _spawn_q: Array = []  # bitar som väntar på att läggas ut
 func setup(context: Object, world_root: Node3D, audio_director: Node, profile: Dictionary = {}) -> void:
 	ctx = context
 	world = world_root
+	_was_ready = false
+	_pick_dirty = true
 	audio = audio_director
 	max_bodies = int(profile.get("debris_bodies", max_bodies))
 	log_ms = "--break-log" in OS.get_cmdline_user_args()
@@ -113,8 +116,10 @@ func _prewarm() -> void:
 	tmp.scale = Vector3.ONE * 0.001
 	holder.add_child(tmp)
 	_mark_on(tmp, at, -cam.global_transform.basis.z, 0, mats.get("glass", {}), 0.001)
-	for mat_id: String in ["glass", "plaster"]:
-		_burst(at, Vector3.UP, mat_id, 4)
+	for mat_id: String in mats:
+		_burst(at, Vector3.UP, mat_id, 2)
+	for kind_mark: int in 5:
+		_mark_on(tmp, at, -cam.global_transform.basis.z, kind_mark, mats.get("glass", {}), 0.001)
 	var p := F.prism(PackedVector2Array([Vector2(0, 0), Vector2(0.001, 0), Vector2(0, 0.001)]), 0.0005, Color.WHITE, Color.WHITE)
 	var pm := MeshInstance3D.new()
 	pm.mesh = F.to_mesh(p, StandardMaterial3D.new(), _inner_mat("wood", null, Color.WHITE))
@@ -129,7 +134,10 @@ func _prewarm() -> void:
 ## Klart att skjuta: alla kolliderare och träffytor är byggda (spelet väntar in det, så att första
 ## skottet inte får vänta på bakgrundsjobben).
 func is_ready() -> bool:
-	return _queue.is_empty() and _static_pending.is_empty()
+	# bara första gången: ombyggen efter en träff (några bildrutor) ska inte stoppa nästa skott
+	if not _was_ready and _queue.is_empty() and _static_pending.is_empty():
+		_was_ready = true
+	return _was_ready
 
 
 func _note_materials(n: Node3D) -> void:
@@ -171,9 +179,7 @@ func _warm_some() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	if log_ms and delta > 0.022 and _clock > 3.0:
-		print("SLOW FRAME %.1f ms bodies=%d jobs=%d spawn_q=%d queue=%d  process %.1f physics %.1f nav %.1f objs %d draws %d prims %d" % [delta * 1000.0, _bodies.size(), _jobs.size(), _spawn_q.size(), _queue.size(),
-			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
-			Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS) * 1000.0, Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		print("SLOW FRAME %.1f ms bodies=%d jobs=%d spawn_q=%d queue=%d  draws %d prims %d" % [delta * 1000.0, _bodies.size(), _jobs.size(), _spawn_q.size(), _queue.size(),
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	_jobs_tick()
 	if _pick_dirty and _jobs.is_empty() and _spawn_q.is_empty():
@@ -1053,6 +1059,13 @@ func _push(ent_node: Node3D, brk: Dictionary, man: Dictionary, at: Vector3, j: V
 	var anchor: String = brk.get("anchor", "rest")
 	var body := _body_of(ent_node)
 	if body != null:
+		if body.info.has("joint"):
+			# hänger redan i sin spik eller sladd: varje träff räknas mot att den lossnar
+			for hid: Variant in _hang:
+				var hh: Dictionary = _hang[hid]
+				if hh["body"] == body:
+					_hang_count(hh, int(hh.get("strength", 2)), at, j)
+					return
 		body.freeze = false
 		body.sleeping = false
 		body.apply_impulse(j, at - body.global_position)
@@ -1245,14 +1258,19 @@ func _hang_hit(ent_node: Node3D, hang: Dictionary, at: Vector3, j: Vector3) -> v
 		joint.global_position = hx.origin
 		joint.node_a = joint.get_path_to(anchor)
 		joint.node_b = joint.get_path_to(body)
-		_hang[id] = {"body": body, "joint": joint, "anchor": anchor, "hits": 0}
+		_hang[id] = {"body": body, "joint": joint, "anchor": anchor, "hits": 0, "strength": int(hang.get("strength", 2))}
 		_drop_static(ent_node)
-	var h: Dictionary = _hang[id]
+	_hang_count(_hang[id] as Dictionary, int(hang.get("strength", 2)), at, j)
+
+
+func _hang_count(h: Dictionary, strength: int, at: Vector3, j: Vector3) -> void:
 	h["hits"] = int(h["hits"]) + 1
 	var b: DebrisBody = h["body"]
+	if not is_instance_valid(b):
+		return
 	b.sleeping = false
 	b.freeze = false
-	if int(h["hits"]) >= int(hang.get("strength", 2)) and is_instance_valid(h["joint"]):
+	if int(h["hits"]) >= strength and is_instance_valid(h["joint"]):
 		(h["joint"] as Node).queue_free()
 		(h["anchor"] as Node).queue_free()
 		b.info.erase("joint")
@@ -1590,7 +1608,7 @@ static func _compute_static(job: Dictionary) -> void:
 func _finish_static(job: Dictionary) -> void:
 	var id: int = job["id"]
 	_static_pending.erase(id)
-	if _static_pending.is_empty() and _queue.is_empty() and log_ms:
+	if _static_pending.is_empty() and _queue.is_empty() and log_ms and not _was_ready:
 		print("BREAK READY t=%.2f s" % _clock)
 	var n: Node3D = job["node"] if is_instance_valid(job["node"]) else null
 	for it: Dictionary in job["items"]:
