@@ -43,5 +43,7 @@ Om skott inte blir träffar: kontrollera att `[WS] FROZEN` kommer (mikrofonen) o
 hit_input ger träffar (kameran). Rörelse i bilden ska inte synas mellan bilderna före och efter skottet tack vare
 frysningen med bakåtspolning; kvarvarande rörelse kan justeras med `WORLDSCRIPT_REWIND_S` och `WORLDSCRIPT_FREEZE_S`.
 
-Miljövariabler: `WORLDSCRIPT_DIR`, `WORLDSCRIPT_GODOT`, `WORLDSCRIPT_DEMO`, `WORLDSCRIPT_COLORSAFE`
+Inställningar: `assets/games/pang2/worldscript.json` i skjutbanan (menyradens `path`): `dir`, `godot`, `demo`,
+`colorsafe`, `freeze_s`, `rewind_s`. Ett nytt WorldScript-spel = en sådan mapp + en rad i menu.json.
+Miljövariabler går före: `WORLDSCRIPT_DIR`, `WORLDSCRIPT_GODOT`, `WORLDSCRIPT_DEMO`, `WORLDSCRIPT_COLORSAFE`
 (off/mild/medium/strong), `WORLDSCRIPT_FREEZE_S` (1.4), `WORLDSCRIPT_REWIND_S` (0.28), `WORLDSCRIPT_GODOT_ARGS`.

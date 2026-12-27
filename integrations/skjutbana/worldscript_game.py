@@ -25,6 +25,7 @@ medan kameran jämför före och efter. Kamerans träff (hit_input, game_x/game_
 """
 from __future__ import annotations
 
+import json
 import os
 import queue
 import subprocess
@@ -49,6 +50,15 @@ class WorldScriptGame:
         from src.engine.display_guard import desktop_preview
         self.desktop_preview = desktop_preview is True
         self.viewport = viewport.copy()
+        # spelets inställningar: <menyns path>/worldscript.json (demo, colorsafe, freeze_s, rewind_s, dir);
+        # miljövariablerna WORLDSCRIPT_* går före. Ett nytt WorldScript-spel = en mapp med den filen + en rad i menu.json.
+        self.cfg = {}
+        try:
+            cfg_path = Path(game_root) / "worldscript.json"
+            if cfg_path.is_file():
+                self.cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            print(f"[WORLDSCRIPT] worldscript.json ej läst: {exc!r}", flush=True)
         self.process = None
         self.font = None
         self.log_path = None
@@ -85,10 +95,10 @@ class WorldScriptGame:
 
     def _launch(self):
         self._launch_pending = False
-        ws = Path(os.environ.get("WORLDSCRIPT_DIR", "/home/jw/worldscript"))
-        godot = os.environ.get("WORLDSCRIPT_GODOT", "godot4")
-        demo = os.environ.get("WORLDSCRIPT_DEMO", "res://demos/pang/demo.json")
-        colorsafe = os.environ.get("WORLDSCRIPT_COLORSAFE", "off")
+        ws = Path(self._opt("dir", "/home/jw/worldscript"))
+        godot = self._opt("godot", "godot4")
+        demo = self._opt("demo", "res://demos/pang/demo.json")
+        colorsafe = self._opt("colorsafe", "off")
         x, y = 0, 0
         try:
             from src.engine.display_window import display_window
@@ -125,9 +135,9 @@ class WorldScriptGame:
         self._reader = threading.Thread(target=read, name="worldscript-out", daemon=True)
         self._reader.start()
         os.set_blocking(self.process.stdin.fileno(), False)
-        self._send("FREEZE %s\n" % os.environ.get("WORLDSCRIPT_FREEZE_S", "1.4"))
-        self._send("REWIND %s\n" % os.environ.get("WORLDSCRIPT_REWIND_S", "0.28"))
-        print(f"[WORLDSCRIPT] startad i {window}; logg {self.log_path}", flush=True)
+        self._send("FREEZE %s\n" % self._opt("freeze_s", "1.4"))
+        self._send("REWIND %s\n" % self._opt("rewind_s", "0.28"))
+        print(f"[WORLDSCRIPT] startad i {window}: {demo} ({'worldscript.json' if self.cfg else 'standard'}); logg {self.log_path}", flush=True)
 
     def on_exit(self):
         from src.engine.input.hit_input import hit_input
@@ -198,6 +208,13 @@ class WorldScriptGame:
             from src.engine.scenes.menu import MenuScene
             return SceneSwitch(MenuScene())
         return None
+
+    def _opt(self, key, default):
+        """WORLDSCRIPT_<NYCKEL> i miljön, annars worldscript.json i spelets mapp, annars standardvärdet."""
+        env = os.environ.get("WORLDSCRIPT_" + key.upper())
+        if env not in (None, ""):
+            return env
+        return str(self.cfg.get(key, default))
 
     # tangenter som WorldScript-spelet använder (PANG2!: vänster/höger byter bana); skjutbanans fönster har
     # tangentbordet, WorldScripts fönster bara visar bilden. ESC hanteras av GameScene (tillbaka till menyn).

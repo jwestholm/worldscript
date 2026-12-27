@@ -1,0 +1,93 @@
+# Skjutbanan + WorldScript: plan framåt (2026-12-28)
+
+Två produkter som kan användas tillsammans men inte beror på varandra:
+
+- **WorldScript** gör världar och spel ur text och tal (Godot, deterministiska generatorer, inget nätverk i spelaren).
+- **Skjutbanan** hanterar skjutbanan: projektor, kamera, mikrofon, kalibrering, hålsökning, menyn, spelen. Den kan använda
+  WorldScript som världsmotor i stället för sina egna motorer (pygame 2D/2½D och skyttegravens ModernGL-3D).
+
+Gränssnittet är [värdprotokollet](../host-protocol.md): skjutbanan startar `godot4 ... --window <spelytan> --stdin-shots`
+och skickar `SHOT`/`HIT`/`KEY` på stdin; WorldScript svarar `[WS] ...` på stdout. Samma mönster som skyttegraven redan
+använder, så skjutbanans kalibrering, kamera och detektor är orörda.
+
+## Läget (natten 27-28 december)
+
+Klart och incheckat (worldscript `dev`, skjutbanan `dev`):
+
+| del | var |
+|---|---|
+| PANG2! i skjutbanans meny | skjutbanan `content/menu.json` (`pang2`), `content/games/worldscript_game.py` |
+| värdprotokollet: SHOT (frys), HIT (skott genom punkten), KEY, FREEZE, REWIND, QUIT | `engine/player/remote_shots.gd`, `docs/host-protocol.md` |
+| frys med bakåtspolning: bilden från 0,28 s före skottet visas i 1,4 s (som skjutbanans `hit_freeze` och skyttegraven) | samma; mätt bildpunktsidentisk med den levande bilden, ~0 ms per bildruta |
+| färglager (skjutbanans colorsafe-formel som skärmshader) | `engine/presentation/colorsafe.gd` |
+| färgregel för banor (skjutbanans kameramodell, COLOR_GUIDE.md) | `demos/pang/tools/banlib.py`, `tools/range_color_check.py` |
+| banor, vänster/höger pil byter | `content/games/pang/game.gd`, `demos/pang/demo.json` |
+| testrigg mot skjutbanans riktiga moduler (menyn -> GameScene -> adaptern -> WorldScript -> träff) | `integrations/skjutbana/try_adapter.py --menu pang2` |
+
+Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dagens första prov
+(steg i `integrations/skjutbana/README.md`).
+
+## Dagens prov (28 december), i ordning
+
+1. Starta skjutbanan, välj PANG2!. Kontrollera att WorldScript-fönstret ligger exakt över spelytan (kalibreringens
+   hörn): ett skott i tv:ns mitt ska ge `[WS] HIT ... home_tv/screen ~0.5,0.5`.
+2. Tio skott på olika ställen (tv, lampor, glas, vägg, soffa). För varje: syns `FROZEN`, kommer `HIT`, stämmer u,v med
+   hålet? Skjutbanans egen träffsäkerhetslogg + `/data/skjutbana/worldscript_game.log`.
+3. Falska träffar? Om kameran hittar "hål" där inget skott gick: titta på `rewind` i FROZEN-raden och prova
+   `WORLDSCRIPT_REWIND_S` 0,2-0,4. Om hål missas på mörka ställen: `WORLDSCRIPT_COLORSAFE=mild`.
+4. Byt bana med piltangenterna; ESC tillbaka till menyn.
+
+## Motorbytet: 2D, 2½D och 3D -> WorldScript
+
+Steg för steg, varje steg ett spel som går att skjuta på innan nästa börjar:
+
+1. **PANG2!** (nu): hela hem som går sönder; `PHYSICAL_COORDINATE` (skjutbanans detektor ger punkten).
+2. **Generisk WorldScript-adapter** (klar i natt): samma `worldscript_game.py` för vilket WorldScript-demo som helst;
+   menyradens `path` pekar på en mapp med `worldscript.json` (demo, colorsafe, freeze_s, rewind_s). Ett nytt spel =
+   en mapp + en rad i menu.json + ett demo i WorldScript.
+3. **Träffytor från WorldScript**: WorldScript skickar skärmrektanglar för mål (`[WS] REGIONS ...`) som adaptern ger
+   skjutbanan via `get_hit_regions()`, så detektorn letar först där (skjutbanans V2.24-regioner). Hjälper spel med
+   tydliga mål (fiender, ballonger), inte PANG där allt är mål.
+4. **Skyttegraven i WorldScript**: fiender, skyttegrav och mynningsljus i WorldScript; läget `SHOT_ONLY` med
+   skyttegravens hålsökare under mynningsljuset (infinite_trench_holes.py) eller skjutbanans vanliga detektor.
+5. **2D-spelen** (ballonger, Ljusjakten, dart, tavlor) som platta WorldScript-scener när 1-4 håller; skjutbanans
+   pygame-motor finns kvar så länge något spel behöver den.
+
+Det som stannar i skjutbanan: kalibrering, kamera, hålsökning, ljud, menyn, LED, poäng och statistik. Det som flyttar
+till WorldScript: bild, värld, fysik, förstörelse, fiender, spelregler som hör till världen.
+
+## Krigsstigen i Säter (senare)
+
+Ett spel i skjutbanan, inte ett spökdemo: man går (eller förs) längs en stig genom Säter-världen, fiender dyker upp,
+rycker fram och skjuter tillbaka. Behövs i WorldScript:
+
+- fiender som kind/agent: gestalt, rörelse längs stig och skydd, "hinner skjuta" (en tid per fiende, synlig
+  mynningsflamma innan, så spelaren hinner reagera), träffzoner (huvud/kropp), fall och skada
+- stigen som kamerabana i steg: stå still vid varje stopp så kameran kan jämföra bilder (frysningen gör resten)
+- regler: liv, tid, poäng; skjutbanan sköter träffarna som i PANG2!
+
+## Text/tal -> nytt spel (största målet)
+
+"Jag vill ha två fiender som rycker fram i en skitig stadsmiljö, vi ska bekämpa dem innan de hinner skjuta oss."
+WorldScript gör redan världar ur text (dokument -> generatorer -> värld). Det som saknas för spel:
+
+1. **Spelmallar** i WorldScript: "fiender rycker fram", "allt går sönder" (PANG2!), "mål dyker upp", "ballonger".
+   En mall har parametrar (antal fiender, tempo, tid innan de skjuter, miljö) och regler i `game.gd`.
+2. **Från mening till parametrar**: tolka meningen till ett speldokument (mall + parametrar + värld), deterministiskt
+   när dokumentet väl finns. Miljön ("skitig stadsmiljö") väljer värld och åldring (smuts, grafitti finns redan).
+3. **Färgregeln och skjutbanans krav i varje genererad värld** (banlib-regeln flyttas in i världsbyggaren som en kontroll).
+4. **Tal**: skjutbanan har redan röststyrning (kb-whisper); den skickar texten till WorldScript, som bygger demot;
+   adaptern startar det.
+
+## Prioritet
+
+1. Träffsäkerheten i skjutbanan (dagens prov, frysningen, färgerna).
+2. Att WorldScript kan skapa sådana spel (mallar, fiender).
+3. Fler världar och snyggare grafik.
+
+## Källor för banornas inredning och priser (webbsökning 27 december)
+
+Kök och vardagsrum: byggahus.se (köksstrender), boio.se/guide/koksinredning-stilval-2026, boconcept.com (nordiskt ljus),
+houzz.se (skandinaviska vardagsrum). Priser: ikea.se (SÖDERHAMN 7 295 kr, FRIHETEN 6 495 kr, DYVLINGE 1 795 kr, LACK 249 kr),
+pricerunner.se och elgiganten.se (55-tums tv 4 400-9 000 kr), konsumenternas.se (värdera saker), byggahus.se (glasbyte),
+försäkringsbolagens pressmeddelanden och KTH (vattenskador).
