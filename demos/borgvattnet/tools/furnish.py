@@ -130,7 +130,7 @@ rooms = {
  "o_gula": [  # Gula rummet (speglas): två sängar med huvudändan mot gavelfönstret, bonaden "Små små ord", sjalen (RUM.md)
             K("old_bed", at=[[0.82, 0.2], [0.82, 0.8]], rot=[-90, -90], variant=2, count=[2, 2], data={"cover": [0.56, 0.44, 0.3]}),  # rutiga brunbeige överkast (foto)
             K("old_table", at=[0.95, 0.5], rot=-90, variant=4),
-            K("old_chair", at=[0.45, 0.8], rot=200, variant=0),
+            K("old_chair", at=[0.45, 0.8], rot=200, variant=6),
             K("rug", at=[0.55, 0.5], rot=90, variant=4, data={"w": 2.4, "d": 1.4, "color": [0.5, 0.36, 0.26]}),
             deco(2, [0.45, 0.97], 180, "Små små ord af kärlek tala hvarje dag, hemmet gör till himmel, lifvet till behag"),
             deco(3, [0.15, 0.97], 180, hang=1.6), pic(2, [0.75, 0.97], 180, 1.6),
@@ -145,8 +145,9 @@ rooms = {
               deco(7, [0.975, 0.22], -90, hang=2.28),  # väggur ovanför vitrinskåpet (foto)
               K("bookshelf", at=[0.94, 0.62], rot=-90, variant=1),  # gästböckerna
               K("rug", at=[0.3, 0.22], rot=90, variant=0, data={"w": 2.2, "d": 1.6, "color": [0.45, 0.5, 0.4]}),
-              K("old_chair", at=[[0.15, 0.6], [0.15, 0.88]], rot=[90, 90], variant=0, count=[2, 2]),
-              K("abacus", at=[0.76, 0.06], rot=0), K("old_lamp", at=[0.28, 0.22], variant=5, place="ceiling"), RAD, curt(2)],  # kristallkronan över soffgruppen (foto)
+              K("old_chair", at=[0.15, 0.6], rot=90, variant=0),
+              K("abacus", at=[0.76, 0.06], rot=0), K("old_lamp", at=[0.28, 0.22], variant=5, place="ceiling"), RAD, curt(2),  # kristallkronan över soffgruppen (foto)
+              dict(K("old_chair", at=[0.32, 0.92], rot=175, variant=5), by_window=True)],
  "o_kammare": [K("old_bed", at=[0.3, 0.3], rot=0, variant=0), K("old_chair", at=[0.75, 0.6], rot=-90, variant=0), RAD, curt(2)],
  "o_forrad": [K("old_cabinet", at=[0.3, 0.9], rot=180, variant=2), K("old_cabinet", at=[0.7, 0.92], rot=180, variant=1)],
  "o_linne": [K("toilet", at=[0.1, 0.5], rot=90), K("sink", at=[0.4, 0.06], rot=0), RAD, curt(2)],

@@ -4,7 +4,7 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Gammal stol eller fåtölj från prästgården (1900–1950): pinnstol med medaljongrygg, matstol med rosa stoppad sits, röd knapptuftad sammetsfåtölj med frans, eller blå öronlappsfåtölj. Ryggen mot -z. Variant 4 har böjd rottingram, flätad rygg och sarg samt lösa blå och guldfärgade dynor.",
+ "summary": "Gammal stol eller fåtölj från prästgården (1900–1950): pinnstol med medaljongrygg, matstol med rosa stoppad sits, röd knapptuftad sammetsfåtölj med frans, eller blå öronlappsfåtölj. Ryggen mot -z. Variant 4 har böjd rottingram, flätad rygg och sarg samt lösa blå och guldfärgade dynor. Variant 5 är en högryggad snidad stol och 6 en böjträstol.",
  "tags": [
   "chair",
   "armchair",
@@ -19,19 +19,20 @@
   0.6
  ],
  "solid": false,
- "height_m": 1.05,
- "variants": 5,
+ "height_m": 1.21,
+ "variants": 7,
  "params": {
+  "seat_fabric": {"type": "enum", "values": ["striped", "plain", "damask"], "default": "striped", "doc": "mönster på sitsen (5 och 6)"},
   "cushion": {"type": "any", "default": [], "doc": "rottingdynans grundfärg [r,g,b] sRGB eller #rrggbb; tomt ger blått med guldmönster"},
   "wood": {
    "type": "any",
    "default": [],
-   "doc": "träets färg [r,g,b] sRGB eller \"#rrggbb\" (stol 0 och 1); tomt = brun bets / mahogny"
+   "doc": "träets färg [r,g,b] sRGB eller \"#rrggbb\" (0, 1, 5 och 6); tomt ger variantens träfärg"
   },
   "seat": {
    "type": "any",
    "default": [],
-   "doc": "sitsens färg (stol 1); tomt = gammalrosa"
+   "doc": "sitsens färg (1, 5 och 6); tomt ger variantens tygfärg"
   }
  },
  "haunt": [
