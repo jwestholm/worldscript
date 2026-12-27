@@ -90,7 +90,11 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 	if banor.is_empty():
 		banor = [{"name": "", "world": "", "rooms": data.get("rooms", [{"name": "Rummet", "view": 0}])}]
 	if not _started:
-		# --bana N på kommandoraden (1 = första) börjar på den banan
+		# den bana vars värld redan är laddad (--world), annars --bana N (1 = första)
+		if main.has_method("world_file"):
+			for k: int in banor.size():
+				if String((banor[k] as Dictionary).get("world", "")) == String(main.call("world_file")):
+					bana_i = k
 		var ua := OS.get_cmdline_user_args()
 		var bi := ua.find("--bana")
 		if bi >= 0 and bi + 1 < ua.size():

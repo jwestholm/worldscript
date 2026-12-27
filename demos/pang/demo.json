@@ -151,5 +151,35 @@
   "scale": 3.5,
   "screen_on_floor": true,
   "view_m": 3.6
+ },
+ "views_by_world": {
+  "etta.json": [
+   {
+    "name": "Sängen",
+    "screen": [
+     14.75,
+     12.3
+    ],
+    "toward": [
+     10.0,
+     12.3
+    ],
+    "scale": 2.9,
+    "view_m": 3.4
+   },
+   {
+    "name": "Kokvrån",
+    "screen": [
+     12.25,
+     12.3
+    ],
+    "toward": [
+     15.6,
+     12.3
+    ],
+    "scale": 2.6,
+    "view_m": 3.2
+   }
+  ]
  }
 }

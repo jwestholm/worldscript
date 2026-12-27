@@ -5,7 +5,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 base = json.load(open(ROOT + '/demos/pang/worlds/prylar_b.json'))
 W = copy.deepcopy(base)
 W['aged'] = {'dust': 0.0, 'grime': 0.0}
-W['world_id'] = 'pang_lagenhet'; W['title'] = 'PANG! Lägenheten'; W['seed'] = '0x7a26'
+W['world_id'] = 'pang_lagenhet'; W['title'] = 'PANG2! Lägenheten'; W['seed'] = '0x7a26'
 O = (10.0, 10.0)
 rooms = {
  'vardag': (0, 0, 5.4, 5.0, ['n'], 2, 'living', 'vardag'),
@@ -27,12 +27,14 @@ plan['doors'] = [
 plan['style']['bars'] = False
 plan['style']['sill_streaks'] = False
 plan['style']['cell_shutters'] = 0.0
+# ljusare rum för skjutbanans kamera (samma som banlib.py)
+plan['style'].update({'glass_wear': 0.0, 'broken_glass': 0.0, 'room_ambient': 0.72, 'interior_ambient': 0.6, 'window_fill': 2.0})
 sch = plan['shell_data']['schemes']
 white = {"mode": "paint", "lower": [0.93, 0.93, 0.91], "upper": [0.93, 0.93, 0.91], "dado": 0, "floor": "wood",
-         "floor_color": [0.6, 0.53, 0.45], "ceiling": [0.97, 0.97, 0.96]}
+         "floor_color": [0.86, 0.78, 0.63], "ceiling": [0.97, 0.97, 0.96]}
 sch['vardag'] = dict(white)
-sch['kok'] = dict(white, floor_color=[0.7, 0.62, 0.52])
-sch['arbete'] = dict(white, lower=[0.78, 0.83, 0.82], upper=[0.78, 0.83, 0.82])
+sch['kok'] = dict(white, floor_color=[0.88, 0.82, 0.7])
+sch['arbete'] = dict(white, lower=[0.82, 0.88, 0.86], upper=[0.82, 0.88, 0.86])
 sch['sovrum'] = dict(white, lower=[0.86, 0.84, 0.8], upper=[0.86, 0.84, 0.8])
 sch['room'] = dict(white)
 plan['roof'] = {"blocks": [{"rect": [-0.3, -0.3, 9.7, 8.9], "pitch": 20, "ridge": "x"}]}
@@ -57,24 +59,24 @@ put(V, 'home_media_bench', 0.26, 2.5, 90, 0)
 put(V, 'home_tv', 0.3, 2.5, 90, 0, on=True, y_off=0.45)
 put(V, 'home_shelf', 0.18, 1.1, 90, 0, fill=0.85)
 put(V, 'home_shelf', 0.18, 3.9, 90, 0, fill=0.7)
-put(V, 'home_vessel', 0.2, 0.95, 0, 1, y_off=2.02, color=[0.25, 0.42, 0.5])
+put(V, 'home_vessel', 0.2, 0.95, 0, 1, y_off=2.02, color=[0.6, 0.8, 0.78])
 put(V, 'home_vessel', 0.2, 4.0, 0, 10, y_off=2.02)
 put(V, 'home_vessel', 0.22, 1.85, 0, 11, y_off=0.45)
 put(V, 'home_electronics', 0.25, 3.2, 90, 3, y_off=0.45)
-put(V, 'home_sofa', 3.85, 2.5, -90, 0, color=[0.62, 0.64, 0.66])
+put(V, 'home_sofa', 3.85, 2.5, -90, 0, color=[0.74, 0.8, 0.72], accent=[0.96, 0.88, 0.55])
 put(V, 'home_coffee_table', 2.15, 2.5, 90, 0)
 put(V, 'home_vessel', 2.05, 2.25, 0, 0, y_off=0.45)
 put(V, 'home_vessel', 2.3, 2.75, 0, 8, y_off=0.45)
 put(V, 'home_vessel', 2.0, 2.8, 0, 4, y_off=0.45)
 put(V, 'home_electronics', 2.35, 2.35, 30, 6, y_off=0.45)
 put(V, 'home_vessel', 1.95, 2.55, 0, 5, y_off=0.45)
-put(V, 'home_vessel', 2.15, 2.15, 0, 6, y_off=0.45, color=[0.8, 0.3, 0.25])
-put(V, 'rug', 2.3, 2.5, 90, 3, w=2.4, d=1.7)
+put(V, 'home_vessel', 2.15, 2.15, 0, 6, y_off=0.45, color=[0.95, 0.7, 0.45])
+put(V, 'rug', 2.3, 2.5, 90, 1, w=2.4, d=1.7, color=[0.85, 0.83, 0.76])
 put(V, 'home_lamp', 4.75, 0.95, 0, 0)
 # matplats mellan köksdörren och tv-väggen: det man ser genom duken från köksdörren
-put(V, 'table', 2.7, 1.3, 90, 0)
-put(V, 'chair', 2.7, 0.62, 0, 0)
-put(V, 'chair', 2.7, 1.98, 180, 0)
+put(V, 'home_table', 2.7, 1.3, 90, 0)
+put(V, 'home_chair', 2.7, 0.62, 0, 1)
+put(V, 'home_chair', 2.7, 1.98, 180, 1)
 put(V, 'home_vessel', 2.62, 1.32, 0, 0, y_off=0.75)
 put(V, 'home_vessel', 2.88, 1.12, 0, 5, y_off=0.75)
 put(V, 'home_vessel', 2.42, 1.58, 0, 4, y_off=0.75)
@@ -82,7 +84,7 @@ put(V, 'home_vessel', 3.0, 1.52, 0, 4, y_off=0.75)
 put(V, 'home_vessel', 2.78, 1.62, 0, 11, y_off=0.75)
 put(V, 'home_vessel', 2.4, 1.08, 0, 8, y_off=0.75)
 put(V, 'home_lamp', 2.7, 1.3, 0, 3, place='ceiling', hang_m=0.95)
-put(V, 'home_lamp', 2.2, 2.5, 0, 2, place='ceiling')
+put(V, 'home_lamp', 2.2, 2.5, 0, 2, place='ceiling', color=[0.94, 0.93, 0.9])
 put(V, 'home_media_bench', 2.2, 4.76, 180, 1)
 put(V, 'home_lamp', 1.6, 4.78, 0, 1, y_off=0.48)
 put(V, 'home_vessel', 2.5, 4.78, 0, 9, y_off=0.48)
@@ -95,23 +97,23 @@ put(V, 'potted_plant', 0, 0, 0, 0, place='window_sill', sill_offset_m=0.3)
 put(V, 'home_vessel', 0.4, 0.33, 0, 10, size=1.9)
 put(V, 'potted_plant', 0.35, 4.75, 0, 2)
 put(V, 'radiator', 0, 0, 0, 0, place='each_window', condition=0.0)
-put(V, 'curtains', 0, 0, 0, 0, place='each_window', fabric=True, valance=False, color=[0.55, 0.6, 0.58])
+put(V, 'curtains', 0, 0, 0, 0, place='each_window', fabric=True, valance=False, color=[0.9, 0.87, 0.8])
 
 # ---- arbetsrummet: skrivbord under fönstret i öster, bokhyllor i norr, liten soffa i söder
 A = 'arbete'
-put(A, 'table', 8.98, 3.9, 90, 0)
+put(A, 'home_table', 9.02, 3.9, -90, 2)
 put(A, 'home_electronics', 8.85, 3.85, -90, 3, y_off=0.75)
 put(A, 'home_lamp', 7.98, 4.78, 0, 1, y_off=0.48, color=[0.9, 0.9, 0.88])
 put(A, 'home_vessel', 9.1, 3.35, 0, 6, y_off=0.75)
 put(A, 'home_electronics', 9.05, 4.15, 70, 6, y_off=0.75)
-put(A, 'chair', 8.3, 3.9, -90, 0)
+put(A, 'home_chair', 8.35, 3.9, 90, 2)
 put(A, 'home_decor', 8.88, 3.5, -80, 1, lift_m=0.75)
 put(A, 'home_decor', 9.15, 3.72, -90, 5, lift_m=0.75)
 put(A, 'home_vessel', 8.7, 4.2, 0, 3, y_off=0.75)
 put(A, 'home_shelf', 6.1, 2.97, 0, 1, fill=0.9)
 put(A, 'home_shelf', 6.92, 2.97, 0, 1, fill=0.75)
 put(A, 'home_electronics', 7.0, 2.95, 0, 4, y_off=2.02)
-put(A, 'home_vessel', 6.0, 2.95, 0, 1, y_off=2.02, color=[0.85, 0.55, 0.3], size=0.8)
+put(A, 'home_vessel', 6.0, 2.95, 0, 1, y_off=2.02, color=[0.95, 0.75, 0.5], size=0.8)
 put(A, 'home_electronics', 7.75, 4.76, 180, 5, y_off=0.48)
 put(A, 'home_media_bench', 7.3, 4.76, 180, 2)
 put(A, 'home_electronics', 7.0, 4.76, 180, 0, y_off=0.48)
@@ -130,19 +132,22 @@ _c = json.load(open(ROOT + '/demos/pang/worlds/prylar_c.json'))
 for _l in _c['layers']:
     if _l['use'] == 'interior.furnish':
         items['kok'] = _l['params']['by_room']['kok']
+for _e in items['kok']:
+    if _e['kind'] == 'kitchen_unit':
+        _e['data']['color'] = 'sage'   # grågrön är för mörk för kameran; salvia som ljusa svenska kök 2026
 items['kok'].append({"kind": "home_clock", "at": [0.004, 0.2], "rot_deg": 90, "data": {"hang_y": 1.9, "rim": "white", "time": "08:15"}})
 # köksbord vid fönstret med två stolar, frukost på bordet och en lampa över; trasmatta framför bänken
 K = 'kok'
-put(K, 'table', 7.0, 0.5, 0, 0)
-put(K, 'chair', 7.0, 1.12, 180, 0)
-put(K, 'chair', 7.75, 0.55, -90, 0)
-put(K, 'home_vessel', 6.88, 0.5, 0, 8, y_off=0.75)
-put(K, 'home_vessel', 7.18, 0.66, 0, 6, y_off=0.75, color=[0.85, 0.82, 0.7])
-put(K, 'home_vessel', 7.1, 0.38, 0, 0, y_off=0.75)
-put(K, 'home_vessel', 6.72, 0.68, 0, 3, y_off=0.75)
-put(K, 'home_vessel', 7.3, 0.45, 0, 9, y_off=0.75)
-put(K, 'home_lamp', 7.0, 0.5, 0, 2, place='ceiling', hang_m=0.95)
-put(K, 'rug', 7.5, 2.05, 0, 0, w=2.2, d=0.7)
+put(K, 'home_table', 7.0, 0.62, 0, 1)
+put(K, 'home_chair', 7.0, 1.3, 180, 0)
+put(K, 'home_chair', 7.75, 0.62, -90, 0)
+put(K, 'home_vessel', 6.88, 0.62, 0, 8, y_off=0.75)
+put(K, 'home_vessel', 7.18, 0.78, 0, 6, y_off=0.75, color=[0.85, 0.82, 0.7])
+put(K, 'home_vessel', 7.1, 0.50, 0, 0, y_off=0.75)
+put(K, 'home_vessel', 6.72, 0.80, 0, 3, y_off=0.75)
+put(K, 'home_vessel', 7.3, 0.57, 0, 9, y_off=0.75)
+put(K, 'home_lamp', 7.0, 0.62, 0, 2, place='ceiling', hang_m=0.95, color=[0.8, 0.88, 0.8])
+put(K, 'rug', 7.5, 2.05, 0, 1, w=2.2, d=0.7, color=[0.82, 0.88, 0.8])
 
 # ---- sovrummet (byggt av en hjälpagent i prylar_d.json, 4,2 x 3,6 m med fönstret i norr): vänt ett halvt
 # varv så att fönstret hamnar i söder och sänggaveln mot den hela väggen i norr; det som står mot öster- och
@@ -172,6 +177,17 @@ for _l in _d['layers']:
             elif 'at' in _e and _e.get('place') == 'ceiling':
                 _e['at'] = [0.5, 0.5]
             items['sovrum'].append(_e)
+
+# ljusa textilier i sovrummet (skjutbanans kamera ser inte mörkgrått)
+for _e in items['sovrum']:
+    _d = _e.get('data', {})
+    if _e['kind'] == 'home_bed' and 'color' in _d:
+        _d['color'] = [0.86, 0.86, 0.84]
+    if _e['kind'] == 'rug':
+        _e['variant'] = 1
+        _d['color'] = [0.86, 0.86, 0.8]
+    if _e['kind'] in ('table', 'chair'):
+        raise SystemExit('sovrummet har gamla lådmöbler')
 
 # ett välskött hem: tavlorna hänger nästan rakt (kindens slumpade lutning upp till 24° hör till spökhus)
 _n = 0

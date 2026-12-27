@@ -1,4 +1,4 @@
-"""Skjutbanans spel som använder WorldScript som världsmotor (UTKAST: hör hemma i skjutbanan, inte i WorldScript).
+"""Skjutbanans spel som använder WorldScript som världsmotor (källa: worldscript/integrations/skjutbana/worldscript_game.py).
 
 WorldScript och skjutbanan är två fristående produkter. WorldScript vet inget om skjutbanan; det har ett allmänt
 värdprotokoll (worldscript/docs/host-protocol.md): ett ramlöst fönster över spelytan, skott på stdin och ett färglager.
@@ -16,6 +16,7 @@ Miljövariabler (alla frivilliga):
     WORLDSCRIPT_COLORSAFE  WorldScripts färglager: off | mild | medium | strong (standard off: banorna har
                            redan färger som kameran ser)
     WORLDSCRIPT_FREEZE_S   hur länge bilden står still efter skottljudet (standard 1.4, som hit_freeze)
+    WORLDSCRIPT_REWIND_S   hur långt före skottet den frysta bilden är (standard 0.28, som skyttegravens REWIND_S)
     WORLDSCRIPT_GODOT_ARGS extra flaggor till godot före --path (t.ex. "--audio-driver Dummy" för tysta tester)
 
 Flöde: skottljudet (audio_peak_detector) -> "SHOT t": WorldScript fryser bilden, så att inget rör sig i duken
@@ -125,6 +126,7 @@ class WorldScriptGame:
         self._reader.start()
         os.set_blocking(self.process.stdin.fileno(), False)
         self._send("FREEZE %s\n" % os.environ.get("WORLDSCRIPT_FREEZE_S", "1.4"))
+        self._send("REWIND %s\n" % os.environ.get("WORLDSCRIPT_REWIND_S", "0.28"))
         print(f"[WORLDSCRIPT] startad i {window}; logg {self.log_path}", flush=True)
 
     def on_exit(self):
@@ -157,12 +159,14 @@ class WorldScriptGame:
             return False
 
     def _on_audio_peak(self, event):
-        # skottet hördes: WorldScript står still medan kameran letar hålet
+        # skottet hördes: WorldScript står still och visar bilden från REWIND före skottet (som skyttegraven),
+        # så att kameran ser samma bild före och efter skottet; åldern låter WorldScript räkna från skottet
         try:
             t = float(event.timestamp)
         except (TypeError, ValueError, AttributeError):
             t = time.time()
-        self._send(f"SHOT {t:.6f}\n")
+        age = min(max(time.time() - t, 0.0), 0.4)
+        self._send(f"SHOT {t:.6f} {age:.4f}\n")
 
     def _on_hit(self, hit):
         gx = float(getattr(hit, "game_x", -1.0))

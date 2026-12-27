@@ -1,17 +1,30 @@
 extends Node
 ## Skott utifrån, rad för rad på stdin (en skjutbana, en testrigg): spelet vet inget om var skotten kommer ifrån.
 ## På med --stdin-shots. Protokoll (ASCII, en rad per meddelande):
-##   SHOT <t>                       ett skott hördes: bilden fryses (allt står still) i FREEZE_S sekunder, så att den
-##                                  som letar efter hålet i duken inte ser rörelser som nya hål
+##   SHOT <t> [ålder_s]             ett skott hördes (för ålder_s sekunder sedan): bilden fryses (allt står still) i
+##                                  FREEZE_S sekunder och visar bilden som syntes REWIND_S före skottet, så att den
+##                                  som letar efter hålet i duken ser samma bild före och efter skottet (bara hålet skiljer)
 ##   HIT <x> <y> <w> <h> [id] [sim]  träff i punkten (x, y) på en yta w x h (t.ex. skjutbanans spelyta 760 x 580);
 ##                                  läggs i kö medan bilden är fryst och skjuts när den släpper
 ##   FREEZE <s>                     sätter frysningens längd
+##   REWIND <s>                     hur långt före skottet den frysta bilden är tagen (0 = bilden när skottet kom fram)
 ##   QUIT                           avslutar
 ## Svar på stdout: "[WS] READY", "[WS] HIT <id> <träffat> <kronor>", "[WS] FROZEN <t>", "[WS] THAWED".
 ## Ingen nätverkstrafik: bara processens egna strömmar (kontraktet: inget nätverk i spelaren).
 
 var main: Node = null
 var freeze_s := 1.4
+## Bilden före skottet (som skjutbanans skyttegrav: REWIND_S 0,28 s, samma som ballongspelets hit_freeze)
+var rewind_s := 0.28
+const RING_S := 0.9
+const RING_STEP_S := 0.03
+var _ring: Array = [] # [klocka, Image]
+var _last_grab := -1.0
+var _layer: CanvasLayer = null
+var _still: TextureRect = null
+var _grab_busy := false
+var _warned := false
+var grab_ms := 0.0 # senaste bildkopians tid (mätning)
 var _thread: Thread = null
 var _mutex := Mutex.new()
 var _lines: PackedStringArray = []
@@ -25,6 +38,15 @@ var _said_playable := false
 func setup(main_node: Node) -> void:
 	main = main_node
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_layer = CanvasLayer.new()
+	_layer.layer = 128 # över färglagret: den sparade bilden har redan färglagret i sig
+	_still = TextureRect.new()
+	_still.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_still.stretch_mode = TextureRect.STRETCH_SCALE
+	_still.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_still.visible = false
+	_layer.add_child(_still)
+	add_child(_layer)
 	_thread = Thread.new()
 	_thread.start(_read_loop)
 	print("[WS] READY")
@@ -52,6 +74,8 @@ func _process(delta: float) -> void:
 		handle(ln)
 	if _frozen_until > 0.0 and _clock >= _frozen_until:
 		_thaw()
+	if _frozen_until < 0.0 and rewind_s > 0.0 and _clock - _last_grab >= RING_STEP_S and DisplayServer.get_name() != "headless":
+		_grab()
 	var ready := _playable()
 	if ready and not _said_playable:
 		_said_playable = true
@@ -71,7 +95,7 @@ func handle(ln: String) -> void:
 		return
 	match a[0]:
 		"SHOT":
-			_freeze(float(a[1]) if a.size() > 1 else 0.0)
+			_freeze(float(a[1]) if a.size() > 1 else 0.0, clampf(float(a[2]), 0.0, 0.5) if a.size() > 2 else 0.0)
 		"HIT":
 			if a.size() >= 5:
 				_pending.append([float(a[1]), float(a[2]), maxf(float(a[3]), 1.0), maxf(float(a[4]), 1.0),
@@ -79,6 +103,9 @@ func handle(ln: String) -> void:
 		"FREEZE":
 			if a.size() > 1:
 				freeze_s = clampf(float(a[1]), 0.0, 5.0)
+		"REWIND":
+			if a.size() > 1:
+				rewind_s = clampf(float(a[1]), 0.0, RING_S - 0.05)
 		"QUIT":
 			_quit = true
 			get_tree().quit()
@@ -93,18 +120,88 @@ func _playable() -> bool:
 	return not (b as Object).has_method("is_ready") or bool((b as Object).call("is_ready"))
 
 
-func _freeze(t: float) -> void:
+func _freeze(t: float, age: float = 0.0) -> void:
 	if freeze_s <= 0.0:
 		return
 	if _frozen_until < 0.0:
 		get_tree().paused = true
-		print("[WS] FROZEN %.3f at %d" % [t, Time.get_ticks_msec()])
+		var shown := _rewound(_clock - age - rewind_s)
+		print("[WS] FROZEN %.3f at %d rewind %.0f ms (bildkopia %.1f ms)" % [t, Time.get_ticks_msec(), shown * 1000.0, grab_ms])
 	_frozen_until = _clock + freeze_s
+
+
+## Visar den sparade bild som är närmast klockslaget; ger hur gammal den är (0 = ingen, levande bild).
+func _rewound(at: float) -> float:
+	if rewind_s <= 0.0 or _ring.is_empty():
+		return 0.0
+	var best: Array = _ring[0]
+	for r: Array in _ring:
+		if absf(float(r[0]) - at) < absf(float(best[0]) - at):
+			best = r
+	_still.texture = ImageTexture.create_from_image(best[1] as Image)
+	if OS.has_environment("WS_REWIND_PNG"): # felsökning: den frysta bilden som fil
+		(best[1] as Image).save_png(OS.get_environment("WS_REWIND_PNG"))
+	_still.visible = true
+	return _clock - float(best[0])
+
+
+## Kopierar den visade bilden till ringen (var 30:e ms, 0,9 s bakåt). Läses tillbaka asynkront från grafikkortet
+## (en vanlig get_image väntar in kortet, ~17 ms per kopia); utan RenderingDevice (OpenGL) med get_image.
+func _grab() -> void:
+	var t0 := Time.get_ticks_usec()
+	_last_grab = _clock
+	var rd := RenderingServer.get_rendering_device()
+	if rd != null and not _grab_busy:
+		var rid := RenderingServer.texture_get_rd_texture(get_viewport().get_texture().get_rid())
+		if rid.is_valid():
+			var fmt: RDTextureFormat = rd.texture_get_format(rid)
+			_grab_busy = true
+			var at := _clock
+			var w := int(fmt.width)
+			var h := int(fmt.height)
+			var df := int(fmt.format)
+			rd.texture_get_data_async(rid, 0, func(data: PackedByteArray) -> void: _grabbed(at, w, h, df, data))
+			grab_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+			return
+	if rd == null:
+		var img := get_viewport().get_texture().get_image()
+		if img != null:
+			_keep(_clock, img)
+	grab_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+
+
+func _grabbed(at: float, w: int, h: int, df: int, data: PackedByteArray) -> void:
+	_grab_busy = false
+	if _frozen_until > 0.0:
+		return
+	var f := Image.FORMAT_RGBA8
+	if df == RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT:
+		f = Image.FORMAT_RGBAH
+	elif df == RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT:
+		f = Image.FORMAT_RGBAF
+	elif df != RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM and df != RenderingDevice.DATA_FORMAT_R8G8B8A8_SRGB:
+		if not _warned:
+			_warned = true
+			print("[WS] okänt bildformat %d: ingen bakåtspolning" % df)
+		return
+	var px := 4 if f == Image.FORMAT_RGBA8 else (8 if f == Image.FORMAT_RGBAH else 16)
+	if data.size() < w * h * px:
+		return
+	_keep(at, Image.create_from_data(w, h, false, f, data))
+
+
+func _keep(at: float, img: Image) -> void:
+	_ring.append([at, img])
+	while not _ring.is_empty() and _clock - float((_ring[0] as Array)[0]) > RING_S:
+		_ring.pop_front()
 
 
 func _thaw() -> void:
 	_frozen_until = -1.0
 	get_tree().paused = false
+	_still.visible = false
+	_still.texture = null
+	_ring.clear() # bilderna före frysningen hör inte till nästa skott
 	print("[WS] THAWED")
 
 
