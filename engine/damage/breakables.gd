@@ -1117,10 +1117,26 @@ static func _compute_pieces(job: Dictionary) -> void:
 		pieces = F.voronoi(sub, sd, {"mode": "shell", "thick": float(m.get("thick", 0.004)), "inner": inner_c})
 	else:
 		var sd := F.seeds(box, local_hit, cells, seed_value, 0.5, 0.3)
+		var longest: int = order[2][1]
+		if String(m.get("mode", "")) == "split" and float(order[2][0]) > 2.5 * float(order[1][0]) and float(order[0][0]) < 0.06 and float(order[2][0]) > 0.3:
+			# en bräda (hyllplan, bordsben, ribba): knäcks där kulan tog, två halvor och flisor i brottet
+			var h := local_hit[longest]
+			var d := maxf(minf(h - box.position[longest], box.end[longest] - h) * 0.9, 0.012)
+			var c := box.get_center()
+			var a := c
+			a[longest] = h - d
+			var b := c
+			b[longest] = h + d
+			sd = PackedVector3Array([a, b])
+			var st := Rng.Stream.new(seed_value)
+			var spl := Vector3(ext.x * 0.45, ext.y * 0.45, ext.z * 0.45)
+			spl[longest] = minf(0.03, d * 0.8)
+			for k: int in 4:
+				var q := local_hit + Vector3(st.rng(-1, 1) * spl.x, st.rng(-1, 1) * spl.y, st.rng(-1, 1) * spl.z)
+				sd.append(c + (q - c).clamp(-ext * 0.5, ext * 0.5))
 		var aniso := Vector3.ONE
 		if bool(m.get("grain", false)):
 			# stickor längs fiberriktningen (komponentens längsta axel)
-			var longest: int = order[2][1]
 			aniso[longest] = 0.3
 		pieces = F.voronoi(comp, sd, {"mode": "solid", "inner": inner_c, "aniso": aniso})
 	pieces.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return float(p["volume"]) > float(q["volume"]))
