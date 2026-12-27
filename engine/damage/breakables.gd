@@ -784,6 +784,12 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 			if dm != null:
 				mi.set_surface_override_material(si, dm)
 			_lights_off(ent_node if ent_node != null else mi)
+			var sm_s := float(m.get("smoke_s", 0.0))
+			if sm_s > 0.0 and not _hits.has(key + "|smoke"):
+				# kortslutning: gnistor ur hålet och en tunn rökslinga som stiger en stund
+				_hits[key + "|smoke"] = 1
+				_sparks(pos, -dir)
+				_smoke(pos - dir * 0.04, sm_s)
 		_sound_for(m, "sound", pos, -4.0)
 		_burst(pos, nrm, mat_id, 18)
 		res["broke"] = n_hits == 1
@@ -2700,6 +2706,66 @@ func _burst(at: Vector3, nrm: Vector3, mat_id: String, amount: int) -> void:
 		d.emitting = true
 		get_tree().create_timer(2.6).timeout.connect(d.queue_free)
 	get_tree().create_timer(1.8).timeout.connect(p.queue_free)
+
+
+## En tunn rök som stiger från en punkt i några sekunder (elektronik som kortsluter).
+func _smoke(at: Vector3, secs: float) -> void:
+	var d := CPUParticles3D.new()
+	d.amount = 28
+	d.lifetime = 3.2
+	d.direction = Vector3.UP
+	d.spread = 12.0
+	d.initial_velocity_min = 0.05
+	d.initial_velocity_max = 0.15
+	d.gravity = Vector3(0.02, 0.12, 0)
+	d.damping_min = 0.1
+	d.damping_max = 0.3
+	var dq := QuadMesh.new()
+	dq.size = Vector2(0.2, 0.2)
+	d.mesh = dq
+	d.scale_amount_min = 0.6
+	d.scale_amount_max = 1.0
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.25))
+	sc.add_point(Vector2(1, 1.0))
+	d.scale_amount_curve = sc
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
+	grad.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.0)])
+	d.color_ramp = grad
+	d.material_override = _smoke_mat()
+	add_child(d)
+	d.global_position = at
+	d.emitting = true
+	get_tree().create_timer(secs).timeout.connect(func() -> void:
+		if is_instance_valid(d):
+			d.emitting = false)
+	get_tree().create_timer(secs + 3.5).timeout.connect(d.queue_free)
+
+
+func _smoke_mat() -> Material:
+	if not _mat_cache.has("smoke"):
+		# mjuk rund puff: en radiell gradient räknad i koden (ingen texturfil)
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.0)])
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(1.0, 0.5)
+		gt.width = 64
+		gt.height = 64
+		var sm := StandardMaterial3D.new()
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		sm.vertex_color_use_as_albedo = true
+		sm.albedo_color = Color(0.6, 0.6, 0.62)
+		sm.albedo_texture = gt
+		sm.roughness = 1.0
+		sm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		_mat_cache["smoke"] = sm
+	return _mat_cache["smoke"]
 
 
 func _lights_off(n: Node) -> void:
