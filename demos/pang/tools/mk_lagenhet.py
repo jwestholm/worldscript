@@ -11,7 +11,7 @@ rooms = {
  'vardag': (0, 0, 5.4, 5.0, ['n'], 2, 'living', 'vardag'),
  'kok':    (5.4, 0, 9.4, 2.8, ['n'], 1, 'kitchen', 'kok'),
  'arbete': (5.4, 2.8, 9.4, 5.0, ['e'], 1, 'room', 'arbete'),
- 'sovrum': (0, 5.0, 5.4, 8.6, ['w'], 1, 'bedroom', 'sovrum'),
+ 'sovrum': (0, 5.0, 5.4, 8.6, ['s'], 1, 'bedroom', 'sovrum'),
 }
 plan = None
 for l in W['layers']:
@@ -117,6 +117,35 @@ for _l in _c['layers']:
     if _l['use'] == 'interior.furnish':
         items['kok'] = _l['params']['by_room']['kok']
 items['kok'].append({"kind": "home_clock", "at": [0.004, 0.2], "rot_deg": 90, "data": {"hang_y": 1.9, "rim": "white", "time": "08:15"}})
+
+# ---- sovrummet (byggt av en hjälpagent i prylar_d.json, 4,2 x 3,6 m med fönstret i norr): vänt ett halvt
+# varv så att fönstret hamnar i söder och sänggaveln mot den hela väggen i norr; det som står mot öster- och
+# västerväggen följer väggen, resten flyttas in mot mitten
+_d = json.load(open(ROOT + '/demos/pang/worlds/prylar_d.json'))
+_rw, _rh = 4.2, 3.6
+for _l in _d['layers']:
+    if _l['use'] == 'building.plan':
+        _r0 = _l['params']['rooms'][0]['rect']
+        _rw, _rh = _r0[2] - _r0[0], _r0[3] - _r0[1]
+for _l in _d['layers']:
+    if _l['use'] == 'interior.furnish':
+        for _rule in list(_l['params']['by_room'].values())[0]:
+            _e = copy.deepcopy(_rule)
+            if 'at' in _e and _e.get('place') not in ('ceiling', 'each_window', 'window_sill'):
+                _x = _rw - _e['at'][0] * _rw
+                _z = _rh - _e['at'][1] * _rh
+                _W = rooms['sovrum'][2] - rooms['sovrum'][0]
+                if _x < 0.5:
+                    _X = _x
+                elif _x > _rw - 0.5:
+                    _X = _W - (_rw - _x)
+                else:
+                    _X = _x + (_W - _rw) * 0.5
+                _e['at'] = [round(_X / _W, 4), round(_z / _rh, 4)]
+                _e['rot_deg'] = float(_e.get('rot_deg', 0)) + 180.0
+            elif 'at' in _e and _e.get('place') == 'ceiling':
+                _e['at'] = [0.5, 0.5]
+            items['sovrum'].append(_e)
 
 for room, lst in items.items():
     pass

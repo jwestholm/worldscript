@@ -11,8 +11,12 @@ extends CanvasLayer
 const REPAIR_SHARE := 0.2   # det som skadas men inte går sönder: lagas för en del av priset
 const FALL_SHARE := 0.35    # något som ramlar ner skadas (om det inte går sönder helt)
 const NO_REPAIR := ["glass", "mirror", "bulb", "porcelain", "ceramic", "screen", "stone"]
+## Tyg, papper och växter får hål: man byter överdraget, inte hela soffan eller sängen.
+const TEAR := ["fabric", "paper", "plant"]
+const TEAR_SHARE := 0.15
 
 var main: Node = null
+var _torn := {} # entitet -> skottet då den senast fick ett hål
 var brk: Node = null
 var data: Dictionary = {}
 var rooms: Array = []
@@ -49,6 +53,14 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 		if brk.is_connected(sig, cb):
 			continue
 		brk.connect(sig, cb)
+	# --view N på kommandoraden börjar i det rum som har den vyn (för att prova ett rum direkt)
+	var want := -1
+	if "cli" in main:
+		want = int((main.get("cli") as Dictionary).get("view", 0))
+	if want > 0:
+		for k: int in rooms.size():
+			if int((rooms[k] as Dictionary).get("view", -1)) == want:
+				room_i = k
 	_start_room(room_i)
 
 
@@ -116,6 +128,13 @@ func _on_broke(info: Dictionary) -> void:
 	var price := _price(info)
 	var mat := String(info.get("material", ""))
 	var chain := String(info.get("cause", "shot")) != "shot"
+	if not chain and mat in TEAR:
+		# ett skott genom flera lager (täcke, bäddmadrass, madrass) räknas en gång
+		if int(_torn.get(id, -1)) == shots:
+			return
+		_torn[id] = shots
+		_charge(id, _name(info), maxi(1, int(round(price * TEAR_SHARE))), "lagas", info.get("at", Vector3.ZERO) as Vector3, price)
+		return
 	if mat in NO_REPAIR or chain:
 		_charge(id, _name(info), price, "kedjereaktion" if chain else "ersätts", info.get("at", Vector3.ZERO) as Vector3, price)
 	else:
@@ -196,6 +215,7 @@ func _start_room(i: int) -> void:
 func _reset_all() -> void:
 	total = 0
 	charged.clear()
+	_torn.clear()
 	full.clear()
 	_start_room(0)
 

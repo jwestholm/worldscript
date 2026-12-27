@@ -70,6 +70,19 @@
     0.45,
     12.62
    ]
+  },
+  {
+   "name": "Sovrummet",
+   "pos": [
+    14.55,
+    1.65,
+    18.3
+   ],
+   "look_at": [
+    12.3,
+    0.6,
+    15.9
+   ]
   }
  ],
  "game": "res://content/games/pang/game.gd",
@@ -97,6 +110,12 @@
    {
     "name": "Arbetsrummet",
     "view": 3,
+    "wall": "Väggen (spackel och målning)",
+    "wall_sek": 180
+   },
+   {
+    "name": "Sovrummet",
+    "view": 4,
     "wall": "Väggen (spackel och målning)",
     "wall_sek": 180
    }

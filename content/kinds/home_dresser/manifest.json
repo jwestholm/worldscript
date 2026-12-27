@@ -1,0 +1,52 @@
+{
+ "catalog": 1,
+ "id": "home_dresser",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Byrå för PANG!:s sovrum: vit 120 x 48 x 78 med sex lådor (0, skivan på 0,78 m) eller ek 80 x 45 x 90 med fyra lådor och en spegel i ekram på skivan (1, skivan på 0,9 m). Varje lådfront är en egen del som kan skjutas loss; spegeln krossas.",
+ "tags": [
+  "dresser",
+  "chest_of_drawers",
+  "drawers",
+  "mirror",
+  "bedroom",
+  "furniture",
+  "interior",
+  "home",
+  "modern",
+  "breakable"
+ ],
+ "footprint_m": [
+  1.2,
+  0.48
+ ],
+ "height_m": 0.78,
+ "solid": true,
+ "variants": 2,
+ "params": {},
+ "break": {
+  "material": "board",
+  "surfaces": {
+   "mirror": "mirror",
+   "wood": "wood",
+   "metal": "metal"
+  },
+  "anchor": "rest",
+  "mass_kg": 55,
+  "value_sek": 2495,
+  "value_sek_by_variant": [
+   2495,
+   3995
+  ],
+  "mass_kg_by_variant": [
+   55,
+   48
+  ],
+  "name_by_variant": [
+   "Byrå med sex lådor",
+   "Byrå i ek med spegel"
+  ],
+  "name": "Byrå med sex lådor"
+ }
+}

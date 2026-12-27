@@ -12,7 +12,8 @@ kedjereaktion) kommer från skjutbanans PANG!; grafiken och fysiken är WorldScr
 
 ## Delar
 
-- `worlds/lagenhet.json`: lägenheten (vardagsrum, kök, arbetsrum). Fönster bara på ytterväggarna
+- `worlds/lagenhet.json`: lägenheten (vardagsrum, kök, arbetsrum, sovrum). Sovrummet möbleras från
+  `worlds/prylar_d.json`, vänt ett halvt varv. Fönster bara på ytterväggarna
   (`window_sides`), inga möbler framför dem.
 - `worlds/prylar*.json`, `worlds/provrum.json`: granskning av enskilda saker.
 - `content/games/pang/game.gd`: spelreglerna (skott, rum, faktura). Motorn (`engine/damage/`)
@@ -26,3 +27,6 @@ kedjereaktion) kommer från skjutbanans PANG!; grafiken och fysiken är WorldScr
     demos/pang/tools/shot.sh UT.png - lagenhet.json     # spelets egen vy
 
 `--break-log` skriver tider per träff och varje bildruta över 22 ms (SLOW FRAME). Målet är inga.
+
+Prova ett rum direkt: `--view N` börjar spelet i det rum som har vy N (1 vardagsrum, 2 kök,
+3 soffhörnan, 4 arbetsrum, 5 sovrum), t.ex. `demos/pang/tools/shot.sh /tmp/s.png - lagenhet.json --view 5`.

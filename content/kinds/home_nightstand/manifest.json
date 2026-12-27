@@ -1,0 +1,53 @@
+{
+ "catalog": 1,
+ "id": "home_nightstand",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Sängbord för PANG!:s sovrum: vitt med en låda på ekben (0, skivan på 0,55 m), i ek med öppet hyllplan (1, 0,52 m) eller runt sidobord med ekskiva på svarta metallben (2, 0,5 m). Varje skiva, sida, lådfront och ben är en egen del som kan skjutas loss.",
+ "tags": [
+  "nightstand",
+  "bedside_table",
+  "side_table",
+  "bedroom",
+  "furniture",
+  "interior",
+  "home",
+  "modern",
+  "breakable"
+ ],
+ "footprint_m": [
+  0.45,
+  0.4
+ ],
+ "height_m": 0.55,
+ "solid": true,
+ "variants": 3,
+ "params": {},
+ "break": {
+  "material": "board",
+  "surfaces": {
+   "wood": "wood",
+   "metal": "metal"
+  },
+  "anchor": "rest",
+  "mass_kg": 12,
+  "value_sek": 1295,
+  "value_sek_by_variant": [
+   1295,
+   995,
+   699
+  ],
+  "mass_kg_by_variant": [
+   12,
+   9,
+   5
+  ],
+  "name_by_variant": [
+   "Sängbord med låda",
+   "Sängbord i ek",
+   "Sidobord, runt"
+  ],
+  "name": "Sängbord med låda"
+ }
+}

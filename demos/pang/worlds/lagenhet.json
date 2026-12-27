@@ -105,7 +105,7 @@
       "windows": "auto",
       "window_count": 1,
       "window_sides": [
-       "w"
+       "s"
       ],
       "decay": 0.0
      }
@@ -1434,7 +1434,279 @@
        }
       }
      ],
-     "sovrum": []
+     "sovrum": [
+      {
+       "kind": "home_bed",
+       "at": [
+        0.5,
+        0.2972
+       ],
+       "rot_deg": 360.0,
+       "variant": 0,
+       "data": {
+        "color": [
+         0.58,
+         0.6,
+         0.6
+        ],
+        "duvet_color": [
+         0.95,
+         0.94,
+         0.91
+        ]
+       }
+      },
+      {
+       "kind": "rug",
+       "at": [
+        0.5,
+        0.5139
+       ],
+       "rot_deg": 180.0,
+       "variant": 3,
+       "data": {
+        "w": 2.4,
+        "d": 1.7
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.4407,
+        0.2167
+       ],
+       "rot_deg": 380.0,
+       "variant": 6,
+       "data": {
+        "y_off": 0.62
+       }
+      },
+      {
+       "kind": "home_nightstand",
+       "at": [
+        0.7111,
+        0.0583
+       ],
+       "rot_deg": 360.0,
+       "variant": 0
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.7241,
+        0.0667
+       ],
+       "rot_deg": 360.0,
+       "variant": 1,
+       "data": {
+        "y_off": 0.55,
+        "color": [
+         0.93,
+         0.92,
+         0.89
+        ]
+       }
+      },
+      {
+       "kind": "home_nightstand",
+       "at": [
+        0.2889,
+        0.0583
+       ],
+       "rot_deg": 360.0,
+       "variant": 0
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.2759,
+        0.0667
+       ],
+       "rot_deg": 360.0,
+       "variant": 1,
+       "data": {
+        "y_off": 0.55,
+        "color": [
+         0.93,
+         0.92,
+         0.89
+        ]
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.6926,
+        0.0889
+       ],
+       "rot_deg": 375.0,
+       "variant": 0,
+       "data": {
+        "y_off": 0.55
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.3111,
+        0.0833
+       ],
+       "rot_deg": 350.0,
+       "variant": 1,
+       "data": {
+        "y_off": 0.55
+       }
+      },
+      {
+       "kind": "home_wardrobe",
+       "at": [
+        0.9426,
+        0.5139
+       ],
+       "rot_deg": 270.0,
+       "variant": 0
+      },
+      {
+       "kind": "home_dresser",
+       "at": [
+        0.0463,
+        0.5139
+       ],
+       "rot_deg": 90.0,
+       "variant": 0
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.037,
+        0.6333
+       ],
+       "rot_deg": 90.0,
+       "variant": 3,
+       "data": {
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.0444,
+        0.55
+       ],
+       "rot_deg": 105.0,
+       "variant": 2,
+       "data": {
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.0334,
+        0.45
+       ],
+       "rot_deg": 75.0,
+       "variant": 4,
+       "data": {
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.0408,
+        0.3889
+       ],
+       "rot_deg": 90.0,
+       "variant": 5,
+       "data": {
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.5,
+        0.0056
+       ],
+       "rot_deg": 360.0,
+       "variant": 2,
+       "data": {
+        "hang_y": 1.6,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 0,
+        "width_m": 0.8,
+        "height_m": 0.55
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.0037,
+        0.5139
+       ],
+       "rot_deg": 90.0,
+       "variant": 2,
+       "data": {
+        "hang_y": 1.5,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 3,
+        "width_m": 0.5,
+        "height_m": 0.4
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.9963,
+        0.2361
+       ],
+       "rot_deg": 270.0,
+       "variant": 2,
+       "data": {
+        "hang_y": 1.5,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 1,
+        "width_m": 0.4,
+        "height_m": 0.5
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.5,
+        0.5
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "place": "ceiling"
+      },
+      {
+       "kind": "radiator",
+       "variant": 0,
+       "place": "each_window",
+       "data": {
+        "condition": 0.0
+       }
+      },
+      {
+       "kind": "curtains",
+       "variant": 0,
+       "place": "each_window",
+       "data": {
+        "fabric": true,
+        "valance": false,
+        "color": [
+         0.86,
+         0.84,
+         0.78
+        ]
+       }
+      }
+     ]
     }
    }
   }

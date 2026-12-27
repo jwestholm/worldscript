@@ -1,0 +1,95 @@
+{
+ "catalog": 1,
+ "id": "home_decor",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Småsaker i PANG!:s sovrum att ställa på sängbord och byrå: väckarklocka med glas (0), bokhög (1), smyckeskrin med spegel i locket (2), tre parfymflaskor av glas (3), stående fotoram med glas (4), pilea i keramikkruka (5) och nallebjörn (6). Glas, spegel och keramik krossas, böcker och blad lossnar en och en, tyget rivs.",
+ "tags": [
+  "decor",
+  "alarm_clock",
+  "books",
+  "jewellery_box",
+  "perfume",
+  "photo_frame",
+  "plant",
+  "teddy_bear",
+  "bedroom",
+  "home",
+  "modern",
+  "breakable",
+  "pang"
+ ],
+ "footprint_m": [
+  0.2,
+  0.15
+ ],
+ "height_m": 0.25,
+ "solid": false,
+ "variants": 7,
+ "params": {
+  "lift_m": {
+   "type": "num",
+   "min": 0.0,
+   "max": 3.0,
+   "default": 0.0,
+   "doc": "höjd över golvet där föremålet står (t.ex. 0.55 på ett sängbord) när det ställs ut med structure.place; med interior.furnish används y_off"
+  },
+  "color": {
+   "type": "any",
+   "default": [],
+   "doc": "huvudfärg [r,g,b] sRGB eller #rrggbb: klockans plast (0), skrinets lack (2), första flaskans glas (3), fotots himmel (4), krukans glasyr (5), nallens päls (6); tomt ger variantens egen"
+  }
+ },
+ "break": {
+  "material": "plastic",
+  "surfaces": {
+   "books": "paper",
+   "mirror": "mirror",
+   "glass": "glass",
+   "ceramic": "ceramic",
+   "soil": "soil",
+   "plant": "plant",
+   "fabric": "fabric",
+   "wood": "wood",
+   "board": "board",
+   "metal": "metal",
+   "paper": "paper"
+  },
+  "loose": [
+   "books",
+   "plant"
+  ],
+  "anchor": "rest",
+  "mass_kg": 0.5,
+  "value_sek": 199,
+  "value_sek_by_variant": [
+   199,
+   450,
+   349,
+   1890,
+   149,
+   179,
+   249
+  ],
+  "mass_kg_by_variant": [
+   0.3,
+   2.5,
+   0.8,
+   0.9,
+   0.4,
+   1.2,
+   0.4
+  ],
+  "name_by_variant": [
+   "Väckarklocka",
+   "Bokhög",
+   "Smyckeskrin",
+   "Parfymflaskor",
+   "Fotoram",
+   "Krukväxt, pilea",
+   "Nallebjörn"
+  ],
+  "name": "Väckarklocka"
+ }
+}

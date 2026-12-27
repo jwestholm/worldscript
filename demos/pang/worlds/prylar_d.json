@@ -1,0 +1,477 @@
+{
+ "schema_version": 3,
+ "world_id": "pang_prylar_d",
+ "title": "PANG! prylar D (sovrum: säng, sängbord, garderob, byrå, småsaker)",
+ "seed": "0x9a4d",
+ "size_m": 40,
+ "margin_m": 20,
+ "environment": "park",
+ "season": "summer",
+ "time_of_day": "day",
+ "layers": [
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 0.0,
+    "detail_m": 0.0,
+    "edge_rise_m": 0
+   }
+  },
+  {
+   "use": "building.plan",
+   "id": "hem",
+   "params": {
+    "origin": [
+     10,
+     10
+    ],
+    "plinth_m": 0.3,
+    "floors": [
+     {
+      "id": "1",
+      "y": 0,
+      "h": 2.6
+     }
+    ],
+    "wall_t": 0.12,
+    "ext_t": 0.3,
+    "rooms": [
+     {
+      "id": "sovrum",
+      "floor": "1",
+      "rect": [
+       0,
+       0,
+       4.2,
+       3.6
+      ],
+      "type": "bedroom",
+      "scheme": "vardag",
+      "windows": "auto",
+      "window_count": 1,
+      "window_sides": [
+       "n"
+      ],
+      "decay": 0.0
+     }
+    ],
+    "doors": [],
+    "door_style": "home",
+    "door_wear_scale": 0,
+    "door_wear": {
+     "fallen": 0,
+     "hanging": 0,
+     "gone": 0
+    },
+    "style": {
+     "interior_ambient": 0.5,
+     "window_fill": 2.0,
+     "room_ambient": 0.6,
+     "glass_wear": 0.0,
+     "broken_glass": 0.0,
+     "facade_mode": "paint",
+     "sash_color": [
+      0.95,
+      0.95,
+      0.93
+     ],
+     "casing_in": [
+      0.95,
+      0.95,
+      0.93
+     ],
+     "casing_out": [
+      0.95,
+      0.95,
+      0.93
+     ],
+     "bars": false,
+     "sill_streaks": false
+    },
+    "shell_data": {
+     "schemes": {
+      "exterior": {
+       "lower": [
+        0.85,
+        0.84,
+        0.8
+       ],
+       "upper": [
+        0.85,
+        0.84,
+        0.8
+       ],
+       "dado": 0,
+       "mode": "paint",
+       "floor": "wood",
+       "floor_color": [
+        0.6,
+        0.45,
+        0.3
+       ],
+       "ceiling": [
+        0.95,
+        0.95,
+        0.94
+       ]
+      },
+      "vardag": {
+       "mode": "paint",
+       "lower": [
+        0.9,
+        0.89,
+        0.86
+       ],
+       "upper": [
+        0.9,
+        0.89,
+        0.86
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.72,
+        0.56,
+        0.38
+       ],
+       "ceiling": [
+        0.96,
+        0.96,
+        0.95
+       ]
+      },
+      "room": {
+       "mode": "paint",
+       "lower": [
+        0.9,
+        0.89,
+        0.86
+       ],
+       "upper": [
+        0.9,
+        0.89,
+        0.86
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.72,
+        0.56,
+        0.38
+       ],
+       "ceiling": [
+        0.96,
+        0.96,
+        0.95
+       ]
+      }
+     }
+    },
+    "roof": {
+     "blocks": [
+      {
+       "rect": [
+        -0.3,
+        -0.3,
+        4.5,
+        3.9
+       ],
+       "pitch": 20,
+       "ridge": "x"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "use": "interior.furnish",
+   "id": "inredning",
+   "params": {
+    "building": "hem",
+    "keep_clear_m": 0,
+    "min_passage_m": 0,
+    "by_type": {},
+    "by_room": {
+     "sovrum": [
+      {
+       "kind": "home_bed",
+       "at": [
+        0.5,
+        0.7028
+       ],
+       "rot_deg": 180,
+       "variant": 0,
+       "data": {
+        "color": [
+         0.58,
+         0.6,
+         0.6
+        ],
+        "duvet_color": [
+         0.95,
+         0.94,
+         0.91
+        ]
+       }
+      },
+      {
+       "kind": "rug",
+       "at": [
+        0.5,
+        0.4861
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "data": {
+        "w": 2.4,
+        "d": 1.7
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.5762,
+        0.7833
+       ],
+       "rot_deg": 200,
+       "variant": 6,
+       "data": {
+        "y_off": 0.62
+       }
+      },
+      {
+       "kind": "home_nightstand",
+       "at": [
+        0.2286,
+        0.9417
+       ],
+       "rot_deg": 180,
+       "variant": 0
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.2119,
+        0.9333
+       ],
+       "rot_deg": 180,
+       "variant": 1,
+       "data": {
+        "y_off": 0.55,
+        "color": [
+         0.93,
+         0.92,
+         0.89
+        ]
+       }
+      },
+      {
+       "kind": "home_nightstand",
+       "at": [
+        0.7714,
+        0.9417
+       ],
+       "rot_deg": 180,
+       "variant": 0
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.7881,
+        0.9333
+       ],
+       "rot_deg": 180,
+       "variant": 1,
+       "data": {
+        "y_off": 0.55,
+        "color": [
+         0.93,
+         0.92,
+         0.89
+        ]
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.2524,
+        0.9111
+       ],
+       "rot_deg": 195,
+       "variant": 0,
+       "data": {
+        "y_off": 0.55
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.7429,
+        0.9167
+       ],
+       "rot_deg": 170,
+       "variant": 1,
+       "data": {
+        "y_off": 0.55
+       }
+      },
+      {
+       "kind": "home_wardrobe",
+       "at": [
+        0.0738,
+        0.4861
+       ],
+       "rot_deg": 90,
+       "variant": 0
+      },
+      {
+       "kind": "home_dresser",
+       "at": [
+        0.9405,
+        0.4861
+       ],
+       "rot_deg": -90,
+       "variant": 0
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.9524,
+        0.3667
+       ],
+       "rot_deg": -90,
+       "variant": 3,
+       "data": {
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.9429,
+        0.45
+       ],
+       "rot_deg": -75,
+       "variant": 2,
+       "data": {
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.9571,
+        0.55
+       ],
+       "rot_deg": -105,
+       "variant": 4,
+       "data": {
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "home_decor",
+       "at": [
+        0.9476,
+        0.6111
+       ],
+       "rot_deg": -90,
+       "variant": 5,
+       "data": {
+        "y_off": 0.78
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.5,
+        0.9944
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "data": {
+        "hang_y": 1.6,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 0,
+        "width_m": 0.8,
+        "height_m": 0.55
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.9952,
+        0.4861
+       ],
+       "rot_deg": -90,
+       "variant": 2,
+       "data": {
+        "hang_y": 1.5,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 3,
+        "width_m": 0.5,
+        "height_m": 0.4
+       }
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.0048,
+        0.7639
+       ],
+       "rot_deg": 90,
+       "variant": 2,
+       "data": {
+        "hang_y": 1.5,
+        "dust": 0.0,
+        "pane": true,
+        "subject": 1,
+        "width_m": 0.4,
+        "height_m": 0.5
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.5,
+        0.5
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "place": "ceiling"
+      },
+      {
+       "kind": "radiator",
+       "variant": 0,
+       "place": "each_window",
+       "data": {
+        "condition": 0.0
+       }
+      },
+      {
+       "kind": "curtains",
+       "variant": 0,
+       "place": "each_window",
+       "data": {
+        "fabric": true,
+        "valance": false,
+        "color": [
+         0.86,
+         0.84,
+         0.78
+        ]
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "aged": {
+  "dust": 0.0,
+  "grime": 0.0
+ }
+}

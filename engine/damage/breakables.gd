@@ -53,6 +53,7 @@ var _guess_cache := {}
 var _brk_cache := {}
 var _pick_list: Array[Node3D] = []
 var _pick_dirty := true
+var _pick_stale := false # något har tagits bort: listan rensas när det är lugnt
 var _warm: Array[Material] = []
 var _static_pending := {} # entitets-id -> jobb
 var _was_ready := false
@@ -73,7 +74,7 @@ func setup(context: Object, world_root: Node3D, audio_director: Node, profile: D
 	log_ms = "--break-log" in OS.get_cmdline_user_args()
 	if is_inside_tree() and not get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.connect(_on_node_added)
-		get_tree().node_removed.connect(_on_node_added)
+		get_tree().node_removed.connect(_on_node_removed)
 	var j := JSON.new()
 	if j.parse(FileAccess.get_file_as_string("res://engine/damage/break_materials.json")) == OK:
 		var d: Dictionary = j.data
@@ -187,6 +188,17 @@ func _process(delta: float) -> void:
 		_pick_list.clear()
 		_collect_pick(world)
 		_pick_dirty = false
+		_pick_stale = false
+	elif _pick_stale and _jobs.is_empty() and _spawn_q.is_empty():
+		# rensa bort det som försvunnit och dubbletter (en del som flyttats in i en kropp läggs till igen)
+		var seen := {}
+		var keep: Array[Node3D] = []
+		for n: Node3D in _pick_list:
+			if is_instance_valid(n) and n.is_inside_tree() and not seen.has(n.get_instance_id()):
+				seen[n.get_instance_id()] = true
+				keep.append(n)
+		_pick_list = keep
+		_pick_stale = false
 	var t0 := Time.get_ticks_usec()
 	while not _queue.is_empty() and Time.get_ticks_usec() - t0 < 2500:
 		var n: Variant = _queue.pop_front()
@@ -264,7 +276,7 @@ func pick(origin: Vector3, dir: Vector3, max_d: float) -> Dictionary:
 		_collect_pick(world)
 		_pick_dirty = false
 	for n: Node3D in _pick_list:
-		if not is_instance_valid(n) or not n.is_visible_in_tree():
+		if not is_instance_valid(n) or not n.is_inside_tree() or not n.is_visible_in_tree():
 			continue
 		if n is MeshInstance3D:
 			var mi: MeshInstance3D = n
@@ -288,8 +300,17 @@ func _collect_pick(node: Node) -> void:
 
 
 func _on_node_added(n: Node) -> void:
-	if not _pick_dirty and (n is MeshInstance3D or n is MultiMeshInstance3D) and world != null and world.is_ancestor_of(n):
+	if _pick_dirty or world == null:
+		return
+	if n is MeshInstance3D and world.is_ancestor_of(n):
+		_pick_list.append(n as Node3D) # skärvor och flyttade delar: läggs till direkt, ingen omläsning av trädet
+	elif n is MultiMeshInstance3D and world.is_ancestor_of(n):
 		_pick_dirty = true
+
+
+func _on_node_removed(n: Node) -> void:
+	if (n is MeshInstance3D or n is MultiMeshInstance3D) and world != null and world.is_ancestor_of(n):
+		_pick_stale = true
 
 
 func _ray(node: Node, a: Vector3, b: Vector3, best: Dictionary) -> void:
@@ -431,7 +452,16 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		return res
 	var breaks := not big and n_hits >= need and mode != "tear" and mode != "crack"
 	if mode == "crack" and not big:
-		_mark(mi, pos, nrm, 3, m, clampf(_largest(cbox.size) * 0.55, 0.12, 0.45))
+		# sprickan stannar på skärmen: aldrig större än avståndet till närmaste kant
+		var edge := INF
+		var smallest := minf(cbox.size.x, minf(cbox.size.y, cbox.size.z))
+		for ax: int in 3:
+			if cbox.size[ax] > smallest + 1e-5:
+				edge = minf(edge, minf(local[ax] - cbox.position[ax], cbox.end[ax] - local[ax]))
+		var csize := clampf(_largest(cbox.size) * 0.55, 0.12, 0.45)
+		if edge < INF:
+			csize = clampf(minf(csize, edge * 2.0 * _scale_of(mi)), 0.04, 0.45)
+		_mark(mi, pos, nrm, 3, m, csize)
 		_sound_for(m, "sound", pos, -4.0)
 		_burst(pos, nrm, mat_id, 18)
 		res["broke"] = n_hits == 1
@@ -1085,7 +1115,8 @@ func _push(ent_node: Node3D, brk: Dictionary, man: Dictionary, at: Vector3, j: V
 	if not _supported(ent_node):
 		return # sitter på väggen eller i taket utan att hänga: rör sig inte
 	var mass := _mass_of(ent_node, brk)
-	if j.length() / mass < 0.08 and not broke_part:
+	# en kula rubbar inte en säng eller byrå; att en del gick sönder får bara lätta saker att tappa balansen
+	if j.length() / mass < 0.08 and not (broke_part and mass < 25.0):
 		return
 	var b := promote(ent_node, brk)
 	if b != null:
