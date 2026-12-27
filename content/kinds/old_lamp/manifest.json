@@ -4,7 +4,7 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Gamla lampor i prästgården: mässingskrona med tre armar, bärnstensgula glasskärmar och orange pärlfransar (0), glaspendel av opalglas från femtiotalet (1), plafond med frostad glasskål (2), liten mässingslampa med veckad tygskärm att ställa på ett bord (3), lampett på väggen med svängd mässingsarm och röd veckad skärm (4), kristallkrona med sex ljusarmar, girlanger av prismor och droppar (5). Lyser varmt när det är mörkt; taklamporna har ett eget rumsljus och kan gunga och blinka till.",
+ "summary": "Gamla lampor i prästgården: mässingskrona med tre till sex armar, bärnstensgula glasskärmar och orange pärlfransar (0), glaspendel av opalglas från femtiotalet (1), plafond med frostad glasskål (2), liten mässingslampa med veckad tygskärm att ställa på ett bord (3), lampett på väggen med svängd mässingsarm och röd veckad skärm (4), kristallkrona med sex ljusarmar, girlanger av prismor och droppar (5). Lyser varmt när det är mörkt; taklamporna har ett eget rumsljus och kan gunga och blinka till.",
  "tags": [
   "lamp",
   "light",
@@ -25,6 +25,8 @@
  "height_m": 0.8,
  "variants": 6,
  "params": {
+  "arms": {"type": "int", "min": 3, "max": 6, "default": 3, "doc": "antal armar och glasskärmar på mässingskronan (0)"},
+  "glass_color": {"type": "any", "default": [], "doc": "plafondens (2) glasfärg [r,g,b] sRGB eller #rrggbb; tomt ger gräddvitt frostat glas"},
   "ceiling_h": {
    "type": "num",
    "min": 2.0,

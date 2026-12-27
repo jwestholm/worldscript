@@ -4,13 +4,13 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Gammal soffa från prästgården (sekelskifte): snidad träram med krön och sarg, rullade armstöd, randig klädsel i gråa, lila och gräddvita ränder, eller mörkgrön knapptuftad sammet. Ca 1,8 m bred, ryggen mot väggen (-z).",
+ "summary": "Gammal soffa från prästgården (sekelskifte): snidad träram med krön och sarg, rullade armstöd, randig klädsel i gråa, lila och gräddvita ränder, eller mörkgrön knapptuftad sammet. Ca 1,8 m bred, ryggen mot väggen (-z). Variant 2 har böjd rottingram, flätad rygg och sarg samt lösa blå och guldfärgade dynor.",
  "tags": ["sofa", "furniture", "interior", "house", "vicarage", "period"],
  "footprint_m": [1.86, 0.8],
  "solid": true,
  "height_m": 1.08,
- "variants": 2,
- "params": {},
+ "variants": 3,
+ "params": {"cushion": {"type": "any", "default": [], "doc": "rottingdynans grundfärg [r,g,b] sRGB eller #rrggbb; tomt ger blått med guldmönster"}},
  "haunt": ["shift", "occupied"],
  "haunt_at": {"occupied": [0.45, 0.46, 0.05]}
 }

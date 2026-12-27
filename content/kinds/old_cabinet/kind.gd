@@ -7,6 +7,7 @@ extends RefCounted
 ##   2: allmogekista, blågrön målning med rosmålning, välvt lock, järnband och handtag.
 ##   3: byrå med tre lådrader och en hög snidad spegel ovanpå (riktig spegelyta).
 ##   4: hög golvspegel i snidad ram med krön, på svarvade stolpar och fötter (riktig spegelyta).
+##   5: lågt enlucksskåp i mörkt trä, skivan 0,69 m över golvet.
 const Prop = preload("res://content/kinds/_shared/prop.gd")
 const Geo = preload("res://engine/presentation/geo.gd")
 const Wear = preload("res://engine/presentation/wear.gd")
@@ -21,11 +22,15 @@ const DOOR_Y1 := 1.86
 
 
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
-	var v := clampi(int(e.get("variant", 0)), 0, 4)
+	var v := clampi(int(e.get("variant", 0)), 0, 5)
 	var paint := F.color_param(p.get("paint", []), Color(0.27, 0.4, 0.42))
 	var key := "old_cabinet:%d" % v + (":" + paint.to_html(false) if v == 2 else "")
 	var root := Prop.instance_aged(e, style, key, func() -> ArrayMesh: return _build(v, style, paint))
 	match v:
+		2:
+			var initials: String = String(p.get("initials", "")).strip_edges().left(8)
+			if not initials.is_empty():
+				_chest_initials(root, initials, paint)
 		1:
 			var pivot := Node3D.new()
 			pivot.name = "Door"
@@ -60,7 +65,42 @@ static func _build(v: int, style: Object, paint: Color = Color(0.27, 0.4, 0.42))
 			_dresser(S)
 		4:
 			_standing_mirror(S)
+		5:
+			_low_cabinet(S)
 	return F.commit(S, style, 0.5)
+
+
+static func _low_cabinet(s: Dictionary) -> void:
+	var wood: SurfaceTool = s["wood"]
+	var walnut: Color = Color(0.26, 0.15, 0.08)
+	Geo.box(wood, Vector3(0, 0.344, 0), Vector3(0.27, 0.285, 0.205), walnut)
+	F.moulding(wood, Vector3(0, 0.073, 0), 0.275, 0.21, [[0.008, 0.018], [0.002, 0.013]], walnut.darkened(0.14), false)
+	F.moulding(wood, Vector3(0, 0.644, 0), 0.28, 0.21, [[0.005, 0.014], [0.017, 0.019]], walnut, true)
+	Geo.box(s["gloss"], Vector3(0, 0.677, 0.008), Vector3(0.302, 0.013, 0.229), walnut)
+	F.panel(wood, Vector3(0, 0.343, 0.212), 0.24, 0.237, walnut.lightened(0.04), 0.042, 0.01)
+	F.ball(s["brass"], Vector3(-0.177, 0.36, 0.23), 0.014, Color.WHITE, 10)
+	for side: float in [-1.0, 1.0]:
+		for end: float in [-1.0, 1.0]:
+			F.turned_leg(wood, Vector3(side * 0.228, 0, end * 0.164), 0.078, 0.029, walnut, 0.022)
+
+
+## Mörka tecken och en ljus snittyta i nederkanten ger intryck av ristning i kistan.
+static func _chest_initials(root: Node3D, text: String, paint: Color) -> void:
+	var font: SystemFont = SystemFont.new()
+	font.font_names = PackedStringArray(["DejaVu Serif", "Liberation Serif", "serif"])
+	for edge: int in range(2):
+		var letters: Label3D = Label3D.new()
+		letters.font = font
+		letters.font_size = 56
+		letters.pixel_size = 0.00052 if text.length() <= 4 else 0.0004
+		letters.outline_size = 0
+		letters.text = text
+		letters.shaded = true
+		letters.double_sided = false
+		letters.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+		letters.modulate = paint.lightened(0.27) if edge == 0 else paint.darkened(0.64)
+		letters.position = Vector3(0, 0.27 + edge * 0.0015, 0.264 + edge * 0.0004)
+		root.add_child(letters)
 
 
 ## Marmor: vit med grå, slingrande ådror.

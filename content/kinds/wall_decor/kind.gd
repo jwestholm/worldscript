@@ -24,7 +24,7 @@ const MoraClock = preload("res://content/kinds/mora_clock/kind.gd")
 const DIAL = preload("res://content/kinds/mora_clock/dial.gdshader")
 
 ## variant: [bredd, höjd] (yttermått, m), spikens höjd över mitten
-const SIZE := [[0.4, 0.48], [0.28, 0.5], [0.56, 0.42], [1.02, 0.8], [0.56, 0.86], [0.58, 0.48], [0.27, 0.27], [0.34, 0.66], [1.06, 0.78]]
+const SIZE := [[0.4, 0.48], [0.28, 0.5], [0.56, 0.42], [1.02, 0.8], [0.56, 0.86], [0.58, 0.48], [0.27, 0.27], [0.34, 0.66], [1.06, 0.78], [0.46, 1.14], [0.34, 0.54], [0.24, 0.46]]
 const TEXT := "Små små ord af kärlek tala hvarje dag"
 
 
@@ -87,7 +87,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 			yr.position = c0 + Vector3(0, -0.098, 0.0125)
 			hang.add_child(yr)
 		3:
-			hang.add_child(_shawl(c0, sid, style))
+			hang.add_child(_shawl(c0, sid, style, String(p.get("shawl_pattern", "roses")) == "peacock"))
 		4:
 			var gl := MeshInstance3D.new()
 			gl.mesh = PG.oval_mesh(0.2, 0.3)
@@ -100,8 +100,12 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 			_canvas(hang, c0 + Vector3(0, 0, 0.012), Vector2(0.5, 0.4), 3.0, sid, cond, style)
 		7:
 			_clock_face(hang, c0, p, sid, cond, style)
-		8:
-			var cv := _canvas(hang, c0 + Vector3(0, 0, 0.008), Vector2(1.0, 0.72), 4.0, sid, cond, style)
+		8, 9:
+			var canvas_size: Vector2 = _embroidery_size(v)
+			var mode: float = 4.0
+			if v == 9:
+				mode = 7.0 if bool(p.get("striped", false)) else 6.0
+			var cv: MeshInstance3D = _canvas(hang, c0 + Vector3(0, 0, 0.008), canvas_size, mode, sid, cond, style)
 			cv.set_instance_shader_parameter("thread", F.color_param(p.get("thread", []), Color(0.05, 0.045, 0.045)))
 			cv.set_instance_shader_parameter("ground", F.color_param(p.get("ground", []), Color(0.88, 0.86, 0.8)))
 	var tilt := float(p.get("tilt_deg", 0.0))
@@ -240,7 +244,7 @@ static func _lampada(root: Node3D, at: Vector3, style: Object) -> void:
 
 
 ## Sjalen: hängd på mitten över en pinnstång, faller i en trekant med veck; frans längs de sneda kanterna.
-static func _shawl(c0: Vector3, sid: int, style: Object) -> Node3D:
+static func _shawl(c0: Vector3, sid: int, style: Object, peacock: bool) -> Node3D:
 	var holder := Node3D.new()
 	var top := c0.y + 0.36
 	var cols := 26
@@ -285,7 +289,7 @@ static func _shawl(c0: Vector3, sid: int, style: Object) -> Node3D:
 		var sm := ShaderMaterial.new()
 		sm.shader = DECOR
 		return sm)
-	cloth.set_instance_shader_parameter("mode", 2.0)
+	cloth.set_instance_shader_parameter("mode", 5.0 if peacock else 2.0)
 	cloth.set_instance_shader_parameter("aspect", 1.4)
 	cloth.set_instance_shader_parameter("seed", float(sid % 1000) * 0.13)
 	holder.add_child(cloth)
@@ -335,6 +339,10 @@ static func _frame(st: SurfaceTool, c: Vector3, w: float, h: float, fw: float, f
 			var pdz: float = pt[2]
 			var half := along + (Vector3(0, fw * pw * 0.5, 0) if horiz else Vector3(fw * pw * 0.5, 0, 0)) + Vector3(0, 0, fd * pdz * 0.5)
 			Geo.box(st, c + ctr + inward * po * fw + Vector3(0, 0, fd * pdz * 0.5), half, col)
+
+
+static func _embroidery_size(variant: int) -> Vector2:
+	return Vector2(1.0, 0.72) if variant == 8 else Vector2(0.40, 1.08)
 
 
 static func _build(v: int, cond: float, style: Object, pat: int = 0) -> ArrayMesh:
@@ -420,14 +428,30 @@ static func _build(v: int, cond: float, style: Object, pat: int = 0) -> ArrayMes
 			PG.oval_ring(gilt, Vector3(0, 0.13, 0.104), Vector3.RIGHT, Vector3.UP, 0.104, 0.104, 0.006, w, 32, 6)
 			PG.oval_ring(gilt, Vector3(0, -0.15, 0.104), Vector3.RIGHT, Vector3.UP, 0.072, 0.102, 0.004, w, 28, 4)
 			Geo.cylinder(gilt, Vector3(0, -0.17, 0.03), Vector3(0, -0.17, 0.04), 0.035, 16, w)
-		8:
-			# bonaden hänger på en svarvad stång med knoppar; en list nedtill håller den slät
-			var rod := Color(0.3, 0.18, 0.09)
-			Geo.cylinder(wood, Vector3(-0.52, 0.375, 0.012), Vector3(0.52, 0.375, 0.012), 0.011, 10, rod)
-			Geo.cylinder(wood, Vector3(-0.5, -0.365, 0.01), Vector3(0.5, -0.365, 0.01), 0.007, 8, rod)
+		8, 9:
+			# Svarvad stång med knoppar; en list nedtill håller bonaden slät.
+			var size: Vector2 = _embroidery_size(v)
+			var x: float = size.x * 0.5
+			var y: float = size.y * 0.5
+			var rod: Color = Color(0.3, 0.18, 0.09)
+			Geo.cylinder(wood, Vector3(-x - 0.02, y + 0.015, 0.012), Vector3(x + 0.02, y + 0.015, 0.012), 0.011, 10, rod)
+			Geo.cylinder(wood, Vector3(-x, -y - 0.005, 0.01), Vector3(x, -y - 0.005, 0.01), 0.007, 8, rod)
 			for sx: float in [-1.0, 1.0]:
-				PG.blob(wood, Vector3(sx * 0.535, 0.375, 0.012), 0.02, rod)
-			Geo.box(vc, Vector3(0, 0.005, 0.004), Vector3(0.5, 0.37, 0.002), Color(0.8, 0.78, 0.72))
+				PG.blob(wood, Vector3(sx * (x + 0.035), y + 0.015, 0.012), 0.02, rod)
+			Geo.box(vc, Vector3(0, 0.005, 0.004), Vector3(x, y + 0.01, 0.002), Color(0.8, 0.78, 0.72))
+		10:
+			_small_cross(gilt, Vector3(0, 0, 0.017), 5.0, 3, w)
+			for sx: float in [-1.0, 1.0]:
+				for sy: float in [-1.0, 1.0]:
+					PG.scroll(gilt, Vector3(sx * 0.034, 0.095 + sy * 0.036, 0.019), Vector3(sx, 0, 0),
+						Vector3(0, sy, 0), 0.0, PI * 1.6, 0.049, 0.017, 0.005, 0.003, w, 14, 6)
+			PG.oval_ring(gilt, Vector3(0, 0.09, 0.028), Vector3.RIGHT, Vector3.UP, 0.027, 0.027, 0.006, w, 24, 6)
+		11:
+			var iron: SurfaceTool = parts.get_st("iron")
+			_small_cross(iron, Vector3(0, 0, 0.012), 4.6, 0, w)
+			for tip: Vector3 in [Vector3(0, 0.21, 0.015), Vector3(0, -0.202, 0.015),
+				Vector3(-0.109, 0.083, 0.015), Vector3(0.109, 0.083, 0.015)]:
+				Geo.box(iron, tip, Vector3(0.018, 0.018, 0.007), w, Basis(Vector3.BACK, PI * 0.25))
 		6:
 			_plate(vc, pat)
 			# ståltrådshängaren: fyra klor runt kanten, fjädrar upp till spiken
@@ -437,7 +461,8 @@ static func _build(v: int, cond: float, style: Object, pat: int = 0) -> ArrayMes
 				Geo.cylinder(wood, q, Vector3(q.x * 0.55, 0.15, -0.002), 0.0012, 4, wire, false)
 	var mesh := ArrayMesh.new()
 	parts.commit(mesh, {"gilt": Wear.material(style, "brass", [0.8, 0.62, 0.3], cond * 0.8),
-		"wood": PG.painted_mat(style, true, 0.4, Color(0.3, 0.19, 0.1)), "vc": style.aged_mat("wall_decor", 0.55)})
+		"wood": PG.painted_mat(style, true, 0.4, Color(0.3, 0.19, 0.1)), "vc": style.aged_mat("wall_decor", 0.55),
+		"iron": Wear.material(style, "iron", [0.11, 0.095, 0.09], cond)})
 	return mesh
 
 

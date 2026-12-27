@@ -1,0 +1,16 @@
+{
+ "catalog": 1,
+ "id": "table_ornament",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Små föremål för bord, skåp och hyllor. 0 glaserad vas med en blomma, 1 jordglob på svarvad fot, 2 mörkt skrin med järnband och mässingslås.",
+ "tags": ["table", "interior", "vase", "globe", "casket", "period"],
+ "footprint_m": [0.31, 0.26],
+ "height_m": 0.37,
+ "solid": false,
+ "variants": 3,
+ "params": {
+  "flower_color": {"type": "any", "default": [], "doc": "blommans färg [r,g,b] sRGB eller #rrggbb (vasen); tomt ger rosa"}
+ }
+}

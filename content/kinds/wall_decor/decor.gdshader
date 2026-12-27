@@ -248,6 +248,41 @@ vec3 embroidery(vec2 uv, out float rough) {
 	return c;
 }
 
+// Virkade ögon i ett solfjädersmotiv på sjalen.
+vec3 peacock_shawl(vec2 uv) {
+	vec2 p = vec2((uv.x - 0.5) * 1.48, 0.79 - uv.y);
+	float a = atan(p.x, max(0.02, p.y + 0.12));
+	float feather = floor((a + 0.11) / 0.22);
+	float ray = fract((a + 0.11) / 0.22) - 0.5;
+	float r = length(p + vec2(0.0, 0.12));
+	float rim = length(vec2(ray * 2.0, (r - 0.64 - 0.014 * abs(feather)) / 0.16));
+	vec3 c = vec3(0.05, 0.046, 0.059);
+	c = mix(c, vec3(0.5, 0.11, 0.15), 1.0 - smoothstep(0.98, 1.04, rim));
+	c = mix(c, vec3(0.14, 0.34, 0.65), 1.0 - smoothstep(0.72, 0.77, rim));
+	c = mix(c, vec3(0.08, 0.098, 0.20), 1.0 - smoothstep(0.36, 0.42, rim));
+	float shaft = (1.0 - smoothstep(0.024, 0.062, abs(ray))) * smoothstep(0.12, 0.29, r) * (1.0 - smoothstep(0.48, 0.56, r));
+	c = mix(c, vec3(0.3, 0.23, 0.33), shaft);
+	return c * (0.87 + 0.22 * sin(uv.x * 690.0) * sin(uv.y * 470.0));
+}
+
+vec3 long_textile(vec2 uv, bool striped) {
+	vec2 p = vec2((uv.x - 0.5) * aspect, uv.y);
+	float weave = 0.93 + 0.08 * sin(p.x * 1200.0) * sin(p.y * 1200.0);
+	if (striped) {
+		float stripe = abs(fract(uv.x * 3.0 + 0.5) - 0.5);
+		return mix(ground, thread, smoothstep(0.18, 0.21, stripe)) * weave;
+	}
+	float aa = fwidth(p.x) + 0.0004;
+	float edge = min(0.5 * aspect - abs(p.x), min(p.y, 1.0 - p.y));
+	float ink = max(stroke(edge - 0.019, 0.003, aa), stroke(edge - 0.032, 0.0016, aa));
+	vec2 tile = vec2(p.x, fract(p.y * 5.0) - 0.5);
+	tile.y *= 0.20;
+	vec2 rosette = flower(tile, 0.064, 8.0, 0.3, aa);
+	float diamond = stroke(abs(tile.x) + abs(tile.y) * 0.84 - 0.081, 0.0018, aa);
+	ink = max(ink, max(rosette.x + rosette.y * 0.14, diamond) * step(0.041, edge));
+	return mix(ground, thread, sat(ink)) * weave;
+}
+
 void fragment() {
 	vec3 c;
 	float rough = 0.8;
@@ -258,6 +293,12 @@ void fragment() {
 		c = sampler(UV, rough);
 	} else if (mode < 2.5) {
 		c = shawl(UV, rough);
+	} else if (mode > 5.5) {
+		c = long_textile(UV, mode > 6.5);
+		rough = 0.94;
+	} else if (mode > 4.5) {
+		c = peacock_shawl(UV);
+		rough = 0.92;
 	} else if (mode > 3.5) {
 		c = embroidery(UV, rough);
 	} else {

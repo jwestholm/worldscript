@@ -404,6 +404,26 @@ func _init() -> void:
 	_ok(laundry.size() == 1, "tvättlinan har entitet och rums-id i vindsförrådet")
 	_test_roof_lining(bv, st_day)
 	_test_kitchen(bv_built["layout"], bv_ctx.structure, st_day)
+	var room_props: Array = bv_built["layout"]["entities"]
+	var sill_frames: Array = room_props.filter(func(e: Dictionary) -> bool:
+		return e["kind"] == "picture" and e["data"].get("standing", false))
+	var sill_ok: bool = sill_frames.size() == 2
+	for e: Dictionary in sill_frames:
+		var frame_data: Dictionary = e["data"]
+		var frame_room: Dictionary = bv_ctx.structure.room(frame_data["room"])
+		sill_ok = sill_ok and frame_data["room"] == "huset/n_kammaren" \
+			and absf(float(e["y"]) - float(frame_room["y"]) - float(frame_data["win_y0"]) - 0.005) < 0.001
+	_ok(sill_ok, "Kammarens två stående andaktsbilder placeras på fönsterbänken")
+	var ornaments: Array = room_props.filter(func(e: Dictionary) -> bool: return e["kind"] == "table_ornament")
+	var ornaments_ok: bool = ornaments.size() == 3
+	var ornament_kind: Object = cat.instance("table_ornament")
+	for e: Dictionary in ornaments:
+		var ornament: Node3D = ornament_kind.node(e, e["data"], st_day, bv_ctx)
+		var ornament_mesh: ArrayMesh = (ornament.get_child(0) as MeshInstance3D).mesh
+		ornaments_ok = ornaments_ok and ornament_mesh.get_surface_count() > 0
+		ornaments_ok = ornaments_ok and (int(e["variant"]) != 1 or ornament.has_node("Globe"))
+		ornament.free()
+	_ok(ornaments_ok, "vas, jordglob och skrin placeras i huset och får geometri")
 	var stair: Dictionary = bv_ctx.structure.buildings["huset"]["stairs"][0]
 	var treads: Array = stair.get("winders", [])
 	var tread_ok := treads.size() == 6 and (stair.get("turn_path", []) as Array).size() == treads.size()
@@ -585,6 +605,60 @@ func _init() -> void:
 	var ob_d: ArrayMesh = ob_k._build(4, Color(0.2, 0.42, 0.3), ds_st)
 	var ob_i: ArrayMesh = ob_k._build(0, Color(0.93, 0.92, 0.87), ds_st)
 	_ok(ob_d.get_aabb().end.y < 0.75 and ob_i.get_aabb().end.y > 1.1, "dagbädden (säng 4) är låg utan gavlar (%.2f m), smidessängen har gavlar (%.2f m)" % [ob_d.get_aabb().end.y, ob_i.get_aabb().end.y])
+	for spec: Array in [["old_sofa", 2, 1.8], ["old_chair", 4, 0.7]]:
+		var cane_kind: Object = Catalog.shared().instance(spec[0])
+		var cane_entity: Dictionary = {"id": "test/rotting", "variant": spec[1]}
+		var blue: Node3D = cane_kind.node(cane_entity, {}, ds_st, null)
+		var green: Node3D = cane_kind.node(cane_entity, {"cushion": "#34503c"}, ds_st, null)
+		var blue_mesh: ArrayMesh = (blue.get_child(0) as MeshInstance3D).mesh
+		var green_mesh: ArrayMesh = (green.get_child(0) as MeshInstance3D).mesh
+		_ok(blue_mesh.get_surface_count() == 2 and blue_mesh.get_aabb().size.x >= float(spec[2])
+			and blue_mesh.get_aabb() == green_mesh.get_aabb()
+			and blue_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] != green_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR],
+			"%s variant %d har en flätad ram och omfärgbara dynor" % [spec[0], spec[1]])
+		blue.free()
+		green.free()
+	var chair_kind: Object = Catalog.shared().instance("old_chair")
+	for spec: Array in [[5, 1.15, 1.24], [6, 0.9, 0.98]]:
+		var chair_entity: Dictionary = {"id": "test/stol", "variant": spec[0]}
+		var striped: Node3D = chair_kind.node(chair_entity, {}, ds_st, null)
+		var plain: Node3D = chair_kind.node(chair_entity, {"seat_fabric": "plain"}, ds_st, null)
+		var striped_mesh: ArrayMesh = (striped.get_child(0) as MeshInstance3D).mesh
+		var plain_mesh: ArrayMesh = (plain.get_child(0) as MeshInstance3D).mesh
+		_ok(striped_mesh.get_aabb().end.y >= float(spec[1]) and striped_mesh.get_aabb().end.y <= float(spec[2])
+			and striped_mesh.get_aabb() == plain_mesh.get_aabb()
+			and striped_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] != plain_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR],
+			"old_chair variant %d har rätt rygghöjd och valbart sitsmönster" % spec[0])
+		striped.free()
+		plain.free()
+	var spindle: Node3D = chair_kind.node({"variant": 0}, {}, ds_st, null)
+	var woven: Node3D = chair_kind.node({"variant": 0}, {"seat_fabric": "woven"}, ds_st, null)
+	var spindle_mesh: ArrayMesh = (spindle.get_child(0) as MeshInstance3D).mesh
+	var woven_mesh: ArrayMesh = (woven.get_child(0) as MeshInstance3D).mesh
+	_ok(woven_mesh.surface_get_array_len(0) > spindle_mesh.surface_get_array_len(0)
+		and woven_mesh.get_aabb().is_equal_approx(spindle_mesh.get_aabb()), "pinnstolen kan byta träsits mot flätad sits")
+	spindle.free()
+	woven.free()
+	var lamp_kind: Object = Catalog.shared().instance("old_lamp")
+	var frosted: ArrayMesh = lamp_kind._build(2, 0.5, 0.2, ds_st)
+	var green_bowl: ArrayMesh = lamp_kind._build(2, 0.5, 0.2, ds_st, Color(0.25, 0.55, 0.35))
+	var tinted: bool = false
+	for si: int in green_bowl.get_surface_count():
+		if green_bowl.surface_get_name(si) == "glass":
+			tinted = (green_bowl.surface_get_material(si) as StandardMaterial3D).albedo_color.g > 0.5 \
+				and (green_bowl.surface_get_material(si) as StandardMaterial3D).albedo_color.r < 0.3 \
+				and green_bowl.surface_get_material(si) != frosted.surface_get_material(si)
+	_ok(tinted and frosted.get_aabb() == green_bowl.get_aabb(), "plafondens glas kan få egen färg med samma geometri")
+	var crack_kind: Object = Catalog.shared().instance("wall_crack")
+	var vertical_crack: Node3D = crack_kind.node({"id": "test/spricka"}, {"length_m": 0.8}, ds_st, null)
+	var horizontal_crack: Node3D = crack_kind.node({"id": "test/spricka"}, {"length_m": 0.8, "angle_deg": 90}, ds_st, null)
+	var crack_mesh: ArrayMesh = (vertical_crack.get_child(0) as MeshInstance3D).mesh
+	var across_mesh: ArrayMesh = (horizontal_crack.get_child(0) as MeshInstance3D).mesh
+	_ok(crack_mesh.get_surface_count() == 1 and absf(crack_mesh.get_aabb().size.y - 0.8) < 0.003
+		and absf(across_mesh.get_aabb().size.x - 0.8) < 0.003
+		and is_zero_approx(across_mesh.get_aabb().size.z), "väggsprickans längd och vinkel styr en plan, förgrenad mesh")
+	vertical_crack.free()
+	horizontal_crack.free()
 	var bp_g: Object = load("res://content/generators/building.plan/generator.gd")
 	var bp_p := {"rooms": [{"id": "a", "floor": "1", "rect": [0, 0, 10, 6]}, {"id": "b", "floor": "1", "rect": [10, 0, 14, 6]}],
 		"doors": [{"floor": "1", "at": [10, 2]}], "entrances": [{"at": [3, 6], "side": "+z"}], "stairs": [{"id": "t", "from": "1", "to": "2", "path": [[1, 1], [1, 4]], "w": 0.9}],
