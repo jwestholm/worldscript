@@ -1174,6 +1174,16 @@ func _test_framryckning() -> void:
 			if (e.get("path", []) as Array).size() < 2:
 				bad.append(String(wv.get("name", "")))
 	_ok((d["game_data"]["waves"] as Array).size() >= 3 and bad.is_empty(), "FRAMRYCKNING: tre vågor, varje fiende har minst ett skydd %s" % [bad])
+	# spelen i katalogen (typen game): demonas game_data följer spelets manifest
+	for pair: Array in [["game.framryckning", "res://demos/framryckning/demo.json"], ["game.pang", "res://demos/pang/demo.json"]]:
+		var gm: Dictionary = Catalog.shared().get_entry(String(pair[0]))
+		var dd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(pair[1])))
+		var errs := PackedStringArray()
+		Schema.validate(dd.get("game_data", {}), gm.get("params", {}), "game_data.", errs)
+		_ok(not gm.is_empty() and errs.is_empty() and String(gm["_dir"]).path_join(String(gm["script"])) == String(dd["game"]), "%s i katalogen, demots game_data följer manifestet %s" % [pair[0], errs])
+	var bad_gd := PackedStringArray()
+	Schema.validate({"waves": [{"name": "x", "enemies": [{"delay": 1.0}]}], "lives": 0}, Catalog.shared().get_entry("game.framryckning").get("params", {}), "game_data.", bad_gd)
+	_ok(bad_gd.size() == 2, "fel game_data fångas (väg saknas, liv under 1): %s" % [bad_gd])
 
 
 func _test_host_protocol() -> void:

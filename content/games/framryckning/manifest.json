@@ -1,0 +1,20 @@
+{"catalog": 1, "id": "game.framryckning", "type": "game", "script": "game.gd",
+ "summary": "Fiender rycker fram: de dyker upp långt bort och springer mellan skydd mot skytten; vid varje skydd siktar de (gult utropstecken strax innan) och skjuter. Hinner de skjuta förlorar man ett liv. En träff fäller fienden (huvud, kropp, arm, ben ger olika poäng). Vågor med fler och snabbare fiender. Passar skjutbanan (skjutbanans träffpunkt, frysning med bakåtspolning för rörliga mål) och mus.",
+ "tags": ["shooting", "enemies", "advance", "cover", "waves", "lives", "score", "range", "combat", "urban"],
+ "needs": {"player.shoot": "vapnet", "views": "en vy per våg (samma vy går bra)", "kind": "en fiendekind vars nod har set_anim, hit_segments och gärna fire (t.ex. soldier)"},
+ "params": {
+   "title": {"type": "string", "default": "FRAMRYCKNING"},
+   "lives": {"type": "int", "min": 1, "max": 20, "default": 3},
+   "kind": {"type": "string", "default": "soldier", "doc": "fiendens kind (content/kinds/<kind>)"},
+   "waves": {"type": "array", "doc": "vågorna i ordning",
+     "items": {"type": "object", "fields": {
+       "name": {"type": "string"},
+       "view": {"type": "int", "min": 0, "default": 0},
+       "enemies": {"type": "array", "items": {"type": "object", "fields": {
+         "path": {"type": "array", "doc": "[[x, z], ...]: där fienden dyker upp, sedan skydden den springer mellan (minst ett)",
+           "items": {"type": "array"}},
+         "delay": {"type": "num", "min": 0, "max": 120, "default": 0.0, "doc": "sekunder innan fienden dyker upp"},
+         "aim_s": {"type": "num", "min": 0.5, "max": 30, "default": 2.6, "doc": "så länge fienden siktar vid ett skydd innan den skjuter"},
+         "walk_mps": {"type": "num", "min": 0.3, "max": 8, "default": 1.8, "doc": "fart mellan skydden"},
+         "params": {"type": "object", "default": {}, "doc": "kindens parametrar (t.ex. outfit, hat)"}}}}}}}
+ }}

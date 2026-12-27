@@ -1,0 +1,21 @@
+{"catalog": 1, "id": "game.pang", "type": "game", "script": "game.gd",
+ "summary": "PANG!: allt går sönder. Fem skott per rum i ett hem; det som går sönder, skadas, faller och krossas räknas i kronor och kommer på en faktura efter varje rum. Banor (hem) byts med vänster/höger pil. Passar skjutbanan (skjutbanans träffpunkt) och mus.",
+ "tags": ["shooting", "destruction", "home", "interior", "score", "range", "physics", "invoice"],
+ "needs": {"player.shoot": "vapnet (energy_j, impulse_ns, penetration)", "views": "en vy per rum (views eller views_by_world)"},
+ "params": {
+   "title": {"type": "string", "default": "PANG!"},
+   "shots": {"type": "int", "min": 1, "max": 50, "default": 5, "doc": "skott per rum"},
+   "rooms": {"type": "array", "default": [], "doc": "rummen när demot inte har banor: [{name, view, wall, wall_sek}]",
+     "items": {"type": "object", "fields": {
+       "name": {"type": "string"}, "view": {"type": "int", "min": 0},
+       "wall": {"type": "string", "optional": true, "doc": "fakturaraden för hål i väggen"},
+       "wall_sek": {"type": "int", "min": 0, "optional": true}}}},
+   "banor": {"type": "array", "default": [], "doc": "flera hem: [{name, world, rooms}]; vänster/höger pil byter",
+     "items": {"type": "object", "fields": {
+       "name": {"type": "string"}, "world": {"type": "string", "doc": "världsfilen i demots worlds_dir"},
+       "rooms": {"type": "array", "items": {"type": "object", "fields": {
+         "name": {"type": "string"}, "view": {"type": "int", "min": 0},
+         "wall": {"type": "string", "optional": true}, "wall_sek": {"type": "int", "min": 0, "optional": true}}}}}}},
+   "names": {"type": "object", "default": {}, "doc": "fakturanamn per kind (annars kindens break.name)"},
+   "prices": {"type": "object", "default": {}, "doc": "kronor per kind när kinden saknar break.value_sek"}
+ }}

@@ -4,6 +4,7 @@ extends Node3D
 ## spara det så byggs världen om ("game as document"). Inget innehåll är hårdkodat här.
 
 const Catalog = preload("res://engine/core/catalog.gd")
+const Schema = preload("res://engine/core/schema.gd")
 const Layout = preload("res://engine/core/layout.gd")
 const WorldBuilder = preload("res://engine/pipeline/world_builder.gd")
 const Style = preload("res://engine/presentation/style.gd")
@@ -1197,6 +1198,7 @@ func _apply_build(res: Dictionary) -> void:
 			if gs != null:
 				game = gs.new()
 				add_child(game)
+				_check_game_data(String(demo["game"]), demo.get("game_data", {}))
 		if game != null and game.has_method("setup"):
 			game.call("setup", self, breakables, demo.get("game_data", {}))
 	weather = Weather.new()
@@ -1579,6 +1581,17 @@ func shoot_at(screen: Vector2, silent: bool = false) -> Dictionary:
 	if game != null and game.has_method("shot"):
 		game.call("shot", hit)
 	return hit
+
+
+## Spelets game_data mot spelets manifest i katalogen (typen game, params): fel skrivs ut men spelet startar ändå.
+func _check_game_data(script_path: String, gd: Dictionary) -> void:
+	for m: Dictionary in Catalog.shared().of_type("game"):
+		if String(m["_dir"]).path_join(String(m.get("script", ""))) != script_path:
+			continue
+		var errs := PackedStringArray()
+		Schema.validate(gd, m.get("params", {}), "game_data.", errs)
+		for e in errs:
+			push_error("Fel i demots game_data (%s): %s" % [m["id"], e])
 
 
 ## Ställer kameran i en av demots vyer (för spelskript).
