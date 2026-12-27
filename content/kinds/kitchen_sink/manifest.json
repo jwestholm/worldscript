@@ -1,0 +1,17 @@
+{
+ "catalog": 1,
+ "id": "kitchen_sink",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Diskbänk med zinkho, räfflad avrinningsyta, kran och målat underskåp.",
+ "tags": ["kitchen", "sink", "furniture", "interior", "period"],
+ "footprint_m": [1.46, 0.62],
+ "height_m": 1.16,
+ "solid": true,
+ "variants": 1,
+ "params": {
+  "paint": {"type": "any", "default": [0.51, 0.58, 0.5], "doc": "underskåpets färg"},
+  "condition": {"type": "num", "default": 0.45, "min": 0, "max": 1, "doc": "slitage på färg och metall"}
+ }
+}

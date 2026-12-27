@@ -59,8 +59,11 @@ rooms = {
  "n_kok": [K("hearth", at=[0.15, 0.5], rot=90, variant=2),
            K("old_table", at=[0.55, 0.5], rot=90, variant=2),
            K("old_chair", at=[[0.35, 0.4], [0.75, 0.4], [0.35, 0.63], [0.75, 0.63]], rot=[90, -90, 90, -90], variant=0, count=[4, 4]),
-           K("old_cabinet", at=[0.7, 0.93], rot=180, variant=1),
-           K("rug", at=[0.55, 0.5], rot=90, variant=1, data={"w": 2.6, "d": 0.9}), lamp(1), RAD, curt(2)],
+           K("kitchen_sink", at=[0.7, 0.9], rot=180),
+           K("rug", at=[0.55, 0.5], rot=90, variant=1, data={"w": 2.6, "d": 0.9, "color": [0.53, 0.36, 0.26]}),
+           lamp(1), RAD, curt(2),
+           K("kitchen_shelf", at=[0.7, 0.96], rot=180),
+           K("wood_bin", at=[0.108, 0.7475], variant=0, data={"fill": 9})],
  "n_kammaren": [  # prästens mottagningsrum: kors på alla väggar, golvur, rosa säng, kistan, bibeln på bordet (RUM.md)
                 K("old_table", at=[0.3, 0.55], variant=1),
                 K("old_table", at=[0.2, 0.86], rot=180, variant=3), K("old_chair", at=[0.2, 0.72], rot=0, variant=0),

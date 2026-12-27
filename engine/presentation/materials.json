@@ -47,6 +47,18 @@
     "chips": 0.3
    }
   },
+  "zinc": {
+   "gloss": 0.38,
+   "metal": 0.88,
+   "under": [0.41, 0.44, 0.46],
+   "ages": {"grime": 0.6, "streak": 0.8}
+  },
+  "copper": {
+   "gloss": 0.69,
+   "metal": 0.91,
+   "under": [0.29, 0.36, 0.27],
+   "ages": {"grime": 0.7, "streak": 0.5}
+  },
   "brass": {
    "gloss": 0.6,
    "metal": 0.85,

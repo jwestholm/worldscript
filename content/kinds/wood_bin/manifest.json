@@ -1,0 +1,16 @@
+{
+ "catalog": 1,
+ "id": "wood_bin",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Vedlår av bräder med järnbeslag och staplade klabbar. Varianten anger om locket ligger på.",
+ "tags": ["firewood", "box", "furniture", "interior", "period"],
+ "footprint_m": [0.75, 0.49],
+ "height_m": 0.54,
+ "solid": true,
+ "variants": 2,
+ "params": {
+  "fill": {"type": "int", "default": 8, "min": 0, "max": 10, "doc": "antal vedklabbar i det öppna låret"}
+ }
+}

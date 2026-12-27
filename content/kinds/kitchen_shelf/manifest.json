@@ -1,0 +1,17 @@
+{
+ "catalog": 1,
+ "id": "kitchen_shelf",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Vägghylla på träkonsoler med glasburkar, serveringsburk, kopparkastruller och kaffepanna.",
+ "tags": ["kitchen", "shelf", "wall", "interior", "period"],
+ "footprint_m": [1.38, 0.28],
+ "height_m": 1.97,
+ "solid": false,
+ "variants": 1,
+ "params": {
+  "hang_y": {"type": "num", "default": 1.59, "min": 0.55, "max": 3, "doc": "hyllplanets höjd över golvet"},
+  "stocked": {"type": "bool", "default": true, "doc": "ställ burkar och kärl på hyllan"}
+ }
+}

@@ -386,6 +386,7 @@ func _init() -> void:
 	var laundry: Array = (bv_built["layout"]["entities"] as Array).filter(func(e: Dictionary) -> bool:
 		return e["kind"] == "clothesline" and e["data"]["room"] == "huset/o_vind")
 	_ok(laundry.size() == 1, "tvättlinan har entitet och rums-id i vindsförrådet")
+	_test_kitchen(bv_built["layout"], bv_ctx.structure, st_day)
 	var stair: Dictionary = bv_ctx.structure.buildings["huset"]["stairs"][0]
 	var treads: Array = stair.get("winders", [])
 	var tread_ok := treads.size() == 6 and (stair.get("turn_path", []) as Array).size() == treads.size()
@@ -672,6 +673,44 @@ func _init() -> void:
 
 	# Tween-testet behöver en aktiv scen och körs efter _init().
 	_test_laundry.call_deferred(ds_st)
+
+
+func _test_kitchen(layout: Dictionary, structure: Object, style: Object) -> void:
+	var room: Dictionary = structure.room("huset/n_kok")
+	var spec: Dictionary = structure.buildings["huset"]
+	var rect: Rect2 = room["rect"]
+	var kinds := ["kitchen_sink", "kitchen_shelf", "wood_bin", "rug"]
+	var fitted := {}
+	var clear := true
+	for e: Dictionary in layout["entities"]:
+		var data: Dictionary = e["data"]
+		if data.get("room") != room["id"] or e["kind"] not in kinds:
+			continue
+		var kind: Object = Catalog.shared().instance(e["kind"])
+		var n: Node3D = kind.node(e, data, style, null)
+		var mesh_node := n as MeshInstance3D
+		if mesh_node == null:
+			mesh_node = n.get_child(0) as MeshInstance3D
+		var xf := Transform3D(Basis(Vector3.UP, e["rot"]), Vector3(e["x"], e["y"], e["z"]))
+		var box: AABB = xf * mesh_node.get_aabb()
+		var base := Rect2(Vector2(box.position.x, box.position.z), Vector2(box.size.x, box.size.z))
+		fitted[e["kind"]] = mesh_node.mesh.get_surface_count() > 0 and rect.encloses(base)
+		if e["kind"] == "rug":
+			fitted[e["kind"]] = fitted[e["kind"]] and e["variant"] == 1
+		for door: Dictionary in spec["doors"]:
+			if door["floor"] == room["floor"] and rect.grow(0.001).has_point(door["at"]) and box.end.y > float(room["y"]) + 0.03:
+				var w: float = door["w"]
+				var half := Vector2(w * 0.5, w + 0.03) if door["horizontal"] else Vector2(w + 0.03, w * 0.5)
+				var opening := Rect2(door["at"] - half, 2.0 * half)
+				clear = clear and not base.intersects(opening)
+		for window: Dictionary in spec["windows"]:
+			if window["room"] == "n_kok" and box.end.y > float(window["y0"]):
+				var half := Vector2(window["w"] * 0.5, 0.7) if window["horizontal"] else Vector2(0.7, window["w"] * 0.5)
+				clear = clear and not base.intersects(Rect2(window["c"] - half, 2.0 * half))
+		n.free()
+	_ok(fitted.size() == kinds.size() and not fitted.values().has(false),
+		"diskbänk, kökshylla, vedlår och trasmatta har geometri och ryms i köket")
+	_ok(clear, "köksinredningen lämnar dörröppningarna och fönstren fria")
 
 
 func _test_laundry(style: Object) -> void:

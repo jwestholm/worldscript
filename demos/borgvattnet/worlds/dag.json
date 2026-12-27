@@ -3157,14 +3157,13 @@
        ]
       },
       {
-       "kind": "old_cabinet",
+       "kind": "kitchen_sink",
        "variants": 1,
        "at": [
         0.7,
-        0.93
+        0.9
        ],
-       "rot_deg": 180,
-       "variant": 1
+       "rot_deg": 180
       },
       {
        "kind": "rug",
@@ -3177,7 +3176,12 @@
        "variant": 1,
        "data": {
         "w": 2.6,
-        "d": 0.9
+        "d": 0.9,
+        "color": [
+         0.53,
+         0.36,
+         0.26
+        ]
        }
       },
       {
@@ -3200,6 +3204,27 @@
        "variants": 1,
        "variant": 2,
        "place": "each_window"
+      },
+      {
+       "kind": "kitchen_shelf",
+       "variants": 1,
+       "at": [
+        0.7,
+        0.96
+       ],
+       "rot_deg": 180
+      },
+      {
+       "kind": "wood_bin",
+       "variants": 1,
+       "at": [
+        0.108,
+        0.7475
+       ],
+       "variant": 0,
+       "data": {
+        "fill": 9
+       }
       }
      ],
      "n_kammaren": [
