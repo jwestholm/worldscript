@@ -22,6 +22,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--skjutbana", default="/home/jw/skjutbana/skjutbana")
     ap.add_argument("--seconds", type=float, default=40.0)
+    ap.add_argument("--menu", default="", help="menyns id (t.ex. pang2): bygg spelet som menyn/startGame gör")
     ap.add_argument("--window-at", default="", help="x,y för spelytans hörn (standard: skjutbanans fönster)")
     a = ap.parse_args()
     os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
@@ -38,17 +39,30 @@ def main() -> int:
     from src.engine.settings import load_viewport_rect
     vp = load_viewport_rect() or pygame.Rect(20, 10, 760, 580)
     here = Path(__file__).resolve().parent
-    spec = importlib.util.spec_from_file_location("worldscript_game", here / "worldscript_game.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    game = mod.create_game("assets/games/worldscript", vp)
-    game.on_enter()
+    if a.menu:
+        # samma väg som menyn och automations-API:ts startGame: content/menu.json -> GameScene -> create_game
+        from src.engine.scene_factory import game_scene_from_menu_id
+        outer = game_scene_from_menu_id(a.menu)
+        outer.on_enter()                      # GameScene.on_enter: create_game + game.on_enter
+        scene = outer
+        while not hasattr(scene, "game") and hasattr(scene, "inner"):   # OverlayScene runt GameScene
+            scene = scene.inner
+        game = scene.game
+        print(f"[TRY] meny {a.menu}: {type(game).__name__} ur {getattr(scene, 'script_path', '?')}, "
+              f"shot_input_mode={getattr(scene, 'shot_input_mode', '?')}", flush=True)
+    else:
+        spec = importlib.util.spec_from_file_location("worldscript_game", here / "worldscript_game.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        game = mod.create_game("assets/games/worldscript", vp)
+        game.on_enter()
+        outer = game
     t0 = time.monotonic()
     shots = [(18.0, 0.5, 0.5), (22.0, 0.3, 0.4), (26.0, 0.7, 0.45), (30.0, 0.5, 0.75)]
     sent = 0
     try:
         while time.monotonic() - t0 < a.seconds:
-            game.update(1 / 30)
+            outer.update(1 / 30)
             now = time.monotonic() - t0
             if sent < len(shots) and now >= shots[sent][0] and game.playable:
                 _, u, v = shots[sent]
@@ -60,7 +74,7 @@ def main() -> int:
                 sent += 1
             time.sleep(1 / 30)
     finally:
-        game.on_exit()
+        outer.on_exit()
     print(f"[TRY] klart: {sent} skott, spelbar={game.playable}, logg {game.log_path}")
     return 0 if sent == len(shots) else 1
 

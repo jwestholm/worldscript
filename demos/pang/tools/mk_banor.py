@@ -26,7 +26,7 @@ SHADE_YELLOW = [0.96, 0.88, 0.55]
 def etta() -> dict:
     """Studentettan, 1 rok 28 m²: säng och skrivbord vid fönstret, kokvrå längs ena väggen, liten soffa."""
     b = Bana("etta", "Studentettan", seed="0x5e11")
-    r = b.room("rum", (0, 0, 5.6, 4.4), "living", windows=("n",), count=2, wall=WHITE, floor=BIRCH)
+    r = b.room("rum", (0, 0, 5.6, 4.4), "living", windows=("n",), count=1, wall=WHITE, floor=BIRCH)
     # kokvrå längs östra väggen: kyl, diskbänk, spis, bänkskåp
     r.kitchen("e", 0.9, [(5, 0.6), (1, 0.8), (2, 0.6), (0, 0.6)], color="white", counter="birch")
     r.counter_item("e", 1.55, "kitchen_appliance", 3)
@@ -41,14 +41,15 @@ def etta() -> dict:
     r.put("home_nightstand", 0.25, 3.45, 90, 1)
     r.put("home_decor", 0.22, 3.4, 90, 0, y_off=0.52)
     r.put("home_decor", 0.28, 3.55, 80, 1, y_off=0.52)
-    r.put("home_table", 1.6, 0.36, 0, 2)
-    r.put("home_chair", 1.6, 0.95, 180, 2)
-    r.put("home_electronics", 1.45, 0.36, 0, 3, y_off=0.74)
-    r.put("home_lamp", 2.15, 0.25, 0, 1, y_off=0.74, color=SHADE_YELLOW)
-    r.put("home_vessel", 1.9, 0.45, 0, 6, y_off=0.74, color=[0.95, 0.8, 0.55])
-    r.put("home_decor", 1.05, 0.3, 0, 1, y_off=0.74)
-    r.on_wall("n", 3.5, "home_shelf", 0, fill=0.75)
-    r.put("home_vessel", 3.5, 0.2, 0, 10, y_off=2.02)
+    r.put("home_table", 2.8, 0.36, 0, 2)
+    r.put("home_chair", 2.8, 0.95, 180, 2)
+    r.put("home_electronics", 2.65, 0.36, 0, 3, y_off=0.74)
+    r.put("home_lamp", 3.38, 0.25, 0, 1, y_off=0.74, color=SHADE_YELLOW)
+    r.put("home_vessel", 3.1, 0.45, 0, 6, y_off=0.74, color=[0.95, 0.8, 0.55])
+    r.put("home_decor", 2.25, 0.3, 0, 1, y_off=0.74)
+    r.on_wall("n", 4.6, "home_shelf", 0, fill=0.75)
+    r.on_wall("n", 1.2, "home_shelf", 0, fill=0.6)
+    r.put("home_vessel", 4.6, 0.2, 0, 10, y_off=2.02)
     # soffa mot södra väggen, soffbord och virkad matta framför
     r.put("home_sofa", 3.1, 4.0, 180, 2, color=SOFA_SAGE, accent=[0.96, 0.88, 0.55])
     r.put("home_coffee_table", 3.1, 3.05, 0, 2)

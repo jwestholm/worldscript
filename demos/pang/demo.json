@@ -139,7 +139,63 @@
    "table": 1500,
    "chair": 600,
    "ceiling_lamp": 700
-  }
+  },
+  "banor": [
+   {
+    "name": "Lägenheten",
+    "world": "lagenhet.json",
+    "rooms": [
+     {
+      "name": "Vardagsrummet",
+      "view": 0,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Köket",
+      "view": 1,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Soffhörnan",
+      "view": 2,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Arbetsrummet",
+      "view": 3,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Sovrummet",
+      "view": 4,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     }
+    ]
+   },
+   {
+    "name": "Studentettan",
+    "world": "etta.json",
+    "rooms": [
+     {
+      "name": "Sängen",
+      "view": 0,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Kokvrån",
+      "view": 1,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     }
+    ]
+   }
+  ]
  },
  "range": {
   "wall_distance_m": 6.3,
@@ -170,7 +226,7 @@
    {
     "name": "Kokvrån",
     "screen": [
-     12.25,
+     12.5,
      12.3
     ],
     "toward": [

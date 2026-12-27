@@ -49,7 +49,7 @@
       "type": "living",
       "scheme": "s_rum",
       "windows": "auto",
-      "window_count": 2,
+      "window_count": 1,
       "window_sides": [
        "n"
       ],
@@ -467,7 +467,7 @@
       {
        "kind": "home_table",
        "at": [
-        0.2857,
+        0.5,
         0.0818
        ],
        "rot_deg": 0,
@@ -476,7 +476,7 @@
       {
        "kind": "home_chair",
        "at": [
-        0.2857,
+        0.5,
         0.2159
        ],
        "rot_deg": 180,
@@ -485,7 +485,7 @@
       {
        "kind": "home_electronics",
        "at": [
-        0.2589,
+        0.4732,
         0.0818
        ],
        "rot_deg": 0,
@@ -497,7 +497,7 @@
       {
        "kind": "home_lamp",
        "at": [
-        0.3839,
+        0.6036,
         0.0568
        ],
        "rot_deg": 0,
@@ -514,7 +514,7 @@
       {
        "kind": "home_vessel",
        "at": [
-        0.3393,
+        0.5536,
         0.1023
        ],
        "rot_deg": 0,
@@ -531,7 +531,7 @@
       {
        "kind": "home_decor",
        "at": [
-        0.1875,
+        0.4018,
         0.0682
        ],
        "rot_deg": 0,
@@ -543,7 +543,7 @@
       {
        "kind": "home_shelf",
        "at": [
-        0.625,
+        0.8214,
         0.0
        ],
        "rot_deg": 0,
@@ -553,9 +553,21 @@
        }
       },
       {
+       "kind": "home_shelf",
+       "at": [
+        0.2143,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "fill": 0.6
+       }
+      },
+      {
        "kind": "home_vessel",
        "at": [
-        0.625,
+        0.8214,
         0.0455
        ],
        "rot_deg": 0,

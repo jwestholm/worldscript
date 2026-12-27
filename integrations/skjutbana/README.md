@@ -1,0 +1,47 @@
+# PANG2! i skjutbanan
+
+Skjutbanan använder WorldScript som världsmotor. De är två produkter: WorldScript vet inget om skjutbanan, och
+skjutbanan startar WorldScript som en egen process och pratar över stdin/stdout ([värdprotokollet](../../docs/host-protocol.md)),
+som den redan gör med skyttegravens 3D-motor.
+
+```
+skjutbanan (Python/pygame)                          WorldScript (Godot)
+  menyn: content/menu.json "pang2"
+  GameScene -> content/games/worldscript_game.py
+    kalibrering (som skyttegraven), sedan
+    Popen godot4 ... --window <spelytan> --stdin-shots  ->  ramlöst fönster exakt över spelytan
+    mikrofonens skott (audio_peak_detector)  -- SHOT t ålder -->  fryser, visar bilden 0,28 s före skottet
+    kamerans hål (hit_input, spelytans px)   -- HIT x y b h -->  skjuter genom punkten när bilden släpper
+    <-- [WS] READY / PLAYABLE / FROZEN / THAWED / HIT
+    Godot avslutas (eller ESC)  -> tillbaka till menyn
+```
+
+Filer:
+
+- `worldscript_game.py`: adaptern (källan; kopian i skjutbanan är `content/games/worldscript_game.py`, samma fil)
+- `try_adapter.py`: kör adaptern mot skjutbanans riktiga moduler utan projektor, kamera eller mikrofon
+  (`--menu pang2` bygger spelet via menyn som startGame gör)
+
+## Prova utan hårdvara
+
+    cd worldscript
+    python3 integrations/skjutbana/try_adapter.py --menu pang2
+
+Förväntat: fyra `[WORLDSCRIPT] HIT test<n> <kind>/<material>` (tv:n, bokhyllan, soffan).
+
+## Prov med riktiga skott (projektorn på)
+
+1. Starta skjutbanan som vanligt och välj **PANG2!** i menyn (eller `send_command("startGame", {"id": "pang2"})`).
+   Kalibreringen går först (högst 12 s), sedan öppnas WorldScript över spelytan. Banan är spelbar efter ca 20 s
+   (`[WS] PLAYABLE` i `/data/skjutbana/worldscript_game.log`).
+2. Skjut ett skott på något tydligt (tv:n, en lampa). Väntat i loggen:
+   `[WS] FROZEN ... rewind ~300 ms`, sedan `[WS] THAWED`, sedan `[WS] HIT <id> home_tv/screen u,v`.
+3. Jämför `u,v` med var hålet sitter i duken (andelar av spelytan från övre vänstra hörnet).
+4. Vänster/höger pil byter bana (tangentbordet i Godot-fönstret); ESC/stäng fönstret går tillbaka till menyn.
+
+Om skott inte blir träffar: kontrollera att `[WS] FROZEN` kommer (mikrofonen) och att skjutbanans
+hit_input ger träffar (kameran). Rörelse i bilden ska inte synas mellan bilderna före och efter skottet tack vare
+frysningen med bakåtspolning; kvarvarande rörelse kan justeras med `WORLDSCRIPT_REWIND_S` och `WORLDSCRIPT_FREEZE_S`.
+
+Miljövariabler: `WORLDSCRIPT_DIR`, `WORLDSCRIPT_GODOT`, `WORLDSCRIPT_DEMO`, `WORLDSCRIPT_COLORSAFE`
+(off/mild/medium/strong), `WORLDSCRIPT_FREEZE_S` (1.4), `WORLDSCRIPT_REWIND_S` (0.28), `WORLDSCRIPT_GODOT_ARGS`.

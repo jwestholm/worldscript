@@ -8,6 +8,8 @@ extends Node
 ##                                  läggs i kö medan bilden är fryst och skjuts när den släpper
 ##   FREEZE <s>                     sätter frysningens längd
 ##   REWIND <s>                     hur långt före skottet den frysta bilden är tagen (0 = bilden när skottet kom fram)
+##   KEY <namn>                     en tangent från värden (LEFT, RIGHT, UP, DOWN, ENTER, SPACE, R, ...), när
+##                                  värdens fönster har tangentbordet och WorldScripts fönster bara visar bilden
 ##   QUIT                           avslutar
 ## Svar på stdout: "[WS] READY", "[WS] HIT <id> <träffat> <kronor>", "[WS] FROZEN <t>", "[WS] THAWED".
 ## Ingen nätverkstrafik: bara processens egna strömmar (kontraktet: inget nätverk i spelaren).
@@ -106,9 +108,26 @@ func handle(ln: String) -> void:
 		"REWIND":
 			if a.size() > 1:
 				rewind_s = clampf(float(a[1]), 0.0, RING_S - 0.05)
+		"KEY":
+			if a.size() > 1:
+				_key(a[1])
 		"QUIT":
 			_quit = true
 			get_tree().quit()
+
+
+func _key(name: String) -> void:
+	var names := {"LEFT": KEY_LEFT, "RIGHT": KEY_RIGHT, "UP": KEY_UP, "DOWN": KEY_DOWN, "ENTER": KEY_ENTER,
+		"SPACE": KEY_SPACE, "TAB": KEY_TAB, "BACKSPACE": KEY_BACKSPACE}
+	var code: int = int(names.get(name.to_upper(), OS.find_keycode_from_string(name)))
+	if code == KEY_NONE:
+		return
+	for pressed: bool in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = code as Key
+		ev.physical_keycode = code as Key
+		ev.pressed = pressed
+		Input.parse_input_event(ev)
 
 
 func _playable() -> bool:

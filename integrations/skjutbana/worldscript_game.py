@@ -199,7 +199,14 @@ class WorldScriptGame:
             return SceneSwitch(MenuScene())
         return None
 
+    # tangenter som WorldScript-spelet använder (PANG2!: vänster/höger byter bana); skjutbanans fönster har
+    # tangentbordet, WorldScripts fönster bara visar bilden. ESC hanteras av GameScene (tillbaka till menyn).
+    _KEYS = {pygame.K_LEFT: "LEFT", pygame.K_RIGHT: "RIGHT", pygame.K_UP: "UP", pygame.K_DOWN: "DOWN",
+             pygame.K_RETURN: "ENTER", pygame.K_SPACE: "SPACE"}
+
     def handle_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key in self._KEYS:
+            self._send("KEY %s\n" % self._KEYS[event.key])
         return None
 
     def render(self, screen):
