@@ -19,6 +19,7 @@ skjutbanan (Python/pygame)                          WorldScript (Godot)
 Filer:
 
 - `worldscript_game.py`: adaptern (källan; kopian i skjutbanan är `content/games/worldscript_game.py`, samma fil)
+- `live_check.py`: provskott genom hela kedjan på den riktiga banan (kamera, kalibrering), utan gevär
 - `try_adapter.py`: kör adaptern mot skjutbanans riktiga moduler utan projektor, kamera eller mikrofon
   (`--menu pang2` bygger spelet via menyn som startGame gör)
 
@@ -28,6 +29,15 @@ Filer:
     python3 integrations/skjutbana/try_adapter.py --menu pang2
 
 Förväntat: fyra `[WORLDSCRIPT] HIT test<n> <kind>/<material>` (tv:n, bokhyllan, soffan).
+
+## Prov utan gevär på den riktiga banan (projektorn och kameran på)
+
+    cd /home/jw/skjutbana/skjutbana && python3 /home/jw/worldscript/integrations/skjutbana/live_check.py
+
+Startar PANG2! via automations-API:t, skjuter nio projicerade provskott (`testShot`: skjutbanan ritar ett mörkt
+hål, adaptern skickar det till WorldScript som `DOT` så att det syns överst, ett syntetiskt skottljud fryser bilden)
+och skriver för varje: fryste WorldScript, hittade kameran hålet (`hit_ok` = inom 6 px), vad WorldScript sköt och
+hur långt ifrån. Lappar tavlan och går tillbaka till menyn.
 
 ## Prov med riktiga skott (projektorn på)
 

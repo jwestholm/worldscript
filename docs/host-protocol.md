@@ -26,6 +26,9 @@ processen över stdin/stdout. Inget nätverk används (kontraktet: inget nätver
 | `HIT <x> <y> <b> <h> [id] [sim]` | träff i punkten (x, y) på en yta b × h (värdens spelyta, t.ex. 760 × 580). Läggs i kö medan bilden är fryst eller banan laddar, och skjuts sedan genom samma punkt i bilden. `sim` = 1 för simulerade träffar. Inget skottljud spelas (det har redan smällt på riktigt). |
 | `FREEZE <s>` | frysningens längd i sekunder (standard 1,4; 0 = ingen frysning) |
 | `REWIND <s>` | hur långt före skottet den frysta bilden är (standard 0,28 som skjutbanans skyttegrav; 0 = bilden när skottet kom fram) |
+| `KEY <namn>` | en tangent från värdens fönster (LEFT, RIGHT, UP, DOWN, ENTER, SPACE, ...) |
+| `DOT <x> <y> <b> <h> [r]` | ett mörkt testhål (värdens projicerade provskott) överst i bilden, över frysbilden, som ett hål i duken |
+| `DOTS CLEAR` | tar bort testhålen |
 | `QUIT` | avslutar |
 
 ## stdout
@@ -38,6 +41,7 @@ Rader som börjar med `[WS] ` är svar; allt annat är vanlig logg.
 | `[WS] PLAYABLE` | banan är byggd och går att skjuta på (skrivs igen efter varje ombyggnad) |
 | `[WS] FROZEN <t> at <ms> rewind <ms> ms` / `[WS] THAWED` | bilden står still (och hur gammal den visade bilden är) / rör sig igen |
 | `[WS] HIT <id> <kind>/<material> <u>,<v>` | träffen skjuten; vad kulan träffade först och var (andelar av ytan) |
+| `[WS] DOTS <n>` | antal testhål som visas |
 
 ## Färger för en kamera som letar hål
 

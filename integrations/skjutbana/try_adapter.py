@@ -22,6 +22,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--skjutbana", default="/home/jw/skjutbana/skjutbana")
     ap.add_argument("--seconds", type=float, default=40.0)
+    ap.add_argument("--dot", action="store_true", help="prova testhålen: ett projicerat provskott i mitten (DOT)")
     ap.add_argument("--menu", default="", help="menyns id (t.ex. pang2): bygg spelet som menyn/startGame gör")
     ap.add_argument("--window-at", default="", help="x,y för spelytans hörn (standard: skjutbanans fönster)")
     a = ap.parse_args()
@@ -71,9 +72,18 @@ def main() -> int:
                 game._on_hit(SimpleNamespace(game_x=u * vp.width, game_y=v * vp.height, shot_id=f"test{sent}",
                                              is_simulated=True))
                 print(f"[TRY] skott {sent}: {u:.2f},{v:.2f}", flush=True)
+                if a.dot and sent == 0:
+                    # som automations-API:ts testShot: skjutbanan ritar hålet i sitt fönster; adaptern skickar det vidare
+                    from src.engine.test_shots import test_shots
+                    test_shots.holes.append((vp.left + u * vp.width, vp.top + v * vp.height))
                 sent += 1
             time.sleep(1 / 30)
     finally:
+        if a.dot:   # lappa tavlan: DOTS CLEAR
+            from src.engine.test_shots import test_shots
+            test_shots.clear_holes()
+            outer.update(1 / 30)
+            time.sleep(0.5)
         outer.on_exit()
     print(f"[TRY] klart: {sent} skott, spelbar={game.playable}, logg {game.log_path}")
     return 0 if sent == len(shots) else 1

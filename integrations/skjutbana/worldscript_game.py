@@ -60,6 +60,7 @@ class WorldScriptGame:
         except (OSError, ValueError) as exc:
             print(f"[WORLDSCRIPT] worldscript.json ej läst: {exc!r}", flush=True)
         self.process = None
+        self._dots_sent = 0
         self.font = None
         self.log_path = None
         self._reader = None
@@ -203,11 +204,29 @@ class WorldScriptGame:
                 self.playable = True
             elif ev.startswith("HIT"):
                 print(f"[WORLDSCRIPT] {ev}", flush=True)
+        self._forward_test_holes()
         if self.process is not None and self.process.poll() is not None:
             print(f"[WORLDSCRIPT] avslutades: {self.process.returncode}", flush=True)
             from src.engine.scenes.menu import MenuScene
             return SceneSwitch(MenuScene())
         return None
+
+    def _forward_test_holes(self):
+        """Skjutbanans projicerade provskott (automations-API:ts testShot) ritas i skjutbanans fönster, som ligger
+        under WorldScript-fönstret: skicka hålen vidare så att kameran ser dem (DOT), och töm när tavlan lappas."""
+        try:
+            from src.engine.test_shots import test_shots, RADIUS
+        except Exception:
+            return
+        holes = test_shots.holes
+        if len(holes) < self._dots_sent:
+            self._send("DOTS CLEAR\n")
+            self._dots_sent = 0
+        while self._dots_sent < len(holes):
+            sx, sy = holes[self._dots_sent]
+            gx, gy = sx - self.viewport.left, sy - self.viewport.top
+            self._send(f"DOT {gx:.1f} {gy:.1f} {self.viewport.width} {self.viewport.height} {RADIUS}\n")
+            self._dots_sent += 1
 
     def _opt(self, key, default):
         """WORLDSCRIPT_<NYCKEL> i miljön, annars worldscript.json i spelets mapp, annars standardvärdet."""

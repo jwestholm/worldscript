@@ -1,0 +1,102 @@
+"""Prov av PANG2! på den riktiga skjutbanan utan gevär: projicerade provskott genom hela kedjan.
+
+Skjutbanan måste vara igång (projektor, kamera, kalibrering). Skriptet använder skjutbanans automations-API
+(127.0.0.1:8765, docs/NETWORK_AUTOMATION.md i skjutbanan):
+
+  1. startGame pang2 och väntar tills WorldScript är spelbart (/data/skjutbana/worldscript_game.log)
+  2. testShot på kända punkter: skjutbanan ritar ett mörkt hål (adaptern skickar det till WorldScript som DOT,
+     överst i bilden), skickar ett syntetiskt skottljud (WorldScript fryser), kameran letar hålet
+  3. jämför: provskottets punkt, kamerans träff (testShotResults) och vad WorldScript sköt (`[WS] HIT`)
+  4. clearTestHoles och tillbaka till menyn (keyPress ESC)
+
+    cd /home/jw/skjutbana/skjutbana && python3 /home/jw/worldscript/integrations/skjutbana/live_check.py [--n 9]
+
+Projicerade hål är inte riktiga kulhål (de prövar kedjan spel/motor, inte pappershålets fysik).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import sys
+import time
+from pathlib import Path
+
+LOG = Path("/data/skjutbana/worldscript_game.log")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--skjutbana", default="/home/jw/skjutbana/skjutbana")
+    ap.add_argument("--n", type=int, default=9, help="antal provskott (rutnät 3 x 3, sedan slump)")
+    ap.add_argument("--game", default="pang2")
+    ap.add_argument("--gap", type=float, default=5.0, help="sekunder mellan provskotten")
+    ap.add_argument("--no-start", action="store_true", help="spelet är redan igång")
+    a = ap.parse_args()
+    sys.path.insert(0, a.skjutbana)
+    sys.dont_write_bytecode = True
+    from src.engine.communication.tcp_network_handler import send_command
+    from src.engine.settings import load_viewport_rect
+
+    vp = load_viewport_rect()
+    w, h = (vp.width, vp.height) if vp is not None else (760, 580)
+    log_pos = LOG.stat().st_size if LOG.exists() else 0
+
+    def new_log() -> list[str]:
+        nonlocal log_pos
+        if not LOG.exists():
+            return []
+        with LOG.open("r", errors="replace") as f:
+            f.seek(log_pos)
+            text = f.read()
+            log_pos = f.tell()
+        return text.splitlines()
+
+    if not a.no_start:
+        print("startGame", send_command("startGame", {"id": a.game}), flush=True)
+        t0 = time.time()
+        ready = False
+        while time.time() - t0 < 90 and not ready:
+            ready = any("[WS] PLAYABLE" in ln for ln in new_log())
+            time.sleep(0.5)
+        if not ready:
+            print("WorldScript blev inte spelbart på 90 s (se loggen)", flush=True)
+            return 2
+        time.sleep(2.0)
+    send_command("testShotResults", {})   # töm gamla resultat
+    pts = [(fx * w, fy * h) for fy in (0.3, 0.55, 0.8) for fx in (0.2, 0.5, 0.8)][: a.n]
+    rows = []
+    for i, (gx, gy) in enumerate(pts):
+        r = send_command("testShot", {"mode": "xy", "x": round(gx, 1), "y": round(gy, 1)})
+        time.sleep(a.gap)
+        res = send_command("testShotResults", {}).get("data", {}).get("results", [])
+        ws = [ln for ln in new_log() if "[WS] HIT" in ln or "[WS] FROZEN" in ln]
+        rec = res[-1] if res else {}
+        hits = rec.get("hits") or []
+        best = min(hits, key=lambda x: x.get("error_px", 1e9)) if hits else None
+        ws_hit = next((ln for ln in reversed(ws) if "[WS] HIT" in ln), "")
+        frozen = any("[WS] FROZEN" in ln for ln in ws)
+        uv = ws_hit.split()[-1] if ws_hit else ""
+        ws_err = None
+        if uv:
+            u, v = (float(x) for x in uv.split(","))
+            ws_err = round(math.hypot(u * w - gx, v * h - gy), 1)
+        row = dict(n=i + 1, truth=[round(gx), round(gy)], frozen=frozen, verdict=rec.get("verdict", "inget svar"),
+                   camera_err_px=best.get("error_px") if best else None, ws_hit=" ".join(ws_hit.split()[2:4]),
+                   ws_err_px=ws_err, ok=r.get("success"))
+        rows.append(row)
+        print(json.dumps(row, ensure_ascii=False), flush=True)
+    send_command("clearTestHoles", {})
+    if not a.no_start:
+        send_command("keyPress", ["ESC"])
+    ok = sum(1 for r in rows if r["verdict"] == "hit_ok")
+    fr = sum(1 for r in rows if r["frozen"])
+    print(f"\n{ok}/{len(rows)} hit_ok (kameran inom 6 px), {fr}/{len(rows)} frysta, "
+          f"WorldScript-fel median {sorted([r['ws_err_px'] for r in rows if r['ws_err_px'] is not None] or [-1])[len(rows) // 2 if rows else 0]} px",
+          flush=True)
+    return 0 if ok == len(rows) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
