@@ -490,6 +490,13 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		if edge < INF:
 			csize = clampf(minf(csize, edge * 2.0 * _scale_of(mi)), 0.04, 0.45)
 		_mark(mi, pos, nrm, 3, m, csize)
+		var dies := float(m.get("dies", 0.0))
+		if dies > 0.0 and (n_hits >= 2 or float(Rng.hash32(hash(key) ^ (_n * 2654435761)) & 0xFFFF) / 65536.0 < dies):
+			# en sprucken skärm slocknar oftast (ibland lyser den vidare med sprickan; nästa träff släcker den)
+			var dm := _dead_mat(mi.get_active_material(si))
+			if dm != null:
+				mi.set_surface_override_material(si, dm)
+			_lights_off(ent_node if ent_node != null else mi)
 		_sound_for(m, "sound", pos, -4.0)
 		_burst(pos, nrm, mat_id, 18)
 		res["broke"] = n_hits == 1
@@ -1967,6 +1974,22 @@ func _lights_off(n: Node) -> void:
 			var u := _unlit_mat(a)
 			if u != a:
 				mi.set_surface_override_material(i, u)
+
+
+## Avstängd kopia av en skärm: shaderns "on" = 0 (samma shader), annars ett släckt material. null = som förut.
+func _dead_mat(m: Material) -> Material:
+	if m is ShaderMaterial:
+		var sm := m as ShaderMaterial
+		if sm.shader == null or sm.get_shader_parameter("on") == null:
+			return null
+		var k := "dead_%d" % m.get_instance_id()
+		if not _unlit_cache.has(k):
+			var d := sm.duplicate() as ShaderMaterial
+			d.set_shader_parameter("on", 0.0)
+			_unlit_cache[k] = d
+		return _unlit_cache[k]
+	var u := _unlit_mat(m)
+	return u if u != m else null
 
 
 var _unlit_cache := {}
