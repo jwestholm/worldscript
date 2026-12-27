@@ -138,9 +138,9 @@ rooms = {
             *[small_photo([u, 0.97], 180, h) for u, h in ((0.885, 1.62), (0.91, 1.42), (0.935, 1.6))],  # tre små gamla foton i grupp vid sängarna (foto)
             lamp(1), RAD, curt(2, [0.9, 0.75, 0.4])],
  "o_allrum": [  # Salongen uppe: soffa och fåtöljer, vitrinskåp, gästböcker, kristallkrona (RUM.md)
-              K("old_sofa", at=[0.06, 0.22], rot=90, variant=0),
+              K("old_sofa", at=[0.06, 0.22], rot=90, variant=2),
               K("old_table", at=[0.25, 0.22], variant=1),
-              K("old_chair", at=[[0.42, 0.15], [0.42, 0.3]], rot=[-90, -90], variant=3, count=[2, 2]),
+              K("old_chair", at=[[0.42, 0.15], [0.42, 0.3]], rot=[-90, -90], variant=4, count=[2, 2]),
               K("old_cabinet", at=[0.94, 0.22], rot=-90, variant=1),
               deco(7, [0.975, 0.22], -90, hang=2.28),  # väggur ovanför vitrinskåpet (foto)
               K("bookshelf", at=[0.94, 0.62], rot=-90, variant=1),  # gästböckerna

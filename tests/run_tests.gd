@@ -585,6 +585,19 @@ func _init() -> void:
 	var ob_d: ArrayMesh = ob_k._build(4, Color(0.2, 0.42, 0.3), ds_st)
 	var ob_i: ArrayMesh = ob_k._build(0, Color(0.93, 0.92, 0.87), ds_st)
 	_ok(ob_d.get_aabb().end.y < 0.75 and ob_i.get_aabb().end.y > 1.1, "dagbädden (säng 4) är låg utan gavlar (%.2f m), smidessängen har gavlar (%.2f m)" % [ob_d.get_aabb().end.y, ob_i.get_aabb().end.y])
+	for spec: Array in [["old_sofa", 2, 1.8], ["old_chair", 4, 0.7]]:
+		var cane_kind: Object = Catalog.shared().instance(spec[0])
+		var cane_entity: Dictionary = {"id": "test/rotting", "variant": spec[1]}
+		var blue: Node3D = cane_kind.node(cane_entity, {}, ds_st, null)
+		var green: Node3D = cane_kind.node(cane_entity, {"cushion": "#34503c"}, ds_st, null)
+		var blue_mesh: ArrayMesh = (blue.get_child(0) as MeshInstance3D).mesh
+		var green_mesh: ArrayMesh = (green.get_child(0) as MeshInstance3D).mesh
+		_ok(blue_mesh.get_surface_count() == 2 and blue_mesh.get_aabb().size.x >= float(spec[2])
+			and blue_mesh.get_aabb() == green_mesh.get_aabb()
+			and blue_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] != green_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR],
+			"%s variant %d har en flätad ram och omfärgbara dynor" % [spec[0], spec[1]])
+		blue.free()
+		green.free()
 	var bp_g: Object = load("res://content/generators/building.plan/generator.gd")
 	var bp_p := {"rooms": [{"id": "a", "floor": "1", "rect": [0, 0, 10, 6]}, {"id": "b", "floor": "1", "rect": [10, 0, 14, 6]}],
 		"doors": [{"floor": "1", "at": [10, 2]}], "entrances": [{"at": [3, 6], "side": "+z"}], "stairs": [{"id": "t", "from": "1", "to": "2", "path": [[1, 1], [1, 4]], "w": 0.9}],

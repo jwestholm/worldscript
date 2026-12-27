@@ -4,7 +4,7 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Gammal stol eller fåtölj från prästgården (1900–1950): pinnstol med medaljongrygg, matstol med rosa stoppad sits, röd knapptuftad sammetsfåtölj med frans, eller blå öronlappsfåtölj. Ryggen mot -z.",
+ "summary": "Gammal stol eller fåtölj från prästgården (1900–1950): pinnstol med medaljongrygg, matstol med rosa stoppad sits, röd knapptuftad sammetsfåtölj med frans, eller blå öronlappsfåtölj. Ryggen mot -z. Variant 4 har böjd rottingram, flätad rygg och sarg samt lösa blå och guldfärgade dynor.",
  "tags": [
   "chair",
   "armchair",
@@ -20,8 +20,9 @@
  ],
  "solid": false,
  "height_m": 1.05,
- "variants": 4,
+ "variants": 5,
  "params": {
+  "cushion": {"type": "any", "default": [], "doc": "rottingdynans grundfärg [r,g,b] sRGB eller #rrggbb; tomt ger blått med guldmönster"},
   "wood": {
    "type": "any",
    "default": [],

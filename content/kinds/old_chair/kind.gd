@@ -8,10 +8,17 @@ extends RefCounted
 const Prop = preload("res://content/kinds/_shared/prop.gd")
 const Geo = preload("res://engine/presentation/geo.gd")
 const F = preload("res://content/kinds/_shared/furn.gd")
+const Cane = preload("res://content/kinds/_shared/cane.gd")
 
 
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
-	var v := clampi(int(e.get("variant", 0)), 0, 3)
+	var v: int = clampi(int(e.get("variant", 0)), 0, 4)
+	if v == 4:
+		var cushion: Color = F.color_param(p.get("cushion", []), Cane.CUSHION)
+		return Prop.instance_aged(e, style, "old_chair:rotting:%s" % str(cushion), func() -> ArrayMesh:
+			var surfaces: Dictionary = F.surfaces()
+			Cane.frame(surfaces, 0.73, 0.72, 1, cushion)
+			return F.commit(surfaces, style, 0.5))
 	var wood := F.color_param(p.get("wood", []), Color(0.36, 0.22, 0.12) if v == 0 else Color(0.34, 0.14, 0.08))
 	var seat := F.color_param(p.get("seat", []), Color(0.62, 0.42, 0.42))
 	var key := "old_chair:%d:%s:%s" % [v, wood.to_html(false), seat.to_html(false)]

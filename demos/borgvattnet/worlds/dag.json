@@ -4708,7 +4708,7 @@
         0.22
        ],
        "rot_deg": 90,
-       "variant": 0
+       "variant": 2
       },
       {
        "kind": "old_table",
@@ -4736,7 +4736,7 @@
         -90,
         -90
        ],
-       "variant": 3,
+       "variant": 4,
        "count": [
         2,
         2
