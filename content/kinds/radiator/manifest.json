@@ -40,6 +40,6 @@
   "anchor": "fixed",
   "value_sek": 2500,
   "name": "Element",
-  "liquid": {"_note": "vattenburet element under tryck: ett hål sprutar tills någon stänger ventilen", "color": [0.72, 0.78, 0.8], "jet": true, "seconds": 25, "litres": 3.0}
+  "liquid": {"_note": "vattenburet element under tryck: ett hål sprutar tills någon stänger ventilen", "color": [0.72, 0.78, 0.8], "jet": true, "seconds": 25, "litres": 3.0, "sound": "water_spray", "db": -8}
  }
 }

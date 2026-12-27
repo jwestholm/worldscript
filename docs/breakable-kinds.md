@@ -50,7 +50,7 @@ mer kinden berättar om sig själv.
   "light_requires": ["bulb"],
   "value_sek": 899,                   // (spel) vad saken kostar, används av PANG!
   "part_share": {"smoked": 0.15},     // (spel) ytor som är en utbytbar del: andel av priset när de går sönder
-  "liquid": {"color": [0.72, 0.78, 0.8], "litres": 0.8, "jet": false, "seconds": 25}
+  "liquid": {"color": [0.72, 0.78, 0.8], "litres": 0.8, "jet": false, "seconds": 25, "sound": "water_spray"}
                                       // det som rinner ut när saken går sönder (jet: under tryck, sprutar vid
                                       // första träffen i 'seconds' s); liquid_by_variant: en per variant eller null
 }

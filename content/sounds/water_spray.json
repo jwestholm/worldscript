@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "sound.water_spray",
+ "type": "sound",
+ "summary": "Vatten som sprutar ur ett hål under tryck och smattrar mot golvet.",
+ "tags": [
+  "water",
+  "spray",
+  "leak"
+ ],
+ "recipe": "rain",
+ "synth": {
+  "loop": true,
+  "seconds": 6,
+  "density": 1800,
+  "hiss": 1.0,
+  "lp_hz": 6000
+ },
+ "variants": 1,
+ "gain_db": -6
+}

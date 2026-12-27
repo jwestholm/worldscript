@@ -102,6 +102,13 @@ func setup(context: Object, world_root: Node3D, audio_director: Node, profile: D
 				if m.has(k) and not (m[k] in want):
 					want.append(m[k])
 		var cat: Object = Catalog.shared()
+		# ljud som kindernas vätskor gör (ett element som sprutar)
+		for k_v: Variant in cat.call("of_type", "kind"):
+			var kb: Dictionary = (k_v as Dictionary).get("break", {})
+			var liqs: Array = [kb.get("liquid", {})] + (kb.get("liquid_by_variant", []) as Array)
+			for lq: Variant in liqs:
+				if lq is Dictionary and (lq as Dictionary).has("sound") and not ((lq as Dictionary)["sound"] in want):
+					want.append((lq as Dictionary)["sound"])
 		var have: Array = []
 		for sid: Variant in want:
 			if not (cat.get_entry(cat.resolve(String(sid), "sound")) as Dictionary).is_empty():
@@ -819,7 +826,12 @@ func _leak(ent_node: Node3D, at: Vector3, nrm: Vector3, liq: Dictionary) -> void
 	drops.global_position = at + nrm * 0.01
 	drops.emitting = true
 	var secs := float(liq.get("seconds", 25.0)) if jet else 2.0
+	var snd: Node = null
+	if String(liq.get("sound", "")) != "" and audio != null and audio.has_method("play"):
+		snd = audio.play(String(liq["sound"]), [at.x, at.y, at.z], float(liq.get("db", -8.0)))
 	get_tree().create_timer(secs).timeout.connect(func() -> void:
+		if is_instance_valid(snd):
+			snd.queue_free()
 		if is_instance_valid(drops):
 			drops.emitting = false
 			get_tree().create_timer(2.0).timeout.connect(drops.queue_free))
