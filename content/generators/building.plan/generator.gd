@@ -192,7 +192,23 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 			ln["rect"] = Rect2((ln["rect"] as Rect2).position + o, (ln["rect"] as Rect2).size)
 			st.add_walk(ln["rect"], ln["y0"], ln["y1"], ln["axis"], lid)
 		sw["landing"] = Rect2((s["landing"] as Rect2).position + o, (s["landing"] as Rect2).size)
-		if s.has("landings"):
+		if s.has("winders"):
+			sw["winders"] = []
+			for tread: Dictionary in s["winders"]:
+				var poly := PackedVector2Array()
+				var bounds := Rect2((tread["poly"] as PackedVector2Array)[0] + o, Vector2.ZERO)
+				for local: Vector2 in tread["poly"]:
+					poly.append(local + o)
+					bounds = bounds.expand(local + o)
+				st.add_walk(bounds.grow(0.001), tread["y"], tread["y"], "", lid, poly)
+				sw["winders"].append({"poly": poly, "y": tread["y"], "base": tread["base"]})
+			sw["turn_path"] = []
+			for point: Vector3 in s["turn_path"]:
+				sw["turn_path"].append(point + Vector3(o.x, 0, o.y))
+			sw["holes"] = []
+			for hole: Rect2 in s["holes"]:
+				sw["holes"].append(Rect2(hole.position + o, hole.size))
+		elif s.has("landings"):
 			sw["landings"] = []
 			for lg in s["landings"]:
 				var lgr := Rect2((lg[0] as Rect2).position + o, (lg[0] as Rect2).size)
@@ -543,6 +559,8 @@ func _path_stair(s: Dictionary, floors: Dictionary, g: float) -> Dictionary:
 		P.append(Vector2(float(q[0]), float(q[1])))
 	var n := P.size() - 1
 	var dirs: Array = []
+	var use_winders: bool = s.get("winders", false) and n > 1
+	var turn_run := w * 0.65 * PI * 0.5
 	var total := 0.0
 	var lens: Array = []
 	for i in n:
@@ -552,8 +570,16 @@ func _path_stair(s: Dictionary, floors: Dictionary, g: float) -> Dictionary:
 		var l: float = (P[i] as Vector2).distance_to(P[i + 1]) - (hw if i > 0 else 0.0) - (hw if i < n - 1 else 0.0)
 		lens.append(l)
 		total += l
+	# Solfjädrar förutsätter räta svängar och plats för ett rakt lopp mellan svängarna.
+	for i: int in n - 1:
+		if absf((dirs[i] as Vector2).dot(dirs[i + 1])) > 0.01 or minf(lens[i], lens[i + 1]) <= 0.0:
+			use_winders = false
+	if use_winders:
+		total += turn_run * float(n - 1)
 	var lanes: Array = []
 	var landings: Array = []
+	var winders: Array[Dictionary] = []
+	var turn_path: Array[Vector3] = []
 	var walls: Array = []
 	var holes: Array = []
 	var h := y0
@@ -597,6 +623,10 @@ func _path_stair(s: Dictionary, floors: Dictionary, g: float) -> Dictionary:
 		if i < n - 1:
 			var lr := Rect2((P[i + 1] as Vector2) - Vector2(hw, hw), Vector2(w, w))
 			landings.append([lr, h])
+			if use_winders:
+				var turn_end := h + (y1 - y0) * turn_run / total
+				_winder_turn(P[i + 1], d, dirs[i + 1], w, h, turn_end, winders, turn_path)
+				h = turn_end
 			if h > head:
 				holes.append(lr)
 	# räcke runt hålet i övre golvet: varje kant som inte delas med en annan del av hålet, utom där man kommer upp
@@ -621,9 +651,36 @@ func _path_stair(s: Dictionary, floors: Dictionary, g: float) -> Dictionary:
 		bb = bb.merge(ln["rect"])
 	var lr0: Rect2 = landings[0][0] if not landings.is_empty() else Rect2(arrive_r.get_center(), Vector2.ZERO)
 	var mid0: float = landings[0][1] if not landings.is_empty() else (y0 + y1) * 0.5
-	return {"id": s["id"], "from": s["from"], "to": s["to"], "rect": bb, "entry": "path", "y0": y0, "y1": y1, "mid": mid0,
+	var stair := {"id": s["id"], "from": s["from"], "to": s["to"], "rect": bb, "entry": "path", "y0": y0, "y1": y1, "mid": mid0,
 		"lanes": lanes, "landing": lr0, "landings": landings, "walls": walls, "top": y1 + float(floors[s["to"]]["h"]) - 0.05,
 		"holes": holes, "path": true}
+	if use_winders:
+		stair["winders"] = winders
+		stair["turn_path"] = turn_path
+	return stair
+
+
+## Dela den kvadratiska svängen med radier från innerhörnet. Ytterhörnet
+## läggs till när en kil korsar diagonalen, så att stegen fyller hela bredden.
+static func _winder_turn(c: Vector2, incoming: Vector2, outgoing: Vector2, width: float, low: float, high: float,
+		treads: Array[Dictionary], walk: Array[Vector3]) -> void:
+	var inner := c + (outgoing - incoming) * width * 0.5
+	var radial := func(angle: float) -> Vector2: return incoming * sin(angle) - outgoing * cos(angle)
+	var edge := func(angle: float) -> Vector2:
+		return inner + (radial.call(angle) as Vector2) * (width / maxf(sin(angle), cos(angle)))
+	var count := maxi(3, ceili((high - low) / 0.18))
+	for i: int in count:
+		var a := PI * 0.5 * float(i) / float(count)
+		var b := PI * 0.5 * float(i + 1) / float(count)
+		var polygon := PackedVector2Array([inner, edge.call(a)])
+		if a < PI * 0.25 and b > PI * 0.25:
+			polygon.append(inner + (incoming - outgoing) * width)
+		polygon.append(edge.call(b))
+		var y := lerpf(low, high, float(i + 1) / float(count))
+		var y_base := lerpf(low, high, float(i) / float(count))
+		treads.append({"poly": polygon, "y": y, "base": y_base})
+		var mid := inner + (radial.call((a + b) * 0.5) as Vector2) * width * 0.55
+		walk.append(Vector3(mid.x, (y + y_base) * 0.5, mid.y))
 
 
 static func _rect2(a: Vector2, b: Vector2) -> Rect2:

@@ -56,7 +56,7 @@
   "stairs": {
    "type": "any",
    "default": [],
-   "doc": "[{id, from, to, rect:[x0,z0,x1,z1], entry: +z|-z|+x|-x}] U-trappa: upp från entrésidan, vilplan längst in, tillbaka"
+   "doc": "[{id, from, to, rect:[x0,z0,x1,z1], entry: +z|-z|+x|-x} | {id, from, to, w?, path:[[x,z],...], winders?:bool}]. winders ersätter vilplan i räta svängar med vändsteg"
   },
   "entrances": {
    "type": "any",

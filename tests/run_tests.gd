@@ -382,6 +382,16 @@ func _init() -> void:
 	var flat: float = bv_ctx.structure.ceiling_at(middle.x, middle.y, yellow_y)
 	_ok(absf(knee - yellow_y - 1.2) < 0.01 and absf(flat - yellow_y - 2.55) < 0.01,
 		"Gula rummet har knävägg och plant mittparti före scenbygget")
+	var stair: Dictionary = bv_ctx.structure.buildings["huset"]["stairs"][0]
+	var treads: Array = stair.get("winders", [])
+	var tread_ok := treads.size() == 6 and (stair.get("turn_path", []) as Array).size() == treads.size()
+	var last_tread := float(stair["y0"])
+	for i: int in treads.size():
+		var walk: Vector3 = stair["turn_path"][i]
+		var step: float = bv_ctx.ground(walk.x, walk.z, walk.y)
+		tread_ok = tread_ok and is_equal_approx(step, float(treads[i]["y"])) and step > last_tread
+		last_tread = step
+	_ok(tread_ok, "trappans sex vändsteg har samma stigande höjder i gångytan och turens väg")
 	# väder: katalogen har regn och åska, stilen läser dem
 	_ok(not cat.of_type("weather").is_empty() and cat.resolve("storm", "weather") != "", "väder finns i katalogen")
 	# speglar: spegelkameran står i spegelpunkten och bildfönstret är ytan; spegelytor och spegel-lager

@@ -57,3 +57,16 @@
   - Struktur: väggar stoppar, öppna dörrar går att passera, trappan leder upp till rätt höjd, källaren gör hål i terrängen, byggnaden är deterministisk.
   - Ljud: alla `sound`-manifest renderas utan NaN och med rimlig topp, syntesen är deterministisk, soundscapes pekar på ljud som finns, akustiken stämmer (cell mindre än korridor, ute är ute), `player_enters` på rum och `play` fungerar, okänd soundscape avvisas.
   - Skogens layout-facit är oförändrat.
+
+## Redigera och kontrollera inredningen i spelaren
+
+Med `--edit` markeras synliga föremål med klick. Pilarna flyttar i världens
+x/z-led, Page Up/Down i höjdled och Q/E vrider. Shift ökar steget från 5 till
+50 cm eller från 15 till 90 grader. Ctrl+S skriver `edits` i den aktiva
+världsfilen. Varje post använder entitetens stabila id och anger `move` i
+meter och `rot_deg` i grader. [Fler spelarflaggor](../../README.md).
+
+Logga en turs position med `--tour <namn> --pos-log --no-hud`. `bas` är
+kamerans utjämnade position i x/y/z, `mål` är turens position före utjämning
+och `öga_y` är kamerans slutliga höjd. Det går att avgränsa loggen med
+`--tour-from <sekunder>` och `--tour-until <sekunder>`.

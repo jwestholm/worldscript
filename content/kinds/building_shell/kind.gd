@@ -134,9 +134,15 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		var choles: Array = []
 		for s in spec["stairs"]:
 			if s["to"] == fid:
-				fholes.append(s["rect"])
+				if s.has("winders"):
+					fholes.append_array(s["holes"])
+				else:
+					fholes.append(s["rect"])
 			if s["from"] == fid:
-				choles.append(s["rect"])
+				if s.has("winders"):
+					choles.append_array(s["holes"])
+				else:
+					choles.append(s["rect"])
 		if fid == order[-1] or r.get("burnt", false):
 			for rh in roof_holes:
 				if fid == order[-1]:
@@ -857,7 +863,10 @@ func _stairs(trim: SurfaceTool, stone: SurfaceTool, walls_m: Mesher, schemes: Di
 			var bs2 := Basis(ud, -nn, ud.cross(-nn))
 			var mid3 := start + dd * 0.5 + nn * (0.2 / maxf(-nn.y, 0.3) * 0.5)
 			Geo.box(trim, mid3 - O, Vector3(slope_l * 0.5, 0.02, width * 0.5), soffit, bs2)
-	if s.has("landings"):
+	if s.has("winders"):
+		for tread: Dictionary in s["winders"]:
+			_winder_tread(stone, tread, O, rs.f())
+	elif s.has("landings"):
 		for lg in s["landings"]:
 			_marble_slab(stone, lg[0], float(lg[1]), O, rs)
 	else:
@@ -1058,6 +1067,35 @@ static func _marble_step(st: SurfaceTool, r: Rect2, along_x: bool, neg: bool, d0
 		var rb: Array = rows[k + 1]
 		for j in ra.size() - 1:
 			_quad_vc(st, ra[j], rb[j], rb[j + 1], ra[j + 1], fwd)
+
+
+## Stegets topp och lodräta sättsteg, med samma material som de raka loppen.
+static func _winder_tread(st: SurfaceTool, tread: Dictionary, O: Vector3, tone: float) -> void:
+	var points: PackedVector2Array = tread["poly"]
+	var y: float = tread["y"]
+	var base: float = tread["base"]
+	var col := Color(0.16, 0.12, tone, 1.0)
+	var top := PackedVector3Array()
+	for p: Vector2 in points:
+		top.append(Vector3(p.x, y, p.y) - O)
+	for i: int in range(1, top.size() - 1):
+		var a := top[0]
+		var b := top[i]
+		var c := top[i + 1]
+		var reverse := (b - a).cross(c - a).y > 0.0
+		for p: Vector3 in [a, c, b] if reverse else [a, b, c]:
+			st.set_color(col)
+			st.set_uv(Vector2(p.x + p.z, p.y))
+			st.add_vertex(p)
+	var ctr := Vector3.ZERO
+	for p: Vector3 in top:
+		ctr += p
+	ctr /= float(top.size())
+	var down := Vector3.DOWN * (y - base + 0.02)
+	for i: int in top.size():
+		var a := top[i]
+		var b := top[(i + 1) % top.size()]
+		_quad_vc(st, [a, col], [b, col], [b + down, col], [a + down, col], ((a + b) * 0.5 - ctr).normalized())
 
 
 ## Vilplanet: en marmorplatta med lätt nötning i gångstråket och smuts i hörnen.

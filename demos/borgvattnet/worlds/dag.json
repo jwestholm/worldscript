@@ -1966,6 +1966,7 @@
     "stairs": [
      {
       "id": "trappan",
+      "winders": true,
       "from": "1",
       "to": "2",
       "w": 0.9,

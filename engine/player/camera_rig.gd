@@ -120,6 +120,8 @@ static func stair_point(ctx: Object, stair_ref: String, at: String) -> Array:
 		var lb: Dictionary = s["lanes"][-1]
 		match at:
 			"landing":
+				if s.has("turn_path"):
+					return [s["turn_path"][1]]
 				var lr: Rect2 = s["landing"]
 				return [Vector3(lr.get_center().x, s["mid"], lr.get_center().y)]
 			"bottom":
@@ -401,7 +403,7 @@ static func plan_around(ctx: Object, pts: Array, r: float) -> Array:
 	for i in range(1, pts.size()):
 		var a: Vector3 = out[-1]
 		var b: Vector3 = pts[i]
-		if absf(a.y - b.y) > 0.15:
+		if absf(a.y - b.y) > 0.04:
 			out.append(b)
 			continue
 		var path: Array = ctx.structure.find_path(a, b, r)
@@ -417,7 +419,7 @@ static func plan_around(ctx: Object, pts: Array, r: float) -> Array:
 	for k in range(1, out.size()):
 		var q2: Vector3 = out[k]
 		var last: Vector3 = clean[-1]
-		if q2.distance_to(last) < 0.3 and absf(q2.y - last.y) < 0.15 and k < out.size() - 1:
+		if q2.distance_to(last) < 0.3 and absf(q2.y - last.y) <= 0.04 and k < out.size() - 1:
 			continue
 		clean.append(q2)
 	# runda hörnen (Chaikin, två varv) där den rundade linjen fortfarande är fri: mjuk gång, inga knyckar
@@ -427,7 +429,7 @@ static func plan_around(ctx: Object, pts: Array, r: float) -> Array:
 			var p0: Vector3 = clean[k2 - 1]
 			var p1: Vector3 = clean[k2]
 			var p2: Vector3 = clean[k2 + 1]
-			if absf(p0.y - p1.y) > 0.15 or absf(p2.y - p1.y) > 0.15:
+			if absf(p0.y - p1.y) > 0.04 or absf(p2.y - p1.y) > 0.04:
 				sm.append(p1)
 				continue
 			var a := p1.lerp(p0, minf(0.25, 0.6 / maxf(p1.distance_to(p0), 0.01)))
@@ -574,9 +576,12 @@ static func _transition(ctx: Object, a: Dictionary, b: Dictionary) -> Array:
 		var leave := top - _low_dir(lb) * 0.45
 		var seq := [approach, bottom]
 		# alla vilplan i ordning (en trappa längs en mittlinje kan ha flera svängar)
-		for lg in s.get("landings", [[s["landing"], s["mid"]]]):
-			var lgr: Rect2 = lg[0]
-			seq.append(Vector3(lgr.get_center().x, float(lg[1]), lgr.get_center().y))
+		if s.has("turn_path"):
+			seq.append_array(s["turn_path"])
+		else:
+			for lg: Array in s.get("landings", [[s["landing"], s["mid"]]]):
+				var lgr: Rect2 = lg[0]
+				seq.append(Vector3(lgr.get_center().x, float(lg[1]), lgr.get_center().y))
 		seq.append_array([top, leave])
 		if down:
 			seq.reverse()

@@ -58,8 +58,11 @@ func move_owner(owner: String, xf: Transform2D, lift: float = 0.0, lift_base: bo
 		_nav_cache.clear()
 
 
-func add_walk(rect: Rect2, y0: float, y1: float, axis: String, owner: String) -> void:
-	walks.append({"rect": rect, "y0": y0, "y1": y1, "axis": axis, "owner": owner})
+func add_walk(rect: Rect2, y0: float, y1: float, axis: String, owner: String, polygon: PackedVector2Array = PackedVector2Array()) -> void:
+	var walk := {"rect": rect, "y0": y0, "y1": y1, "axis": axis, "owner": owner}
+	if not polygon.is_empty():
+		walk["polygon"] = polygon
+	walks.append(walk)
 
 
 func add_hole(rect: Rect2) -> void:
@@ -81,6 +84,8 @@ func in_hole(x: float, z: float) -> bool:
 static func walk_height(w: Dictionary, x: float, z: float) -> float:
 	var r: Rect2 = w["rect"]
 	if not r.has_point(Vector2(x, z)):
+		return NAN
+	if w.has("polygon") and not Geometry2D.is_point_in_polygon(Vector2(x, z), w["polygon"]):
 		return NAN
 	match w["axis"]:
 		"x":
