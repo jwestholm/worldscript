@@ -16,9 +16,10 @@ const TEAR := ["fabric", "cloth", "paper", "plant"]
 const TEAR_SHARE := 0.15
 ## En lös sak som hör till föremålet (en skål på hyllan, en tallrik i diskstället): en del av priset var.
 const LOOSE_SHARE := 0.1
-## Vattenskada när ett element börjar spruta (försäkringsbolagens snitt för en vattenskada ligger högre;
-## det här är golvet runt elementet och fukten i bjälklaget under).
-const WATER_SEK := 18000
+## Vattenskada när ett element börjar spruta. En genomsnittlig vattenskada kostar försäkringsbolagen
+## 60 000–100 000 kr (branschsiffror 2017–2021); en läcka som stängs av inom någon minut blir mindre:
+## golvet runt elementet, torkning och fukt i bjälklaget.
+const WATER_SEK := 35000
 
 const Rng = preload("res://engine/core/rng.gd")
 ## Rikoschetter (spelregel): en 5,56-kula studsar mot hårda ytor när den tar flackt, oftare ju flackare.

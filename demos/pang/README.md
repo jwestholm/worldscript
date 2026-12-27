@@ -31,7 +31,7 @@ kedjereaktion) kommer från skjutbanans PANG!; grafiken och fysiken är WorldScr
   tallrikar i diskstället, skärmen och glödlampan i samma skott) och stannar i väggarna. Ett bordsben
   som går av fäller bordet; en kula som stannar i en hyllbräda knäcker den och det som stod där rasar.
   Fönsterrutor får ett hål med sprickor (glasmästaren 2 200 kr per ruta). Ett element som träffas
-  sprutar vatten (vattenskada 18 000 kr); flaskor och vaser rinner ut på bordet eller golvet.
+  sprutar vatten (vattenskada 35 000 kr); flaskor och vaser rinner ut på bordet eller golvet.
 - Rikoschetter (spelregel): kulan studsar ibland mot metall, kakel och golvet när den tar flackt; det
   den träffar efter studsen märks "rikoschett" på fakturan. Lufttryck: lätta saker nära kulbanan
   rubbas. KOMBO när ett skott kostar tre saker eller fler. Ungefär en gång per tio spel blir det en
