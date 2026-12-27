@@ -1598,7 +1598,7 @@
       "type": "office",
       "name": "Expeditionen",
       "scheme": "expeditionen",
-      "decay": 0.0
+      "decay": 0.16
      },
      {
       "id": "n_kammaren",
@@ -2765,17 +2765,17 @@
        "kind": "rug",
        "variants": 1,
        "at": [
-        0.45,
-        0.55
+        0.28,
+        0.64
        ],
        "variant": 4,
        "data": {
         "w": 3.4,
         "d": 2.4,
         "color": [
-         0.3,
-         0.18,
-         0.12
+         0.32,
+         0.075,
+         0.075
         ]
        }
       },
@@ -2783,8 +2783,8 @@
        "kind": "old_table",
        "variants": 1,
        "at": [
-        0.45,
-        0.6
+        0.216,
+        0.79
        ],
        "variant": 2
       },
@@ -2793,20 +2793,20 @@
        "variants": 1,
        "at": [
         [
-         0.35,
-         0.48
+         0.139,
+         0.67
         ],
         [
-         0.55,
-         0.48
+         0.293,
+         0.67
         ],
         [
-         0.35,
-         0.72
+         0.139,
+         0.906
         ],
         [
-         0.55,
-         0.72
+         0.293,
+         0.906
         ]
        ],
        "rot_deg": [
@@ -2819,7 +2819,8 @@
        "count": [
         4,
         4
-       ]
+       ],
+       "by_window": true
       },
       {
        "kind": "old_bed",
@@ -2886,7 +2887,8 @@
        "rot_deg": -90,
        "variant": 3,
        "data": {
-        "hang_y": 1.6
+        "hang_y": 1.6,
+        "shawl_pattern": "peacock"
        }
       },
       {
@@ -2925,7 +2927,10 @@
         0.5
        ],
        "variant": 0,
-       "place": "ceiling"
+       "place": "ceiling",
+       "data": {
+        "arms": 4
+       }
       },
       {
        "kind": "radiator",
@@ -2952,6 +2957,33 @@
        },
        "by_window": true,
        "sill_offset_m": -0.27
+      },
+      {
+       "kind": "table_ornament",
+       "variants": 1,
+       "at": [
+        0.216,
+        0.79
+       ],
+       "variant": 0,
+       "data": {
+        "y_off": 0.755,
+        "flower_color": "#d881a1"
+       }
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.65,
+        0.03
+       ],
+       "variant": 9,
+       "data": {
+        "hang_y": 1.56,
+        "thread": "#274879",
+        "ground": "#eee8d8"
+       }
       }
      ],
      "n_rosa": [
@@ -3241,19 +3273,23 @@
        "kind": "old_table",
        "variants": 1,
        "at": [
-        0.2,
-        0.86
+        0.81,
+        0.665
        ],
-       "rot_deg": 180,
-       "variant": 3
+       "rot_deg": -90,
+       "variant": 3,
+       "data": {
+        "desk_glass": "#c8bea2"
+       }
       },
       {
        "kind": "old_chair",
        "variants": 1,
        "at": [
-        0.2,
-        0.72
+        0.64,
+        0.665
        ],
+       "rot_deg": 90,
        "variant": 0
       },
       {
@@ -3296,7 +3332,8 @@
          0.2,
          0.13,
          0.08
-        ]
+        ],
+        "initials": "A. L."
        }
       },
       {
@@ -3309,10 +3346,10 @@
        "rot_deg": 90,
        "variant": 6,
        "data": {
-        "subject": 7,
         "hang_y": 1.65,
         "tilt_deg": 0.01,
-        "dust": 0.1
+        "dust": 0.1,
+        "backboard_color": "#24372c"
        }
       },
       {
@@ -3456,6 +3493,127 @@
         "text": "Den som sitter under den Högstes beskärm och vilar under den Allsmäktiges skugga,\nhan säger till HERREN: »Min tillflykt och min borg, min Gud, på vilken jag förtröstar.»\n\nTy han räddar dig från fågelfängarens snara, från fördärvets pest.\n\nDu behöver icke frukta för nattens fasor, ej för pilen som flyger om dagen,\nej för pesten som går fram i mörkret, ej för sjukdomen som ödelägger vid middagstiden.\n\n(I marginalen, med blyerts, en darrig hand: »Lördag natten. Steg i salen igen. Läste högt tills det tystnade.»)",
         "table_h": 0.758,
         "foot": "Fritt efter 1917 års kyrkobibel. Anteckningen i marginalen är påhittad i spelet."
+       }
+      },
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.11,
+        0.32
+       ],
+       "rot_deg": 90,
+       "variant": 5
+      },
+      {
+       "kind": "table_ornament",
+       "variants": 1,
+       "at": [
+        0.11,
+        0.32
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "data": {
+        "y_off": 0.69
+       }
+      },
+      {
+       "kind": "table_ornament",
+       "variants": 1,
+       "at": [
+        0.45,
+        0.08
+       ],
+       "variant": 2,
+       "data": {
+        "y_off": 0.568
+       }
+      },
+      {
+       "kind": "picture",
+       "variants": 1,
+       "variant": 4,
+       "place": "window_sill",
+       "data": {
+        "standing": true,
+        "subject": 8,
+        "width_m": 0.12,
+        "height_m": 0.16,
+        "dust": 0.18
+       },
+       "by_window": true,
+       "sill_offset_m": 0.31
+      },
+      {
+       "kind": "picture",
+       "variants": 1,
+       "variant": 7,
+       "place": "window_sill",
+       "data": {
+        "standing": true,
+        "subject": 9,
+        "width_m": 0.12,
+        "height_m": 0.16,
+        "dust": 0.18
+       },
+       "by_window": true,
+       "sill_offset_m": -0.31
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.98,
+        0.34
+       ],
+       "rot_deg": -90,
+       "variant": 10,
+       "data": {
+        "hang_y": 1.64
+       }
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.83,
+        0.97
+       ],
+       "rot_deg": 180,
+       "variant": 11,
+       "data": {
+        "hang_y": 1.7
+       }
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.25,
+        0.97
+       ],
+       "rot_deg": 180,
+       "variant": 9,
+       "data": {
+        "hang_y": 1.59,
+        "striped": true,
+        "thread": "#774c36",
+        "ground": "#c3a484"
+       }
+      },
+      {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.8,
+        0.03
+       ],
+       "variant": 9,
+       "data": {
+        "hang_y": 1.8,
+        "thread": "#292626",
+        "ground": "#ece4d7"
        }
       }
      ],
@@ -4470,7 +4628,8 @@
        "data": {
         "hang_y": 1.64,
         "length_m": 0.82,
-        "angle_deg": -23
+        "angle_deg": -23,
+        "setback_m": 0.074
        }
       },
       {
@@ -4874,19 +5033,26 @@
        "kind": "old_bed",
        "variants": 1,
        "at": [
-        0.7,
-        0.3
+        0.72,
+        0.31
        ],
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "cover": [
+         0.74,
+         0.73,
+         0.62
+        ]
+       }
       },
       {
        "kind": "old_chair",
        "variants": 1,
        "at": [
-        0.25,
-        0.6
+        0.28,
+        0.75
        ],
-       "rot_deg": 90,
+       "rot_deg": 140,
        "variant": 0
       },
       {
@@ -4899,6 +5065,76 @@
        "variants": 1,
        "variant": 2,
        "place": "each_window"
+      },
+      {
+       "kind": "old_table",
+       "variants": 1,
+       "at": [
+        0.6,
+        0.13
+       ],
+       "variant": 4
+      },
+      {
+       "kind": "old_cabinet",
+       "variants": 1,
+       "at": [
+        0.75,
+        0.88
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "data": {
+        "paint": [
+         0.29,
+         0.27,
+         0.22
+        ]
+       }
+      },
+      {
+       "kind": "rug",
+       "variants": 1,
+       "at": [
+        0.51,
+        0.53
+       ],
+       "rot_deg": 270,
+       "variant": 1,
+       "data": {
+        "w": 1.75,
+        "d": 0.7,
+        "color": [
+         0.39,
+         0.32,
+         0.28
+        ]
+       }
+      },
+      {
+       "kind": "picture",
+       "variants": 1,
+       "at": [
+        0.5800000000000001,
+        0.02
+       ],
+       "variant": 7,
+       "data": {
+        "subject": 4,
+        "hang_y": 1.53,
+        "tilt_deg": 0.01,
+        "dust": 0.1
+       }
+      },
+      {
+       "kind": "old_lamp",
+       "variants": 1,
+       "at": [
+        0.5,
+        0.5
+       ],
+       "variant": 1,
+       "place": "ceiling"
       }
      ],
      "o_forrad": [

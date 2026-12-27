@@ -293,6 +293,39 @@ vec3 cross_collection(vec2 uv, vec2 p, out float silver) {
 	return mix(cloth, metal, silver);
 }
 
+// Fristående andaktsbilder. Figurerna byggs av målade färgfält och konturer.
+vec3 devotional(vec2 uv, bool mary) {
+	vec2 p = vec2((uv.x - 0.5) * aspect, uv.y);
+	vec3 gold = vec3(0.7, 0.5, 0.23) * (0.86 + 0.19 * fbm4(p * 32.0));
+	vec3 c = gold * 0.72;
+	vec2 h = p - vec2(0.0, 0.65);
+	float halo = length(h);
+	c = mix(c, gold, (1.0 - smoothstep(0.201, 0.208, halo)));
+	c *= 1.0 - 0.32 * (1.0 - smoothstep(0.002, 0.007, abs(halo - 0.187)));
+	vec3 robe = mary ? vec3(0.36, 0.10, 0.10) : vec3(0.23, 0.32, 0.38);
+	float shoulders = length((p - vec2(0.0, 0.13)) / vec2(0.26, 0.37));
+	c = mix(c, robe * (0.86 + 0.18 * cos(p.x * 62.0 + p.y * 8.0)), 1.0 - smoothstep(0.985, 1.01, shoulders));
+	float hair = length((h + vec2(0.0, 0.044)) / vec2(0.126, 0.195));
+	c = mix(c, mary ? robe : vec3(0.21, 0.13, 0.086), 1.0 - smoothstep(0.97, 1.01, hair));
+	float head = length(h / vec2(0.083, 0.12));
+	vec3 skin = vec3(0.65, 0.44, 0.28) * (0.92 + 0.18 * fbm2(h * 30.0));
+	c = mix(c, skin, 1.0 - smoothstep(0.98, 1.02, head));
+	vec2 f = vec2(abs(h.x), h.y);
+	float eye = length((f - vec2(0.031, 0.017)) / vec2(0.021, 0.007));
+	c = mix(c, vec3(0.22, 0.12, 0.07), 1.0 - smoothstep(0.7, 1.0, eye));
+	if (mary) {
+		vec2 child = p - vec2(0.105, 0.406);
+		c = mix(c, gold * 1.08, 1.0 - smoothstep(0.115, 0.121, length(child)));
+		c = mix(c, vec3(0.76, 0.57, 0.29), 1.0 - smoothstep(0.97, 1.03, length((child + vec2(0.03, 0.126)) / vec2(0.091, 0.15))));
+		c = mix(c, skin * 1.08, 1.0 - smoothstep(0.95, 1.03, length(child / vec2(0.049, 0.058))));
+	} else {
+		float beard = length((h + vec2(0.0, 0.079)) / vec2(0.068, 0.064));
+		c = mix(c, vec3(0.25, 0.14, 0.09), 1.0 - smoothstep(0.86, 1.0, beard));
+		c = mix(c, skin * 0.8, 1.0 - smoothstep(0.8, 1.12, length((h + vec2(0.0, 0.066)) / vec2(0.032, 0.009))));
+	}
+	return c;
+}
+
 void fragment() {
 	vec2 uv = UV;
 	uv.y = 1.0 - uv.y;
@@ -311,6 +344,7 @@ void fragment() {
 	else if (sj == 5) c = boy(uv, p);
 	else if (sj == 6) c = reclining(uv, p);
 	else if (sj == 7) c = cross_collection(uv, p, silver);
+	else if (sj == 8 || sj == 9) c = devotional(uv, sj == 8);
 	else {
 		// 4: porträttfoto (journalfoto): samma gestalt, sepia, korn och vinjett; ansiktet repat
 		vec3 pc = portrait(uv, p);

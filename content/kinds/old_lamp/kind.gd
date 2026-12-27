@@ -28,9 +28,10 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var glow := clampf((dk - 0.15) / 0.6, 0.0, 1.0)
 	var root: Node3D = HauntNode.new()
 	var bowl: Color = F.color_param(p.get("glass_color", []), FROST) if v == 2 else FROST
-	var mesh_key: String = "old_lamp:%d:%.1f:%.2f:%s" % [v, cond, snappedf(glow, 0.05), str(bowl)]
+	var arms: int = clampi(int(p.get("arms", 3)), 3, 6) if v == 0 else 3
+	var mesh_key: String = "old_lamp:%d:%.1f:%.2f:%s:%d" % [v, cond, snappedf(glow, 0.05), str(bowl), arms]
 	var mesh: ArrayMesh = style.cached(mesh_key, func() -> ArrayMesh:
-		return _build(v, cond, snappedf(glow, 0.05), style, bowl))
+		return _build(v, cond, snappedf(glow, 0.05), style, bowl, arms))
 	if v == 3:
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
@@ -119,7 +120,7 @@ static func _glass_mat(style: Object, key: String, col: Color, emit: Color, glow
 		return m)
 
 
-static func _build(v: int, cond: float, glow: float, style: Object, bowl: Color = FROST) -> ArrayMesh:
+static func _build(v: int, cond: float, glow: float, style: Object, bowl: Color = FROST, arms: int = 3) -> ArrayMesh:
 	var parts := PG.Parts.new()
 	var br := parts.get_st("brass")
 	var w := Color.WHITE
@@ -132,8 +133,8 @@ static func _build(v: int, cond: float, glow: float, style: Object, bowl: Color 
 			# mittstammen: balustrar, en kula och en ekollon nedtill
 			PG.lathe(br, [[0.0, 0.012], [-0.02, 0.012], [-0.03, 0.02], [-0.06, 0.012], [-0.09, 0.016], [-0.11, 0.03], [-0.15, 0.045],
 				[-0.19, 0.04], [-0.21, 0.02], [-0.25, 0.015], [-0.28, 0.03], [-0.3, 0.04], [-0.32, 0.03], [-0.36, 0.012], [-0.38, 0.0]].map(func(q: Array) -> Array: return [q[0], q[1]]), w, 0.0, 0.0, 16)
-			for k in 3:
-				var a := TAU * float(k) / 3.0 + PI / 6.0
+			for k: int in arms:
+				var a: float = TAU * float(k) / float(arms) + PI / 6.0
 				var d := Vector3(cos(a), 0, sin(a))
 				# armen: ut och upp i en S-båge, sedan ner till skärmhållaren
 				var pts: Array = []

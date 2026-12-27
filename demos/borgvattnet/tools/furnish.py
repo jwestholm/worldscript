@@ -25,8 +25,8 @@ def plant(v, colors, offset=0.25):
                 by_window=True, sill_offset_m=offset)
 DARK_CHAIR = {"wood": [0.08, 0.055, 0.045], "seat": [0.3, 0.2, 0.19]}  # salens svartbetsade matstolar
 def lamp(v, data=None): return K("old_lamp", at=[0.5, 0.5], variant=v, place="ceiling", data=data)
-def deco(v, at, rot, text=None, hang=1.55):
-    d = {"hang_y": hang}
+def deco(v, at, rot, text=None, hang=1.55, **data):
+    d = {"hang_y": hang, **data}
     if text: d["text"] = text
     return K("wall_decor", at=at, rot=rot, variant=v, data=d)
 PIC_FRAME = {0: 0, 1: 1, 2: 2, 3: 3, 4: 7, 5: 4, 6: 5, 7: 6}  # motiv -> ram (stående ram för porträtten)
@@ -34,6 +34,10 @@ def small_photo(at, rot, hang):  # litet gammalt porträttfoto i svart fotoram
     r = pic(4, at, rot, hang)
     r["data"] = dict(r["data"], width_m=0.09, height_m=0.13)
     return r
+def sill_picture(subject, frame, offset):
+    return dict(K("picture", variant=frame, place="window_sill",
+                  data={"standing": True, "subject": subject, "width_m": 0.12, "height_m": 0.16, "dust": 0.18}),
+                by_window=True, sill_offset_m=offset)
 def pic(subject, at, rot, hang=1.6): return K("picture", at=at, rot=rot, variant=PIC_FRAME[subject], data={"subject": subject, "hang_y": hang, "tilt_deg": 0.01, "dust": 0.1})
 rooms = {
  "n_hall": [K("rug", at=[0.66, 0.5], rot=90, variant=1, data={"w": 4.4, "d": 0.8}),
@@ -43,15 +47,16 @@ rooms = {
             deco(2, [0.97, 0.38], -90, "Herren välsigne detta hus"), lamp(2),
             pic(3, [0.97, 0.6], -90)],
  "n_exp": [  # Expeditionen: tre sängar med gröna överkast, påfågelsjalen, spegel över tvättkommoden, bord med fyra stolar (RUM.md)
-           K("rug", at=[0.45, 0.55], rot=0, variant=4, data={"w": 3.4, "d": 2.4, "color": [0.3, 0.18, 0.12]}),
-           K("old_table", at=[0.45, 0.6], rot=0, variant=2),
-           K("old_chair", at=[[0.35, 0.48], [0.55, 0.48], [0.35, 0.72], [0.55, 0.72]], rot=[0, 0, 180, 180], variant=1, count=[4, 4]),
+           K("rug", at=[0.28, 0.64], variant=4, data={"w": 3.4, "d": 2.4, "color": [0.32, 0.075, 0.075]}),
+           K("old_table", at=[0.216, 0.79], variant=2),
+           dict(K("old_chair", at=[[0.139, 0.67], [0.293, 0.67], [0.139, 0.906], [0.293, 0.906]],
+                  rot=[0, 0, 180, 180], variant=1, count=[4, 4]), by_window=True),
            K("old_bed", at=[[0.88, 0.3], [0.88, 0.62]], rot=[-90, -90], variant=4, count=[2, 2]),
            K("old_bed", at=[0.45, 0.13], rot=0, variant=4),
            K("old_cabinet", at=[0.04, 0.42], rot=90, variant=0), deco(4, [0.02, 0.42], 90, hang=1.75),
-           deco(3, [0.97, 0.46], -90, hang=1.6),
+           deco(3, [0.97, 0.46], -90, hang=1.6, shawl_pattern="peacock"),
            deco(2, [0.45, 0.02], 0, "Jag är A och O, begynnelsen och änden", hang=1.6),
-           pic(0, [0.2, 0.02], 0), lamp(0), RAD, curt(2)],
+           pic(0, [0.2, 0.02], 0), lamp(0, {"arms": 4}), RAD, curt(2)],
  "n_rosa": [  # Rosa rummet: cerise spetsgardiner, vit moraklocka, Madonnan, runt bord med spetsduk, röd sammetsfåtölj (RUM.md)
             K("old_bed", at=[0.8, 0.64], rot=180, variant=0),  # gaveln mot innerväggen, inte mot fönstret
             K("old_table", at=[0.35, 0.2], variant=0),
@@ -70,11 +75,13 @@ rooms = {
            K("wood_bin", at=[0.108, 0.7475], variant=0, data={"fill": 9})],
  "n_kammaren": [  # prästens mottagningsrum: kors på alla väggar, golvur, rosa säng, kistan, bibeln på bordet (RUM.md)
                 K("old_table", at=[0.3, 0.55], variant=1),
-                K("old_table", at=[0.2, 0.86], rot=180, variant=3), K("old_chair", at=[0.2, 0.72], rot=0, variant=0),
+                K("old_table", at=[0.81, 0.665], rot=-90, variant=3, data={"desk_glass": "#c8bea2"}),
+                K("old_chair", at=[0.64, 0.665], rot=90, variant=0),
                 K("old_bed", at=[0.82, 0.22], rot=-90, variant=0, data={"cover": [0.78, 0.32, 0.42]}),
                 K("mora_clock", at=[0.07, 0.1], rot=45, variant=1),
-                K("old_cabinet", at=[0.45, 0.08], rot=0, variant=2, data={"paint": [0.2, 0.13, 0.08]}),  # mörk ekkista som på fotot
-                pic(7, [0.03, 0.55], 90, 1.65), deco(1, [0.25, 0.03], 0, hang=1.8), deco(1, [0.7, 0.97], 180, hang=1.75),
+                K("old_cabinet", at=[0.45, 0.08], rot=0, variant=2, data={"paint": [0.2, 0.13, 0.08], "initials": "A. L."}),  # illustrativa initialer
+                K("picture", at=[0.03, 0.55], rot=90, variant=6, data={"hang_y": 1.65, "tilt_deg": 0.01, "dust": 0.1, "backboard_color": "#24372c"}),
+                deco(1, [0.25, 0.03], 0, hang=1.8), deco(1, [0.7, 0.97], 180, hang=1.75),
                 deco(0, [0.62, 0.03], 0), deco(1, [0.03, 0.85], 90, hang=1.8),
                 pic(4, [0.5, 0.97], 180, 1.65), pic(4, [0.44, 0.03], 0, 1.6),
                 K("rug", at=[0.35, 0.55], variant=4, data={"w": 2.0, "d": 1.4, "color": [0.6, 0.5, 0.36]}), lamp(2), RAD, curt(2, [0.62, 0.64, 0.7])],
@@ -128,7 +135,7 @@ rooms = {
            deco(2, [0.075, 0.02], 0, "Låt barnen komma till mig", hang=1.5),
            K("rug", at=[0.5, 0.6], variant=4, data={"w": 3.4, "d": 2.2, "color": [0.47, 0.105, 0.1]}),
            lamp(2, {"glass_color": "#5c8b69"}), RAD, curt(1, [0.07, 0.11, 0.38]),
-           K("wall_crack", at=[0.64, 0.0], rot=0, data={"hang_y": 1.64, "length_m": 0.82, "angle_deg": -23})],
+           K("wall_crack", at=[0.64, 0.0], rot=0, data={"hang_y": 1.64, "length_m": 0.82, "angle_deg": -23, "setback_m": 0.074})],
  "o_gula": [  # Gula rummet (speglas): två sängar med huvudändan mot gavelfönstret, bonaden "Små små ord", sjalen (RUM.md)
             K("old_bed", at=[[0.82, 0.2], [0.82, 0.8]], rot=[-90, -90], variant=2, count=[2, 2], data={"cover": [0.56, 0.44, 0.3]}),  # rutiga brunbeige överkast (foto)
             K("old_table", at=[0.95, 0.5], rot=-90, variant=4),
@@ -150,7 +157,13 @@ rooms = {
               K("old_chair", at=[0.15, 0.6], rot=90, variant=0),
               K("abacus", at=[0.76, 0.06], rot=0), K("old_lamp", at=[0.28, 0.22], variant=5, place="ceiling"), RAD, curt(2),  # kristallkronan över soffgruppen (foto)
               dict(K("old_chair", at=[0.32, 0.92], rot=175, variant=5), by_window=True)],
- "o_kammare": [K("old_bed", at=[0.3, 0.3], rot=0, variant=0), K("old_chair", at=[0.75, 0.6], rot=-90, variant=0), RAD, curt(2)],
+ "o_kammare": [  # påhittat gästrum, med fritt stråk från dörren till sängen och fönstret
+               K("old_bed", at=[0.28, 0.31], variant=0, data={"cover": [0.74, 0.73, 0.62]}),
+               K("old_chair", at=[0.72, 0.75], rot=-140, variant=0), RAD, curt(2),
+               K("old_table", at=[0.40, 0.13], variant=4),
+               K("old_cabinet", at=[0.25, 0.88], rot=180, variant=2, data={"paint": [0.29, 0.27, 0.22]}),
+               K("rug", at=[0.49, 0.53], rot=90, variant=1, data={"w": 1.75, "d": 0.70, "color": [0.39, 0.32, 0.28]}),
+               pic(4, [0.42, 0.02], 0, 1.53), lamp(1)],
  "o_forrad": [K("old_cabinet", at=[0.3, 0.9], rot=180, variant=2), K("old_cabinet", at=[0.7, 0.92], rot=180, variant=1)],
  "o_linne": [K("toilet", at=[0.1, 0.5], rot=90), K("sink", at=[0.4, 0.06], rot=0), RAD, curt(2)],
  "o_vind": [K("attic_stair", at=[0.075, 0.5], rot=90, variant=0, data={"h": 2.55, "run": 1.6}), K("attic_stair", at=[0.93, 0.5], rot=-90, variant=1), K("old_cabinet", at=[0.5, 0.15], rot=0, variant=2),
@@ -204,6 +217,20 @@ rooms["n_rosa"].append(plant(0, [0.97, 0.71, 0.78]))
 rooms["o_bla"].append(plant(2, [0.91, 0.55, 0.16], -0.23))
 rooms["o_gula"].append(plant(0, [0.81, 0.20, 0.13]))
 
+rooms["n_exp"].extend([
+    K("table_ornament", at=[0.216, 0.79], variant=0, data={"y_off": 0.755, "flower_color": "#d881a1"}),
+    deco(9, [0.65, 0.03], 0, hang=1.56, thread="#274879", ground="#eee8d8"),
+])
+rooms["n_kammaren"].extend([
+    K("old_cabinet", at=[0.11, 0.32], rot=90, variant=5),
+    K("table_ornament", at=[0.11, 0.32], rot=90, variant=1, data={"y_off": 0.69}),
+    K("table_ornament", at=[0.45, 0.08], variant=2, data={"y_off": 0.568}),
+    sill_picture(8, 4, 0.31), sill_picture(9, 7, -0.31),
+    deco(10, [0.98, 0.34], -90, hang=1.64), deco(11, [0.83, 0.97], 180, hang=1.7),
+    deco(9, [0.25, 0.97], 180, hang=1.59, striped=True, thread="#774c36", ground="#c3a484"),
+    deco(9, [0.8, 0.03], 0, hang=1.80, thread="#292626", ground="#ece4d7"),
+])
+
 MIRROR_X = {"o_bla", "o_gula", "o_grat", "o_kammare", "o_forrad"}
 def _mx(r):
     r = dict(r)
@@ -228,5 +255,8 @@ layer = {"use": "interior.furnish", "id": "inredning", "params": {"building": "h
 d['layers'] = [L for L in d['layers'] if L['id'] != 'inredning']
 idx = [i for i, L in enumerate(d['layers']) if L['id'] == 'huset'][0]
 d['layers'].insert(idx + 1, layer)
+# Blomstertapeten i Expeditionen är blek och något sliten.
+expedition = next(room for room in d['layers'][idx]['params']['rooms'] if room['id'] == 'n_exp')
+expedition['decay'] = 0.16
 json.dump(d, open(p, 'w'), ensure_ascii=False, indent=1)
 print("saknas:", sorted(missing))

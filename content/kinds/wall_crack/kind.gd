@@ -30,7 +30,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	mark.mesh = mesh
 	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var root: Node3D = Node3D.new()
-	mark.position = Vector3(0, float(p.get("hang_y", 1.6)), -0.018)
+	mark.position = Vector3(0, float(p.get("hang_y", 1.6)), -float(p.get("setback_m", 0.018)))
 	root.add_child(mark)
 	return root
 

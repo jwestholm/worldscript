@@ -32,6 +32,13 @@ func haunt(name: String, env: Dictionary) -> void:
 		"pic_fall":
 			fallen = true
 			_done_after(3.0)
+			if get_meta("standing", false):
+				# En stående ram tippar fram över sin fot på underlaget.
+				var tip: Tween = create_tween().set_parallel(true)
+				tip.tween_property(hang, "rotation:x", PI * 0.5, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				tip.tween_property(hang, "position:y", 0.06, 0.36)
+				tip.chain().tween_callback(func() -> void: _sound(env, "sound.thud", hang.position, -10.0))
+				return
 			var floor_drop := hang.position.y - 0.25
 			var tw3 := create_tween()
 			tw3.tween_property(hang, "rotation:z", hang.rotation.z + rng.randf_range(-0.3, 0.3), 0.15)

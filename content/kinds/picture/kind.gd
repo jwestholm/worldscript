@@ -4,6 +4,7 @@ extends RefCounted
 ## noden "Hang" sitter vid spiken så att den kan luta, svänga och falla (picture_node.gd).
 const Rng = preload("res://engine/core/rng.gd")
 const Geo = preload("res://engine/presentation/geo.gd")
+const Furn = preload("res://content/kinds/_shared/furn.gd")
 const Wear = preload("res://engine/presentation/wear.gd")
 const PictureNode = preload("res://content/kinds/picture/picture_node.gd")
 const SHADER = preload("res://content/kinds/picture/picture.gdshader")
@@ -33,9 +34,11 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var sid := absi(hash(String(e.get("id", ""))))
 	var rs := Geo.stream(sid)
 	var root: Node3D = PictureNode.new()
-	var hang_y := float(p.get("hang_y", 1.55))
+	var standing: bool = bool(p.get("standing", false))
+	root.set_meta("standing", standing)
+	var hang_y: float = h * 0.5 + fw if standing else float(p.get("hang_y", 1.55))
 	var top := hang_y + h * 0.5 + fw
-	var nail := Vector3(0, top + 0.07, -0.015)
+	var nail: Vector3 = Vector3.ZERO if standing else Vector3(0, top + 0.07, -0.015)
 	var hang := Node3D.new()
 	hang.name = "Hang"
 	hang.position = nail
@@ -53,24 +56,45 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	fmi.mesh = fm
 	fmi.position = Vector3(0, hang_y, fd * 0.5 + 0.005) - nail
 	hang.add_child(fmi)
-	# tråden upp till spiken och spiken själv
-	var wire := Geo.begin()
-	var tl := Vector3(-w * 0.3, hang_y + h * 0.5 + fw * 0.6, 0.004) - nail
-	var tr := Vector3(w * 0.3, hang_y + h * 0.5 + fw * 0.6, 0.004) - nail
-	Geo.cylinder(wire, tl, Vector3.ZERO, 0.0012, 4, Color(0.3, 0.28, 0.25), false)
-	Geo.cylinder(wire, tr, Vector3.ZERO, 0.0012, 4, Color(0.3, 0.28, 0.25), false)
-	var wm := ArrayMesh.new()
-	Geo.commit(wire, wm, Wear.material(style, "iron", [0.3, 0.28, 0.25], 0.8))
-	var wmi := MeshInstance3D.new()
-	wmi.mesh = wm
-	hang.add_child(wmi)
-	var nl := Geo.begin()
-	Geo.cylinder(nl, nail + Vector3(0, 0, -0.01), nail + Vector3(0, 0.004, 0.02), 0.002, 5, Color(0.25, 0.2, 0.15), false)
-	var nm := ArrayMesh.new()
-	Geo.commit(nl, nm, Wear.material(style, "iron", [0.25, 0.2, 0.15], 0.9))
-	var nmi := MeshInstance3D.new()
-	nmi.mesh = nm
-	root.add_child(nmi)
+	if standing:
+		# Stödet står på underlaget och möter ramens baksida under mitten.
+		var stand: SurfaceTool = Geo.begin()
+		Furn.rod(stand, [Vector3(0, 0.002, -0.065), Vector3(0, hang_y * 0.72, -0.009)], 0.008, Color(0.16, 0.098, 0.057))
+		var support: MeshInstance3D = MeshInstance3D.new()
+		var stand_mesh: ArrayMesh = ArrayMesh.new()
+		Geo.commit(stand, stand_mesh, style.aged_mat("picture_support", 0.6))
+		support.mesh = stand_mesh
+		root.add_child(support)
+	else:
+		# tråden upp till spiken och spiken själv
+		var wire := Geo.begin()
+		var tl := Vector3(-w * 0.3, hang_y + h * 0.5 + fw * 0.6, 0.004) - nail
+		var tr := Vector3(w * 0.3, hang_y + h * 0.5 + fw * 0.6, 0.004) - nail
+		Geo.cylinder(wire, tl, Vector3.ZERO, 0.0012, 4, Color(0.3, 0.28, 0.25), false)
+		Geo.cylinder(wire, tr, Vector3.ZERO, 0.0012, 4, Color(0.3, 0.28, 0.25), false)
+		var wm := ArrayMesh.new()
+		Geo.commit(wire, wm, Wear.material(style, "iron", [0.3, 0.28, 0.25], 0.8))
+		var wmi := MeshInstance3D.new()
+		wmi.mesh = wm
+		hang.add_child(wmi)
+		var nl := Geo.begin()
+		Geo.cylinder(nl, nail + Vector3(0, 0, -0.01), nail + Vector3(0, 0.004, 0.02), 0.002, 5, Color(0.25, 0.2, 0.15), false)
+		var nm := ArrayMesh.new()
+		Geo.commit(nl, nm, Wear.material(style, "iron", [0.25, 0.2, 0.15], 0.9))
+		var nmi := MeshInstance3D.new()
+		nmi.mesh = nm
+		root.add_child(nmi)
+	if not standing and p.has("backboard_color"):
+		var board_color: Color = Furn.color_param(p["backboard_color"], Color(0.17, 0.23, 0.18))
+		var backing: MeshInstance3D = MeshInstance3D.new()
+		backing.mesh = style.cached("picture_backboard:%s" % str([w, h, fw, board_color]), func() -> ArrayMesh:
+			var st: SurfaceTool = Geo.begin()
+			Geo.box(st, Vector3.ZERO, Vector3(w * 0.5 + fw + 0.11, h * 0.5 + fw + 0.11, 0.038), board_color)
+			var panel: ArrayMesh = ArrayMesh.new()
+			Geo.commit(st, panel, style.aged_mat("picture_backboard", 0.85))
+			return panel)
+		backing.position = Vector3(0, hang_y, -0.045)
+		root.add_child(backing)
 	# bilden
 	var q := QuadMesh.new()
 	q.size = Vector2(w, h)
@@ -91,9 +115,10 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	hang.add_child(cmi)
 	# hänger lite snett; ibland mycket
 	var tilt := float(p.get("tilt_deg", 0.0))
-	if tilt == 0.0:
+	if tilt == 0.0 and not standing:
 		tilt = rs.rng(-3.0, 3.0) if rs.rng(0.0, 1.0) > 0.18 else rs.rng(9.0, 24.0) * (1.0 if rs.rng(0.0, 1.0) < 0.5 else -1.0)
-	hang.rotation.z = deg_to_rad(tilt)
+	hang.rotation.x = deg_to_rad(-9.0) if standing else 0.0
+	hang.rotation.z = 0.0 if standing else deg_to_rad(tilt)
 	root.add_to_group("wipeable")
 	return root
 

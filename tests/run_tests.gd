@@ -404,6 +404,26 @@ func _init() -> void:
 	_ok(laundry.size() == 1, "tvättlinan har entitet och rums-id i vindsförrådet")
 	_test_roof_lining(bv, st_day)
 	_test_kitchen(bv_built["layout"], bv_ctx.structure, st_day)
+	var room_props: Array = bv_built["layout"]["entities"]
+	var sill_frames: Array = room_props.filter(func(e: Dictionary) -> bool:
+		return e["kind"] == "picture" and e["data"].get("standing", false))
+	var sill_ok: bool = sill_frames.size() == 2
+	for e: Dictionary in sill_frames:
+		var frame_data: Dictionary = e["data"]
+		var frame_room: Dictionary = bv_ctx.structure.room(frame_data["room"])
+		sill_ok = sill_ok and frame_data["room"] == "huset/n_kammaren" \
+			and absf(float(e["y"]) - float(frame_room["y"]) - float(frame_data["win_y0"]) - 0.005) < 0.001
+	_ok(sill_ok, "Kammarens två stående andaktsbilder placeras på fönsterbänken")
+	var ornaments: Array = room_props.filter(func(e: Dictionary) -> bool: return e["kind"] == "table_ornament")
+	var ornaments_ok: bool = ornaments.size() == 3
+	var ornament_kind: Object = cat.instance("table_ornament")
+	for e: Dictionary in ornaments:
+		var ornament: Node3D = ornament_kind.node(e, e["data"], st_day, bv_ctx)
+		var ornament_mesh: ArrayMesh = (ornament.get_child(0) as MeshInstance3D).mesh
+		ornaments_ok = ornaments_ok and ornament_mesh.get_surface_count() > 0
+		ornaments_ok = ornaments_ok and (int(e["variant"]) != 1 or ornament.has_node("Globe"))
+		ornament.free()
+	_ok(ornaments_ok, "vas, jordglob och skrin placeras i huset och får geometri")
 	var stair: Dictionary = bv_ctx.structure.buildings["huset"]["stairs"][0]
 	var treads: Array = stair.get("winders", [])
 	var tread_ok := treads.size() == 6 and (stair.get("turn_path", []) as Array).size() == treads.size()

@@ -4,7 +4,7 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Gamla skåp och förvaring från prästgården (1850–1950): tvättkommod med marmorskiva, porslinsfat och kanna (gräddvit, flagnande), högt klädskåp med fyllningsdörrar och kornisch (högra dörren kan glida upp, en vit klänning hänger därinne), rosmålad allmogekista med järnband, byrå med hög snidad spegel, eller golvspegel i snidad ram. Speglarna är riktiga spegelytor.",
+ "summary": "Gamla skåp och förvaring från prästgården (1850–1950): tvättkommod med marmorskiva, porslinsfat och kanna (gräddvit, flagnande), högt klädskåp med fyllningsdörrar och kornisch (högra dörren kan glida upp, en vit klänning hänger därinne), rosmålad allmogekista med järnband, byrå med hög snidad spegel, eller golvspegel i snidad ram. Variant 5 är ett lågt enlucksskåp. Speglarna är riktiga spegelytor.",
  "tags": [
   "cabinet",
   "wardrobe",
@@ -25,8 +25,9 @@
  ],
  "solid": true,
  "height_m": 2.1,
- "variants": 5,
+ "variants": 6,
  "params": {
+  "initials": {"type": "string", "default": "", "doc": "upp till åtta tecken ristade på kistans (2) framsida"},
   "paint": {
    "type": "any",
    "default": [],

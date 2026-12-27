@@ -19,11 +19,12 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	# matbordet (2) får duk bara om data.cloth är satt
 	var cl_v: Variant = p.get("cloth", [])
 	var clothed := v == 0 or (v == 2 and ((cl_v is Array and (cl_v as Array).size() >= 3) or (cl_v is String and String(cl_v) != "")))
-	var key := "old_table:%d:%s" % [v, cloth.to_html(false) if clothed else ""]
-	return Prop.instance_aged(e, style, key, func() -> ArrayMesh: return _build(v, cloth, style, clothed))
+	var glass: Color = F.color_param(p.get("desk_glass", []), Color.TRANSPARENT) if v == 3 else Color.TRANSPARENT
+	var key: String = "old_table:%d:%s:%s" % [v, cloth.to_html(false) if clothed else "", str(glass)]
+	return Prop.instance_aged(e, style, key, func() -> ArrayMesh: return _build(v, cloth, style, clothed, glass))
 
 
-static func _build(v: int, cloth: Color, style: Object, clothed: bool = false) -> ArrayMesh:
+static func _build(v: int, cloth: Color, style: Object, clothed: bool = false, glass: Color = Color.TRANSPARENT) -> ArrayMesh:
 	var S := F.surfaces()
 	match v:
 		0:
@@ -35,10 +36,22 @@ static func _build(v: int, cloth: Color, style: Object, clothed: bool = false) -
 			if clothed:
 				_dining_cloth(S, cloth)
 		3:
-			_desk(S)
+			_desk(S, glass.a > 0.0)
 		4:
 			_nightstand(S)
-	return F.commit(S, style, 0.5)
+	var mesh: ArrayMesh = F.commit(S, style, 0.5)
+	if v == 3 and glass.a > 0.0:
+		for i: int in mesh.get_surface_count():
+			if mesh.surface_get_name(i) == "porc":
+				var glass_material: StandardMaterial3D = style.cached("desk_glass:%s" % str(glass), func() -> StandardMaterial3D:
+					var material: StandardMaterial3D = StandardMaterial3D.new()
+					material.albedo_color = Color(glass.r, glass.g, glass.b, 0.87)
+					material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					material.roughness = 0.27
+					material.metallic_specular = 0.8
+					return material)
+				mesh.surface_set_material(i, glass_material)
+	return mesh
 
 
 ## Duk över ett runt bord: rund (rosa) eller fyrkantig och diagonalt lagd (spets). Veckens fas följer vinkeln,
@@ -268,7 +281,7 @@ static func _dining_cloth(S: Dictionary, col: Color) -> void:
 
 
 ## Skrivbord med lådhurtsar, mittlåda, skrivunderlägg, mässingslampa och bläckhorn.
-static func _desk(S: Dictionary) -> void:
+static func _desk(S: Dictionary, glass: bool) -> void:
 	var wd: SurfaceTool = S["gloss"]
 	var wood := Color(0.3, 0.17, 0.09)
 	var hw := 0.6
@@ -327,10 +340,16 @@ static func _desk(S: Dictionary) -> void:
 	var hc: Vector3 = neck[8]
 	F.ball(br, hc, 0.016, W, 10)
 	var sc := hc + Vector3(0.06, -0.06, 0.03)
-	F.lathe(br, sc + Vector3(0, -0.07, 0), sc + Vector3(0, 0.05, 0), [Vector2(0, 0.11), Vector2(0.08, 0.108), Vector2(0.4, 0.075), Vector2(0.75, 0.04), Vector2(0.9, 0.022), Vector2(1, 0.012)], W, 24, false)
-	F.lathe(S["porc"], sc + Vector3(0, -0.068, 0), sc + Vector3(0, 0.045, 0), [Vector2(0, 0.105), Vector2(0.4, 0.07), Vector2(0.75, 0.036), Vector2(1, 0.015)], W, 24, false, true)
+	if glass:
+		F.lathe(br, sc + Vector3(0, 0.02, 0), sc + Vector3(0, 0.055, 0),
+			[Vector2(0, 0.022), Vector2(0.7, 0.021), Vector2(1, 0.011)], W, 18)
+		F.lathe(S["porc"], sc + Vector3(0, -0.068, 0), sc + Vector3(0, 0.025, 0),
+			[Vector2(0, 0.11), Vector2(0.14, 0.108), Vector2(0.37, 0.085), Vector2(0.72, 0.048), Vector2(1, 0.018)], W, 28, false, false)
+	else:
+		F.lathe(br, sc + Vector3(0, -0.07, 0), sc + Vector3(0, 0.05, 0), [Vector2(0, 0.11), Vector2(0.08, 0.108), Vector2(0.4, 0.075), Vector2(0.75, 0.04), Vector2(0.9, 0.022), Vector2(1, 0.012)], W, 24, false)
+		F.lathe(S["porc"], sc + Vector3(0, -0.068, 0), sc + Vector3(0, 0.045, 0), [Vector2(0, 0.105), Vector2(0.4, 0.07), Vector2(0.75, 0.036), Vector2(1, 0.015)], W, 24, false, true)
 	F.rod(br, [hc, sc + Vector3(0, 0.05, 0)], 0.006, W, 6)
-	F.ball(S["porc"], sc + Vector3(0, -0.03, 0), 0.028, W, 10)
+	F.ball(S["gloss"] if glass else S["porc"], sc + Vector3(0, -0.03, 0), 0.028, Color(0.97, 0.92, 0.8) if glass else W, 10)
 	# bläckhorn i glas och en penna, ett papper på underlägget
 	F.lathe(S["gloss"], Vector3(0.38, top, -0.15), Vector3(0.38, top + 0.06, -0.15), [Vector2(0, 0.04), Vector2(0.7, 0.04), Vector2(0.8, 0.02), Vector2(1, 0.018)], Color(0.15, 0.18, 0.2), 6)
 	F.ball(br, Vector3(0.38, top + 0.065, -0.15), 0.02, W, 10, 0.5)

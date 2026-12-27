@@ -12,6 +12,7 @@
  "wall_fit": false,
  "variants": 1,
  "params": {
+  "setback_m": {"type": "num", "min": 0.0, "max": 0.5, "default": 0.018, "doc": "hur långt bakom placeringspunkten sprickans plan ligger"},
   "length_m": {"type": "num", "min": 0.15, "max": 2.0, "default": 0.7, "doc": "sprickans längd längs huvudriktningen"},
   "angle_deg": {"type": "num", "default": 0.0, "doc": "vinkel från lodlinjen i väggplanet"},
   "hang_y": {"type": "num", "default": 1.6, "doc": "sprickans mitt över golvet"}
