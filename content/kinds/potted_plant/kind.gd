@@ -70,6 +70,18 @@ static func _foliage(st: SurfaceTool, rs: Rng.Stream, flowers: Color, dry: float
 			_leaf(st, start, direction, length, dry, leaf.lightened(rs.rng(0.0, 0.13)), hanging)
 		if i % 2 == 0 and dry < 0.8:
 			_bloom(st, tip, flowers, dry)
+	if not hanging:
+		# pelargonens täta kupol: runda, lite skålade blad på korta skaft runt jorden, tätast i mitten
+		for i: int in 22:
+			var ang := rs.rng(0.0, TAU)
+			var rr := sqrt(rs.rng(0.0, 1.0)) * 0.075
+			var out := Vector3(cos(ang), 0, sin(ang))
+			var c := Vector3.UP * (0.13 + (0.075 - rr) * lerpf(0.9, 0.3, dry)) + out * rr
+			var nrm := (Vector3.UP * 1.4 + out * (rr / 0.075)).normalized()
+			if dry > 0.0:
+				nrm = nrm.lerp(out - Vector3.UP * 0.6, dry * 0.7).normalized()
+			_round_leaf(st, c, nrm, rs.rng(0.022, 0.032) * lerpf(1.0, 0.8, dry), leaf.lightened(rs.rng(-0.04, 0.12)))
+			Geo.cylinder(st, Vector3.UP * 0.1 + out * rr * 0.4, c, 0.0015, 4, leaf.darkened(0.15), false)
 	if hanging:
 		for i: int in 3:
 			var a := TAU * float(i) / 3.0
@@ -90,6 +102,19 @@ static func _leaf(st: SurfaceTool, origin: Vector3, direction: Vector3, length: 
 		var b := vertices[(i + 1) % vertices.size()]
 		Geo.tri(st, middle, a, b, (b - middle).cross(a - middle).normalized(), col.darkened(0.11 if i >= 3 else 0.0))
 	Geo.cylinder(st, origin, middle, 0.0007, 4, col.lightened(0.26), false)
+
+
+## Runt, lite skålat blad (pelargon): en solfjäder kring mitten c med normalen n, mörkare zon in mot mitten.
+static func _round_leaf(st: SurfaceTool, c: Vector3, n: Vector3, r: float, col: Color) -> void:
+	var t1 := n.cross(Vector3.FORWARD if absf(n.y) > 0.9 else Vector3.UP).normalized()
+	var t2 := n.cross(t1)
+	var seg := 9
+	for k: int in seg:
+		var a0 := TAU * float(k) / float(seg)
+		var a1 := TAU * float(k + 1) / float(seg)
+		var p0 := c + (t1 * cos(a0) + t2 * sin(a0)) * r * (1.0 + 0.08 * sin(a0 * 5.0)) + n * r * 0.18
+		var p1 := c + (t1 * cos(a1) + t2 * sin(a1)) * r * (1.0 + 0.08 * sin(a1 * 5.0)) + n * r * 0.18
+		Geo.tri(st, c, p0, p1, n, col.darkened(0.08 if k % 2 == 0 else 0.0))
 
 
 static func _bloom(st: SurfaceTool, tip: Vector3, col: Color, dry: float) -> void:
