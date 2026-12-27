@@ -15,14 +15,19 @@ const VARIANTS := [
 	[0.40, 0.30, 0.028, 0.025, "paint", [0.05, 0.05, 0.05], 2, 1.0],
 	[0.82, 0.52, 0.07, 0.05, "brass", [0.5, 0.4, 0.2], 3, 0.0],
 	[0.42, 0.56, 0.07, 0.05, "brass", [0.55, 0.44, 0.22], 5, 0.0],  # förgylld porträttram (pojken)
+	[0.86, 0.41, 0.065, 0.05, "wood", [0.17, 0.105, 0.065], 6, 0.0], # mörk bred oljeram
+	[0.70, 0.75, 0.083, 0.06, "brass", [0.66, 0.49, 0.22], 7, 0.0], # förgylld samlarram
+	[0.24, 0.31, 0.025, 0.027, "wood", [0.15, 0.095, 0.061], 4, 1.0], # litet porträttfoto
 ]
 
 
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var v := clampi(int(e.get("variant", 0)), 0, VARIANTS.size() - 1)
 	var spec: Array = VARIANTS[v]
-	var w: float = spec[0]
-	var h: float = spec[1]
+	var width := float(p.get("width_m", 0.0))
+	var height := float(p.get("height_m", 0.0))
+	var w: float = width if width > 0.0 else spec[0]
+	var h: float = height if height > 0.0 else spec[1]
 	var fw: float = spec[2]
 	var fd: float = spec[3]
 	var sid := absi(hash(String(e.get("id", ""))))
@@ -36,9 +41,11 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	hang.position = nail
 	root.add_child(hang)
 	# ramen (cachad per variant), förskjuten så att spiken är origo
-	var fm: ArrayMesh = style.cached("picture_frame:%d" % v, func() -> ArrayMesh:
+	var fm: ArrayMesh = style.cached("picture_frame:%s" % str([v, w, h]), func() -> ArrayMesh:
 		var st := Geo.begin()
 		_frame(st, w, h, fw, fd)
+		if v == 6:
+			_frame_beads(st, w, h, fw, fd)
 		var m := ArrayMesh.new()
 		Geo.commit(st, m, Wear.material(style, spec[4], spec[5], 0.85))
 		return m)
@@ -110,3 +117,19 @@ static func _frame(st: SurfaceTool, w: float, h: float, fw: float, fd: float) ->
 			var pdz: float = pt[2]
 			var half := along + (Vector3(0, fw * pw * 0.5, 0) if horiz else Vector3(fw * pw * 0.5, 0, 0)) + Vector3(0, 0, fd * pdz * 0.5)
 			Geo.box(st, ctr + inward * po * fw + Vector3(0, 0, fd * pdz * 0.5 - fd * 0.5), half, c)
+
+
+## Liten pärlstav i fördjupningen mellan ramens två upphöjda lister.
+static func _frame_beads(st: SurfaceTool, w: float, h: float, fw: float, fd: float) -> void:
+	var r := fw * 0.10
+	var col := Color(0.94, 0.82, 0.59)
+	for side: int in 4:
+		var horizontal := side < 2
+		var length := w if horizontal else h
+		var count := maxi(2, roundi(length / (r * 2.8)))
+		var sign_side := -1.0 if side % 2 == 0 else 1.0
+		var fixed := ((h if horizontal else w) * 0.5 + fw * 0.24) * sign_side
+		for i: int in count:
+			var a := length * ((float(i) + 0.5) / float(count) - 0.5)
+			var pt := Vector3(a, fixed, fd * 0.24) if horizontal else Vector3(fixed, a, fd * 0.24)
+			Geo.cylinder(st, pt, pt + Vector3.BACK * (r * 0.65), r, 7, col)

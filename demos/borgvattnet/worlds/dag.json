@@ -3278,16 +3278,19 @@
        }
       },
       {
-       "kind": "wall_decor",
+       "kind": "picture",
        "variants": 1,
        "at": [
         0.03,
         0.55
        ],
        "rot_deg": 90,
-       "variant": 5,
+       "variant": 6,
        "data": {
-        "hang_y": 1.65
+        "subject": 7,
+        "hang_y": 1.65,
+        "tilt_deg": 0.01,
+        "dust": 0.1
        }
       },
       {
@@ -3348,9 +3351,9 @@
         0.97
        ],
        "rot_deg": 180,
-       "variant": 2,
+       "variant": 7,
        "data": {
-        "subject": 2,
+        "subject": 4,
         "hang_y": 1.65,
         "tilt_deg": 0.01,
         "dust": 0.1
@@ -3363,9 +3366,9 @@
         0.44,
         0.03
        ],
-       "variant": 1,
+       "variant": 7,
        "data": {
-        "subject": 1,
+        "subject": 4,
         "hang_y": 1.6,
         "tilt_deg": 0.01,
         "dust": 0.1
@@ -4201,10 +4204,10 @@
         0.6,
         0.02
        ],
-       "variant": 1,
+       "variant": 5,
        "data": {
-        "subject": 1,
-        "hang_y": 1.75,
+        "subject": 6,
+        "hang_y": 1.72,
         "tilt_deg": 0.01,
         "dust": 0.1
        }
@@ -4216,10 +4219,10 @@
         0.75,
         0.02
        ],
-       "variant": 2,
+       "variant": 7,
        "data": {
-        "subject": 2,
-        "hang_y": 1.6,
+        "subject": 4,
+        "hang_y": 1.58,
         "tilt_deg": 0.01,
         "dust": 0.1
        }

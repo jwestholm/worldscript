@@ -29,7 +29,7 @@ def deco(v, at, rot, text=None, hang=1.55):
     d = {"hang_y": hang}
     if text: d["text"] = text
     return K("wall_decor", at=at, rot=rot, variant=v, data=d)
-PIC_FRAME = {0: 0, 1: 1, 2: 2, 3: 3, 4: 1, 5: 4}  # motiv -> ram (stående ram för porträtten)
+PIC_FRAME = {0: 0, 1: 1, 2: 2, 3: 3, 4: 7, 5: 4, 6: 5, 7: 6}  # motiv -> ram (stående ram för porträtten)
 def pic(subject, at, rot, hang=1.6): return K("picture", at=at, rot=rot, variant=PIC_FRAME[subject], data={"subject": subject, "hang_y": hang, "tilt_deg": 0.01, "dust": 0.1})
 rooms = {
  "n_hall": [K("rug", at=[0.66, 0.5], rot=90, variant=1, data={"w": 4.4, "d": 0.8}),
@@ -67,9 +67,9 @@ rooms = {
                 K("old_bed", at=[0.82, 0.22], rot=-90, variant=0, data={"cover": [0.78, 0.32, 0.42]}),
                 K("mora_clock", at=[0.07, 0.1], rot=45, variant=1),
                 K("old_cabinet", at=[0.45, 0.08], rot=0, variant=2, data={"paint": [0.2, 0.13, 0.08]}),  # mörk ekkista som på fotot
-                deco(5, [0.03, 0.55], 90, hang=1.65), deco(1, [0.25, 0.03], 0, hang=1.8), deco(1, [0.7, 0.97], 180, hang=1.75),
+                pic(7, [0.03, 0.55], 90, 1.65), deco(1, [0.25, 0.03], 0, hang=1.8), deco(1, [0.7, 0.97], 180, hang=1.75),
                 deco(0, [0.62, 0.03], 0), deco(1, [0.03, 0.85], 90, hang=1.8),
-                pic(2, [0.5, 0.97], 180, 1.65), pic(1, [0.44, 0.03], 0, 1.6),
+                pic(4, [0.5, 0.97], 180, 1.65), pic(4, [0.44, 0.03], 0, 1.6),
                 K("rug", at=[0.35, 0.55], variant=4, data={"w": 2.0, "d": 1.4, "color": [0.6, 0.5, 0.36]}), lamp(2), RAD, curt(2, [0.62, 0.64, 0.7])],
  "n_salen": [  # Stora salen: långbord med rödviolett duk, gungstolen i hörnet vid kakelugnen, blåvita tallrikar (RUM.md)
              K("old_table", at=[0.45, 0.45], rot=0, variant=2, data={"cloth": [0.5, 0.2, 0.34]}),
@@ -109,7 +109,7 @@ rooms = {
             K("old_table", at=[0.5, 0.55], variant=1),
             K("old_cabinet", at=[0.94, 0.3], rot=-90, variant=4),
             K("old_cabinet", at=[0.72, 0.05], rot=0, variant=0),
-            K("rug", at=[0.5, 0.55], variant=0, data={"w": 2.4, "d": 1.6}), pic(1, [0.4, 0.02], 0, 1.75), pic(2, [0.25, 0.02], 0, 1.6), lamp(1), RAD, curt(2)],
+            K("rug", at=[0.5, 0.55], variant=0, data={"w": 2.4, "d": 1.6}), pic(6, [0.4, 0.02], 0, 1.72), pic(4, [0.25, 0.02], 0, 1.58), lamp(1), RAD, curt(2)],
  "o_bla": [  # Blå rummet: två sängar med blå överkast, porträttet av pojken, symaskinen under fönstret, blå fåtölj (RUM.md)
            K("old_bed", at=[[0.25, 0.2], [0.5, 0.2]], rot=[0, 0], variant=3, count=[2, 2], data={"cover": [0.1, 0.22, 0.58]}),
            dict(K("sewing_machine", at=[0.85, 0.85], rot=180), by_window=True),  # under fönstret som på fotot

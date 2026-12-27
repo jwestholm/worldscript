@@ -1,6 +1,6 @@
 shader_type spatial;
 // Tavlans bild, helt framräknad: landskap, porträtt (ansiktet utsuddat), gammalt foto (gruppbild framför
-// huset, ansiktena blekta), huset som det såg ut 1912, porträttfoto, pojken vars blick följer en (5). Åldrad: gulnad fernissa, krakelyr, fuktränder och
+// huset, ansiktena blekta), huset som det såg ut 1912, porträttfoto, pojken vars blick följer en (5), en liggande gestalt och ett korsmontage. Åldrad: gulnad fernissa, krakelyr, fuktränder och
 // mögel, och ett damm som bara går bort där någon torkat (wipe: 0..1, en hand som drar över bilden).
 #include "res://engine/presentation/shaders/noise.gdshaderinc"
 
@@ -227,14 +227,81 @@ vec3 house1912(vec2 uv, vec2 p) {
 	return c;
 }
 
+// En egen oljestudie av en vilande gestalt i ett obelyst rum. Färgen
+// byggs av överlagrade, mjuka former som sedan får penselstruktur.
+float oval(vec2 p, vec2 c, vec2 r, float theta) {
+	vec2 d = p - c;
+	d = vec2(dot(d, vec2(cos(theta), sin(theta))), dot(d, vec2(-sin(theta), cos(theta))));
+	return 1.0 - smoothstep(0.91, 1.06, length(d / r));
+}
+
+vec3 reclining(vec2 uv, vec2 p) {
+	float light = oval(uv, vec2(0.34, 0.54), vec2(0.50, 0.46), -0.3);
+	vec3 c = mix(vec3(0.027, 0.021, 0.021), vec3(0.18, 0.115, 0.081), light * 0.8);
+	float curtain = 0.5 + 0.5 * sin(uv.x * 64.0 + gnoise(vec2(uv.x, uv.y * 0.2) * 13.0) * 4.0);
+	c *= mix(0.48 + 0.24 * curtain, 1.0, smoothstep(0.06, 0.45, uv.x));
+	float bed = oval(uv, vec2(0.55, 0.34), vec2(0.44, 0.13), -0.02);
+	c = mix(c, vec3(0.32, 0.154, 0.105), bed * 0.72);
+	float pillow = oval(uv, vec2(0.28, 0.51), vec2(0.16, 0.115), -0.38);
+	c = mix(c, vec3(0.50, 0.38, 0.24), pillow * 0.85);
+	float over = oval(uv, vec2(0.59, 0.43), vec2(0.29, 0.12), -0.17);
+	float bent = oval(uv, vec2(0.62, 0.48), vec2(0.12, 0.105), 0.32);
+	float folds = sin(dot(uv, vec2(31.0, -49.0)) + 4.2 * gnoise(p * 18.0));
+	vec3 cloth = mix(vec3(0.16, 0.145, 0.16), vec3(0.59, 0.49, 0.34), smoothstep(-0.9, 0.9, folds));
+	c = mix(c, cloth, max(over, bent));
+	float shoulder = oval(uv, vec2(0.365, 0.51), vec2(0.12, 0.09), -0.35);
+	c = mix(c, vec3(0.49, 0.35, 0.23) * (0.72 + 0.28 * folds), shoulder);
+	float hair = oval(uv, vec2(0.257, 0.571), vec2(0.078, 0.089), -0.52);
+	c = mix(c, vec3(0.11, 0.055, 0.039), hair);
+	float face = oval(uv, vec2(0.287, 0.552), vec2(0.049, 0.070), -0.75);
+	c = mix(c, mix(vec3(0.44, 0.26, 0.17), vec3(0.75, 0.54, 0.38), light), face);
+	float arm = oval(uv, vec2(0.432, 0.461), vec2(0.114, 0.024), -0.16);
+	c = mix(c, vec3(0.56, 0.37, 0.25), arm);
+	return c * (0.75 + 0.28 * fbm2(p * 10.0));
+}
+
+float cross_bar(vec2 p, vec2 center, vec2 half_size) {
+	vec2 d = abs(p - center) - half_size;
+	return max(d.x, d.y);
+}
+
+// Olika kors i ett samlarmönster. Falsen och reporna hör till materialet,
+// så att silverföremålen får en annan glans än den svarta sammeten.
+vec3 cross_collection(vec2 uv, vec2 p, out float silver) {
+	vec2 g = (uv - vec2(0.065, 0.075)) * vec2(4.0, 5.0) / vec2(0.87, 0.85);
+	vec2 cell = floor(g);
+	float h = hash12(cell + seed);
+	vec2 q = fract(g) - 0.5;
+	q.x *= 0.96 + 0.12 * h;
+	float vertical = cross_bar(q, vec2(0.0, -0.015), vec2(0.044 + 0.018 * h, 0.31));
+	float horizontal = cross_bar(q, vec2(0.0, 0.087), vec2(0.23, 0.042));
+	float shape = min(vertical, horizontal);
+	if (h < 0.28) {
+		shape = min(shape, abs(q.x + q.y * 0.05) < 0.15 ? abs(q.y + q.x * 0.38 + 0.17) - 0.026 : 1.0);
+	} else if (h < 0.56) {
+		float ends = length(vec2(abs(q.x) - 0.215, q.y - 0.087)) - 0.062;
+		shape = min(shape, min(ends, length(q - vec2(0.0, 0.287)) - 0.061));
+	}
+	float aa = max(fwidth(shape), 0.006);
+	float bound = step(0.0, g.x) * step(g.x, 4.0) * step(0.0, g.y) * step(g.y, 5.0);
+	silver = (1.0 - smoothstep(-aa, aa, shape)) * bound;
+	float bevel = smoothstep(-0.053, 0.0, shape);
+	float streak = 0.55 + 0.45 * sin(q.y * 16.0 + q.x * 8.0 + h * 5.0);
+	vec3 metal = mix(vec3(0.28, 0.27, 0.25), vec3(0.81, 0.80, 0.74), clamp(streak * 0.55 + bevel * 0.65, 0.0, 1.0));
+	metal *= 0.68 + 0.32 * gnoise(p * 76.0);
+	vec3 cloth = vec3(0.037, 0.032, 0.033) * (0.8 + 0.24 * gnoise(p * 190.0));
+	return mix(cloth, metal, silver);
+}
+
 void fragment() {
 	vec2 uv = UV;
 	uv.y = 1.0 - uv.y;
 	vec2 p = vec2(uv.x * aspect, uv.y) + seed * 0.37;
 	vec3 c;
 	int sj = int(subject + 0.5);
+	float silver = 0.0;
 	// målat: kanterna är penseldrag, inte linjer (förskjut bildkoordinaterna med brus)
-	if (sj != 2 && sj != 4) {
+	if (sj != 2 && sj != 4 && sj != 7) {
 		uv += vec2(gnoise(p * 38.0) - 0.5, gnoise(p * 38.0 + 7.0) - 0.5) * 0.006;
 	}
 	if (sj == 0) c = landscape(uv, p);
@@ -242,6 +309,8 @@ void fragment() {
 	else if (sj == 2) c = photo(uv, p);
 	else if (sj == 3) c = house1912(uv, p);
 	else if (sj == 5) c = boy(uv, p);
+	else if (sj == 6) c = reclining(uv, p);
+	else if (sj == 7) c = cross_collection(uv, p, silver);
 	else {
 		// 4: porträttfoto (journalfoto): samma gestalt, sepia, korn och vinjett; ansiktet repat
 		vec3 pc = portrait(uv, p);
@@ -250,7 +319,7 @@ void fragment() {
 		l += (gnoise(p * 240.0) - 0.5) * 0.08;
 		c = mix(vec3(0.1, 0.065, 0.035), vec3(0.82, 0.72, 0.55), clamp(l, 0.0, 1.0));
 	}
-	float painted = (sj == 2 || sj == 4) ? 0.0 : 1.0;
+	float painted = (sj == 2 || sj == 4 || sj == 7) ? 0.0 : 1.0;
 	// penselstruktur och fernissan som gulnat och mörknat, mest där den lagts tjockt
 	float br = strokes(p * 4.0, 60.0);
 	c *= 1.0 + (br - 0.5) * 0.12 * painted;
@@ -304,6 +373,8 @@ void fragment() {
 	ALBEDO = c;
 	// glas (fotot): blankt där det är rent, matt under dammet
 	ROUGHNESS = glass > 0.5 ? mix(0.08, 0.9, d) : mix(0.55, 0.95, d);
+	ROUGHNESS = mix(ROUGHNESS, mix(0.30, 0.90, clamp(d, 0.0, 1.0)), silver);
+	METALLIC = silver * 0.68 * (1.0 - clamp(d, 0.0, 1.0));
 	SPECULAR = glass > 0.5 ? 0.6 : 0.3;
 	// reliefen bara ur lågfrekventa lager (sprickor och penseldrag i normalkartan blir svarta prickar på håll)
 	float bump = d * 0.25 + fbm2(p * 6.0) * 0.08 * painted;
