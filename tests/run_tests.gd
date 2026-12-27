@@ -952,6 +952,7 @@ func _test_interaction(style: Object) -> void:
 	_test_editor_pointer()
 	_test_laundry(style)
 	_test_fracture()
+	_test_drop_resting()
 	_test_range_view()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
@@ -1084,6 +1085,18 @@ func _test_range_view() -> void:
 	var miss := (target - o2).cross(d2).length()
 	_ok(miss < 0.005, "skjutbanevy: skottet går dit man siktar (%.1f mm fel)" % (miss * 1000.0))
 	vp.queue_free()
+
+
+func _test_drop_resting() -> void:
+	# det som vilar på en krossad del (frukten i skålen) faller; det som står bredvid eller högt ovanför gör det inte
+	var B := preload("res://engine/damage/breakables.gd")
+	var bowl := AABB(Vector3(-0.12, 0.0, -0.12), Vector3(0.24, 0.07, 0.24))
+	var under: Array[AABB] = [bowl]
+	_ok(B._rests_on(AABB(Vector3(-0.03, 0.02, -0.03), Vector3(0.06, 0.06, 0.06)), under), "frukten i skålen vilar på skålen")
+	_ok(not B._rests_on(AABB(Vector3(0.2, 0.0, 0.0), Vector3(0.06, 0.06, 0.06)), under), "koppen bredvid vilar inte på skålen")
+	_ok(not B._rests_on(AABB(Vector3(-0.03, 0.3, -0.03), Vector3(0.06, 0.06, 0.06)), under), "lampan ovanför vilar inte på skålen")
+	var fruit: Array[AABB] = [AABB(Vector3(-0.03, 0.02, -0.03), Vector3(0.06, 0.06, 0.06))]
+	_ok(B._rests_on(AABB(Vector3(-0.02, 0.07, -0.02), Vector3(0.06, 0.06, 0.06)), fruit), "frukten överst vilar på frukten under")
 
 
 func _test_fracture() -> void:

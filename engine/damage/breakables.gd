@@ -817,6 +817,7 @@ func _finish_fracture(job: Dictionary) -> void:
 		spawned += 1
 	_burst(hit_g, -dir, mat_id, 10 + glitter * 2)
 	_sound_for(m, "sound", hit_g, -2.0 + 4.0 * energy)
+	_drop_resting(mi, box, e)
 	_wake_above(_global_box(mi, box), _entity_root(mi))
 	_refresh_static(_entity_root(mi))
 	_budget()
@@ -885,15 +886,21 @@ func _scale_piece(p: Dictionary, sc: Vector3) -> void:
 
 ## En lös komponent (bok, tallrik) blir en egen kropp, hel.
 func _detach(mi: MeshInstance3D, si: int, ci: int, m: Dictionary, mat_id: String, sname: String, e: Dictionary) -> DebrisBody:
-	var comps := _comps(mi, si)
-	var comp: Dictionary = comps[ci]
+	var comp: Dictionary = _comps(mi, si)[ci]
+	var tr := Time.get_ticks_usec()
+	_remove_comp(mi, si, ci)
+	_prof("remove comp", tr)
+	var body := _loose_body(mi, si, comp, m, mat_id, sname, e)
+	_refresh_static(_entity_root(mi))
+	return body
+
+
+## En lös kropp av en komponent (komponenten tas inte bort här).
+func _loose_body(mi: MeshInstance3D, si: int, comp: Dictionary, m: Dictionary, mat_id: String, sname: String, e: Dictionary) -> DebrisBody:
 	var box := F.bounds(comp)
 	var c := box.get_center()
 	var piece := {"outer": comp.duplicate(true), "inner": F.soup(), "center": c, "volume": box.get_volume() * 0.8}
 	F._shift(piece["outer"], -c)
-	var tr := Time.get_ticks_usec()
-	_remove_comp(mi, si, ci)
-	_prof("remove comp", tr)
 	var xf := mi.global_transform
 	var sc := xf.basis.get_scale()
 	_scale_piece(piece, sc)
@@ -910,7 +917,6 @@ func _detach(mi: MeshInstance3D, si: int, ci: int, m: Dictionary, mat_id: String
 	body.mass = clampf(box.get_volume() * sc.x * sc.y * sc.z * float(m.get("density", 700.0)) * 0.8, 0.02, 30.0)
 	add_child(body)
 	body.global_transform = Transform3D(rot, xf * c)
-	_refresh_static(_entity_root(mi))
 	return body
 
 
@@ -1008,14 +1014,27 @@ func _surface_count_live(mi: MeshInstance3D) -> int:
 
 ## Tar bort en komponent: föremålet får ett eget mesh (det delade cachade rörs inte).
 func _remove_comp(mi: MeshInstance3D, si: int, ci: int) -> void:
+	_remove_comps(mi, {si: [ci]})
+
+
+## Tar bort flera komponenter (yta -> komponentindex) och bygger meshet en gång.
+func _remove_comps(mi: MeshInstance3D, which: Dictionary) -> void:
 	var id := mi.get_instance_id()
 	var src: Mesh = mi.mesh
+	var before := {}
+	for si_v: Variant in which:
+		before[si_v] = _comps(mi, int(si_v))
 	if not _live.has(id):
 		_live[id] = {}
 	var live: Dictionary = _live[id]
-	var comps: Array = _comps(mi, si).duplicate()
-	comps.remove_at(ci)
-	live[si] = comps
+	for si_v: Variant in which:
+		var comps: Array = (before[si_v] as Array).duplicate()
+		var cis: Array = (which[si_v] as Array).duplicate()
+		cis.sort()
+		cis.reverse()
+		for ci_v: Variant in cis:
+			comps.remove_at(int(ci_v))
+		live[si_v] = comps
 	var mats_now: Array = []
 	for i: int in src.get_surface_count():
 		mats_now.append(mi.get_active_material(i))
@@ -1479,6 +1498,62 @@ func _budget() -> void:
 
 
 ## När något under försvinner (hyllplan, bord) faller det som stod på det.
+## Delar av samma föremål som vilade på den krossade delen (frukten i skålen, ljuset i stakens skål,
+## blommorna i vasen) lossnar och faller. Bara små delar vars underkant ligger inom den krossade delens
+## höjd och vars mitt står över den; aldrig fler än MAX_DROP.
+const MAX_DROP := 16
+func _drop_resting(mi: MeshInstance3D, gone: AABB, e: Dictionary) -> void:
+	if mi.mesh == null:
+		return
+	var brk := break_of(e)
+	var man := _manifest(e)
+	var which := {} # yta -> komponentindex som faller
+	var dropped := 0
+	var under: Array[AABB] = [gone]
+	# flera varv: det som låg på det som föll faller också (frukten överst i högen)
+	for round_i: int in 3:
+		var fell: Array[AABB] = []
+		for si: int in mi.mesh.get_surface_count():
+			var comps := _comps(mi, si)
+			for ci: int in comps.size():
+				if dropped >= MAX_DROP:
+					break
+				if which.has(si) and ci in (which[si] as Array):
+					continue
+				var b := F.bounds(comps[ci] as Dictionary)
+				if b.size != Vector3.ZERO and _largest(b.size) * _scale_of(mi) < 0.35 and _rests_on(b, under):
+					if not which.has(si):
+						which[si] = []
+					(which[si] as Array).append(ci)
+					fell.append(b)
+					dropped += 1
+		if log_ms and not fell.is_empty():
+			print("  drop resting: %d delar (varv %d)" % [fell.size(), round_i + 1])
+		if fell.is_empty() or dropped >= MAX_DROP:
+			break
+		under = fell
+	if which.is_empty():
+		return
+	for si_v: Variant in which:
+		var si := int(si_v)
+		var comps := _comps(mi, si)
+		var sname := _surface_name(mi.mesh, si)
+		var mat_id := material_of(sname, brk, man)
+		for ci_v: Variant in which[si_v]:
+			_loose_body(mi, si, comps[int(ci_v)] as Dictionary, mats.get(mat_id, mats.get("wood", {})), mat_id, sname, e)
+	_remove_comps(mi, which)
+
+
+static func _rests_on(b: AABB, under: Array[AABB]) -> bool:
+	var c := b.get_center()
+	for u: AABB in under:
+		var f := u.grow(0.01)
+		if b.position.y >= u.position.y - 0.005 and b.position.y <= u.end.y + 0.01 \
+				and c.x > f.position.x and c.x < f.end.x and c.z > f.position.z and c.z < f.end.z:
+			return true
+	return false
+
+
 func _wake_above(box: AABB, except: Node) -> void:
 	var top := box.end.y
 	var probe := AABB(Vector3(box.position.x - 0.02, top - 0.06, box.position.z - 0.02), Vector3(box.size.x + 0.04, 0.5, box.size.z + 0.04))
