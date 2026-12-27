@@ -29,6 +29,8 @@ Klart och incheckat (worldscript `dev`, skjutbanan `dev`):
 | inget rör sig när ingen skjuter (`ws_still`: tv-bild, porträttens ögon, flytande belopp står still); efter en träff stilla inom 1-2 s | `remote_shots.gd`, `game.gd` |
 | fönstret alltid överst i värdläge | `engine/player/main.gd` |
 | start till spelbar 20,6 s -> 10,6 s (väggkontrollen läste hörnpunkter från grafikkortet) | `engine/presentation/wall_check.gd` |
+| **FRAMRYCKNING**, första fiendespelet: fiender rycker fram mellan skydd längs en bakgata, siktar (gult "!") och skjuter; tre vågor, tre liv; i skjutbanans meny | `demos/framryckning/`, `content/games/framryckning/game.gd`, skjutbanan `assets/games/framryckning/` |
+| spelets krok `intercept`: spelet tar skottet före världen; fienden (`soldier`) har kroppen som kapslar | `engine/player/main.gd`, `content/kinds/hunter/rig.gd` |
 
 Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dagens första prov
 (steg i `integrations/skjutbana/README.md`).
@@ -45,6 +47,9 @@ Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dag
 3. Falska träffar? Om kameran hittar "hål" där inget skott gick: titta på `rewind` i FROZEN-raden och prova
    `WORLDSCRIPT_REWIND_S` 0,2-0,4. Om hål missas på mörka ställen: `WORLDSCRIPT_COLORSAFE=mild`.
 4. Byt bana med piltangenterna; ESC tillbaka till menyn.
+5. FRAMRYCKNING: `live_check.py --game framryckning`, sedan skarpt. Rörliga mål: här gör frysningen med
+   bakåtspolning verklig nytta (fienderna rör sig mellan skotten). Om kameran ser falska hål där fienderna gick:
+   bakåtspolningen stämmer inte med kamerans fördröjning (prova `WORLDSCRIPT_REWIND_S`).
 
 Risker att se efter i provet:
 
@@ -77,7 +82,9 @@ till WorldScript: bild, värld, fysik, förstörelse, fiender, spelregler som h�
 ## Krigsstigen i Säter (senare)
 
 Ett spel i skjutbanan, inte ett spökdemo: man går (eller förs) längs en stig genom Säter-världen, fiender dyker upp,
-rycker fram och skjuter tillbaka. Behövs i WorldScript:
+rycker fram och skjuter tillbaka. FRAMRYCKNING (natten 28/12) är första steget: fiender, skydd, sikta-skjuta, liv,
+vågor; saknas: stigen (flera stopp), Säter-miljön i dagsljus för kameran, fiender som tar skydd (huka) och träffzoner
+som ger olika reaktion. Behövs i WorldScript:
 
 - fiender som kind/agent: gestalt, rörelse längs stig och skydd, "hinner skjuta" (en tid per fiende, synlig
   mynningsflamma innan, så spelaren hinner reagera), träffzoner (huvud/kropp), fall och skada
@@ -89,7 +96,8 @@ rycker fram och skjuter tillbaka. Behövs i WorldScript:
 "Jag vill ha två fiender som rycker fram i en skitig stadsmiljö, vi ska bekämpa dem innan de hinner skjuta oss."
 WorldScript gör redan världar ur text (dokument -> generatorer -> värld). Det som saknas för spel:
 
-1. **Spelmallar** i WorldScript: "fiender rycker fram", "allt går sönder" (PANG2!), "mål dyker upp", "ballonger".
+1. **Spelmallar** i WorldScript: "fiender rycker fram" (FRAMRYCKNING finns: game_data med vågor och vägar),
+   "allt går sönder" (PANG2!), "mål dyker upp", "ballonger".
    En mall har parametrar (antal fiender, tempo, tid innan de skjuter, miljö) och regler i `game.gd`.
 2. **Från mening till parametrar**: tolka meningen till ett speldokument (mall + parametrar + värld), deterministiskt
    när dokumentet väl finns. Miljön ("skitig stadsmiljö") väljer värld och åldring (smuts, grafitti finns redan).

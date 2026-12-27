@@ -1,4 +1,7 @@
-# PANG2! i skjutbanan
+# PANG2! och FRAMRYCKNING i skjutbanan
+
+Två menyrader, samma adapter: `pang2` (assets/games/pang2) och `framryckning` (assets/games/framryckning). Ett nytt
+WorldScript-spel i skjutbanan = en mapp med `worldscript.json` (vilket demo) + en rad i `content/menu.json`.
 
 Skjutbanan använder WorldScript som världsmotor. De är två produkter: WorldScript vet inget om skjutbanan, och
 skjutbanan startar WorldScript som en egen process och pratar över stdin/stdout ([värdprotokollet](../../docs/host-protocol.md)),
@@ -21,7 +24,7 @@ Filer:
 - `worldscript_game.py`: adaptern (källan; kopian i skjutbanan är `content/games/worldscript_game.py`, samma fil)
 - `live_check.py`: provskott genom hela kedjan på den riktiga banan (kamera, kalibrering), utan gevär
 - `try_adapter.py`: kör adaptern mot skjutbanans riktiga moduler utan projektor, kamera eller mikrofon
-  (`--menu pang2` bygger spelet via menyn som startGame gör)
+  (`--menu pang2` eller `--menu framryckning` bygger spelet via menyn som startGame gör)
 
 ## Prova utan hårdvara
 
