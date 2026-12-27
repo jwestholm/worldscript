@@ -24,7 +24,7 @@ def plant(v, colors, offset=0.25):
     return dict(K("potted_plant", variant=v, place="window_sill", data={"flower_color": colors}),
                 by_window=True, sill_offset_m=offset)
 DARK_CHAIR = {"wood": [0.08, 0.055, 0.045], "seat": [0.3, 0.2, 0.19]}  # salens svartbetsade matstolar
-def lamp(v): return K("old_lamp", at=[0.5, 0.5], variant=v, place="ceiling")
+def lamp(v, data=None): return K("old_lamp", at=[0.5, 0.5], variant=v, place="ceiling", data=data)
 def deco(v, at, rot, text=None, hang=1.55):
     d = {"hang_y": hang}
     if text: d["text"] = text
@@ -123,10 +123,12 @@ rooms = {
            K("old_bed", at=[[0.25, 0.2], [0.5, 0.2]], rot=[0, 0], variant=3, count=[2, 2], data={"cover": [0.1, 0.22, 0.58]}),
            dict(K("sewing_machine", at=[0.85, 0.85], rot=180), by_window=True),  # under fönstret som på fotot
            K("old_chair", at=[0.75, 0.5], rot=220, variant=3),
-           K("old_chair", at=[0.15, 0.6], rot=90, variant=0),
+           K("old_chair", at=[0.15, 0.6], rot=90, variant=0, data={"seat_fabric": "woven"}),
            deco(8, [0.25, 0.02], 0, hang=1.36), pic(5, [0.25, 0.02], 0, 2.08),  # svartvit blomsterbonad bakom sängen, pojken ovanför (fotot)
            deco(2, [0.075, 0.02], 0, "Låt barnen komma till mig", hang=1.5),
-           K("rug", at=[0.5, 0.6], variant=4, data={"w": 3.4, "d": 2.2}), lamp(1), RAD, curt(1, [0.07, 0.11, 0.38])],
+           K("rug", at=[0.5, 0.6], variant=4, data={"w": 3.4, "d": 2.2, "color": [0.47, 0.105, 0.1]}),
+           lamp(2, {"glass_color": "#5c8b69"}), RAD, curt(1, [0.07, 0.11, 0.38]),
+           K("wall_crack", at=[0.64, 0.0], rot=0, data={"hang_y": 1.64, "length_m": 0.82, "angle_deg": -23})],
  "o_gula": [  # Gula rummet (speglas): två sängar med huvudändan mot gavelfönstret, bonaden "Små små ord", sjalen (RUM.md)
             K("old_bed", at=[[0.82, 0.2], [0.82, 0.8]], rot=[-90, -90], variant=2, count=[2, 2], data={"cover": [0.56, 0.44, 0.3]}),  # rutiga brunbeige överkast (foto)
             K("old_table", at=[0.95, 0.5], rot=-90, variant=4),

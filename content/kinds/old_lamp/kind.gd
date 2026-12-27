@@ -13,8 +13,10 @@ const Geo = preload("res://engine/presentation/geo.gd")
 const Wear = preload("res://engine/presentation/wear.gd")
 const HauntNode = preload("res://content/kinds/_shared/haunt_node.gd")
 const PG = preload("res://content/kinds/_shared/period_geo.gd")
+const F = preload("res://content/kinds/_shared/furn.gd")
 
 const WARM := Color(1.0, 0.76, 0.48)
+const FROST := Color(0.92, 0.9, 0.86)
 
 
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
@@ -25,7 +27,10 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		dk = 1.0
 	var glow := clampf((dk - 0.15) / 0.6, 0.0, 1.0)
 	var root: Node3D = HauntNode.new()
-	var mesh: ArrayMesh = style.cached("old_lamp:%d:%.1f:%.2f" % [v, cond, snappedf(glow, 0.05)], func() -> ArrayMesh: return _build(v, cond, snappedf(glow, 0.05), style))
+	var bowl: Color = F.color_param(p.get("glass_color", []), FROST) if v == 2 else FROST
+	var mesh_key: String = "old_lamp:%d:%.1f:%.2f:%s" % [v, cond, snappedf(glow, 0.05), str(bowl)]
+	var mesh: ArrayMesh = style.cached(mesh_key, func() -> ArrayMesh:
+		return _build(v, cond, snappedf(glow, 0.05), style, bowl))
 	if v == 3:
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
@@ -114,7 +119,7 @@ static func _glass_mat(style: Object, key: String, col: Color, emit: Color, glow
 		return m)
 
 
-static func _build(v: int, cond: float, glow: float, style: Object) -> ArrayMesh:
+static func _build(v: int, cond: float, glow: float, style: Object, bowl: Color = FROST) -> ArrayMesh:
 	var parts := PG.Parts.new()
 	var br := parts.get_st("brass")
 	var w := Color.WHITE
@@ -197,7 +202,8 @@ static func _build(v: int, cond: float, glow: float, style: Object) -> ArrayMesh
 			PG.stack(glass, rings, w, false, false)
 			PG.blob(br, Vector3(0, -0.162, 0), 0.012, w)
 			PG.lathe(bulb, [[-0.04, 0.015], [-0.06, 0.026], [-0.09, 0.03], [-0.11, 0.0]], w, 0.0, 0.0, 12)
-			mats["glass"] = _glass_mat(style, "frost", Color(0.92, 0.9, 0.86), Color(1.0, 0.86, 0.66), glow, 0.9)
+			var emission: Color = Color(1.0, 0.86, 0.66) if bowl == FROST else bowl.lightened(0.27)
+			mats["glass"] = _glass_mat(style, "frost:%s" % str(bowl), bowl, emission, glow, 0.9)
 			mats["bulb"] = _glass_mat(style, "bulb", Color(0.98, 0.95, 0.85), Color(1.0, 0.82, 0.55), glow * 1.5)
 		3:
 			var shade := parts.get_st("shade")

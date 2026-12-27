@@ -35,16 +35,18 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 			seat_default = Color(0.53, 0.33, 0.23)
 	var wood: Color = F.color_param(p.get("wood", []), wood_default)
 	var seat: Color = F.color_param(p.get("seat", []), seat_default)
-	var fabric: String = String(p.get("seat_fabric", "striped")) if v >= 5 else ""
+	var fabric: String = "damask" if v == 1 else ""
+	if v >= 5 or v == 0:
+		fabric = String(p.get("seat_fabric", "striped"))
 	var key: String = "old_chair:%d:%s:%s:%s" % [v, str(wood), str(seat), fabric]
-	return Prop.instance_aged(e, style, key, func() -> ArrayMesh: return _build(v, style, wood, seat, "damask" if v < 5 else fabric))
+	return Prop.instance_aged(e, style, key, func() -> ArrayMesh: return _build(v, style, wood, seat, fabric))
 
 
 static func _build(v: int, style: Object, wood: Color = Color(0.36, 0.22, 0.12), seat: Color = Color(0.62, 0.42, 0.42), fabric: String = "striped") -> ArrayMesh:
 	var S := F.surfaces()
 	match v:
 		0:
-			_spindle_chair(S, wood)
+			_spindle_chair(S, wood, fabric == "woven")
 		1:
 			_dining_chair(S, wood, seat)
 		2:
@@ -81,7 +83,7 @@ static func _damask(q: Vector3, base: Color) -> Color:
 
 
 ## Pinnstol: svarvade framben, bakstolpar som lutar bakåt, H-slå, sadelformad sits och en oval medaljong med pinnar.
-static func _spindle_chair(S: Dictionary, wood: Color) -> void:
+static func _spindle_chair(S: Dictionary, wood: Color, woven: bool) -> void:
 	var st: SurfaceTool = S["wood"]
 	var sy := 0.45
 	var hw := 0.21
@@ -125,7 +127,17 @@ static func _spindle_chair(S: Dictionary, wood: Color) -> void:
 		Geo.box(st, Vector3(sx * (hw - 0.03), sy - 0.06, (fz + bz) * 0.5), Vector3(0.012, 0.03, (fz - bz) * 0.5 - 0.02), wood)
 	Geo.box(st, Vector3(0, sy - 0.06, bz + 0.005), Vector3(hw - 0.03, 0.03, 0.012), wood)
 	# sitsen: sadlad skiva med rundad framkant
-	F.cushion(st, Vector3(0, sy - 0.016, 0.01), Vector3(hw, 0.017, 0.2), 0.012, {"col": wood.lightened(0.05), "sag": 0.008, "dens": 24.0})
+	if woven:
+		var woven_width: float = 0.366
+		var woven_depth: float = 0.34
+		var plane: Callable = func(u: float, v: float) -> Vector3:
+			return Vector3(u - woven_width * 0.5, sy - 0.01, v - 0.16)
+		Cane.weave(st, Vector2(woven_width, woven_depth), plane, Vector3.UP, Cane.CANE, 0.021, 0.0017)
+		for edge: float in [-1.0, 1.0]:
+			Geo.box(st, Vector3(edge * 0.195, sy - 0.015, 0.01), Vector3(0.015, 0.015, 0.185), wood)
+			Geo.box(st, Vector3(0, sy - 0.015, 0.01 + edge * 0.185), Vector3(0.21, 0.015, 0.015), wood)
+	else:
+		F.cushion(st, Vector3(0, sy - 0.016, 0.01), Vector3(hw, 0.017, 0.2), 0.012, {"col": wood.lightened(0.05), "sag": 0.008, "dens": 24.0})
 	# medaljongen: oval ring mellan stolparna, med pinnar och en undre ryggslå
 	var my := 0.73
 	var mc: Vector3 = post.call(0.0, my)

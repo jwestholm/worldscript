@@ -22,7 +22,7 @@
  "height_m": 1.21,
  "variants": 7,
  "params": {
-  "seat_fabric": {"type": "enum", "values": ["striped", "plain", "damask"], "default": "striped", "doc": "mönster på sitsen (5 och 6)"},
+  "seat_fabric": {"type": "enum", "values": ["striped", "plain", "damask", "woven"], "default": "striped", "doc": "mönster på sitsen (5 och 6); woven ger pinnstolen (0) flätad sits"},
   "cushion": {"type": "any", "default": [], "doc": "rottingdynans grundfärg [r,g,b] sRGB eller #rrggbb; tomt ger blått med guldmönster"},
   "wood": {
    "type": "any",

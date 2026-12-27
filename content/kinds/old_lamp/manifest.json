@@ -25,6 +25,7 @@
  "height_m": 0.8,
  "variants": 6,
  "params": {
+  "glass_color": {"type": "any", "default": [], "doc": "plafondens (2) glasfärg [r,g,b] sRGB eller #rrggbb; tomt ger gräddvitt frostat glas"},
   "ceiling_h": {
    "type": "num",
    "min": 2.0,

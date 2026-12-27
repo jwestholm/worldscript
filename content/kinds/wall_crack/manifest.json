@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "wall_crack",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Tunn, förgrenad spricka i tapet eller puts, ritad som geometri. Placeras mot väggen med ryggen åt -z.",
+ "tags": ["wall", "wallpaper", "decal", "interior", "decay"],
+ "footprint_m": [0.36, 0.004],
+ "height_m": 0.01,
+ "solid": false,
+ "wall_fit": false,
+ "variants": 1,
+ "params": {
+  "length_m": {"type": "num", "min": 0.15, "max": 2.0, "default": 0.7, "doc": "sprickans längd längs huvudriktningen"},
+  "angle_deg": {"type": "num", "default": 0.0, "doc": "vinkel från lodlinjen i väggplanet"},
+  "hang_y": {"type": "num", "default": 1.6, "doc": "sprickans mitt över golvet"}
+ }
+}

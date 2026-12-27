@@ -611,6 +611,34 @@ func _init() -> void:
 			"old_chair variant %d har rätt rygghöjd och valbart sitsmönster" % spec[0])
 		striped.free()
 		plain.free()
+	var spindle: Node3D = chair_kind.node({"variant": 0}, {}, ds_st, null)
+	var woven: Node3D = chair_kind.node({"variant": 0}, {"seat_fabric": "woven"}, ds_st, null)
+	var spindle_mesh: ArrayMesh = (spindle.get_child(0) as MeshInstance3D).mesh
+	var woven_mesh: ArrayMesh = (woven.get_child(0) as MeshInstance3D).mesh
+	_ok(woven_mesh.surface_get_array_len(0) > spindle_mesh.surface_get_array_len(0)
+		and woven_mesh.get_aabb().is_equal_approx(spindle_mesh.get_aabb()), "pinnstolen kan byta träsits mot flätad sits")
+	spindle.free()
+	woven.free()
+	var lamp_kind: Object = Catalog.shared().instance("old_lamp")
+	var frosted: ArrayMesh = lamp_kind._build(2, 0.5, 0.2, ds_st)
+	var green_bowl: ArrayMesh = lamp_kind._build(2, 0.5, 0.2, ds_st, Color(0.25, 0.55, 0.35))
+	var tinted: bool = false
+	for si: int in green_bowl.get_surface_count():
+		if green_bowl.surface_get_name(si) == "glass":
+			tinted = (green_bowl.surface_get_material(si) as StandardMaterial3D).albedo_color.g > 0.5 \
+				and (green_bowl.surface_get_material(si) as StandardMaterial3D).albedo_color.r < 0.3 \
+				and green_bowl.surface_get_material(si) != frosted.surface_get_material(si)
+	_ok(tinted and frosted.get_aabb() == green_bowl.get_aabb(), "plafondens glas kan få egen färg med samma geometri")
+	var crack_kind: Object = Catalog.shared().instance("wall_crack")
+	var vertical_crack: Node3D = crack_kind.node({"id": "test/spricka"}, {"length_m": 0.8}, ds_st, null)
+	var horizontal_crack: Node3D = crack_kind.node({"id": "test/spricka"}, {"length_m": 0.8, "angle_deg": 90}, ds_st, null)
+	var crack_mesh: ArrayMesh = (vertical_crack.get_child(0) as MeshInstance3D).mesh
+	var across_mesh: ArrayMesh = (horizontal_crack.get_child(0) as MeshInstance3D).mesh
+	_ok(crack_mesh.get_surface_count() == 1 and absf(crack_mesh.get_aabb().size.y - 0.8) < 0.003
+		and absf(across_mesh.get_aabb().size.x - 0.8) < 0.003
+		and is_zero_approx(across_mesh.get_aabb().size.z), "väggsprickans längd och vinkel styr en plan, förgrenad mesh")
+	vertical_crack.free()
+	horizontal_crack.free()
 	var bp_g: Object = load("res://content/generators/building.plan/generator.gd")
 	var bp_p := {"rooms": [{"id": "a", "floor": "1", "rect": [0, 0, 10, 6]}, {"id": "b", "floor": "1", "rect": [10, 0, 14, 6]}],
 		"doors": [{"floor": "1", "at": [10, 2]}], "entrances": [{"at": [3, 6], "side": "+z"}], "stairs": [{"id": "t", "from": "1", "to": "2", "path": [[1, 1], [1, 4]], "w": 0.9}],

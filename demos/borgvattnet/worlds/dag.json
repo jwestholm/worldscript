@@ -4366,7 +4366,10 @@
         0.6
        ],
        "rot_deg": 270,
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "seat_fabric": "woven"
+       }
       },
       {
        "kind": "wall_decor",
@@ -4418,7 +4421,12 @@
        "variant": 4,
        "data": {
         "w": 3.4,
-        "d": 2.2
+        "d": 2.2,
+        "color": [
+         0.47,
+         0.105,
+         0.1
+        ]
        }
       },
       {
@@ -4428,8 +4436,11 @@
         0.5,
         0.5
        ],
-       "variant": 1,
-       "place": "ceiling"
+       "variant": 2,
+       "place": "ceiling",
+       "data": {
+        "glass_color": "#5c8b69"
+       }
       },
       {
        "kind": "radiator",
@@ -4447,6 +4458,19 @@
          0.11,
          0.38
         ]
+       }
+      },
+      {
+       "kind": "wall_crack",
+       "variants": 1,
+       "at": [
+        0.36,
+        0.0
+       ],
+       "data": {
+        "hang_y": 1.64,
+        "length_m": 0.82,
+        "angle_deg": -23
        }
       },
       {
