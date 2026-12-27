@@ -952,6 +952,7 @@ func _test_interaction(style: Object) -> void:
 	_test_editor_pointer()
 	_test_laundry(style)
 	_test_fracture()
+	_test_range_view()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
 	quit(1 if failed > 0 else 0)
@@ -1042,6 +1043,32 @@ func _test_laundry(style: Object) -> void:
 
 
 ## Saker som går sönder (ADR 0007): uppdelningen är deterministisk och bevarar volym och yta.
+## Skjutbanevyn: dukens kanter (105 och 175 cm över golvet, 6,3 m bort) hamnar i bildens kanter, och en
+## meter i dukens plan är en meter (90 cm bred duk = 90 cm i världen).
+func _test_range_view() -> void:
+	var RV := preload("res://engine/player/range_view.gd")
+	var g: Dictionary = RV.geometry({"range": {"wall_distance_m": 6.3, "screen_w_cm": 90, "screen_h_cm": 70, "screen_bottom_cm": 105}})
+	_ok(is_equal_approx(float(g["eye"]), 1.4), "skjutbanevy: ögat i dukens mitt (1,40 m)")
+	var pose: Array = RV.pose({"screen": [0.0, 0.0], "toward": [0.0, -5.0]}, g, 0.3)
+	_ok((pose[0] as Vector3).distance_to(Vector3(0, 1.7, 6.3)) < 1e-4, "skjutbanevy: skytten 6,3 m från duken, ögat 1,4 m över golvet")
+	var vp := SubViewport.new()
+	vp.size = Vector2i(900, 700)
+	root.add_child(vp)
+	var cam := Camera3D.new()
+	vp.add_child(cam)
+	cam.position = pose[0]
+	cam.look_at(pose[1], Vector3.UP)
+	RV.apply(cam, g, 900.0 / 700.0)
+	var top := cam.unproject_position(Vector3(0, 0.3 + 1.75, 0))
+	var bottom := cam.unproject_position(Vector3(0, 0.3 + 1.05, 0))
+	var right := cam.unproject_position(Vector3(0.45, 0.3 + 1.4, 0))
+	_ok(absf(top.y) < 1.0 and absf(bottom.y - 700.0) < 1.0, "skjutbanevy: dukens över- och nederkant i bildens kanter (%.1f, %.1f)" % [top.y, bottom.y])
+	_ok(absf(right.x - 900.0) < 1.0, "skjutbanevy: 45 cm åt sidan i dukens plan = bildens kant (%.1f)" % right.x)
+	var far := cam.unproject_position(Vector3(0.45, 0.3 + 1.4, -6.3))
+	_ok(absf(far.x - 675.0) < 1.0, "skjutbanevy: på dubbla avståndet är allt hälften så stort (%.1f)" % far.x)
+	vp.queue_free()
+
+
 func _test_fracture() -> void:
 	var F := preload("res://engine/damage/fracture.gd")
 	var box := BoxMesh.new()

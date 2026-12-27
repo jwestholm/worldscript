@@ -21,67 +21,57 @@
  "views": [
   {
    "name": "Vardagsrummet",
-   "pos": [
-    15.1,
-    1.65,
-    14.7
+   "screen": [
+    14.9,
+    13.3
    ],
-   "look_at": [
-    11.57,
-    0.5,
-    12.82
+   "toward": [
+    10.0,
+    13.75
    ]
   },
   {
    "name": "Köket",
-   "pos": [
-    15.75,
-    1.65,
-    11.3
+   "screen": [
+    16.0,
+    11.4
    ],
-   "look_at": [
-    19.37,
-    0.65,
-    13.0
+   "toward": [
+    19.4,
+    12.4
    ]
   },
   {
    "name": "Soffhörnan",
-   "pos": [
-    11.2,
-    1.65,
-    11.0
+   "screen": [
+    12.2,
+    10.55
    ],
-   "look_at": [
-    13.2,
-    0.8,
-    14.46
+   "toward": [
+    12.2,
+    15.0
    ]
   },
   {
    "name": "Arbetsrummet",
-   "pos": [
-    15.7,
-    1.6,
-    14.75
+   "screen": [
+    16.55,
+    14.45
    ],
-   "look_at": [
-    19.1,
-    0.45,
-    12.62
+   "toward": [
+    16.9,
+    12.8
    ]
   },
   {
    "name": "Sovrummet",
-   "pos": [
+   "screen": [
     14.55,
-    1.65,
-    18.3
+    16.85
    ],
-   "look_at": [
-    12.3,
-    0.6,
-    15.9
+   "toward": [
+    10.0,
+    16.85
    ]
   }
  ],
@@ -142,5 +132,12 @@
    "chair": 600,
    "ceiling_lamp": 700
   }
+ },
+ "range": {
+  "wall_distance_m": 6.3,
+  "screen_w_cm": 90,
+  "screen_h_cm": 70,
+  "screen_bottom_cm": 105,
+  "_note": "mått från skjutbanan (content/settings.json range_projection); ögat = dukens mitt (horisonten mitt i bilden som i AK-skyttet)"
  }
 }

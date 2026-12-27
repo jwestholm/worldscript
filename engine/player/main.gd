@@ -14,6 +14,7 @@ const Prof = preload("res://engine/core/prof.gd")
 const ActorSystem = preload("res://engine/actors/actor_system.gd")
 const Rules = preload("res://engine/script/rules.gd")
 const Camera = preload("res://engine/player/camera_rig.gd")
+const RangeView = preload("res://engine/player/range_view.gd")
 const AudioDirector = preload("res://engine/audio/audio_director.gd")
 const HauntDirector = preload("res://engine/script/haunt_director.gd")
 const Weather = preload("res://engine/presentation/weather.gd")
@@ -1278,9 +1279,22 @@ func _set_view(i: int, step: int = 1) -> void:
 	var n := _views().size()
 	for k in n:
 		var idx := posmod(i + k * step, n)
-		var pose: Array = Camera.view_pose(_views()[idx], ctx, layout, actors, demo)
+		var v: Dictionary = _views()[idx]
+		var g := RangeView.geometry(demo)
+		var rp: Array = []
+		if not g.is_empty() and v.has("screen"):
+			var sc: Array = v["screen"]
+			rp = RangeView.pose(v, g, float(v["floor_y"]) if v.has("floor_y") else _floor_at(float(sc[0]), float(sc[1])))
+		var pose: Array = Camera.view_pose(v, ctx, layout, actors, demo) if rp.is_empty() else [rp[0], rp[1], true]
 		if pose.is_empty():
 			continue
+		if rp.is_empty():
+			if not _range.is_empty():
+				RangeView.clear(cam)
+			_range = {}
+		else:
+			_range = g
+			_apply_range()
 		cur_view = idx
 		cam.position = pose[0]
 		eye_y = pose[0].y
@@ -1372,7 +1386,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if menu.visible:
 			return
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _range.is_empty():
 		yaw -= event.relative.x * 0.0025
 		pitch = clampf(pitch - event.relative.y * 0.0025, -1.45, 1.45)
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -1473,6 +1487,8 @@ func shoot_at(screen: Vector2) -> Dictionary:
 		return {}
 	var o := cam.project_ray_origin(screen)
 	var d := cam.project_ray_normal(screen)
+	if not _range.is_empty():
+		o = RangeView.shot_origin(cam, _range, o, d)
 	if audio != null:
 		audio.play(String(_shoot_cfg.get("sound", "gunshot")), "near", float(_shoot_cfg.get("db", -4.0)))
 	var hit: Dictionary = breakables.shoot(o, d, _shoot_cfg)
@@ -1484,6 +1500,33 @@ func shoot_at(screen: Vector2) -> Dictionary:
 ## Ställer kameran i en av demots vyer (för spelskript).
 func set_view(i: int) -> void:
 	_set_view(i)
+
+
+## Skjutbanevyn (engine/player/range_view.gd): kameran är skyttens öga genom duken.
+var _range := {}
+
+
+## Golvets höjd under en punkt (dukens plats): marken plus sockel och bjälklag, mätt mot det som syns.
+func _floor_at(x: float, z: float) -> float:
+	var base: float = ctx.height(x, z)
+	if breakables != null and world_root != null:
+		var h: Dictionary = breakables.call("pick", Vector3(x, base + 1.2, z), Vector3.DOWN, 3.0)
+		if h.has("pos"):
+			return (h["pos"] as Vector3).y
+	return base
+
+
+func _apply_range() -> void:
+	if _range.is_empty() or cam == null:
+		return
+	if env != null:
+		# luften mellan skytten och duken finns inte i bilden: ingen dimma över de 6 metrarna
+		env.fog_enabled = false
+		env.volumetric_fog_enabled = false
+	var sz := get_viewport().get_visible_rect().size
+	RangeView.apply(cam, _range, sz.x / maxf(1.0, sz.y))
+	if not get_viewport().size_changed.is_connected(_apply_range):
+		get_viewport().size_changed.connect(_apply_range)
 
 
 func _notification(what: int) -> void:
@@ -1840,6 +1883,8 @@ func _process_main(delta: float) -> void:
 
 
 func _move(delta: float) -> void:
+	if not _range.is_empty():
+		return # skytten står still framför duken: vyn får inte vridas eller flyttas
 	var pl: Dictionary = demo.get("player", {})
 	var mv := Vector2.ZERO
 	if Input.is_physical_key_pressed(KEY_W) or (editor == null and Input.is_physical_key_pressed(KEY_UP)): mv.y += 1
