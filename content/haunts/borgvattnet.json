@@ -793,6 +793,28 @@
    ]
   },
   {
+   "id": "bv.laundry",
+   "summary": "Tvätten i vindsförrådet svajar utan drag. Sedan rycks plagg från linan och blir liggande på golvet.",
+   "steps": [
+    {"t": 0, "do": "effect", "name": "sway"},
+    {"t": 4.2, "do": "effect", "name": "tear_down"}
+   ],
+   "target": {
+    "effect": "tear_down",
+    "kind": "clothesline",
+    "lift": 1.7,
+    "in_room": "o_vind"
+   },
+   "distance": [1.0, 8.0],
+   "intensity": [0.2, 1.0],
+   "cooldown_s": 180,
+   "max_per_run": 3,
+   "where": "indoor",
+   "weight": 1.2,
+   "tags": ["borgvattnet"],
+   "pick": "nearest"
+  },
+  {
    "id": "bv.abacus",
    "summary": "Kulramen i salongen uppe skallrar i mörkret, som när någon skjuter kulorna fram och tillbaka och räknar. Gäster har hittat kulorna i ett annat läge på morgonen.",
    "steps": [

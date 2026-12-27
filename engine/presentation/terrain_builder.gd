@@ -113,7 +113,6 @@ static func build(ctx: Object, style: Object, step: float = 1.0) -> MeshInstance
 		grid.swidth.append_array(r[7])
 		grid.sarea.append_array(r[8])
 	grid.h = hs
-	style.ground = grid
 	var sc: Color = style.c("snow")
 	var rc: Color = style.c("rock")
 	var verts := PackedVector3Array()
@@ -166,6 +165,7 @@ static func build(ctx: Object, style: Object, step: float = 1.0) -> MeshInstance
 	var mi := MeshInstance3D.new()
 	mi.name = "Terrain"
 	mi.mesh = mesh
+	mi.set_meta("ws_grid", grid)
 	var m := ShaderMaterial.new()
 	m.shader = GROUND_SHADER
 	m.set_shader_parameter("moss_color", style.c("moss_ground"))

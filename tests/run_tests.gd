@@ -383,6 +383,9 @@ func _init() -> void:
 	var flat: float = bv_ctx.structure.ceiling_at(middle.x, middle.y, yellow_y)
 	_ok(absf(knee - yellow_y - 1.2) < 0.01 and absf(flat - yellow_y - 2.55) < 0.01,
 		"Gula rummet har knävägg och plant mittparti före scenbygget")
+	var laundry: Array = (bv_built["layout"]["entities"] as Array).filter(func(e: Dictionary) -> bool:
+		return e["kind"] == "clothesline" and e["data"]["room"] == "huset/o_vind")
+	_ok(laundry.size() == 1, "tvättlinan har entitet och rums-id i vindsförrådet")
 	var stair: Dictionary = bv_ctx.structure.buildings["huset"]["stairs"][0]
 	var treads: Array = stair.get("winders", [])
 	var tread_ok := treads.size() == 6 and (stair.get("turn_path", []) as Array).size() == treads.size()
@@ -667,6 +670,44 @@ func _init() -> void:
 	_bad(world, func(r): r["layers"][1]["id"] = "terrain", "dubbla lager-id")
 	_bad(world, func(r): r["layers"][8]["params"]["bogus"] = 1, "okänd parameter i ett lager")
 
+	# Tween-testet behöver en aktiv scen och körs efter _init().
+	_test_laundry.call_deferred(ds_st)
+
+
+func _test_laundry(style: Object) -> void:
+	var kind: Object = Catalog.shared().instance("clothesline")
+	var laundry: Node3D = kind.node({}, {"count": 8, "length_m": 3.2, "height_m": 2.2, "draft": 0.0}, style, null)
+	root.add_child(laundry)
+	var garments: Array = laundry.get("garments")
+	var support: MeshInstance3D = laundry.get_child(0)
+	var bounds := support.get_aabb()
+	_ok(garments.size() == 8 and bounds.size.x > 3.2 and absf(bounds.end.y - 2.556) < 0.01,
+		"tvättlinan har åtta plagg samt krokar vid angiven längd och höjd")
+	_ok(garments[3].position.y < garments[0].position.y and garments[1].mesh.get_faces() != garments[2].mesh.get_faces(),
+		"linan har slak och plaggen har olika former")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1927
+	laundry.haunt("sway", {"rng": rng})
+	for tween: Tween in get_processed_tweens():
+		if tween.is_valid():
+			tween.custom_step(0.65)
+	laundry._process(0.5)
+	_ok(absf(garments[0].rotation.x) > 0.1, "svajet rör plaggen även utan drag")
+	# Tidssteget simuleras direkt så att provet fungerar utan realtidsväntan.
+	laundry.set("busy", false)
+	laundry.haunt("tear_down", {"rng": rng})
+	for tween: Tween in get_processed_tweens():
+		if tween.is_valid():
+			tween.custom_step(2.0)
+	var fallen := 0
+	var settled := true
+	for garment: MeshInstance3D in garments:
+		if garment.has_meta("fallen"):
+			fallen += 1
+			var ground: float = (garment.transform * garment.get_aabb()).position.y
+			settled = settled and absf(ground - 0.006) < 0.001
+	_ok(fallen >= 1 and fallen <= 2 and settled, "tvätt rycks från linan och lägger sig på golvet")
+	laundry.free()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
 	quit(1 if failed > 0 else 0)

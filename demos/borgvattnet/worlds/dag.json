@@ -4843,6 +4843,19 @@
         0.15
        ],
        "variant": 2
+      },
+      {
+       "kind": "clothesline",
+       "variants": 1,
+       "at": [
+        0.52,
+        0.37
+       ],
+       "data": {
+        "length_m": 2.4,
+        "height_m": 2.193,
+        "count": 5
+       }
       }
      ]
     }

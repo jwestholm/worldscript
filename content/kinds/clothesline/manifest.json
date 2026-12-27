@@ -1,0 +1,22 @@
+{
+ "catalog": 1,
+ "id": "clothesline",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Tvättlina med krokar, träklädnypor, lakan, skjortor och förkläden som kan svaja eller ryckas ner.",
+ "tags": ["laundry", "cloth", "interior", "period"],
+ "footprint_m": [2.4, 0.3],
+ "height_m": 2.45,
+ "solid": false,
+ "wall_fit": false,
+ "variants": 1,
+ "params": {
+  "length_m": {"type": "num", "default": 2.4, "min": 1.6, "max": 8, "doc": "avståndet mellan krokarna längs lokala x"},
+  "height_m": {"type": "num", "default": 2.2, "min": 1.2, "max": 5, "doc": "linans höjd över golvet vid krokarna"},
+  "count": {"type": "int", "default": 5, "min": 4, "max": 8, "doc": "antal plagg"},
+  "draft": {"type": "num", "default": 0.2, "min": 0, "max": 1, "doc": "hur mycket plaggen svajar av ett vanligt drag"}
+ },
+ "haunt": ["tear_down", "sway"],
+ "haunt_at": {"tear_down": [0, 1.7, 0], "sway": [0, 1.7, 0]}
+}

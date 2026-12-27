@@ -48,8 +48,8 @@ static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictio
 	root.add_child(actors)
 	var decor := run_decorators(ctx, style)
 	if keep_terrain:
-		# markrutnätet från förra bygget (bara läsning); först efter dekoratörerna, som annars ser ett färdigt
-		# rutnät och sprider dekoren annorlunda än när terrängen byggs parallellt
+		# Dekoratörerna läser kontexten i både nya och återanvända byggen. Terrängrutnätet
+		# lämnas till stilen först efteråt så att trådarnas körordning inte ändrar dekoren.
 		style.ground = (reuse["terrain"] as Array)[1]
 	ms["decorators"] = (Time.get_ticks_usec() - t0) / 1000
 	var kus := {}
@@ -107,7 +107,7 @@ static func build(ctx: Object, layout: Dictionary, style: Object, stream: Dictio
 		root.move_child(terr[0], 0)
 		(terr[0] as Node).set_meta("ws_key", "terrain")
 		(terr[0] as Node).set_meta("ws_terrain_sig", tsig)
-		(terr[0] as Node).set_meta("ws_grid", style.ground)
+		style.ground = (terr[0] as Node).get_meta("ws_grid")
 	else:
 		reused.append(["terrain", "root"])
 	ms["terrain"] = int(terr[1])

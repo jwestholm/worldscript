@@ -140,7 +140,8 @@ rooms = {
  "o_kammare": [K("old_bed", at=[0.3, 0.3], rot=0, variant=0), K("old_chair", at=[0.75, 0.6], rot=-90, variant=0), RAD, curt(2)],
  "o_forrad": [K("old_cabinet", at=[0.3, 0.9], rot=180, variant=2), K("old_cabinet", at=[0.7, 0.92], rot=180, variant=1)],
  "o_linne": [K("toilet", at=[0.1, 0.5], rot=90), K("sink", at=[0.4, 0.06], rot=0), RAD, curt(2)],
- "o_vind": [K("attic_stair", at=[0.075, 0.5], rot=90, variant=0, data={"h": 2.55, "run": 1.6}), K("attic_stair", at=[0.93, 0.5], rot=-90, variant=1), K("old_cabinet", at=[0.5, 0.15], rot=0, variant=2)],
+ "o_vind": [K("attic_stair", at=[0.075, 0.5], rot=90, variant=0, data={"h": 2.55, "run": 1.6}), K("attic_stair", at=[0.93, 0.5], rot=-90, variant=1), K("old_cabinet", at=[0.5, 0.15], rot=0, variant=2),
+            K("clothesline", at=[0.52, 0.37], data={"length_m": 2.4, "height_m": 2.193, "count": 5})],
 }
 
 # ---- läsbara dokument (E i spelet) ----
