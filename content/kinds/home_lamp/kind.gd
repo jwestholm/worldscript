@@ -30,7 +30,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		return root
 	# taklampor: rosetten sitter fast i taket, resten hänger i Pendant
 	var ch := clampf(float(p.get("ceiling_h", 2.5)), 2.0, 6.0)
-	var drop := clampf(float(p.get("hang_m", 0.75)), 0.05, maxf(ch - 1.9, 0.05))
+	# över ett bord hänger lampan lågt (ca 0,5–0,6 m över bordet); aldrig lägre än 1,25 m under taket
+	var drop := clampf(float(p.get("hang_m", 0.75)), 0.05, maxf(ch - 1.25, 0.05))
 	var rk := "home_lamp:rosette"
 	var ros: ArrayMesh = style.cached(rk, func() -> ArrayMesh: return _rosette(style))
 	root.add_child(H.mi(ros, Vector3(0, ch, 0)))
