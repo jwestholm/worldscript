@@ -1740,8 +1740,7 @@
       "type": "bedroom",
       "name": "Gråterskornas rum",
       "scheme": "graterskorna",
-      "decay": 0.0,
-      "ceiling": "slope"
+      "decay": 0.0
      },
      {
       "id": "o_kammare",
@@ -1769,8 +1768,7 @@
       "type": "storage",
       "name": "Förrådet",
       "scheme": "forrad",
-      "decay": 0.0,
-      "ceiling": "slope"
+      "decay": 0.0
      },
      {
       "id": "o_bla",
@@ -1784,8 +1782,7 @@
       "type": "bedroom",
       "name": "Blå rummet",
       "scheme": "bla",
-      "decay": 0.0,
-      "ceiling": "slope"
+      "decay": 0.0
      },
      {
       "id": "o_linne",
