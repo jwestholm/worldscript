@@ -62,9 +62,10 @@
   }
  },
  "break": {
-  "material": "fabric",
+  "material": "cloth",
   "surfaces": {
-   "rod": "metal"
+   "rod": "metal",
+   "fabric": "cloth"
   },
   "anchor": "wall",
   "value_sek": 699,

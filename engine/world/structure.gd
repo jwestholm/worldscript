@@ -18,8 +18,9 @@ var slopes: Array[Dictionary] = [] # rum med snedtak, även innan presentationen
 var _wall_grid := {}
 
 
-func add_wall(a: Vector2, b: Vector2, y0: float, y1: float, t: float, owner: String) -> void:
-	var w := {"a": a, "b": b, "y0": y0, "y1": y1, "t": t, "owner": owner}
+## furniture: hindret runt en möbel (för att gå), inte en del av byggnaden; fysiken bygger egna former för möbler.
+func add_wall(a: Vector2, b: Vector2, y0: float, y1: float, t: float, owner: String, furniture: bool = false) -> void:
+	var w := {"a": a, "b": b, "y0": y0, "y1": y1, "t": t, "owner": owner, "furniture": furniture}
 	var i := walls.size()
 	walls.append(w)
 	_grid_add(i)

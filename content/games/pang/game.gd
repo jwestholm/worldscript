@@ -12,7 +12,7 @@ const REPAIR_SHARE := 0.2   # det som skadas men inte går sönder: lagas för e
 const FALL_SHARE := 0.35    # något som ramlar ner skadas (om det inte går sönder helt)
 const NO_REPAIR := ["glass", "mirror", "bulb", "porcelain", "ceramic", "screen", "stone"]
 ## Tyg, papper och växter får hål: man byter överdraget, inte hela soffan eller sängen.
-const TEAR := ["fabric", "paper", "plant"]
+const TEAR := ["fabric", "cloth", "paper", "plant"]
 const TEAR_SHARE := 0.15
 
 var main: Node = null

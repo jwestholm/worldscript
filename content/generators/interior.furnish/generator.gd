@@ -330,7 +330,7 @@ static func _collide(ctx: Object, pos: Vector2, rot: float, hw: float, hd: float
 	var az := Vector2(sin(rot), cos(rot)) * hd
 	var c := [pos - ax - az, pos + ax - az, pos + ax + az, pos - ax + az]
 	for i in 4:
-		ctx.structure.add_wall(c[i], c[(i + 1) % 4], y, y + h, 0.05, lid)
+		ctx.structure.add_wall(c[i], c[(i + 1) % 4], y, y + h, 0.05, lid, true)
 
 
 ## Varning när ett föremål på fast plats hamnar framför ett fönster: tavlor och väggföremål (hang_y) eller

@@ -108,6 +108,9 @@
    "Taklampa",
    "Taklampa (opalglas)"
   ],
-  "name": "Golvlampa"
+  "name": "Golvlampa",
+  "part_share": {
+   "bulb": 0.03
+  }
  }
 }

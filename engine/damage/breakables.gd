@@ -57,6 +57,8 @@ var _pick_stale := false
 var _measuring := false
 var _structure_built := false
 var _shot_t := -10.0
+var _kick_later: Array = [] # [kropp, impuls, punkt, bildrutor kvar]
+var _promote_after := {} # entitetens nod-id -> {at, j}: blir en kropp när formen är ombyggd (ett ben gick av)
 var _md_q: Array[Mesh] = [] # meshar vars ytdata ska läsas innan första skottet
 var _shot_rest: Array[Dictionary] = [] # kulor som gått igenom något och fortsätter nästa bildruta
 var _last_proc_ms := 0.0 # hur lång förra bildrutans _process var (för SLOW FRAME) # något har tagits bort: listan rensas när det är lugnt
@@ -247,11 +249,29 @@ func _process(delta: float) -> void:
 			var mq: Mesh = _md_q.pop_back()
 			if is_instance_valid(mq):
 				_mdata(mq)
+	# knuffar på kroppar som just skapats (de är inte med i fysikvärlden förrän efter en bildruta)
+	var k := _kick_later.size() - 1
+	while k >= 0:
+		var kl: Array = _kick_later[k]
+		kl[3] = int(kl[3]) - 1
+		if int(kl[3]) <= 0:
+			_kick_later.remove_at(k)
+			var kb: Variant = kl[0]
+			if is_instance_valid(kb) and ((kb as RigidBody3D).freeze or (kb as RigidBody3D).sleeping):
+				# fryst eller sovande: väck den nu, knuffa nästa bildruta (annars försvinner knuffen)
+				(kb as RigidBody3D).freeze = false
+				(kb as RigidBody3D).sleeping = false
+				kl[3] = 1
+				_kick_later.append(kl)
+			elif is_instance_valid(kb):
+				var rb := kb as RigidBody3D
+				rb.apply_impulse(kl[1] as Vector3, (kl[2] as Vector3) - rb.global_position)
+		k -= 1
 	# kulans fortsatta väg: flera steg per bildruta så länge det ryms (ett diskställ ska inte ta en halv sekund)
 	var t_rest := Time.get_ticks_usec()
 	while not _shot_rest.is_empty() and Time.get_ticks_usec() - t_rest < 3500:
 		var r: Dictionary = _shot_rest.pop_front()
-		_shot_step(r["from"], r["dir"], float(r["energy"]), float(r["impulse"]), int(r["pen"]), int(r["depth"]))
+		_shot_step(r["from"], r["dir"], float(r["energy"]), float(r["impulse"]), int(r["pen"]), int(r["depth"]), r.get("skips", []) as Array)
 	_last_proc_ms = (Time.get_ticks_usec() - t_proc) / 1000.0
 	if log_ms and _clock - _shot_t < 0.4:
 		print("  frame %.1f ms (process %.1f, physics %.1f) t=%.3f" % [delta * 1000.0, _last_proc_ms, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, _clock - _shot_t])
@@ -273,9 +293,15 @@ func shoot(origin: Vector3, dir: Vector3, weapon: Dictionary = {}) -> Dictionary
 
 ## Ett steg av kulans väg. Går den igenom (glas, tyg, papper, tunna skivor) fortsätter den, svagare, i
 ## nästa bildruta: hela vägen i en och samma bildruta tog 7 ms och fick bildrutan att missa 60 Hz.
-func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen: int, depth: int) -> Dictionary:
+func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen: int, depth: int, skips: Array = []) -> Dictionary:
 	var tq := Time.get_ticks_usec()
 	var hit := pick(from, dir, 80.0)
+	# delar kulan redan gått igenom (skärmens bortre sida, vasens andra vägg) hoppas över: det som finns
+	# inuti (glödlampan i skärmen) träffas
+	var guard := 0
+	while not hit.is_empty() and not skips.is_empty() and guard < 8 and _skipped(hit, skips):
+		hit = pick((hit["pos"] as Vector3) + dir * 0.003, dir, 80.0)
+		guard += 1
 	_prof("pick", tq)
 	if hit.is_empty():
 		return {}
@@ -293,9 +319,11 @@ func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen:
 		cost *= 0.8 + 0.4 * float(Rng.hash32(_shot_no * 7919 + depth * 104729) & 0xFFFF) / 65536.0
 	var left := energy - cost
 	if left > MIN_SHOT_J and depth < pen:
-		var out := float(res.get("exit_m", 0.02)) + 0.004
-		_shot_rest.append({"from": (hit["pos"] as Vector3) + dir * out, "dir": dir, "energy": left,
-			"impulse": impulse * sqrt(left / maxf(energy, 1.0)), "pen": pen, "depth": depth + 1})
+		var sk: Array = skips.duplicate()
+		if res.has("skip"):
+			sk.append(res["skip"])
+		_shot_rest.append({"from": (hit["pos"] as Vector3) + dir * 0.003, "dir": dir, "energy": left,
+			"impulse": impulse * sqrt(left / maxf(energy, 1.0)), "pen": pen, "depth": depth + 1, "skips": sk})
 	if log_ms:
 		print("  shot depth %d: %s %s in %.0f J, kostar %.0f J, kvar %.0f J" % [depth, res.get("kind", "-"), res.get("material", ""), energy, minf(cost, 99999.0), maxf(left, 0.0)])
 	return res
@@ -322,9 +350,31 @@ func _hit_piece(body: DebrisBody, mi: MeshInstance3D, hit: Dictionary, imp: Dict
 	_sound_for(m, "land", pos, -10.0, 0.03)
 	var res := {"entity": "", "kind": String(body.info.get("kind", "")), "variant": 0, "material": mat_id, "at": pos,
 		"normal": hit["normal"], "broke": bool(m.get("brittle", false)), "cause": "shot", "surface": String(body.info.get("surface", "")),
-		"value": 0, "shot": _shot_no, "through_j": float(thr[0]), "exit_m": float(thr[1]), "piece": true}
+		"value": 0, "shot": _shot_no, "through_j": float(thr[0]), "exit_m": float(thr[1]), "piece": true, "skip": [mi.get_instance_id(), -1, ""]}
 	struck.emit(res)
 	return res
+
+
+func _skipped(hit: Dictionary, skips: Array) -> bool:
+	var mi_v: Variant = hit["mi"]
+	if not (mi_v is MeshInstance3D):
+		return false
+	var mi := mi_v as MeshInstance3D
+	var id := mi.get_instance_id()
+	for sk_v: Variant in skips:
+		var sk: Array = sk_v
+		if int(sk[0]) != id:
+			continue
+		if int(sk[1]) < 0:
+			return true # en lös bit: hela
+		var si := _surface_of(mi.mesh, int(hit["face"]))
+		if si != int(sk[1]):
+			continue
+		var comps := _comps(mi, si)
+		var ci := _comp_at(comps, mi.global_transform.affine_inverse() * (hit["pos"] as Vector3))
+		if ci >= 0 and str(F.bounds(comps[ci] as Dictionary)) == String(sk[2]):
+			return true
+	return false
 
 
 const MIN_SHOT_J := 15.0 # under det fastnar kulan i det den träffar
@@ -536,6 +586,7 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	var loose := sname in (brk.get("loose", []) as Array)
 	# genomslag: vad kulan förlorar i den här delen och var den kommer ut (stora saker och väggar stoppar)
 	var thr := _through(m, cbox, local, mi.global_transform.basis.inverse() * (imp["dir"] as Vector3))
+	res["skip"] = [mi.get_instance_id(), si, str(cbox)] # kulan har betalat för hela delen: nästa steg går förbi den
 	var cost: float = INF if structural else float(thr[0]) # bara byggnaden stoppar allt; en stor bakskiva kostar sin tjocklek
 	res["through_j"] = cost
 	res["exit_m"] = float(thr[1])
@@ -596,6 +647,14 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		_burst(pos, nrm, mat_id, 10)
 		_sound_for(m, "sound", pos, -14.0)
 		res["broke"] = n_hits == 1
+	if breaks and ent_node != null and not structural and _body_of(ent_node) == null and String(brk.get("anchor", "rest")) == "rest":
+		# ett bärande ben går av: föremålet blir en kropp när formen är ombyggd utan benet, och sviktar mot hörnet
+		var gb := _global_box(mi, cbox)
+		var eb := _node_box(ent_node)
+		var horiz := maxf(gb.size.x, gb.size.z)
+		if gb.position.y - eb.position.y < 0.04 and gb.size.y > 0.15 and gb.size.y > 2.5 * horiz:
+			_promote_after[ent_node.get_instance_id()] = {"at": Vector3(gb.get_center().x, gb.end.y, gb.get_center().z),
+				"j": (imp["dir"] as Vector3) * float(imp["impulse"])}
 	if breaks:
 		var energy := clampf(float(imp.get("absorbed", imp["energy"])) / 140.0, 0.15, 1.0)
 		var tf := Time.get_ticks_usec()
@@ -1248,6 +1307,8 @@ func _push(ent_node: Node3D, brk: Dictionary, man: Dictionary, at: Vector3, j: V
 		return
 	if anchor != "rest" or bool(man.get("solid", false)) and _mass_of(ent_node, brk) > 60.0:
 		return
+	if _promote_after.has(ent_node.get_instance_id()):
+		return # benet gick av: blir en kropp när formen är ombyggd (_finish_static)
 	if not _supported(ent_node):
 		return # sitter på väggen eller i taket utan att hänga: rör sig inte
 	var mass := _mass_of(ent_node, brk)
@@ -1732,6 +1793,8 @@ func _structure_colliders(at: Vector3, r: float) -> void:
 			if q.distance_to(Vector2(at.x, at.z)) > r + 2.0:
 				continue
 			_walls_done[i] = true
+			if bool(w.get("furniture", false)):
+				continue # hindret runt en möbel: möbeln har sina egna former (annars fastnar den när den välter)
 			var len := a.distance_to(b)
 			if len < 0.01:
 				continue
@@ -1917,6 +1980,15 @@ func _finish_static(job: Dictionary) -> void:
 		keep.append(cs)
 	sb.set_meta("shapes", keep)
 	_statics[id] = sb
+	if _promote_after.has(id):
+		var pa: Dictionary = _promote_after[id]
+		_promote_after.erase(id)
+		var b := promote(n)
+		if log_ms:
+			print("  ett ben gick av: %s blir en kropp (%.1f kg)" % [n.name, b.mass if b != null else 0.0])
+		if b != null:
+			# hörnet utan ben sviktar: bordet välter dit, det som stod på det följer med
+			_kick_later.append([b, Vector3.DOWN * b.mass * 0.9 + (pa["j"] as Vector3), pa["at"], 2])
 	# hängande del (tavla, taklampa): formen i upphängningens ram görs också nu (komponenterna finns nu)
 	for hname: String in ["Hang", "Pendant"]:
 		var hn := n.get_node_or_null(hname) as Node3D

@@ -13,6 +13,7 @@
   "board":     {"stop_j_cm": 75, "mode": "split", "form": "solid", "shots": 0.35, "fall_mps": 0, "density": 650, "inner": [0.8, 0.7, 0.55], "cells": [3, 6], "grain": false, "sound": "wood_crack", "land": "wood_tap"},
   "metal":     {"stop_j_cm": 1800, "mode": "dent", "form": "shell", "thick": 0.001, "shots": 4.0, "fall_mps": 0, "density": 7800, "inner": [0.55, 0.55, 0.56], "cells": [2, 4], "sound": "metal_clang", "land": "metal_tap"},
   "fabric":    {"stop_j_cm": 5, "mode": "tear", "form": "solid", "shots": 0, "fall_mps": 0, "density": 250, "inner": [0.92, 0.9, 0.86], "cells": [3, 5], "sound": "fabric_rip", "land": "soft_tap"},
+  "cloth":     {"stop_j_cm": 5, "mode": "tear", "form": "shell", "thick": 0.002, "shots": 0, "fall_mps": 0, "density": 300, "inner": [0.92, 0.9, 0.86], "cells": [3, 5], "sound": "fabric_rip", "land": "soft_tap"},
   "paper":     {"stop_j_cm": 62, "mode": "tear", "form": "solid", "shots": 0, "fall_mps": 0, "density": 700, "inner": [0.95, 0.94, 0.9], "cells": [3, 5], "sound": "paper_rip", "land": "book_drop"},
   "plaster":   {"stop_j_cm": 87, "mode": "crumble", "form": "solid", "shots": 0, "fall_mps": 0, "density": 1200, "inner": [0.9, 0.88, 0.84], "cells": [4, 8], "sound": "plaster_fall", "land": "plaster_tap"},
   "stone":     {"stop_j_cm": 900, "mode": "shatter", "form": "solid", "shots": 1.2, "fall_mps": 4.0, "density": 2600, "inner": [0.7, 0.68, 0.64], "cells": [3, 6], "sound": "porcelain_break", "land": "stone_tap", "brittle": true},
@@ -23,7 +24,7 @@
  "aliases": {
   "porc": "porcelain", "china": "porcelain", "enamel": "metal", "chrome": "metal", "brass": "metal", "iron": "metal",
   "steel": "metal", "zinc": "metal", "copper": "metal", "alu": "metal", "gilt": "wood", "vc": "wood", "paint": "wood",
-  "oak": "wood", "pine": "wood", "veneer": "board", "mdf": "board", "cloth": "fabric", "shade": "fabric", "cushion": "fabric",
+  "oak": "wood", "pine": "wood", "veneer": "board", "mdf": "board", "shade": "cloth", "curtain": "cloth", "lace": "cloth", "cushion": "fabric",
   "rug": "fabric", "gloss": "plastic", "wax": "plastic", "rubber": "plastic", "bead": "glass", "crystal": "glass",
   "lens": "glass", "terracotta": "ceramic", "clay": "ceramic", "books": "paper", "pages": "paper", "canvas": "fabric",
   "cards": "plant", "leaves": "plant", "marble": "stone", "tile": "stone", "lcd": "screen", "display": "screen"
