@@ -6,6 +6,11 @@ config/name="WorldScript"
 run/main_scene="res://engine/player/main.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 
+[audio]
+
+driver/output_latency=60
+driver/mix_rate=48000
+
 [display]
 window/size/viewport_width=1024
 window/size/viewport_height=768
