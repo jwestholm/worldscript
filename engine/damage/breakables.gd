@@ -1356,6 +1356,7 @@ func _hang_count(h: Dictionary, strength: int, at: Vector3, j: Vector3) -> void:
 		(h["joint"] as Node).queue_free()
 		(h["anchor"] as Node).queue_free()
 		b.info.erase("joint")
+		_lights_off(b) # sladden slits av: en nedfallen taklampa lyser inte
 		_play("knock", at, -12.0, 0.05)
 	b.apply_impulse(j * 1.5, at - b.global_position)
 
