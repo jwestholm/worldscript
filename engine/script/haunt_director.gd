@@ -147,7 +147,8 @@ func setup(world_ctx: Object, root: Node3D, audio_dir: Object, main: Object, ids
 	var cat: Object = Catalog.shared()
 	var all: Array = cat.of_type("haunt")
 	for h in all:
-		if ids.is_empty() or _matches(h, ids):
+		# spöken bara där världen ber om dem ("haunts": ["tag:asylum"]); utan lista inga alls
+		if not ids.is_empty() and _matches(h, ids):
 			haunts.append(h)
 	_collect(root, cat)
 	if audio and audio.has_method("require"):

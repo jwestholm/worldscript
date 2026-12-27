@@ -89,7 +89,7 @@
  "haunts": {
   "type": "array",
   "default": [],
-  "doc": "händelsebank (katalogtypen haunt): id eller \"tag:<tagg>\". Händelserna slumpas efter en intensitet som växlar mellan lugnt och storm (endast presentation)"
+  "doc": "händelsebank (katalogtypen haunt): id eller \"tag:<tagg>\". Händelserna slumpas efter en intensitet som växlar mellan lugnt och storm (endast presentation). Tom lista = inga spöken: de hör till spökgenrer och kommer bara när världen ber om dem"
  },
  "mood": {
   "type": "string",
