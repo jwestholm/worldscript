@@ -146,7 +146,7 @@ rooms = {
               K("bookshelf", at=[0.94, 0.62], rot=-90, variant=1),  # gästböckerna
               K("rug", at=[0.3, 0.22], rot=90, variant=0, data={"w": 2.2, "d": 1.6, "color": [0.45, 0.5, 0.4]}),
               K("old_chair", at=[[0.15, 0.6], [0.15, 0.88]], rot=[90, 90], variant=0, count=[2, 2]),
-              K("abacus", at=[0.76, 0.06], rot=0), lamp(0), RAD, curt(2)],
+              K("abacus", at=[0.76, 0.06], rot=0), K("old_lamp", at=[0.28, 0.22], variant=5, place="ceiling"), RAD, curt(2)],  # kristallkronan över soffgruppen (foto)
  "o_kammare": [K("old_bed", at=[0.3, 0.3], rot=0, variant=0), K("old_chair", at=[0.75, 0.6], rot=-90, variant=0), RAD, curt(2)],
  "o_forrad": [K("old_cabinet", at=[0.3, 0.9], rot=180, variant=2), K("old_cabinet", at=[0.7, 0.92], rot=180, variant=1)],
  "o_linne": [K("toilet", at=[0.1, 0.5], rot=90), K("sink", at=[0.4, 0.06], rot=0), RAD, curt(2)],
