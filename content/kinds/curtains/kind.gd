@@ -43,10 +43,12 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		st.generate_normals()
 		st.commit(m)
 		m.surface_set_material(0, lm)
+		m.surface_set_name(0, "fabric") # ytnamnen läses av breakables (tyget rivs, stången bucklas)
 		Geo.cylinder(rod, Vector3(-(ww * 0.5 + 0.28), top + 0.02, 0.1), Vector3(ww * 0.5 + 0.28, top + 0.02, 0.1), 0.012, 8, Color(0.62, 0.5, 0.3), true)
 		for sx2: float in [-1.0, 1.0]:
 			Geo.cylinder(rod, Vector3(sx2 * (ww * 0.5 + 0.28), top + 0.02, 0.1), Vector3(sx2 * (ww * 0.5 + 0.32), top + 0.02, 0.1), 0.022, 8, Color(0.62, 0.5, 0.3), true)
 		Geo.commit(rod, m, style.vc_mat("prop", 0.5))
+		m.surface_set_name(m.get_surface_count() - 1, "rod")
 		return m)
 	var root: Node3D = HauntNode.new()
 	var mi := MeshInstance3D.new()

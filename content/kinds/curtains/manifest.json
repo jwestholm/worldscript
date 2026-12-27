@@ -25,7 +25,11 @@
   "sway"
  ],
  "params": {
-  "valance": {"type": "bool", "default": true, "doc": "spetskappan upptill (false: bara längderna, ett modernt hem)"},
+  "valance": {
+   "type": "bool",
+   "default": true,
+   "doc": "spetskappan upptill (false: bara längderna, ett modernt hem)"
+  },
   "color": {
    "type": "any",
    "default": [],
@@ -56,5 +60,14 @@
    "default": false,
    "doc": "täta tyglängder i stället för spets"
   }
+ },
+ "break": {
+  "material": "fabric",
+  "surfaces": {
+   "rod": "metal"
+  },
+  "anchor": "wall",
+  "value_sek": 699,
+  "name": "Gardiner"
  }
 }
