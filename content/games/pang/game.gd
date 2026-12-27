@@ -14,6 +14,8 @@ const NO_REPAIR := ["glass", "mirror", "bulb", "porcelain", "ceramic", "screen",
 ## Tyg, papper och växter får hål: man byter överdraget, inte hela soffan eller sängen.
 const TEAR := ["fabric", "cloth", "paper", "plant"]
 const TEAR_SHARE := 0.15
+## En lös sak som hör till föremålet (en skål på hyllan, en tallrik i diskstället): en del av priset var.
+const LOOSE_SHARE := 0.1
 
 const Rng = preload("res://engine/core/rng.gd")
 ## Rikoschetter (spelregel): en 5,56-kula studsar mot hårda ytor när den tar flackt, oftare ju flackare.
@@ -162,6 +164,10 @@ func _on_broke(info: Dictionary) -> void:
 	var price := _price(info)
 	var mat := String(info.get("material", ""))
 	var chain := String(info.get("cause", "shot")) != "shot"
+	if bool(info.get("loose", false)):
+		var lk := maxi(1, int(round(price * LOOSE_SHARE)))
+		_charge(id, _name(info), lk, "kedjereaktion" if chain else "ersätts", info.get("at", Vector3.ZERO) as Vector3, price)
+		return
 	if not chain and mat in TEAR:
 		# ett hål i tyget lagas; ett skott genom flera lager (täcke, bäddmadrass, madrass) räknas en gång
 		_charge_hit(info, id, maxi(1, int(round(price * TEAR_SHARE))), "lagas", price)

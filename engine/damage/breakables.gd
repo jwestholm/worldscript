@@ -54,6 +54,7 @@ var _hang := {}         # entitetsnod instance_id -> {body, joint, hits}
 var _sound_t := {}      # ljud-id -> senaste tid (gallring)
 var _clock := 0.0
 var _last_rebreak := -9.0
+var _rebreak_wait: Array = [] # [kropp, fart, punkt] som landade medan en annan delades
 var _guess_cache := {}
 var _brk_cache := {}
 var _pick_list: Array[Node3D] = []
@@ -272,6 +273,10 @@ func _process(delta: float) -> void:
 				var rb := kb as RigidBody3D
 				rb.apply_impulse(kl[1] as Vector3, (kl[2] as Vector3) - rb.global_position)
 		k -= 1
+	if not _rebreak_wait.is_empty() and _clock - _last_rebreak >= 0.05:
+		var rw: Array = _rebreak_wait.pop_front()
+		if is_instance_valid(rw[0]):
+			_rebreak(rw[0] as DebrisBody, float(rw[1]), rw[2] as Vector3)
 	# kulans fortsatta väg: flera steg per bildruta så länge det ryms (ett diskställ ska inte ta en halv sekund)
 	var t_rest := Time.get_ticks_usec()
 	while not _shot_rest.is_empty() and Time.get_ticks_usec() - t_rest < 3500:
@@ -378,6 +383,7 @@ func _hit_piece(body: DebrisBody, mi: MeshInstance3D, hit: Dictionary, imp: Dict
 	body.apply_impulse(dir * float(imp["impulse"]) * clampf(sqrt(took / e_in), 0.05, 1.0), pos - body.global_position)
 	_mark_on(mi, pos, hit["normal"] as Vector3, 0, m, 0.02)
 	if bool(m.get("brittle", false)):
+		_whole_broke(body, "shot", pos)
 		_rebreak(body, 30.0, pos)
 	_sound_for(m, "land", pos, -10.0, 0.03)
 	var res := {"entity": "", "kind": String(body.info.get("kind", "")), "variant": 0, "material": mat_id, "at": pos,
@@ -385,6 +391,16 @@ func _hit_piece(body: DebrisBody, mi: MeshInstance3D, hit: Dictionary, imp: Dict
 		"value": 0, "shot": _shot_no, "through_j": float(thr[0]), "exit_m": float(thr[1]), "piece": true, "skip": [mi.get_instance_id(), -1, ""], "dir": dir, "energy": imp["energy"]}
 	struck.emit(res)
 	return res
+
+
+## En hel lös sak (skålen från hyllan, tallriken ur diskstället) gick sönder: säg det, en gång.
+func _whole_broke(body: DebrisBody, cause: String, at: Vector3) -> void:
+	if not bool(body.info.get("whole", false)) or String(body.info.get("entity", "")) == "":
+		return
+	body.info["whole"] = false
+	broke.emit({"entity": String(body.info["entity"]), "kind": String(body.info.get("kind", "")), "variant": int(body.info.get("variant", 0)),
+		"material": String(body.info.get("material", "")), "surface": String(body.info.get("surface", "")), "at": at, "cause": cause,
+		"broke": true, "loose": true, "shot": _shot_no, "depth": 0})
 
 
 func _skipped(hit: Dictionary, skips: Array) -> bool:
@@ -409,7 +425,8 @@ func _skipped(hit: Dictionary, skips: Array) -> bool:
 	return false
 
 
-const MIN_SHOT_J := 15.0 # under det fastnar kulan i det den träffar
+const MIN_SHOT_J := 15.0
+const HIT_J := 600.0 # så mycket upptagen energi räknas som en träff till # under det fastnar kulan i det den träffar
 
 
 ## [energi kulan förlorar, sträcka till utgången] för en träff i delen (lokala koordinater). Skal (glas,
@@ -627,6 +644,12 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		var e_in := maxf(float(imp["energy"]), 1.0)
 		imp["absorbed"] = minf(cost, e_in)
 		imp["impulse"] = float(imp["impulse"]) * clampf(sqrt(minf(cost, e_in) / e_in), 0.05, 1.0)
+		# en kula som stannar i delen (eller far på längden genom en bräda) lämnar mycket energi där:
+		# det räknas som flera träffar (en hyllbräda knäcks, en dörr spricker)
+		var extra := int(float(imp["absorbed"]) / HIT_J)
+		if extra > 0:
+			n_hits += extra
+			_hits[key] = n_hits
 	var pos: Vector3 = hit["pos"]
 	var nrm: Vector3 = hit["normal"]
 	var dir: Vector3 = imp["dir"]
@@ -1086,7 +1109,9 @@ func _loose_body(mi: MeshInstance3D, si: int, comp: Dictionary, m: Dictionary, m
 	var sc := xf.basis.get_scale()
 	_scale_piece(piece, sc)
 	var rot := Basis(xf.basis.x.normalized(), xf.basis.y.normalized(), xf.basis.z.normalized())
-	var body := _new_body({"piece": piece, "material": mat_id, "surface": sname, "depth": 0, "kind": String(e.get("kind", "")), "entity": ""})
+	# en hel lös sak (en skål, en burk): bär sitt föremål med sig så att det kan räknas när den går sönder
+	var body := _new_body({"piece": piece, "material": mat_id, "surface": sname, "depth": 0, "kind": String(e.get("kind", "")),
+		"entity": String(e.get("id", "")), "variant": int(e.get("variant", 0)), "whole": true})
 	var pm := MeshInstance3D.new()
 	pm.mesh = _piece_mesh(piece, mi.get_active_material(si), null, sname)
 	body.add_child(pm)
@@ -1614,6 +1639,9 @@ func landed(body: DebrisBody, speed: float, at: Vector3) -> void:
 func _rebreak(body: DebrisBody, speed: float, at: Vector3) -> void:
 	# högst en ny uppdelning åt gången (de görs i huvudtråden och är små)
 	if _clock - _last_rebreak < 0.05:
+		# flera landar samtidigt (en hylla rasar): de väntar sin tur i stället för att bli hela
+		if _rebreak_wait.size() < 24:
+			_rebreak_wait.append([body, speed, at])
 		return
 	_last_rebreak = _clock
 	var t_rb := Time.get_ticks_usec()
@@ -1626,6 +1654,7 @@ func _rebreak_now(body: DebrisBody, speed: float, at: Vector3) -> void:
 	if info.has("rebreaking"):
 		return
 	info["rebreaking"] = true
+	_whole_broke(body, "fall", at)
 	var p: Dictionary = info["piece"]
 	var m: Dictionary = mats.get(String(info["material"]), {})
 	# hela biten (yta + brottytor) blir en soppa som delas igen, i bakgrunden
@@ -1711,7 +1740,7 @@ func _budget() -> void:
 ## Delar av samma föremål som vilade på den krossade delen (frukten i skålen, ljuset i stakens skål,
 ## blommorna i vasen) lossnar och faller. Bara små delar vars underkant ligger inom den krossade delens
 ## höjd och vars mitt står över den; aldrig fler än MAX_DROP.
-const MAX_DROP := 16
+const MAX_DROP := 32
 func _drop_resting(mi: MeshInstance3D, gone: AABB, e: Dictionary) -> void:
 	if mi.mesh == null:
 		return
@@ -1733,7 +1762,7 @@ func _drop_resting(mi: MeshInstance3D, gone: AABB, e: Dictionary) -> void:
 				if which.has(si) and ci in (which[si] as Array):
 					continue
 				var b := F.bounds(comps[ci] as Dictionary)
-				if b.size != Vector3.ZERO and _largest(b.size) * _scale_of(mi) < 0.35 and _rests_on(b, under):
+				if b.size != Vector3.ZERO and _largest(b.size) * _scale_of(mi) < 0.35 and (_rests_on(b, under) or (round_i > 0 and _attached_to(b, under))):
 					if not which.has(si):
 						which[si] = []
 					(which[si] as Array).append(ci)
@@ -1772,6 +1801,14 @@ static func _rests_on(b: AABB, under: Array[AABB]) -> bool:
 		var f := u.grow(0.01)
 		if b.position.y >= u.position.y - 0.005 and b.position.y <= u.end.y + 0.01 \
 				and c.x > f.position.x and c.x < f.end.x and c.z > f.position.z and c.z < f.end.z:
+			return true
+	return false
+
+
+## Sitter fast på något som föll (muggens öra på muggen): litet, rör vid det och börjar inte under det.
+static func _attached_to(b: AABB, fell: Array[AABB]) -> bool:
+	for u: AABB in fell:
+		if b.get_volume() < u.get_volume() and b.position.y >= u.position.y - 0.002 and b.intersects(u.grow(0.003)):
 			return true
 	return false
 
