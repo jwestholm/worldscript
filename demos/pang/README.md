@@ -17,7 +17,8 @@ kedjereaktion) kommer från skjutbanans PANG!; grafiken och fysiken är WorldScr
   (`window_sides`), inga möbler framför dem.
 - `worlds/prylar*.json`, `worlds/provrum.json`: granskning av enskilda saker.
 - `content/games/pang/game.gd`: spelreglerna (skott, rum, faktura). Motorn (`engine/damage/`)
-  vet ingenting om kronor; spelet lyssnar på `struck`, `broke` och `fell`.
+  vet ingenting om kronor; spelet lyssnar på `struck`, `broke`, `fell` och `flew`, och bestämmer
+  studsar genom `breakables.deflect`.
 - Priser och namn: kindens `break` (`value_sek(_by_variant)`, `name(_by_variant)`); äldre kinder
   utan `break` får sina i demots `game_data.names` / `prices`.
 - Fakturan: det som går sönder ersätts, det som skadas lagas (en andel), tyg med hål lagas; en
@@ -26,6 +27,17 @@ kedjereaktion) kommer från skjutbanans PANG!; grafiken och fysiken är WorldScr
   av något annat är kedjereaktion och ersätts.
 - Det som vilar på något som krossas faller (frukten när skålen går, böckerna när hyllplanet går,
   skärmen när bordslampans fot går); lossnar glödlampan slocknar lampan och rummet blir mörkare.
+- Vapnet är 5,56x45 mm NATO (ca 1750 J): kulan går igenom det den orkar (ett tiotal böcker, fyra
+  tallrikar i diskstället, skärmen och glödlampan i samma skott) och stannar i väggarna. Ett bordsben
+  som går av fäller bordet; en kula som stannar i en hyllbräda knäcker den och det som stod där rasar.
+  Fönsterrutor får ett hål med sprickor (glasmästaren 2 200 kr per ruta). Ett element som träffas
+  sprutar vatten (vattenskada 18 000 kr); flaskor och vaser rinner ut på bordet eller golvet.
+- Rikoschetter (spelregel): kulan studsar ibland mot metall, kakel och golvet när den tar flackt; det
+  den träffar efter studsen märks "rikoschett" på fakturan. Lufttryck: lätta saker nära kulbanan
+  rubbas. KOMBO när ett skott kostar tre saker eller fler. Ungefär en gång per tio spel blir det en
+  galen kula som studsar runt i rummet (prova med `--galen-kula`).
+- Fakturan visar dyraste skottet, bästa kombo och antal rikoschetter. Spöken hör inte till PANG!
+  (de kommer bara när en värld ber om dem med `"haunts"`).
 
 ## Granska
 
