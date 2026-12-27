@@ -257,7 +257,7 @@ void fragment() {
 		} else {
 			// brädtak: 12 cm bräder med fog, vitmålat
 			vec2 tq = abs(wnrm.y) > 0.5 ? wpos.xz : q;
-			float u = tq.x / 0.12;
+			float u = (M > 8.5 ? tq.y : tq.x) / 0.12;
 			float f = fract(u);
 			float joint = 1.0 - smoothstep(0.0, 0.04, min(f, 1.0 - f));
 			paint = upper.rgb * (0.97 + 0.05 * hash12(vec2(floor(u), seed))) * (1.0 - joint * 0.35);

@@ -14,6 +14,7 @@ var doors: Array = []      # rörliga dörrblad: {"id", "hinge", "u" (stängd ri
 var buildings := {}        # lager-id -> upplöst byggnad (väggbitar, öppningar, golv, tak) för presentationen
 var ceilings := {}         # nyckel -> {"rect": Rect2, "y0": golv, "y1": högsta tak, "at": Callable(x, z) -> takytans höjd}
                            # (presentationen ritar taken och lägger in sin form här; ceiling_at frågar)
+var slopes: Array[Dictionary] = [] # rum med snedtak, även innan presentationen byggs
 var _wall_grid := {}
 
 
@@ -186,7 +187,25 @@ func room_at(x: float, z: float, y: float) -> Dictionary:
 
 ## Takytans höjd ovanför (x, z) för den som står på höjden y: formen som presentationen lagt in (valv,
 ## undertak), annars rummets tak. INF om det inte finns något tak där.
+static func slope_height(slope: Dictionary, p: Vector2) -> float:
+	var cross := p.y if slope["ridge_x"] else p.x
+	var inward := minf(cross - float(slope["lo"]), float(slope["hi"]) - cross)
+	return lerpf(slope["knee"], slope["top"], clampf(inward / float(slope["run"]), 0.0, 1.0))
+
+
+## Höjdgräns för huvudet i ett rum med snedtak.
+func slope_ceiling_at(p: Vector2, feet: float) -> float:
+	for room: Dictionary in slopes:
+		var y: float = room["y"]
+		if feet >= y - 0.45 and feet < y + 0.6 and (room["rect"] as Rect2).has_point(p):
+			return slope_height(room["slope"], p)
+	return INF
+
+
 func ceiling_at(x: float, z: float, y: float) -> float:
+	var sloped := slope_ceiling_at(Vector2(x, z), y)
+	if not is_inf(sloped):
+		return sloped
 	var p := Vector2(x, z)
 	for c in ceilings.values():
 		if (c["rect"] as Rect2).has_point(p) and y >= float(c["y0"]) - 0.7 and y < float(c["y1"]) - 0.2:

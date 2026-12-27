@@ -13,6 +13,7 @@ const ROOF_SHADER = preload("res://content/kinds/building_shell/roof.gdshader")
 const MARBLE_SHADER = preload("res://content/kinds/building_shell/marble.gdshader")
 const FLOOR_MATS := {"concrete": 0, "linoleum": 1, "wood": 2, "tile": 3, "granite": 4}
 const SILL_STREAK = preload("res://content/kinds/building_shell/sill_streak.gdshader")
+const Structure = preload("res://engine/world/structure.gd")
 const MODES := {"paint": 0, "facade": 1, "tile": 2, "plain": 3, "brick": 4, "wallpaper": 5, "beadboard": 6, "boards": 7, "board_ceiling": 8}
 
 var _occ_v := PackedVector3Array() # ockluderare: väggarnas mittplan och golvbjälklagen (skymmer det bakom)
@@ -162,7 +163,12 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		var ceil_parts := _subtract(rect, choles)
 		# takets form till strukturen (för det som ska sitta på taket, som avtryck)
 		ctx.structure.ceilings["%s:%s" % [e["data"]["building"], r["id"]]] = {"rect": rect, "y0": y, "y1": y + h, "at": _ceiling_fn(ceil_kind, rect, y + h)}
-		if ceil_kind == "vault":
+		if r.has("slope"):
+			var slope: Dictionary = r["slope"]
+			var board_mode := 9.0 if slope["ridge_x"] else float(MODES["board_ceiling"])
+			for part: Rect2 in ceil_parts:
+				_sloped_ceiling(walls, part, slope, ccol, cu, Vector2(y, y + h), Vector2(board_mode, soot), O)
+		elif ceil_kind == "vault":
 			for part in ceil_parts:
 				_vault(walls, part, y + h, ccol, cu, Vector2(y, y + h), Vector2(MODES["plain"], soot), O)
 		else:
@@ -485,6 +491,28 @@ static func _hquad(m: Mesher, r: Rect2, y: float, up: bool, col: Color, cu: Colo
 		m.quad(c, vz, ux, col, cu, uv, uv2)
 	else:
 		m.quad(c, ux, vz, col, cu, uv, uv2)
+
+
+## Dela vid knävägg och övergång till plant tak. Då använder kollisionsfrågan
+## och meshen exakt samma höjdfunktion, även kring utskurna hål.
+static func _sloped_ceiling(m: Mesher, r: Rect2, s: Dictionary, col: Color, cu: Color, uv: Vector2, uv2: Vector2, O: Vector3) -> void:
+	var along_x: bool = s["ridge_x"]
+	var low := r.position.y if along_x else r.position.x
+	var high := r.end.y if along_x else r.end.x
+	var cuts: Array[float] = [low]
+	for point: float in [float(s["lo"]), float(s["lo"]) + float(s["run"]), float(s["hi"]) - float(s["run"]), float(s["hi"])]:
+		if point > cuts[-1] + 0.0001 and point < high - 0.0001:
+			cuts.append(point)
+	cuts.append(high)
+	for i: int in cuts.size() - 1:
+		var a := Vector2(r.position.x, cuts[i]) if along_x else Vector2(cuts[i], r.position.y)
+		var b := Vector2(r.position.x, cuts[i + 1]) if along_x else Vector2(cuts[i + 1], r.position.y)
+		var c := Vector3(a.x, Structure.slope_height(s, a), a.y) - O
+		var across := Vector3(b.x, Structure.slope_height(s, b), b.y) - O - c
+		if along_x:
+			m.quad(c, Vector3(r.size.x, 0, 0), across, col, cu, uv, uv2)
+		else:
+			m.quad(c, across, Vector3(0, 0, r.size.y), col, cu, uv, uv2)
 
 
 ## Tunnvalv över korridoren (tvärs den korta sidan).

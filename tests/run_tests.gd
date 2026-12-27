@@ -370,6 +370,18 @@ func _init() -> void:
 	sn.ceilings["r"] = {"rect": Rect2(0, 0, 10, 4), "y0": 0.0, "y1": 3.0, "at": func(_x: float, z: float) -> float: return 2.6 + 0.4 * sin(PI * z / 4.0)}
 	_ok(absf(sn.ceiling_at(5.0, 2.0, 0.3) - 3.0) < 0.001 and absf(sn.ceiling_at(5.0, 0.1, 0.3) - 2.6) < 0.05, "ceiling_at följer takets form (valvet)")
 	_ok(not sn.room_near(5.0, 4.2, 0.3).is_empty() and sn.room_near(5.0, 5.0, 0.3).is_empty(), "room_near räknar en dörröppning till rummet, inte längre bort")
+	var bv: Dictionary = WorldBuilder.load_doc("res://demos/borgvattnet/worlds/dag.json")[0]
+	bv["layers"] = (bv["layers"] as Array).filter(func(layer: Dictionary) -> bool: return layer.get("id") == "huset")
+	var bv_ctx: Object = WorldBuilder.build(bv)["ctx"]
+	var yellow: Dictionary = bv_ctx.structure.room("huset/o_gula")
+	var yellow_rect: Rect2 = yellow["rect"]
+	var middle := yellow_rect.get_center()
+	var near_eave := Vector2(middle.x, yellow_rect.end.y - 0.15)
+	var yellow_y: float = yellow["y"]
+	var knee: float = bv_ctx.structure.ceiling_at(near_eave.x, near_eave.y, yellow_y)
+	var flat: float = bv_ctx.structure.ceiling_at(middle.x, middle.y, yellow_y)
+	_ok(absf(knee - yellow_y - 1.2) < 0.01 and absf(flat - yellow_y - 2.55) < 0.01,
+		"Gula rummet har knävägg och plant mittparti före scenbygget")
 	# väder: katalogen har regn och åska, stilen läser dem
 	_ok(not cat.of_type("weather").is_empty() and cat.resolve("storm", "weather") != "", "väder finns i katalogen")
 	# speglar: spegelkameran står i spegelpunkten och bildfönstret är ytan; spegelytor och spegel-lager

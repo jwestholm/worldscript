@@ -1776,7 +1776,14 @@ func _move(delta: float) -> void:
 		var bob := float(pl.get("head_bob", 0.0)) * clampf(moved / maxf(delta, 0.001) / 3.0, 0.0, 1.0)
 		p.y += -cos(_bob_d * TAU) * 0.03 * bob
 		cam.rotation.z = sin(_bob_d * PI) * 0.006 * bob
+		p = _under_slope(p, feet_y)
 	cam.position = p
+
+
+func _under_slope(p: Vector3, fy: float) -> Vector3:
+	var limit: float = ctx.structure.slope_ceiling_at(Vector2(p.x, p.z), fy)
+	p.y = minf(p.y, limit - 0.14)
+	return p
 
 
 ## Ett kort meddelande nere i bild som tonar bort (inställningar man växlar med tangenter).
@@ -2589,8 +2596,6 @@ func _tour_step(delta: float) -> void:
 		for d in ctx.structure.doors:
 			if (d["hinge"] as Vector2).distance_to(Vector2(cam.position.x, cam.position.z)) < 2.0 and absf(float(d["y0"]) - (_tour_base.y - 1.7)) < 1.0:
 				print("DOORLOG t=%.2f %s theta=%.2f [%.2f..%.2f] cam=(%.2f, %.2f) yaw=%.0f" % [tour_t, d["id"], float(d["theta"]), float(d["min"]), float(d["max"]), cam.position.x, cam.position.z, rad_to_deg(cam.rotation.y)])
-	if "--pos-log" in OS.get_cmdline_user_args() and int(tour_t * 2.0) != int((tour_t - delta) * 2.0):
-		print("POS t=%.1f bas=(%.2f, %.2f) mål=(%.2f, %.2f)" % [tour_t, _tour_base.x, _tour_base.z, p.x, p.z])
 	var moved := Vector2(_tour_base.x - prev.x, _tour_base.z - prev.z).length()
 	if bool(finfo["rigid"]):
 		moved = 0.0 # en kameraåkning går inte: inga steg, ingen huvudgung
@@ -2599,7 +2604,11 @@ func _tour_step(delta: float) -> void:
 	# springer man gungar huvudet lite mer (×1,35 vid 3 m/s; mer ser snabbspolat ut); takten följer stegen (samma fas som stegljuden)
 	var bobk := float(demo.get("player", {}).get("head_bob", 0.0)) * clampf(spd_now / 1.2, 0.0, 1.0) * (1.0 + 0.35 * clampf((spd_now - 1.3) / 1.7, 0.0, 1.0))
 	var bob := Vector3(0, -cos(_bob_d * TAU) * 0.028, 0) + cam.global_transform.basis.x * sin(_bob_d * PI) * 0.018
-	cam.position = _tour_base + bob * bobk
+	var tour_eye := _tour_base + bob * bobk
+	cam.position = _under_slope(tour_eye, _tour_base.y - eye_height()) if not bool(finfo["rigid"]) else tour_eye
+	if "--pos-log" in OS.get_cmdline_user_args() and int(tour_t * 2.0) != int((tour_t - delta) * 2.0):
+		print("POS t=%.1f bas=(%.2f, %.2f, %.2f) mål=(%.2f, %.2f, %.2f) öga_y=%.2f" % [
+			tour_t, _tour_base.x, _tour_base.y, _tour_base.z, p.x, p.y, p.z, cam.position.y])
 	var look: Vector3 = pose[1]
 	var rate := 3.0
 	if _react_t > 0.0:

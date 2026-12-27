@@ -10,7 +10,7 @@ const Layout = preload("res://engine/core/layout.gd")
 const WorldContext = preload("res://engine/world/world_context.gd")
 const Rules = preload("res://engine/script/rules.gd")
 const WORLD_SCHEMA := "res://engine/schema/world.json"
-const ENGINE_VERSION := "0.3.4"
+const ENGINE_VERSION := "0.3.5"
 const EDIT_FIELDS := {
 	"move": {"type": "array", "items": {"type": "num"}, "optional": true},
 	"rot_deg": {"type": "num", "optional": true},

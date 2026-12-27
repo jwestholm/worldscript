@@ -2,6 +2,7 @@ extends RefCounted
 ## interior.furnish: regler per rumstyp -> föremål i rummen. Läser byggnaden ur ctx.structure.
 
 const Rng = preload("res://engine/core/rng.gd")
+const Structure = preload("res://engine/world/structure.gd")
 const Layout = preload("res://engine/core/layout.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 
@@ -185,6 +186,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 				if pl.begins_with("ceiling"):
 					# undertak (plattor 0,5 m under bjälklaget): det som hänger i taket hänger i plattorna
 					data["ceiling_h"] = float(room["h"]) - (0.5 if String(room.get("ceiling", "flat")) == "dropped" else 0.0)
+					if room.has("slope"):
+						data["ceiling_h"] = Structure.slope_height(room["slope"], pos) - float(room["y"])
 				var variants := int(rule.get("variants", km.get("variants", 1)))
 				var var_i := int(rule["variant"]) if rule.has("variant") else int(rng.f(3 * 1009 + i, ri, k) * variants)
 				var rot: float = pose[1]

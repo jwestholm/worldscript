@@ -3,6 +3,7 @@ extends RefCounted
 ## Allt räknas i planens lokala koordinater (meter) och flyttas sedan till origin.
 
 const Rng = preload("res://engine/core/rng.gd")
+const Structure = preload("res://engine/world/structure.gd")
 const Layout = preload("res://engine/core/layout.gd")
 const EPS := 0.02
 
@@ -42,10 +43,37 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 			"windows": r.get("windows", "auto"), "decay": float(r.get("decay", 0.5)), "burnt": bool(r.get("burnt", false)),
 			"name": r.get("name", r["id"]), "floor_mat": r.get("floor_mat", ""), "turn": turn,
 			"window_count": int(r.get("window_count", 0))}
+		if rr["ceiling"] == "slope":
+			rr["slope_knee_m"] = float(r.get("slope_knee_m", 1.2))
+			rr["slope_run_m"] = float(r.get("slope_run_m", 1.5))
 		rooms.append(rr)
 	var outline := Rect2()
 	for i in rooms.size():
 		outline = rooms[i]["rect"] if i == 0 else outline.merge(rooms[i]["rect"])
+	# Det största takblocket anger takfoten och nockens riktning.
+	var roof_rect := outline
+	var roof_ridge := "x"
+	var roof_area := 0.0
+	for block: Dictionary in p["roof"].get("blocks", []):
+		var coords: Array = block["rect"]
+		var bounds := Rect2(Vector2(coords[0], coords[1]), Vector2(coords[2] - coords[0], coords[3] - coords[1]))
+		if bounds.get_area() > roof_area:
+			roof_rect = bounds
+			roof_ridge = String(block.get("ridge", "x"))
+			roof_area = bounds.get_area()
+	for room: Dictionary in rooms:
+		if room["ceiling"] != "slope":
+			continue
+		var floor_data: Dictionary = floors[room["floor"]]
+		var along_x := roof_ridge == "x"
+		var inset := float(p["ext_t"]) * 0.5
+		var lo := (roof_rect.position.y if along_x else roof_rect.position.x) + inset
+		var hi := (roof_rect.end.y if along_x else roof_rect.end.x) - inset
+		var height: float = floor_data["h"]
+		room["slope"] = {"ridge_x": along_x, "lo": lo, "hi": hi,
+			"run": clampf(room["slope_run_m"], 0.05, maxf(0.05, (hi - lo) * 0.5)),
+			"knee": float(floor_data["y"]) + clampf(room["slope_knee_m"], 0.0, height),
+			"top": float(floor_data["y"]) + height}
 	# höjd: bottenvåningens golv = marken vid planens mitt + sockel
 	var cw := o + outline.get_center()
 	var terrain_y: float = ctx.height(cw.x, cw.y)
@@ -120,6 +148,15 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 		rw["h"] = f2["h"]
 		rw["id"] = lid + "/" + String(r["id"])
 		spec["rooms"].append(rw)
+		if r.has("slope"):
+			var slope: Dictionary = r["slope"].duplicate()
+			var offset := o.y if slope["ridge_x"] else o.x
+			slope["lo"] += offset
+			slope["hi"] += offset
+			slope["knee"] += g
+			slope["top"] += g
+			rw["slope"] = slope
+			st.slopes.append(rw)
 		st.add_room(rw)
 		# golv minus trapphål (trappor från lägre våningar som slutar här, och trappor härifrån och ner)
 		var holes: Array = []
@@ -342,7 +379,7 @@ func _walls_for_floor(p: Dictionary, f: Dictionary, rooms: Array, doors: Array, 
 				if ext:
 					var room: Dictionary = rb if ra.is_empty() else ra
 					var outward := -1.0 if ra.is_empty() else 1.0
-					for wn in _windows(p, f, room, s0, s1, ops, hz):
+					for wn in _windows(p, f, room, s0, s1, ops, hz, c):
 						ops.append(wn)
 						windows.append({"c": Vector2((wn["s0"] + wn["s1"]) * 0.5, c) if hz else Vector2(c, (wn["s0"] + wn["s1"]) * 0.5),
 							"w": wn["s1"] - wn["s0"], "y0": wn["y0"], "y1": wn["y1"], "horizontal": hz, "out": outward,
@@ -351,7 +388,7 @@ func _walls_for_floor(p: Dictionary, f: Dictionary, rooms: Array, doors: Array, 
 				_emit(pieces, hz, c, s0, s1, base, top, t, ra, rb, ops, k == 0, k == cuts.size() - 2, float(p["ext_t"]), y0)
 
 
-func _windows(p: Dictionary, f: Dictionary, room: Dictionary, s0: float, s1: float, ops: Array, hz := true) -> Array:
+func _windows(p: Dictionary, f: Dictionary, room: Dictionary, s0: float, s1: float, ops: Array, hz: bool, wall_coord: float) -> Array:
 	var mode: String = room["windows"]
 	if mode == "none":
 		return []
@@ -373,6 +410,21 @@ func _windows(p: Dictionary, f: Dictionary, room: Dictionary, s0: float, s1: flo
 		sill = h - 0.95
 		top = h - 0.35
 		wt = "basement"
+	var slope: Dictionary = room.get("slope", {})
+	if not slope.is_empty():
+		# En öppning måste få plats helt under innertaket, även vid smygens hörn.
+		var required := y0 + top + 0.12
+		if hz == bool(slope["ridge_x"]):
+			var cross_pt := Vector2(s0, wall_coord) if hz else Vector2(wall_coord, s0)
+			if Structure.slope_height(slope, cross_pt) < required:
+				return []
+		else:
+			var rise: float = float(slope["top"]) - float(slope["knee"])
+			if rise > 0.0:
+				var inset := clampf((required - float(slope["knee"])) / rise, 0.0, 1.0) * float(slope["run"])
+				s0 = maxf(s0, float(slope["lo"]) + inset)
+				s1 = minf(s1, float(slope["hi"]) - inset)
+				L = s1 - s0
 	if L < ww + 0.6:
 		return []
 	var n := maxi(1, roundi(L / float(p["window_spacing_m"])))
