@@ -1,0 +1,213 @@
+"""Skjutbanans spel som använder WorldScript som världsmotor (UTKAST: hör hemma i skjutbanan, inte i WorldScript).
+
+WorldScript och skjutbanan är två fristående produkter. WorldScript vet inget om skjutbanan; det har ett allmänt
+värdprotokoll (worldscript/docs/host-protocol.md): ett ramlöst fönster över spelytan, skott på stdin och ett färglager.
+Den här filen är skjutbanans sida: den startar WorldScript över den kalibrerade spelytan och skickar vidare det
+skjutbanan redan vet (skottljudet och träffen som kameran hittat i duken).
+
+Läggs in i skjutbanan som content/games/worldscript_game.py med en rad i content/menu.json, t.ex.
+    {"id": "worldscript_pang", "kind": "item", "type": "game", "title": "PANG! (WorldScript)",
+     "script": "content/games/worldscript_game.py", "path": "assets/games/worldscript",
+     "led": {"enabled": false}}
+Miljövariabler (alla frivilliga):
+    WORLDSCRIPT_DIR        WorldScript-projektet (standard /home/jw/worldscript)
+    WORLDSCRIPT_GODOT      godot-programmet (standard godot4)
+    WORLDSCRIPT_DEMO       demot (standard res://demos/pang/demo.json)
+    WORLDSCRIPT_COLORSAFE  WorldScripts färglager: off | mild | medium | strong (standard off: banorna har
+                           redan färger som kameran ser)
+    WORLDSCRIPT_FREEZE_S   hur länge bilden står still efter skottljudet (standard 1.4, som hit_freeze)
+    WORLDSCRIPT_GODOT_ARGS extra flaggor till godot före --path (t.ex. "--audio-driver Dummy" för tysta tester)
+
+Flöde: skottljudet (audio_peak_detector) -> "SHOT t": WorldScript fryser bilden, så att inget rör sig i duken
+medan kameran jämför före och efter. Kamerans träff (hit_input, game_x/game_y i spelytans bildpunkter) ->
+"HIT x y w h id sim": WorldScript skjuter genom samma punkt när bilden släpper. Godot avslutas -> menyn.
+"""
+from __future__ import annotations
+
+import os
+import queue
+import subprocess
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+import pygame
+
+from src.engine.scene import SceneSwitch
+
+
+class WorldScriptGame:
+    # vanlig träffdetektering (kameran hittar hålet och ger spelkoordinater)
+    shot_input_mode = "PHYSICAL_COORDINATE"
+    wants_mouse_simulated_hits = True
+    colorsafe = "off"          # pygame-ytan syns inte under Godot-fönstret; WorldScript har ett eget färglager
+    precision_flash = "off"    # blixten ritas av pygame och skulle hamna under Godot-fönstret
+
+    def __init__(self, game_root, viewport):
+        from src.engine.display_guard import desktop_preview
+        self.desktop_preview = desktop_preview is True
+        self.viewport = viewport.copy()
+        self.process = None
+        self.font = None
+        self.log_path = None
+        self._reader = None
+        self._events: queue.Queue = queue.Queue(maxsize=256)
+        self._launch_pending = False
+        self._launch_deadline = 0.0
+        self.playable = False
+        self.hits_sent = 0
+
+    # ---------------------------------------------------------------- livscykel
+    def on_enter(self):
+        from src.engine.input.hit_input import hit_input
+        from src.engine.audio.audio_peak_detector import audio_peak_detector
+        self.font = pygame.font.Font(None, 27)
+        hit_input.subscribe(self._on_hit)
+        audio_peak_detector.subscribe(self._on_audio_peak)
+        # kalibrera innan WorldScript-fönstret täcker markörerna (som skyttegraven)
+        self._launch_deadline = time.monotonic() + 12.0
+        self._launch_pending = True
+        try:
+            from src.engine.startup_calibration import auto_calibration
+            if auto_calibration.enabled() and not self.desktop_preview:
+                auto_calibration.request("game_start", delay_s=0.3)
+        except Exception as exc:
+            print(f"[WORLDSCRIPT] kalibrering ej startad: {exc!r}", flush=True)
+
+    def _calibration_idle(self):
+        try:
+            from src.engine.startup_calibration import auto_calibration
+            return auto_calibration.pending_reason is None
+        except Exception:
+            return True
+
+    def _launch(self):
+        self._launch_pending = False
+        ws = Path(os.environ.get("WORLDSCRIPT_DIR", "/home/jw/worldscript"))
+        godot = os.environ.get("WORLDSCRIPT_GODOT", "godot4")
+        demo = os.environ.get("WORLDSCRIPT_DEMO", "res://demos/pang/demo.json")
+        colorsafe = os.environ.get("WORLDSCRIPT_COLORSAFE", "off")
+        x, y = 0, 0
+        try:
+            from src.engine.display_window import display_window
+            x, y = display_window().position
+        except Exception:
+            pass
+        vp = self.viewport
+        window = f"{int(x) + vp.left},{int(y) + vp.top},{vp.width},{vp.height}"
+        extra = os.environ.get("WORLDSCRIPT_GODOT_ARGS", "").split()   # t.ex. "--audio-driver Dummy" i tester
+        args = [godot, *extra, "--path", str(ws), "--", "--demo", demo, "--window", window, "--stdin-shots",
+                "--colorsafe", colorsafe]
+        log_dir = Path("/data/skjutbana")
+        if not log_dir.is_dir() or not os.access(log_dir, os.W_OK):
+            log_dir = Path(tempfile.gettempdir())
+        self.log_path = log_dir / "worldscript_game.log"
+        logfile = open(self.log_path, "w", encoding="utf-8")
+        self.process = subprocess.Popen(args, cwd=str(ws), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                        stderr=subprocess.STDOUT, bufsize=0, start_new_session=True)
+        proc = self.process
+
+        def read():
+            try:
+                for raw in proc.stdout:
+                    line = raw.decode("utf-8", errors="replace")
+                    logfile.write(line)
+                    logfile.flush()
+                    if line.startswith("[WS] "):
+                        try:
+                            self._events.put_nowait(line[5:].strip())
+                        except queue.Full:
+                            pass
+            finally:
+                logfile.close()
+        self._reader = threading.Thread(target=read, name="worldscript-out", daemon=True)
+        self._reader.start()
+        os.set_blocking(self.process.stdin.fileno(), False)
+        self._send("FREEZE %s\n" % os.environ.get("WORLDSCRIPT_FREEZE_S", "1.4"))
+        print(f"[WORLDSCRIPT] startad i {window}; logg {self.log_path}", flush=True)
+
+    def on_exit(self):
+        from src.engine.input.hit_input import hit_input
+        from src.engine.audio.audio_peak_detector import audio_peak_detector
+        hit_input.unsubscribe(self._on_hit)
+        audio_peak_detector.unsubscribe(self._on_audio_peak)
+        if self.process is None:
+            return
+        if self.process.poll() is None:
+            self._send("QUIT\n")
+            try:
+                self.process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self.process.terminate()
+                try:
+                    self.process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    self.process.kill()
+        self.process = None
+
+    # ---------------------------------------------------------------- skott och träffar
+    def _send(self, line: str) -> bool:
+        if self.process is None or self.process.poll() is not None:
+            return False
+        try:
+            os.write(self.process.stdin.fileno(), line.encode("ascii"))
+            return True
+        except (BlockingIOError, BrokenPipeError, OSError):
+            return False
+
+    def _on_audio_peak(self, event):
+        # skottet hördes: WorldScript står still medan kameran letar hålet
+        try:
+            t = float(event.timestamp)
+        except (TypeError, ValueError, AttributeError):
+            t = time.time()
+        self._send(f"SHOT {t:.6f}\n")
+
+    def _on_hit(self, hit):
+        gx = float(getattr(hit, "game_x", -1.0))
+        gy = float(getattr(hit, "game_y", -1.0))
+        if not (0.0 <= gx <= self.viewport.width and 0.0 <= gy <= self.viewport.height):
+            return
+        self.hits_sent += 1
+        sid = getattr(hit, "shot_id", None) or f"h{self.hits_sent}"
+        sim = 1 if getattr(hit, "is_simulated", False) else 0
+        self._send(f"HIT {gx:.2f} {gy:.2f} {self.viewport.width} {self.viewport.height} {sid} {sim}\n")
+
+    # ---------------------------------------------------------------- scenen
+    def update(self, dt):
+        if self._launch_pending:
+            if self._calibration_idle() or time.monotonic() > self._launch_deadline:
+                self._launch()
+            return None
+        while True:
+            try:
+                ev = self._events.get_nowait()
+            except queue.Empty:
+                break
+            if ev.startswith("PLAYABLE"):
+                self.playable = True
+            elif ev.startswith("HIT"):
+                print(f"[WORLDSCRIPT] {ev}", flush=True)
+        if self.process is not None and self.process.poll() is not None:
+            print(f"[WORLDSCRIPT] avslutades: {self.process.returncode}", flush=True)
+            from src.engine.scenes.menu import MenuScene
+            return SceneSwitch(MenuScene())
+        return None
+
+    def handle_event(self, event):
+        return None
+
+    def render(self, screen):
+        # syns bara innan WorldScript-fönstret öppnats (och i förhandsvisningen bakom det)
+        if self.font:
+            text = "WorldScript laddar ..." if not self.playable else "WorldScript"
+            surface = self.font.render(text, True, (230, 230, 230))
+            screen.blit(surface, (self.viewport.left + 20, self.viewport.top + 30))
+
+    def get_hit_regions(self):
+        return ()
+
+
+def create_game(game_root, viewport):
+    return WorldScriptGame(game_root, viewport)

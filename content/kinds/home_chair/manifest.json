@@ -1,0 +1,64 @@
+{
+ "catalog": 1,
+ "id": "home_chair",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Stolar i ett modernt svenskt hem (PANG!): pinnstol i ljus ek med rund sits och böjt ryggkrön (0), vit skalstol av plast på ekben (1), kontorsstol i grått tyg på hjul (2) och barstol i ek med fotstöd (3). Framsidan mot +z. Sits, rygg, ben, pinnar och stag är egna delar som kan skjutas loss.",
+ "tags": [
+  "chair",
+  "dining_chair",
+  "office_chair",
+  "bar_stool",
+  "furniture",
+  "interior",
+  "home",
+  "modern",
+  "breakable"
+ ],
+ "footprint_m": [
+  0.45,
+  0.45
+ ],
+ "height_m": 0.85,
+ "solid": true,
+ "variants": 4,
+ "params": {
+  "color": {
+   "type": "any",
+   "default": [],
+   "doc": "sitsens färg (1, 2) eller träets (0, 3) [r,g,b] sRGB eller #rrggbb"
+  }
+ },
+ "break": {
+  "material": "wood",
+  "surfaces": {
+   "wood": "wood",
+   "plastic": "plastic",
+   "fabric": "fabric",
+   "metal": "metal"
+  },
+  "anchor": "rest",
+  "mass_kg": 5,
+  "mass_kg_by_variant": [
+   5,
+   4.5,
+   13,
+   6
+  ],
+  "value_sek": 1295,
+  "value_sek_by_variant": [
+   1295,
+   795,
+   2495,
+   995
+  ],
+  "name": "Pinnstol",
+  "name_by_variant": [
+   "Pinnstol i ek",
+   "Skalstol",
+   "Kontorsstol",
+   "Barstol"
+  ]
+ }
+}

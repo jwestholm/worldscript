@@ -163,6 +163,7 @@ func _ready() -> void:
 		_dump_layout()
 		return
 	_setup_nodes()
+	_setup_range_io()
 	if not _load_world():
 		push_error(error_msg)
 		# bilder, mätningar och verktyg utan fönster väntar annars för evigt på en värld som aldrig byggs
@@ -1273,8 +1274,36 @@ func _exit_tree() -> void:
 
 # ---------- vyer och styrning ----------
 
+## Vyerna för världen som visas: demots "views_by_world" (per världsfil) om den finns där, annars "views".
 func _views() -> Array:
+	var by: Dictionary = demo.get("views_by_world", {})
+	var wf := world_path.get_file()
+	if by.has(wf):
+		return by[wf]
 	return demo.get("views", [])
+
+
+## Världsfilen som visas (namnet i demots worlds_dir).
+func world_file() -> String:
+	return world_path.get_file()
+
+
+## Byter till en annan värld i demots worlds_dir och bygger den hel (ett spel med flera banor). Spelet får
+## setup() igen när den står klar. false = världen finns inte eller har fel.
+func load_world(file: String) -> bool:
+	var prev := world_path
+	world_path = world_path.get_base_dir().path_join(file)
+	if not _load_world():
+		world_path = prev
+		return false
+	seed_override = ""
+	season_override = ""
+	time_override = ""
+	weather_override = ""
+	cur_view = 0
+	_fresh_once = true
+	_rebuild()
+	return true
 
 
 ## Vyer som inte går att lösa i den här världen (saknad rutt, entitet ...) hoppas över.
@@ -1498,7 +1527,28 @@ func _shoot_input(event: InputEvent) -> bool:
 
 
 ## Ett skott genom en punkt på skärmen. Svarar med träffen från breakables ({} = bom).
-func shoot_at(screen: Vector2) -> Dictionary:
+## Skjutbanans två hjälpare, båda frivilliga och utan att spelet vet om dem:
+##   --stdin-shots        skott utifrån på stdin (engine/player/remote_shots.gd: SHOT fryser bilden, HIT skjuter)
+##   --colorsafe <förval> färglager så att en kamera ser kulhålen (mild | medium | strong; demots player.colorsafe)
+func _setup_range_io() -> void:
+	var ua := OS.get_cmdline_user_args()
+	var cs := String(demo.get("player", {}).get("colorsafe", "off"))
+	var ci := ua.find("--colorsafe")
+	if ci >= 0 and ci + 1 < ua.size():
+		cs = ua[ci + 1]
+	if cs != "off" and cs != "":
+		var layer: CanvasLayer = load("res://engine/presentation/colorsafe.gd").new()
+		layer.name = "Colorsafe"
+		add_child(layer)
+		layer.call("setup", cs)
+	if "--stdin-shots" in ua:
+		var rs: Node = load("res://engine/player/remote_shots.gd").new()
+		rs.name = "RemoteShots"
+		add_child(rs)
+		rs.call("setup", self)
+
+
+func shoot_at(screen: Vector2, silent: bool = false) -> Dictionary:
 	if breakables == null or cam == null:
 		return {}
 	if game != null and game.has_method("can_shoot") and not bool(game.call("can_shoot")):
@@ -1511,7 +1561,7 @@ func shoot_at(screen: Vector2) -> Dictionary:
 		var rr: Array = RangeView.ray(cam, _range, screen, get_viewport().get_visible_rect().size)
 		o = rr[0]
 		d = rr[1]
-	if audio != null:
+	if audio != null and not silent: # silent: ett riktigt skott på en skjutbana (det har redan smällt)
 		if _range.is_empty():
 			audio.play(String(_shoot_cfg.get("sound", "gunshot")), "near", float(_shoot_cfg.get("db", -4.0)))
 		else:

@@ -1,6 +1,6 @@
 {
  "demo": 1,
- "title": "PANG!",
+ "title": "PANG2!",
  "summary": "Ett hem fullt av saker. Klicka för att skjuta: allt går sönder, faller och krossas på riktigt. Fem skott per rum, skadan räknas i kronor.",
  "worlds_dir": "worlds",
  "start_world": "lagenhet.json",
@@ -84,6 +84,7 @@
  ],
  "game": "res://content/games/pang/game.gd",
  "game_data": {
+  "title": "PANG2!",
   "shots": 5,
   "rooms": [
    {

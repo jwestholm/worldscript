@@ -956,6 +956,7 @@ func _test_interaction(style: Object) -> void:
 	_test_penetration()
 	_test_ricochet_rule()
 	_test_break_helpers()
+	_test_host_protocol()
 	_test_range_view()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
@@ -1122,6 +1123,27 @@ func _test_penetration() -> void:
 	var cup := AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.09, 0.08))
 	var c_cost: float = B._through(mats["porcelain"], cup, Vector3(-0.04, 0.05, 0.0), Vector3.RIGHT)[0]
 	_ok(absf(c_cost - 2.0 * p_cost) < 1.0, "en kopp har två väggar, en tallrik en")
+
+
+func _test_host_protocol() -> void:
+	var CS := preload("res://engine/presentation/colorsafe.gd")
+	# samma tal som skjutbanans colorsafe.apply_array: medium lyfter svart till 48/255, ren röd får grönt
+	var black := CS.apply_color(Color(0, 0, 0), "medium")
+	_ok(absf(black.r - 48.0 / 255.0) < 0.002 and absf(black.g - 48.0 / 255.0) < 0.002, "färglagret lyfter svart till golvet (48)")
+	var red := CS.apply_color(Color(1, 0, 0), "medium")
+	var want_g := 48.0 / 255.0 + 0.6 * (0.5 * 1.0 - 48.0 / 255.0)
+	_ok(absf(red.r - 1.0) < 0.002 and absf(red.g - want_g) < 0.003, "ren röd får grönt så kameran ser den")
+	_ok(CS.camera_level(Color(0.94, 0.47, 0.43)) > CS.camera_level(Color(1, 0, 0)) + 20.0, "läskburkens röd syns bättre än ren röd")
+	_ok(CS.apply_color(Color(0.3, 0.4, 0.5), "off") == Color(0.3, 0.4, 0.5), "off ändrar inget")
+	# protokollet: HIT köas med ytans mått, FREEZE sätter längden
+	var RS := preload("res://engine/player/remote_shots.gd")
+	var rs: Node = RS.new()
+	rs.call("handle", "HIT 380 290 760 580 s1 1")
+	rs.call("handle", "FREEZE 0.8")
+	var pend: Array = rs.get("_pending")
+	_ok(pend.size() == 1 and is_equal_approx(float((pend[0] as Array)[2]), 760.0) and bool((pend[0] as Array)[5]) and is_equal_approx(float(rs.get("freeze_s")), 0.8),
+		"värdprotokollet: HIT köas med ytans mått, FREEZE sätter frysningen")
+	rs.free()
 
 
 func _test_break_helpers() -> void:

@@ -15,6 +15,10 @@ const DOOR := {
 	"oak": Color(0.68, 0.52, 0.35),
 	"grey": Color(0.36, 0.37, 0.38),
 	"black": Color(0.1, 0.1, 0.11),
+	# ljusa luckor som en skjutbanekamera ser (kameranivå >= 120, skjutbana/docs/COLOR_GUIDE.md)
+	"sage": Color(0.76, 0.83, 0.75),
+	"birch": Color(0.86, 0.78, 0.62),
+	"butter": Color(0.95, 0.9, 0.68),
 }
 ## Bänkskivans färger (param counter): ljus komposit, grå betong, svart komposit, ek.
 const COUNTER := {
@@ -22,6 +26,8 @@ const COUNTER := {
 	"grey_stone": Color(0.55, 0.55, 0.54),
 	"black_stone": Color(0.12, 0.12, 0.13),
 	"oak": Color(0.64, 0.47, 0.3),
+	"birch": Color(0.86, 0.77, 0.6),
+	"light_grey": Color(0.8, 0.8, 0.78),
 }
 const CARCASS := Color(0.92, 0.92, 0.9)
 const STEEL := Color(0.72, 0.72, 0.71)

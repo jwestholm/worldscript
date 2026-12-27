@@ -43,10 +43,13 @@
     "greygreen",
     "oak",
     "grey",
-    "black"
+    "black",
+    "sage",
+    "birch",
+    "butter"
    ],
    "default": "white",
-   "doc": "luckornas och fronternas färg"
+   "doc": "luckornas och fronternas färg; sage, birch och butter är ljusa nog för en skjutbanekamera"
   },
   "counter": {
    "type": "enum",
@@ -54,7 +57,9 @@
     "white_stone",
     "grey_stone",
     "black_stone",
-    "oak"
+    "oak",
+    "birch",
+    "light_grey"
    ],
    "default": "white_stone",
    "doc": "bänkskivan: ljus komposit, grå betong, svart komposit eller ek"

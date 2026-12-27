@@ -76,6 +76,9 @@ var _crazy_label: Label = null
 var _floors := 0
 var _resetting := false # lägenheten byggs om (spela igen)
 var _started := false
+## Banorna (game_data.banor: [{name, world, rooms}]); utan banor är rummen i game_data en enda bana.
+var banor: Array = []
+var bana_i := 0
 
 
 func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
@@ -83,7 +86,24 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 	brk = breakables
 	data = game_data
 	per_room = int(data.get("shots", 5))
-	rooms = data.get("rooms", [{"name": "Rummet", "view": 0}])
+	banor = data.get("banor", [])
+	if banor.is_empty():
+		banor = [{"name": "", "world": "", "rooms": data.get("rooms", [{"name": "Rummet", "view": 0}])}]
+	if not _started:
+		# --bana N på kommandoraden (1 = första) börjar på den banan
+		var ua := OS.get_cmdline_user_args()
+		var bi := ua.find("--bana")
+		if bi >= 0 and bi + 1 < ua.size():
+			bana_i = clampi(int(ua[bi + 1]) - 1, 0, banor.size() - 1)
+	var bana: Dictionary = banor[bana_i]
+	rooms = bana.get("rooms", data.get("rooms", []))
+	if String(bana.get("world", "")) != "" and main.has_method("world_file") and String(main.call("world_file")) != String(bana["world"]):
+		# fel värld laddad: byt, setup() kommer igen när banan står klar
+		_resetting = true
+		_started = true
+		brk = breakables
+		main.call("load_world", String(bana["world"]))
+		return
 	if _bar == null:
 		_build_ui()
 		_prewarm_fonts()
@@ -152,6 +172,12 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and banor.size() > 1 and not _resetting:
+		var kc := (event as InputEventKey).keycode
+		if kc == KEY_LEFT or kc == KEY_RIGHT:
+			go_bana(bana_i + (1 if kc == KEY_RIGHT else -1))
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode in [KEY_ENTER, KEY_SPACE] and (_invoice.visible or _done):
 		if _done:
 			_done = false
@@ -562,6 +588,29 @@ func _start_room(i: int) -> void:
 	_pop_center(String(room.get("name", "")), "%d skott. Gör det dyrt." % per_room)
 
 
+## Byter bana (vänster/högerpil): räkningen börjar om och banans värld byggs hel.
+func go_bana(i: int) -> void:
+	if banor.size() <= 1 or main == null or not main.has_method("load_world"):
+		return
+	bana_i = posmod(i, banor.size())
+	_done = false
+	_invoice.visible = false
+	_over_t = 0.0
+	total = 0
+	game_best_combo = 0
+	game_best_shot = 0
+	game_ricochets = 0
+	charged.clear()
+	_hit_kr.clear()
+	full.clear()
+	room_i = 0
+	shots = 0
+	_resetting = true
+	if _bar != null:
+		_bar.text = "%s   Bana %d/%d: %s   (laddar ...)" % [String(data.get("title", "PANG!")), bana_i + 1, banor.size(), String((banor[bana_i] as Dictionary).get("name", ""))]
+	main.call("load_world", String((banor[bana_i] as Dictionary).get("world", "")))
+
+
 func _reset_all() -> void:
 	total = 0
 	game_best_combo = 0
@@ -613,7 +662,7 @@ func _final() -> void:
 		st += "\nBästa kombo: %d saker" % game_best_combo
 	if game_ricochets > 0:
 		st += "\nRikoschetter: %d" % game_ricochets
-	_invoice_text.text = "[font_size=34][b]SLUTFAKTURA[/b][/font_size]\n\n[font_size=26]%s kr[/font_size]\n\n%d rum, %d skott.\n[color=#ffb040]%s[/color]\n\n[color=#9a9a9a]Skjut eller klicka: spela igen[/color]" % [_kr(total), rooms.size(), rooms.size() * per_room, st]
+	_invoice_text.text = "[font_size=34][b]SLUTFAKTURA[/b][/font_size]\n\n[font_size=26]%s kr[/font_size]\n\n%d rum, %d skott.\n[color=#ffb040]%s[/color]\n\n[color=#9a9a9a]Skjut eller klicka: spela igen · ← → byt bana[/color]" % [_kr(total), rooms.size(), rooms.size() * per_room, st]
 	_invoice.visible = true
 	_done = true
 
@@ -702,7 +751,10 @@ func _update_bar() -> void:
 	var dots := ""
 	for k: int in per_room:
 		dots += "●" if k >= shots else "○"
-	_bar.text = "PANG!   %s   %s   Skada: %s kr" % [String(room.get("name", "")), dots, _kr(total)]
+	var bn := ""
+	if banor.size() > 1:
+		bn = "Bana %d/%d: %s · " % [bana_i + 1, banor.size(), String((banor[bana_i] as Dictionary).get("name", ""))]
+	_bar.text = "%s   %s%s   %s   Skada: %s kr" % [String(data.get("title", "PANG!")), bn, String(room.get("name", "")), dots, _kr(total)]
 	if brk != null and brk.has_method("is_ready") and not bool(brk.call("is_ready")):
 		_bar.text += "   (laddar ...)"
 		_bar_wait = true
