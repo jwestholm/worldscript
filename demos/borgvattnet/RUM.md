@@ -313,7 +313,7 @@ Byggt efter beskrivningarna ovan; påhittade detaljer märkta.
   - Den stora svartvita blomsterbonaden bakom ena sängen, med pojkens porträtt ovanför.
   - Pojkens porträtt: ögonen följer betraktaren och blinkar ibland.
   - Händelser: badbollen, kvinnan i lila, åtta steg i trappan, dörren.
-- **Gula rummet**: bonaden "Små små ord af kärlek…", sjalen, gula gardiner, två sängar. Händelse: en grop i sängen, som om någon satt där (Märta).
+- **Gula rummet**: bonaden "Små små ord af kärlek…" och en brunorange rosettbonad, sjalen, gula gardiner, två sängar med rutiga brunbeige överkast, tre små foton i grupp. Händelse: en grop i sängen, som om någon satt där (Märta).
 - **Salongen**: blågrön panel, randig soffa, blå fåtöljer, vitrinskåp med väggur ovanpå, bokhylla med gästböcker, kulram (kulornas läge kan ändras).
 - **Vindsdörren**: brant vindstrappa upp till en uppfälld lucka, förrådshyllor med kartonger och resväska.
 - **Farstun (natt)**: rocken som tas av, stampandet och någon som spelar på elementet.

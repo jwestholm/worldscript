@@ -30,6 +30,10 @@ def deco(v, at, rot, text=None, hang=1.55):
     if text: d["text"] = text
     return K("wall_decor", at=at, rot=rot, variant=v, data=d)
 PIC_FRAME = {0: 0, 1: 1, 2: 2, 3: 3, 4: 7, 5: 4, 6: 5, 7: 6}  # motiv -> ram (stående ram för porträtten)
+def small_photo(at, rot, hang):  # litet gammalt porträttfoto i svart fotoram
+    r = pic(4, at, rot, hang)
+    r["data"] = dict(r["data"], width_m=0.09, height_m=0.13)
+    return r
 def pic(subject, at, rot, hang=1.6): return K("picture", at=at, rot=rot, variant=PIC_FRAME[subject], data={"subject": subject, "hang_y": hang, "tilt_deg": 0.01, "dust": 0.1})
 rooms = {
  "n_hall": [K("rug", at=[0.66, 0.5], rot=90, variant=1, data={"w": 4.4, "d": 0.8}),
@@ -124,12 +128,14 @@ rooms = {
            deco(2, [0.075, 0.02], 0, "Låt barnen komma till mig", hang=1.5),
            K("rug", at=[0.5, 0.6], variant=4, data={"w": 3.4, "d": 2.2}), lamp(1), RAD, curt(1, [0.07, 0.11, 0.38])],
  "o_gula": [  # Gula rummet (speglas): två sängar med huvudändan mot gavelfönstret, bonaden "Små små ord", sjalen (RUM.md)
-            K("old_bed", at=[[0.82, 0.2], [0.82, 0.8]], rot=[-90, -90], variant=2, count=[2, 2]),
+            K("old_bed", at=[[0.82, 0.2], [0.82, 0.8]], rot=[-90, -90], variant=2, count=[2, 2], data={"cover": [0.56, 0.44, 0.3]}),  # rutiga brunbeige överkast (foto)
             K("old_table", at=[0.95, 0.5], rot=-90, variant=4),
             K("old_chair", at=[0.45, 0.8], rot=200, variant=0),
             K("rug", at=[0.55, 0.5], rot=90, variant=4, data={"w": 2.4, "d": 1.4, "color": [0.5, 0.36, 0.26]}),
             deco(2, [0.45, 0.97], 180, "Små små ord af kärlek tala hvarje dag, hemmet gör till himmel, lifvet till behag"),
             deco(3, [0.15, 0.97], 180, hang=1.6), pic(2, [0.75, 0.97], 180, 1.6),
+            dict(deco(8, [0.6, 0.975], 180, hang=1.5), data={"hang_y": 1.5, "thread": [0.55, 0.26, 0.08], "ground": [0.86, 0.8, 0.66]}),  # bonad med bruna/orange rosetter (foto)
+            *[small_photo([u, 0.97], 180, h) for u, h in ((0.885, 1.62), (0.91, 1.42), (0.935, 1.6))],  # tre små gamla foton i grupp vid sängarna (foto)
             lamp(1), RAD, curt(2, [0.9, 0.75, 0.4])],
  "o_allrum": [  # Salongen uppe: soffa och fåtöljer, vitrinskåp, gästböcker, kristallkrona (RUM.md)
               K("old_sofa", at=[0.06, 0.22], rot=90, variant=0),
