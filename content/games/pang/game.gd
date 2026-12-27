@@ -793,9 +793,19 @@ func _pop(at: Vector3, text: String, note: String) -> void:
 	_recent.append([sp, now])
 	l.position = sp
 	var tw := l.create_tween()
-	tw.tween_property(l, "position:y", l.position.y - 60.0, 1.6).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.6).set_delay(0.6)
+	if _calm():
+		# skjutbanans kamera ser rörlig text som nya hål: beloppet står still och tonar bort snabbt
+		tw.tween_interval(1.2)
+		tw.tween_property(l, "modulate:a", 0.0, 0.4)
+	else:
+		tw.tween_property(l, "position:y", l.position.y - 60.0, 1.6).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(l, "modulate:a", 0.0, 1.6).set_delay(0.6)
 	tw.tween_callback(l.queue_free)
+
+
+## Styrs spelet av en skjutbana (värdprotokollet)? Då ska det röra sig så lite som möjligt utöver det skotten gör.
+func _calm() -> bool:
+	return main != null and main.has_node("RemoteShots")
 
 
 func _pop_center(title: String, sub: String) -> void:
