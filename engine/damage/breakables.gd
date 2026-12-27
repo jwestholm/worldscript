@@ -1534,6 +1534,14 @@ func _drop_resting(mi: MeshInstance3D, gone: AABB, e: Dictionary) -> void:
 		under = fell
 	if which.is_empty():
 		return
+	# lossnar glödlampan (bordslampans fot krossas och skärmen med lampan faller) slocknar lampan
+	var needs: Array = brk.get("light_requires", [])
+	for si_v0: Variant in which:
+		var sn := _surface_name(mi.mesh, int(si_v0))
+		if sn in needs or material_of(sn, brk, man) in needs or bool((mats.get(material_of(sn, brk, man), {}) as Dictionary).get("light", false)):
+			var root := _entity_root(mi)
+			_lights_off(root if root != null else mi)
+			break
 	for si_v: Variant in which:
 		var si := int(si_v)
 		var comps := _comps(mi, si)
@@ -1914,6 +1922,32 @@ func _lights_off(n: Node) -> void:
 		(c as Light3D).visible = false
 	if n is Light3D:
 		(n as Light3D).visible = false
+	# glödlampan, skärmen och globen slutar lysa (egna kopior: materialen delas med andra lampor)
+	var meshes: Array[Node] = n.find_children("*", "MeshInstance3D", true, false)
+	if n is MeshInstance3D:
+		meshes.append(n)
+	for c2: Node in meshes:
+		var mi := c2 as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i: int in mi.mesh.get_surface_count():
+			var a := mi.get_active_material(i)
+			var u := _unlit_mat(a)
+			if u != a:
+				mi.set_surface_override_material(i, u)
+
+
+var _unlit_cache := {}
+## Släckt kopia av ett självlysande material: samma shader (ingen ny kompilering), ingen emission.
+func _unlit_mat(m: Material) -> Material:
+	if not (m is BaseMaterial3D) or not (m as BaseMaterial3D).emission_enabled or (m as BaseMaterial3D).emission_energy_multiplier <= 0.0:
+		return m
+	var k := m.get_instance_id()
+	if not _unlit_cache.has(k):
+		var d := m.duplicate() as BaseMaterial3D
+		d.emission_energy_multiplier = 0.0
+		_unlit_cache[k] = d
+	return _unlit_cache[k]
 
 
 func _sound_for(m: Dictionary, key: String, at: Vector3, db: float, gap: float = 0.0) -> void:
