@@ -1097,6 +1097,8 @@ func _test_drop_resting() -> void:
 	_ok(not B._rests_on(AABB(Vector3(-0.03, 0.3, -0.03), Vector3(0.06, 0.06, 0.06)), under), "lampan ovanför vilar inte på skålen")
 	var fruit: Array[AABB] = [AABB(Vector3(-0.03, 0.02, -0.03), Vector3(0.06, 0.06, 0.06))]
 	_ok(B._rests_on(AABB(Vector3(-0.02, 0.07, -0.02), Vector3(0.06, 0.06, 0.06)), fruit), "frukten överst vilar på frukten under")
+	var pane: Array[AABB] = [AABB(Vector3(-0.2, 1.2, 0.0), Vector3(0.4, 0.3, 0.004))]
+	_ok(not B._rests_on(AABB(Vector3(-0.2, 1.48, -0.005), Vector3(0.4, 0.03, 0.02)), pane), "ramens överlist vilar inte på tavelglaset")
 
 
 func _test_fracture() -> void:

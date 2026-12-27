@@ -1562,6 +1562,8 @@ func _drop_resting(mi: MeshInstance3D, gone: AABB, e: Dictionary) -> void:
 static func _rests_on(b: AABB, under: Array[AABB]) -> bool:
 	var c := b.get_center()
 	for u: AABB in under:
+		if minf(u.size.x, u.size.z) < 0.015:
+			continue # en stående ruta (tavelglaset, luckans glas): på den vilar ingenting
 		var f := u.grow(0.01)
 		if b.position.y >= u.position.y - 0.005 and b.position.y <= u.end.y + 0.01 \
 				and c.x > f.position.x and c.x < f.end.x and c.z > f.position.z and c.z < f.end.z:
