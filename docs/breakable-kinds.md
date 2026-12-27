@@ -45,7 +45,7 @@ mer kinden berättar om sig själv.
   "surfaces": {"face": "screen"},     // ytnamn -> material (före aliases)
   "loose": ["books"],                 // ytor vars komponenter lossnar en och en
   "anchor": "rest",                   // rest (står fritt, kan välta/knuffas) | fixed (fast, rör sig aldrig) | wall | ceiling
-  "hang": {"node": "Hang", "strength": 2},  // del som hänger i en punkt: gungar och släpper efter 'strength' skott/stötar
+  "hang": {"node": "Hang", "strength": 2, "torn": ["cord"]},  // del som hänger i en punkt: gungar och släpper efter 'strength' skott (ett skott räknas en gång); 'torn' = ytor som slits av och försvinner när den släpper
   "mass_kg": 12,                      // annars uppskattat ur volym och densitet
   "light_requires": ["bulb"],
   "value_sek": 899,                   // (spel) vad saken kostar, används av PANG!

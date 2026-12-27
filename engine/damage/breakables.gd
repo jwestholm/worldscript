@@ -1336,9 +1336,30 @@ func _hang_hit(ent_node: Node3D, hang: Dictionary, at: Vector3, j: Vector3) -> v
 		joint.global_position = hx.origin
 		joint.node_a = joint.get_path_to(anchor)
 		joint.node_b = joint.get_path_to(body)
-		_hang[id] = {"body": body, "joint": joint, "anchor": anchor, "hits": 0, "strength": int(hang.get("strength", 2))}
+		_hang[id] = {"body": body, "joint": joint, "anchor": anchor, "hits": 0, "strength": int(hang.get("strength", 2)),
+			"torn": hang.get("torn", [])}
 		_drop_static(ent_node)
 	_hang_count(_hang[id] as Dictionary, int(hang.get("strength", 2)), at, j)
+
+
+## Ytorna (hang.torn, t.ex. sladden) försvinner när det som hängde lossnar: de slets av och blev kvar.
+func _tear_off(b: Node, names: Array) -> void:
+	if names.is_empty():
+		return
+	for c: Node in b.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var which := {}
+		for si: int in mi.mesh.get_surface_count():
+			if _surface_name(mi.mesh, si) in names:
+				var all: Array = []
+				for ci: int in _comps(mi, si).size():
+					all.append(ci)
+				if not all.is_empty():
+					which[si] = all
+		if not which.is_empty():
+			_remove_comps(mi, which)
 
 
 var _shot_no := 0
@@ -1357,6 +1378,7 @@ func _hang_count(h: Dictionary, strength: int, at: Vector3, j: Vector3) -> void:
 		(h["anchor"] as Node).queue_free()
 		b.info.erase("joint")
 		_lights_off(b) # sladden slits av: en nedfallen taklampa lyser inte
+		_tear_off(b, h.get("torn", []) as Array)
 		_play("knock", at, -12.0, 0.05)
 	b.apply_impulse(j * 1.5, at - b.global_position)
 

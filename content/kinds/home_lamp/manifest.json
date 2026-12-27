@@ -85,14 +85,20 @@
     "anchor": "ceiling",
     "hang": {
      "node": "Pendant",
-     "strength": 2
+     "strength": 2,
+     "torn": [
+      "cord"
+     ]
     }
    },
    "3": {
     "anchor": "ceiling",
     "hang": {
      "node": "Pendant",
-     "strength": 2
+     "strength": 2,
+     "torn": [
+      "cord"
+     ]
     }
    }
   },
