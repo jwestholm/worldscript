@@ -10,6 +10,8 @@ extends RefCounted
 ## 5 korstavla: mörkgrön tavla i träram med många små kors i rader;
 ## 6 prydnadstallrik: blåvitt porslin (delftmönster: bård, ring, blomma i mitten) i en ståltrådshängare.
 ##   Tre mönster som växlar efter föremålets id, så att en vägg med tallrikar inte blir likadan.
+## 7 väggur: mörkt snidat trähus med krön och svarvade knoppar, rund målad urtavla (moraklockans tavla och
+##   visare, data.time "HH:MM") och ett glasfönster mot pendeln under.
 
 const Geo = preload("res://engine/presentation/geo.gd")
 const Wear = preload("res://engine/presentation/wear.gd")
@@ -17,9 +19,11 @@ const Reflections = preload("res://engine/presentation/reflections.gd")
 const PictureNode = preload("res://content/kinds/picture/picture_node.gd")
 const PG = preload("res://content/kinds/_shared/period_geo.gd")
 const DECOR = preload("res://content/kinds/wall_decor/decor.gdshader")
+const MoraClock = preload("res://content/kinds/mora_clock/kind.gd")
+const DIAL = preload("res://content/kinds/mora_clock/dial.gdshader")
 
 ## variant: [bredd, höjd] (yttermått, m), spikens höjd över mitten
-const SIZE := [[0.4, 0.48], [0.28, 0.5], [0.56, 0.42], [1.02, 0.8], [0.56, 0.86], [0.58, 0.48], [0.27, 0.27]]
+const SIZE := [[0.4, 0.48], [0.28, 0.5], [0.56, 0.42], [1.02, 0.8], [0.56, 0.86], [0.58, 0.48], [0.27, 0.27], [0.34, 0.66]]
 const TEXT := "Små små ord af kärlek tala hvarje dag"
 
 
@@ -93,12 +97,57 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 			root.set_meta("mirror_size", Vector2(0.4, 0.6))
 		5:
 			_canvas(hang, c0 + Vector3(0, 0, 0.012), Vector2(0.5, 0.4), 3.0, sid, cond, style)
+		7:
+			_clock_face(hang, c0, p, sid, cond, style)
 	var tilt := float(p.get("tilt_deg", 0.0))
 	if tilt == 0.0 and v != 3:
 		var rs := Geo.stream(sid)
 		tilt = rs.rng(-2.5, 2.5)
 	hang.rotation.z = deg_to_rad(tilt)
 	return root
+
+
+## Väggurets tavla, visare och glas (husets framsida z = 0.1, tavlans mitt 0.13 över husets mitt).
+static func _clock_face(hang: Node3D, c0: Vector3, p: Dictionary, sid: int, cond: float, style: Object) -> void:
+	var r := 0.1
+	var dc := c0 + Vector3(0, 0.13, 0.104)
+	var q := QuadMesh.new()
+	q.size = Vector2(r * 2.0, r * 2.0)
+	var dial := MeshInstance3D.new()
+	dial.mesh = q
+	dial.material_override = style.cached("mora_dial_mat", func() -> ShaderMaterial:
+		var sm := ShaderMaterial.new()
+		sm.shader = DIAL
+		return sm)
+	dial.position = dc
+	dial.set_instance_shader_parameter("seed", float(sid % 997) * 0.11)
+	dial.set_instance_shader_parameter("age", 0.35 + 0.5 * cond)
+	hang.add_child(dial)
+	var hm := MoraClock._time(p, sid)
+	var hands := Geo.begin()
+	var iron := Color(0.07, 0.065, 0.06)
+	var ha := -float(hm.x % 12 * 60 + hm.y) / 720.0 * TAU
+	var ma := -float(hm.y) / 60.0 * TAU
+	MoraClock._hand(hands, Basis(Vector3.BACK, ha), 0.006, r * 0.55, 0.0035, true, iron)
+	MoraClock._hand(hands, Basis(Vector3.BACK, ma), 0.009, r * 0.84, 0.0024, false, iron)
+	Geo.cylinder(hands, Vector3(0, 0, 0.002), Vector3(0, 0, 0.013), 0.005, 10, Color(0.55, 0.42, 0.2))
+	var hmesh := ArrayMesh.new()
+	Geo.commit(hands, hmesh, style.vc_mat("clock_hands", 0.5))
+	var hmi := MeshInstance3D.new()
+	hmi.mesh = hmesh
+	hmi.position = dc
+	hang.add_child(hmi)
+	var gl := MeshInstance3D.new()
+	gl.mesh = PG.oval_mesh(r + 0.004, r + 0.004)
+	gl.position = dc + Vector3(0, 0, 0.018)
+	Reflections.tag(gl, Vector3.ZERO, Vector3.BACK, Vector3.UP, Vector2(r * 2.0, r * 2.0), "glass", {"strength": 0.18, "alpha": 0.05, "wear": 0.3 + 0.4 * cond})
+	hang.add_child(gl)
+	# pendelfönstret: mörkt glas med en mässingslins bakom
+	var pw := MeshInstance3D.new()
+	pw.mesh = PG.oval_mesh(0.07, 0.1)
+	pw.position = c0 + Vector3(0, -0.15, 0.103)
+	Reflections.tag(pw, Vector3.ZERO, Vector3.BACK, Vector3.UP, Vector2(0.14, 0.2), "glass", {"strength": 0.2, "alpha": 0.06})
+	hang.add_child(pw)
 
 
 ## Målad eller broderad yta (decor.gdshader) med mitten i c.
@@ -347,6 +396,24 @@ static func _build(v: int, cond: float, style: Object, pat: int = 0) -> ArrayMes
 					var col: Color = colors[(r + k * 2) % 4]
 					var st := gilt if col.r > 0.6 and col.b < 0.4 else vc
 					_small_cross(st, c, s, typ, col if st == vc else w)
+		7:
+			# väggurets hus: låda med list, krön med svarvade knoppar, mässingsring runt tavlan, pendelns lins
+			var wd := Color(0.24, 0.13, 0.07)
+			Geo.box(wood, Vector3(0, 0, 0.05), Vector3(0.15, 0.3, 0.05), wd)
+			Geo.box(wood, Vector3(0, 0.31, 0.055), Vector3(0.17, 0.016, 0.06), wd)
+			Geo.box(wood, Vector3(0, -0.31, 0.055), Vector3(0.165, 0.016, 0.058), wd)
+			Geo.box(wood, Vector3(0, -0.345, 0.045), Vector3(0.09, 0.02, 0.045), wd)
+			for k in 8:
+				var a0 := PI * float(k) / 8.0
+				var a1 := PI * float(k + 1) / 8.0
+				Geo.hull(wood, [Vector3(-0.15 * cos(a0), 0.326, 0.01), Vector3(-0.15 * cos(a1), 0.326, 0.01), Vector3(-0.15 * cos(a1), 0.326, 0.1), Vector3(-0.15 * cos(a0), 0.326, 0.1)],
+					[Vector3(-0.15 * cos(a0), 0.326 + sin(a0) * 0.06, 0.01), Vector3(-0.15 * cos(a1), 0.326 + sin(a1) * 0.06, 0.01), Vector3(-0.15 * cos(a1), 0.326 + sin(a1) * 0.06, 0.1), Vector3(-0.15 * cos(a0), 0.326 + sin(a0) * 0.06, 0.1)], wd)
+			for sx: float in [-1.0, 0.0, 1.0]:
+				var top := 0.33 + (0.08 if sx == 0.0 else 0.0)
+				PG.lathe(gilt, [[top, 0.0], [top + 0.012, 0.012], [top + 0.03, 0.014], [top + 0.045, 0.006], [top + 0.06, 0.0]], w, sx * 0.15, 0.055, 10)
+			PG.oval_ring(gilt, Vector3(0, 0.13, 0.104), Vector3.RIGHT, Vector3.UP, 0.104, 0.104, 0.006, w, 32, 6)
+			PG.oval_ring(gilt, Vector3(0, -0.15, 0.104), Vector3.RIGHT, Vector3.UP, 0.072, 0.102, 0.004, w, 28, 4)
+			Geo.cylinder(gilt, Vector3(0, -0.17, 0.03), Vector3(0, -0.17, 0.04), 0.035, 16, w)
 		6:
 			_plate(vc, pat)
 			# ståltrådshängaren: fyra klor runt kanten, fjädrar upp till spiken

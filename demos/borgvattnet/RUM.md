@@ -299,11 +299,12 @@ Byggt efter beskrivningarna ovan; påhittade detaljer märkta.
   - Långbord med rödviolett duk och spetsduk, ett andra bord med vit duk.
   - Rölakansmattor.
   - Gungstolen (svart, röd dyna) vid den grå kakelugnen med ett porträttfoto ovanför.
-  - Tio blåvita tallrikar på väggen och öppen spis med spegel.
+  - Två fönster mot gården med ett porträtt emellan, flankerat av två lampetter med röda skärmar.
+  - Tio blåvita tallrikar i en ring runt en liten tavla, och öppen spis med spegel.
   - Händelser: gungstolen, den grå damen mot Expeditionen.
 - **Expeditionen**: tre sängar med gröna överkast, sjalen, spegeln över tvättkommoden, bord med fyra stolar.
 - **Kammaren**:
-  - Korstavlan, krucifix och ikon, mörkt golvur, rosa säng, kistan.
+  - Korstavlan, krucifix och ikon, mörkt golvur, rosa säng, den mörka ekkistan.
   - Den uppslagna bibeln (Psaltaren 91, läsbar). Blyertsanteckningen i marginalen är påhittad.
 - **Rosa rummet**: cerise spetsgardiner, vit moraklocka, Madonnan, runt bord med rosa duk, röd fåtölj, två sängar.
 - **Gråterskornas rum**: svart smidessäng, randig soffa, ovalt bord med gästboken (påhittade inlägg), tvättställ med kanna.
@@ -311,7 +312,7 @@ Byggt efter beskrivningarna ovan; påhittade detaljer märkta.
   - Två sängar med blå överkast, symaskinen och den blå fåtöljen.
   - Pojkens porträtt: ögonen följer betraktaren och blinkar ibland.
   - Händelser: badbollen, kvinnan i lila, åtta steg i trappan, dörren.
-- **Gula rummet**: bonaden "Små små ord af kärlek…", sjalen, gula gardiner, två sängar.
-- **Salongen**: blågrön panel, randig soffa, blå fåtöljer, vitrinskåp, kulram (kulornas läge kan ändras).
+- **Gula rummet**: bonaden "Små små ord af kärlek…", sjalen, gula gardiner, två sängar. Händelse: en grop i sängen, som om någon satt där (Märta).
+- **Salongen**: blågrön panel, randig soffa, blå fåtöljer, vitrinskåp med väggur ovanpå, bokhylla med gästböcker, kulram (kulornas läge kan ändras).
 - **Vindsdörren**: brant vindstrappa upp till en uppfälld lucka, förrådshyllor med kartonger och resväska.
 - **Farstun (natt)**: rocken som tas av, stampandet och någon som spelar på elementet.

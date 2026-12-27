@@ -127,6 +127,8 @@ rooms = {
               K("old_table", at=[0.25, 0.22], variant=1),
               K("old_chair", at=[[0.42, 0.15], [0.42, 0.3]], rot=[-90, -90], variant=3, count=[2, 2]),
               K("old_cabinet", at=[0.94, 0.22], rot=-90, variant=1),
+              deco(7, [0.975, 0.22], -90, hang=2.28),  # väggur ovanför vitrinskåpet (foto)
+              K("bookshelf", at=[0.94, 0.62], rot=-90, variant=1),  # gästböckerna
               K("rug", at=[0.3, 0.22], rot=90, variant=0, data={"w": 2.2, "d": 1.6, "color": [0.45, 0.5, 0.4]}),
               K("old_chair", at=[[0.15, 0.6], [0.15, 0.88]], rot=[90, 90], variant=0, count=[2, 2]),
               K("abacus", at=[0.76, 0.06], rot=0), lamp(0), RAD, curt(2)],

@@ -4532,6 +4532,29 @@
        "variant": 1
       },
       {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.975,
+        0.22
+       ],
+       "rot_deg": -90,
+       "variant": 7,
+       "data": {
+        "hang_y": 2.28
+       }
+      },
+      {
+       "kind": "bookshelf",
+       "variants": 1,
+       "at": [
+        0.94,
+        0.62
+       ],
+       "rot_deg": -90,
+       "variant": 1
+      },
+      {
        "kind": "rug",
        "variants": 1,
        "at": [
