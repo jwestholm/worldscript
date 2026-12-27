@@ -4,7 +4,7 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
- "summary": "Föremål som hänger på väggen i prästgården: ikon av Guds moder i förgylld ram med en röd ikonlampa på en hylla (0), krucifix i mörkt trä med blek kristusfigur (1), broderad bonad med text i korsstygnsram (2), svart sjal med broderade rosor på en pinnstång (3), förgylld oval spegel med krön (4), mörkgrön tavla med många små kors (5), blåvit prydnadstallrik i porslin med delftmönster (6), väggur i mörkt snidat trähus med rund målad tavla och pendelfönster (7). Hänger på en spik och kan sätta sig snett, svänga och falla.",
+ "summary": "Föremål som hänger på väggen i prästgården: ikon av Guds moder i förgylld ram med en röd ikonlampa på en hylla (0), krucifix i mörkt trä med blek kristusfigur (1), broderad bonad med text i korsstygnsram (2), svart sjal med broderade rosor på en pinnstång (3), förgylld oval spegel med krön (4), mörkgrön tavla med många små kors (5), blåvit prydnadstallrik i porslin med delftmönster (6), väggur i mörkt snidat trähus med rund målad tavla och pendelfönster (7), stor blomsterbonad på en stång med symmetriskt broderi av rosor och rankor i en trådfärg på linne (8). Hänger på en spik och kan sätta sig snett, svänga och falla.",
  "tags": [
   "wall",
   "decor",
@@ -16,7 +16,8 @@
   "vicarage",
   "period",
   "haunt",
-  "reflect"
+  "reflect",
+  "embroidery"
  ],
  "footprint_m": [
   0.6,
@@ -24,7 +25,7 @@
  ],
  "solid": false,
  "height_m": 2.0,
- "variants": 8,
+ "variants": 9,
  "wall_fit": false,
  "params": {
   "hang_y": {
@@ -62,6 +63,16 @@
    "type": "string",
    "default": "",
    "doc": "väggurets (7) klockslag \"HH:MM\"; tomt = efter id"
+  },
+  "thread": {
+   "type": "any",
+   "default": [],
+   "doc": "blomsterbonadens (8) trådfärg [r, g, b] eller \"#rrggbb\"; tomt = svart"
+  },
+  "ground": {
+   "type": "any",
+   "default": [],
+   "doc": "blomsterbonadens (8) linne [r, g, b] eller \"#rrggbb\"; tomt = vitt linne"
   }
  },
  "haunt": [

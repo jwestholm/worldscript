@@ -18,12 +18,13 @@ const Wear = preload("res://engine/presentation/wear.gd")
 const Reflections = preload("res://engine/presentation/reflections.gd")
 const PictureNode = preload("res://content/kinds/picture/picture_node.gd")
 const PG = preload("res://content/kinds/_shared/period_geo.gd")
+const F = preload("res://content/kinds/_shared/furn.gd")
 const DECOR = preload("res://content/kinds/wall_decor/decor.gdshader")
 const MoraClock = preload("res://content/kinds/mora_clock/kind.gd")
 const DIAL = preload("res://content/kinds/mora_clock/dial.gdshader")
 
 ## variant: [bredd, höjd] (yttermått, m), spikens höjd över mitten
-const SIZE := [[0.4, 0.48], [0.28, 0.5], [0.56, 0.42], [1.02, 0.8], [0.56, 0.86], [0.58, 0.48], [0.27, 0.27], [0.34, 0.66]]
+const SIZE := [[0.4, 0.48], [0.28, 0.5], [0.56, 0.42], [1.02, 0.8], [0.56, 0.86], [0.58, 0.48], [0.27, 0.27], [0.34, 0.66], [1.06, 0.78]]
 const TEXT := "Små små ord af kärlek tala hvarje dag"
 
 
@@ -99,6 +100,10 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 			_canvas(hang, c0 + Vector3(0, 0, 0.012), Vector2(0.5, 0.4), 3.0, sid, cond, style)
 		7:
 			_clock_face(hang, c0, p, sid, cond, style)
+		8:
+			var cv := _canvas(hang, c0 + Vector3(0, 0, 0.008), Vector2(1.0, 0.72), 4.0, sid, cond, style)
+			cv.set_instance_shader_parameter("thread", F.color_param(p.get("thread", []), Color(0.05, 0.045, 0.045)))
+			cv.set_instance_shader_parameter("ground", F.color_param(p.get("ground", []), Color(0.88, 0.86, 0.8)))
 	var tilt := float(p.get("tilt_deg", 0.0))
 	if tilt == 0.0 and v != 3:
 		var rs := Geo.stream(sid)
@@ -151,7 +156,7 @@ static func _clock_face(hang: Node3D, c0: Vector3, p: Dictionary, sid: int, cond
 
 
 ## Målad eller broderad yta (decor.gdshader) med mitten i c.
-static func _canvas(parent: Node3D, c: Vector3, size: Vector2, mode: float, sid: int, cond: float, style: Object) -> void:
+static func _canvas(parent: Node3D, c: Vector3, size: Vector2, mode: float, sid: int, cond: float, style: Object) -> MeshInstance3D:
 	var q := QuadMesh.new()
 	q.size = size
 	var mi := MeshInstance3D.new()
@@ -164,6 +169,7 @@ static func _canvas(parent: Node3D, c: Vector3, size: Vector2, mode: float, sid:
 	mi.set_instance_shader_parameter("seed", float(sid % 1000) * 0.13)
 	mi.set_instance_shader_parameter("age", 0.35 + 0.55 * cond)
 	parent.add_child(mi)
+	return mi
 
 
 static func _decor_mat(style: Object) -> ShaderMaterial:
@@ -414,6 +420,14 @@ static func _build(v: int, cond: float, style: Object, pat: int = 0) -> ArrayMes
 			PG.oval_ring(gilt, Vector3(0, 0.13, 0.104), Vector3.RIGHT, Vector3.UP, 0.104, 0.104, 0.006, w, 32, 6)
 			PG.oval_ring(gilt, Vector3(0, -0.15, 0.104), Vector3.RIGHT, Vector3.UP, 0.072, 0.102, 0.004, w, 28, 4)
 			Geo.cylinder(gilt, Vector3(0, -0.17, 0.03), Vector3(0, -0.17, 0.04), 0.035, 16, w)
+		8:
+			# bonaden hänger på en svarvad stång med knoppar; en list nedtill håller den slät
+			var rod := Color(0.3, 0.18, 0.09)
+			Geo.cylinder(wood, Vector3(-0.52, 0.375, 0.012), Vector3(0.52, 0.375, 0.012), 0.011, 10, rod)
+			Geo.cylinder(wood, Vector3(-0.5, -0.365, 0.01), Vector3(0.5, -0.365, 0.01), 0.007, 8, rod)
+			for sx: float in [-1.0, 1.0]:
+				PG.blob(wood, Vector3(sx * 0.535, 0.375, 0.012), 0.02, rod)
+			Geo.box(vc, Vector3(0, 0.005, 0.004), Vector3(0.5, 0.37, 0.002), Color(0.8, 0.78, 0.72))
 		6:
 			_plate(vc, pat)
 			# ståltrådshängaren: fyra klor runt kanten, fjädrar upp till spiken

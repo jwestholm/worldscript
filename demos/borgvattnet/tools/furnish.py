@@ -120,7 +120,8 @@ rooms = {
            dict(K("sewing_machine", at=[0.85, 0.85], rot=180), by_window=True),  # under fönstret som på fotot
            K("old_chair", at=[0.75, 0.5], rot=220, variant=3),
            K("old_chair", at=[0.15, 0.6], rot=90, variant=0),
-           pic(5, [0.375, 0.02], 0, 1.65), deco(2, [0.12, 0.02], 0, "Låt barnen komma till mig", hang=1.5),
+           deco(8, [0.25, 0.02], 0, hang=1.36), pic(5, [0.25, 0.02], 0, 2.08),  # svartvit blomsterbonad bakom sängen, pojken ovanför (fotot)
+           deco(2, [0.075, 0.02], 0, "Låt barnen komma till mig", hang=1.5),
            K("rug", at=[0.5, 0.6], variant=4, data={"w": 3.4, "d": 2.2}), lamp(1), RAD, curt(1, [0.07, 0.11, 0.38])],
  "o_gula": [  # Gula rummet (speglas): två sängar med huvudändan mot gavelfönstret, bonaden "Små små ord", sjalen (RUM.md)
             K("old_bed", at=[[0.82, 0.2], [0.82, 0.8]], rot=[-90, -90], variant=2, count=[2, 2]),

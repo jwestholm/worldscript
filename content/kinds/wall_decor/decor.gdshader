@@ -3,7 +3,8 @@ shader_type spatial;
 // mode 0 ikon: Guds moder med barnet (Hodegetria) på guldgrund, bara former, mörknad fernissa och krackelyr;
 // mode 1 bonad: oblekt linne med korsstygnsbård (röd och blå) och hjärtan i hörnen;
 // mode 2 sjal: svart ylle med broderade rosor och blad, tätast längs kanterna;
-// mode 3 korstavla: mörkgrön målad bottenplatta, sliten.
+// mode 3 korstavla: mörkgrön målad bottenplatta, sliten;
+// mode 4 blomsterbonad: spegelsymmetriskt blomsterbroderi (rosor, rankor, blad, bård) i en trådfärg på linne.
 #include "res://engine/presentation/shaders/noise.gdshaderinc"
 #include "res://engine/presentation/shaders/ws_mood.gdshaderinc"
 
@@ -11,6 +12,8 @@ instance uniform float mode = 0.0;
 instance uniform float aspect = 0.75;
 instance uniform float seed = 0.0;
 instance uniform float age = 0.6;
+instance uniform vec3 thread = vec3(0.05, 0.045, 0.045);
+instance uniform vec3 ground = vec3(0.88, 0.86, 0.8);
 
 varying vec3 wpos;
 
@@ -161,6 +164,90 @@ vec3 shawl(vec2 uv, out float rough) {
 	return c;
 }
 
+
+// ett stygn längs en kurva: 1 på linjen (halvbredd w), 0 utanför
+float stroke(float d, float w, float aa) { return 1.0 - smoothstep(w, w + aa, abs(d)); }
+
+// blomma med n kronblad: (konturens avstånd, fyllnad)
+vec2 flower(vec2 q, float r, float n, float rot, float aa) {
+	float a = atan(q.y, q.x) + rot;
+	float l = length(q);
+	float rr = r * (0.62 + 0.38 * pow(abs(cos(a * n * 0.5)), 0.6));
+	float d = l - rr;
+	return vec2(stroke(d, 0.0022, aa) + stroke(l - r * 0.28, 0.002, aa), 1.0 - smoothstep(-aa, aa, d));
+}
+
+// blad: ellips längs riktningen dir, med mittnerv
+float leaf(vec2 q, vec2 dir, vec2 sz, float aa) {
+	vec2 e = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x)));
+	float d = length(e / sz) - 1.0;
+	float ink = stroke(d * min(sz.x, sz.y), 0.002, aa);
+	ink = max(ink, stroke(e.y, 0.0012, aa) * step(abs(e.x), sz.x * 0.85));
+	// snedställda satinstygn i bladhalvorna
+	float fill = (1.0 - smoothstep(-0.05, 0.0, d)) * step(0.5, fract((e.x * 0.6 + abs(e.y)) * 260.0));
+	return max(ink, fill * 0.35);
+}
+
+vec3 embroidery(vec2 uv, out float rough) {
+	vec2 p = vec2((uv.x - 0.5) * aspect, 0.5 - uv.y);
+	vec2 m = vec2(abs(p.x), p.y);
+	float aa = fwidth(p.x) * 1.2 + 0.0004;
+	float weave = 0.5 + 0.5 * sin(uv.x * 1400.0) * sin(uv.y * 1400.0);
+	vec3 c = ground * (0.93 + 0.08 * weave) * (0.95 + 0.07 * fbm2(p * 8.0 + seed));
+	float ink = 0.0;
+	float hw = 0.5 * aspect;
+	// bården: dubbel linje och en bågad (festong) innanför
+	float ed = min(hw - m.x, 0.5 - abs(p.y));
+	ink = max(ink, stroke(ed - 0.03, 0.003, aa));
+	ink = max(ink, stroke(ed - 0.042, 0.0015, aa));
+	float along = (hw - m.x < 0.5 - abs(p.y)) ? p.y : p.x;
+	ink = max(ink, stroke(ed - 0.06 - 0.012 * abs(sin(along * 32.0)), 0.0015, aa) * step(0.05, ed));
+	// mittrosen och en krans av små blommor runt den
+	vec2 fm = flower(p - vec2(0.0, 0.02), 0.1, 8.0, 0.2, aa);
+	vec2 fi = flower(p - vec2(0.0, 0.02), 0.055, 5.0, 0.6, aa);
+	ink = max(ink, max(fm.x, fi.x));
+	ink = max(ink, fm.y * (1.0 - fi.y) * 0.25 * step(0.5, fract(length(p - vec2(0.0, 0.02)) * 180.0)));
+	// rankor: från mitten nedtill ut till sidoblommorna
+	float sx = hw * 0.55;
+	float yx = -0.3 + 0.36 * smoothstep(0.0, sx, m.x) + 0.05 * sin(m.x * 18.0);
+	float stem = stroke((m.y - yx) * 0.8, 0.0018, aa) * step(m.x, sx) * step(0.015, m.x);
+	ink = max(ink, stem);
+	vec2 fs = flower(m - vec2(sx, 0.06), 0.075, 6.0, 0.4, aa);
+	ink = max(ink, fs.x + fs.y * 0.3 * step(0.6, fract(m.x * 210.0)));
+	// knoppar och blad längs rankan
+	for (int i = 0; i < 4; i++) {
+		float t = 0.18 + 0.2 * float(i);
+		float x = sx * t;
+		float y = -0.3 + 0.36 * smoothstep(0.0, sx, x) + 0.05 * sin(x * 18.0);
+		float side = (i % 2 == 0) ? 1.0 : -1.0;
+		vec2 dir = normalize(vec2(0.6, side));
+		ink = max(ink, leaf(m - vec2(x, y) - dir * 0.04, dir, vec2(0.04, 0.016), aa));
+	}
+	// övre rankor till hörnblommorna
+	float yt = 0.1 + 0.2 * smoothstep(0.05, sx, m.x);
+	ink = max(ink, stroke((m.y - yt) * 0.8, 0.0016, aa) * step(0.09, m.x) * step(m.x, hw - 0.16));
+	vec2 fc = flower(m - vec2(hw - 0.15, 0.32), 0.05, 5.0, 0.0, aa);
+	ink = max(ink, fc.x + fc.y * 0.4);
+	vec2 fb = flower(m - vec2(hw - 0.15, -0.32), 0.05, 5.0, 0.3, aa);
+	ink = max(ink, fb.x + fb.y * 0.4);
+	ink = max(ink, leaf(m - vec2(hw * 0.32, 0.17), normalize(vec2(1.0, 0.5)), vec2(0.045, 0.017), aa));
+	// rankornas fot: en liten blomma med två uppåtriktade blad
+	vec2 fr = flower(p - vec2(0.0, -0.31), 0.032, 5.0, 0.0, aa);
+	ink = max(ink, fr.x + fr.y * 0.4);
+	ink = max(ink, leaf(m - vec2(0.05, -0.27), normalize(vec2(0.7, 0.7)), vec2(0.03, 0.012), aa));
+	// små prickar (franska knutar) strödda i fälten
+	vec2 dc = m / 0.045;
+	vec2 di = floor(dc);
+	float dh = hash12(di + 31.0);
+	float dd = length(fract(dc) - 0.5 - (vec2(hash12(di + 3.0), hash12(di + 7.0)) - 0.5) * 0.5);
+	ink = max(ink, (1.0 - smoothstep(0.08, 0.13, dd)) * step(0.72, dh) * step(0.09, ed) * step(0.14, length(p - vec2(0.0, 0.02))));
+	ink = sat(ink);
+	c = mix(c, thread * (0.8 + 0.3 * weave), ink * 0.95);
+	c = mix(c, c * vec3(0.93, 0.87, 0.72), age * smoothstep(0.4, 0.85, fbm4(p * 4.0 + seed)));
+	rough = 0.93;
+	return c;
+}
+
 void fragment() {
 	vec3 c;
 	float rough = 0.8;
@@ -171,6 +258,8 @@ void fragment() {
 		c = sampler(UV, rough);
 	} else if (mode < 2.5) {
 		c = shawl(UV, rough);
+	} else if (mode > 3.5) {
+		c = embroidery(UV, rough);
 	} else {
 		vec2 p = UV * vec2(aspect, 1.0);
 		c = vec3(0.12, 0.2, 0.15) * (0.85 + 0.2 * gnoise(vec2(p.x * 300.0, p.y * 10.0)) + 0.1 * fbm2(p * 6.0 + seed));

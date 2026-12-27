@@ -310,6 +310,7 @@ Byggt efter beskrivningarna ovan; påhittade detaljer märkta.
 - **Gråterskornas rum**: svart smidessäng, randig soffa, ovalt bord med gästboken (påhittade inlägg), tvättställ med kanna.
 - **Blå rummet**:
   - Två sängar med blå överkast, symaskinen och den blå fåtöljen.
+  - Den stora svartvita blomsterbonaden bakom ena sängen, med pojkens porträtt ovanför.
   - Pojkens porträtt: ögonen följer betraktaren och blinkar ibland.
   - Händelser: badbollen, kvinnan i lila, åtta steg i trappan, dörren.
 - **Gula rummet**: bonaden "Små små ord af kärlek…", sjalen, gula gardiner, två sängar. Händelse: en grop i sängen, som om någon satt där (Märta).

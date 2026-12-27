@@ -4369,16 +4369,28 @@
        "variant": 0
       },
       {
+       "kind": "wall_decor",
+       "variants": 1,
+       "at": [
+        0.75,
+        0.02
+       ],
+       "variant": 8,
+       "data": {
+        "hang_y": 1.36
+       }
+      },
+      {
        "kind": "picture",
        "variants": 1,
        "at": [
-        0.625,
+        0.75,
         0.02
        ],
        "variant": 4,
        "data": {
         "subject": 5,
-        "hang_y": 1.65,
+        "hang_y": 2.08,
         "tilt_deg": 0.01,
         "dust": 0.1
        }
@@ -4387,7 +4399,7 @@
        "kind": "wall_decor",
        "variants": 1,
        "at": [
-        0.88,
+        0.925,
         0.02
        ],
        "variant": 2,

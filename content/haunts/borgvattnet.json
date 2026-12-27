@@ -805,7 +805,7 @@
     "lift": 1.7,
     "in_room": "o_vind"
    },
-   "distance": [1.0, 8.0],
+   "distance": [0.5, 8.0],
    "intensity": [0.2, 1.0],
    "cooldown_s": 180,
    "max_per_run": 3,
