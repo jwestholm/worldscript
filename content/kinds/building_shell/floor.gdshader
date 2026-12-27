@@ -89,13 +89,21 @@ void fragment() {
 			rough = mix(rough, 0.95, max(torn, jute));
 		}
 		lino = 1.0;
-	} else if (m < 2.5) {	} else if (m < 2.5) {
-		vec2 b = p / vec2(0.12, 1.2);
+	} else if (m < 2.5) {
+		// trägolv: brädor 14 cm x 1,8 m i förband, ådring längs brädan; i ett välskött hem låg kontrast (ljust
+		// lackat golv, och en skjutbanekamera ser fina mörka mönster som hål), i ett förfallet starkare
+		bool along_x = (room.z - room.x) >= (room.w - room.y);
+		vec2 q = along_x ? p.yx : p;
+		vec2 b = q / vec2(0.14, 1.8);
 		b.y += hash12(vec2(floor(b.x), 1.0)) * 3.0;
 		float h = hash12(floor(b));
-		float seam = 1.0 - step(0.05, fract(b.x)) * step(0.01, fract(b.y));
-		c *= (0.75 + 0.35 * h) * (0.9 + 0.15 * gnoise(vec2(p.x * 30.0, p.y * 2.0)));
-		c *= 1.0 - seam * 0.5;
+		vec2 fb = fract(b);
+		float seam = 1.0 - smoothstep(0.0, 0.025, fb.x) * smoothstep(0.0, 0.006, fb.y) * smoothstep(0.0, 0.006, 1.0 - fb.y);
+		float amp = mix(0.1, 0.35, clamp(dust * 2.0, 0.0, 1.0));
+		float grain = gnoise(vec2(q.x * 40.0 + h * 7.0, q.y * 1.6));
+		c *= (1.0 - amp * 0.5 + amp * h) * (1.0 - amp * 0.35 + amp * 0.5 * grain);
+		c *= 1.0 - seam * mix(0.12, 0.5, clamp(dust * 2.0, 0.0, 1.0));
+		extra_h -= seam * 0.3;
 	} else if (m < 3.5) {
 		vec2 t = fract(p / 0.2);
 		float grout = 1.0 - step(0.06, t.x) * step(0.06, t.y);
