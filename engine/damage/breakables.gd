@@ -604,7 +604,10 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	var mat_id := material_of(sname, brk, man)
 	var local: Vector3 = mi.global_transform.affine_inverse() * (hit["pos"] as Vector3)
 	var tq := Time.get_ticks_usec()
-	var structural := ent_node == null or _structural(ent_node)
+	var shell := ent_node == null or _structural(ent_node)
+	# glaset i ett fönster sitter i byggnadens skal men går sönder som glas (en egen spegelyta per fönster)
+	var wall_glass := shell and _is_wall_glass(mi)
+	var structural := shell and not wall_glass
 	var comps: Array = [F.soup()] if structural else _comps(mi, si)
 	var ci := 0 if structural else _comp_at(comps, local)
 	if structural:
@@ -616,6 +619,8 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		mat_id = _guess(mi, si, comps[ci] as Dictionary, mat_id)
 	elif structural and not _known(sname, brk):
 		mat_id = "plaster"
+	if wall_glass:
+		mat_id = "glass"
 	var m: Dictionary = mats.get(mat_id, mats.get("wood", {}))
 	var res := {"entity": String(e.get("id", "")), "kind": String(e.get("kind", "")), "variant": int(e.get("variant", 0)), "material": mat_id,
 		"at": hit["pos"], "normal": hit["normal"], "broke": false, "cause": imp["cause"], "surface": sname,
@@ -702,7 +707,7 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		_burst(pos, nrm, mat_id, 10)
 		_sound_for(m, "sound", pos, -14.0)
 		res["broke"] = n_hits == 1
-	if breaks and ent_node != null and not structural and _body_of(ent_node) == null and String(brk.get("anchor", "rest")) == "rest":
+	if breaks and ent_node != null and not shell and _body_of(ent_node) == null and String(brk.get("anchor", "rest")) == "rest":
 		# ett bärande ben går av: föremålet blir en kropp när formen är ombyggd utan benet, och sviktar mot hörnet
 		var gb := _global_box(mi, cbox)
 		var eb := _node_box(ent_node)
@@ -732,7 +737,8 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	_prof("effects", tq)
 	tq = Time.get_ticks_usec()
 	if ent_node != null and not big:
-		_push(ent_node, brk, man, pos, dir * float(imp["impulse"]), bool(res["broke"]))
+		if not shell:
+			_push(ent_node, brk, man, pos, dir * float(imp["impulse"]), bool(res["broke"]))
 	_prof("push", tq)
 	struck.emit(res)
 	return res
@@ -844,7 +850,7 @@ func _fracture(mi: MeshInstance3D, si: int, ci: int, m: Dictionary, mat_id: Stri
 	var job := {"comp": comp, "m": m, "mat_id": mat_id, "sname": sname, "local_hit": local_hit, "energy": energy,
 		"dir": dir, "imp": imp, "e": e, "mi": mi, "si": si, "pkey": pkey,
 		"seed": Rng.hash32(hash(String(e.get("id", str(mi.get_instance_id())))) ^ (si * 7919) ^ (ci * 104729) ^ (_n * 2654435761)),
-		"framed": _surface_count_live(mi) > 1 or comps.size() > 1}
+		"framed": _surface_count_live(mi) > 1 or comps.size() > 1, "wall_glass": _is_wall_glass(mi)}
 	# uppdelningen räknas i en bakgrundstråd; delen syns tills bitarna är klara
 	job["task"] = WorkerThreadPool.add_task(_compute_pieces.bind(job), false, "fracture")
 	_jobs.append(job)
@@ -994,8 +1000,19 @@ func _finish_fracture(job: Dictionary) -> void:
 	var host := _body_of(mi)
 	if host != null:
 		base_v = host.linear_velocity
+	var wglass: bool = job.get("wall_glass", false) and job["pane"]
 	for p: Dictionary in pieces:
 		var vol := float(p["volume"]) * sc.x * sc.y * sc.z
+		if wglass and imp["cause"] == "shot" and float(p.get("dist", 0.0)) > 0.045 and vol >= MIN_PIECE_VOL and st.f() < 0.93:
+			# en fönsterruta: ett hål där kulan gick, resten sitter kvar sprucken i bågen
+			_scale_piece(p, sc)
+			var shard := MeshInstance3D.new()
+			shard.mesh = _piece_mesh(p, _window_glass_mat(), _window_glass_mat(), sname)
+			shard.set_meta("ws_glass_shard", true)
+			mi.add_child(shard)
+			shard.global_transform = Transform3D(rot, xf * (p["center"] as Vector3))
+			_pick_dirty = true
+			continue
 		if vol < MIN_PIECE_VOL or spawned >= MAX_PIECES_PER_BREAK:
 			glitter += 1
 			continue
@@ -2076,8 +2093,8 @@ func _drop_static(n: Node) -> void:
 
 
 func _refresh_static(n: Node3D) -> void:
-	if n == null or _body_of(n) != null:
-		return
+	if n == null or _body_of(n) != null or _structural(n):
+		return # skal och terräng: structure har deras former; träffytan för ett ändrat mesh byggs i _remove_comps
 	if _statics.has(n.get_instance_id()):
 		# den gamla formen bort direkt (den lossade delen ska inte fastna i den), den nya byggs i kön
 		_drop_static(n)
@@ -2150,6 +2167,25 @@ func _sparks(at: Vector3, dir: Vector3) -> void:
 	p.global_position = at
 	p.emitting = true
 	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+
+
+## Glaset i ett fönster i byggnadens skal (en spegelyta av sorten glass), eller en skärva som sitter kvar i det.
+func _is_wall_glass(mi: MeshInstance3D) -> bool:
+	if mi.has_meta("ws_glass_shard"):
+		return true
+	return mi.has_meta("reflector") and String((mi.get_meta("reflector") as Dictionary).get("kind", "")) == "glass"
+
+
+func _window_glass_mat() -> Material:
+	if not _mat_cache.has("window_glass"):
+		var gm := StandardMaterial3D.new()
+		gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		gm.albedo_color = Color(0.62, 0.68, 0.66, 0.28)
+		gm.roughness = 0.04
+		gm.metallic_specular = 0.9
+		gm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mat_cache["window_glass"] = gm
+	return _mat_cache["window_glass"]
 
 
 ## Föremål vars låda ligger närmare än r från sträckan from-to: [{node, entity, d, at, mass, body}],

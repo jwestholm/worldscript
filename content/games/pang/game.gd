@@ -158,6 +158,15 @@ func _on_struck(info: Dictionary) -> void:
 
 
 func _on_broke(info: Dictionary) -> void:
+	var kind0 := String(info.get("kind", ""))
+	if String(info.get("material", "")) == "glass" and (kind0 == "" or kind0 == "building_shell"):
+		# en fönsterruta: glasmästaren byter rutan (varje ruta för sig)
+		var at0: Vector3 = info.get("at", Vector3.ZERO)
+		var room0: Dictionary = rooms[room_i]
+		var wid := "window_%d_%d_%d" % [roundi(at0.x / 0.3), roundi(at0.y / 0.3), roundi(at0.z / 0.3)]
+		var wk := int(room0.get("window_sek", 2200))
+		_charge(wid, String(room0.get("window", "Fönsterruta")), wk, "glasmästare", at0, wk)
+		return
 	var id := String(info.get("entity", ""))
 	if id == "":
 		return
