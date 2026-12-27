@@ -352,10 +352,8 @@ func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen:
 	var hit := pick(from, dir, 80.0)
 	# delar kulan redan gått igenom (skärmens bortre sida, vasens andra vägg) hoppas över: det som finns
 	# inuti (glödlampan i skärmen) träffas
-	var guard := 0
-	while not hit.is_empty() and not skips.is_empty() and guard < 8 and _skipped(hit, skips):
-		hit = pick((hit["pos"] as Vector3) + dir * 0.003, dir, 80.0)
-		guard += 1
+	if not hit.is_empty() and not skips.is_empty() and _skipped(hit, skips):
+		hit = _pick_past(from, dir, hit, skips)
 	_prof("pick", tq)
 	flew.emit({"from": from, "to": (hit["pos"] as Vector3) if not hit.is_empty() else from + dir * 30.0, "dir": dir,
 		"energy": energy, "shot": _shot_no, "depth": depth, "hit": not hit.is_empty()})
@@ -464,7 +462,7 @@ func _skipped(hit: Dictionary, skips: Array) -> bool:
 			continue
 		var comps := _comps(mi, si)
 		var ci := _comp_at(comps, mi.global_transform.affine_inverse() * (hit["pos"] as Vector3))
-		if ci >= 0 and str(F.bounds(comps[ci] as Dictionary)) == String(sk[2]):
+		if ci >= 0 and str(_cbox(comps[ci] as Dictionary)) == String(sk[2]):
 			return true
 	return false
 
@@ -537,6 +535,49 @@ func pick(origin: Vector3, dir: Vector3, max_d: float) -> Dictionary:
 	if not best.has("mi"):
 		return {}
 	return best
+
+
+## Nästa träff bortom det som ska hoppas över. Ett varv genom allt som kan träffas (första träffen i
+## varje mesh), sedan strålar bara genom de överhoppade meshen: att plocka om hela scenen för varje
+## lager i en säng tog 10 ms.
+func _pick_past(origin: Vector3, dir: Vector3, first: Dictionary, skips: Array) -> Dictionary:
+	var end := origin + dir * 80.0
+	var other := {"d": INF}
+	var skip_mi: Node3D = first["mi"]
+	for n: Node3D in _pick_list:
+		if n == skip_mi or not is_instance_valid(n) or not n.is_inside_tree() or not n.is_visible_in_tree():
+			continue
+		if n is MeshInstance3D:
+			var mi: MeshInstance3D = n
+			if mi.mesh != null and not mi.has_meta("ws_no_pick"):
+				_mesh_ray(mi, mi.mesh, mi.global_transform, origin, end, other, -1)
+		else:
+			var g: MultiMeshInstance3D = n
+			if g.multimesh != null and g.get_aabb().intersects_segment(g.to_local(origin), g.to_local(end)) != null:
+				for i: int in g.multimesh.instance_count:
+					_mesh_ray(g, g.multimesh.mesh, g.global_transform * g.multimesh.get_instance_transform(i), origin, end, other, i)
+	var cur := first
+	for guard: int in 16:
+		if not _skipped(cur, skips):
+			break
+		# vidare genom samma mesh
+		var at := (cur["pos"] as Vector3) + dir * 0.003
+		if other.has("mi") and at.distance_squared_to(origin) >= float(other["d"]):
+			cur = {}
+			break
+		var nxt := {"d": INF}
+		var xf: Transform3D = skip_mi.global_transform
+		if int(cur["inst"]) >= 0:
+			xf = xf * (skip_mi as MultiMeshInstance3D).multimesh.get_instance_transform(int(cur["inst"]))
+		_mesh_ray(skip_mi, cur["mesh"] as Mesh, xf, at, end, nxt, int(cur["inst"]))
+		if not nxt.has("mi"):
+			cur = {}
+			break
+		nxt["d"] = origin.distance_squared_to(nxt["pos"] as Vector3)
+		cur = nxt
+	if cur.is_empty() or not cur.has("mi") or (other.has("mi") and float(cur["d"]) > float(other["d"])):
+		return other if other.has("mi") else {}
+	return cur
 
 
 func _collect_pick(node: Node) -> void:
@@ -673,7 +714,7 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		struck.emit(res)
 		return res
 	var comp: Dictionary = comps[ci]
-	var cbox := F.bounds(comp)
+	var cbox := _cbox(comp)
 	var key := "%d|%d|%d" % [mi.get_instance_id(), si, ci]
 	var n_hits := int(_hits.get(key, 0)) + 1
 	_hits[key] = n_hits
@@ -1445,15 +1486,29 @@ func _comps(mi: MeshInstance3D, si: int) -> Array:
 	return cc[si]
 
 
+## En komponents låda, räknad en gång (stora tygdelar har tusentals hörn).
+static func _cbox(c: Dictionary) -> AABB:
+	var b: Variant = c.get("_box")
+	if b is AABB and int(c.get("_box_n", -1)) == (c["v"] as PackedVector3Array).size():
+		return b
+	var box := F.bounds(c)
+	c["_box"] = box
+	c["_box_n"] = (c["v"] as PackedVector3Array).size()
+	return box
+
+
 func _comp_at(comps: Array, p: Vector3) -> int:
 	var best := -1
 	var bd := INF
+	var inside: Array[int] = []
 	for i: int in comps.size():
+		if _cbox(comps[i] as Dictionary).grow(0.003).has_point(p):
+			inside.append(i)
+	if inside.size() == 1:
+		return inside[0] # bara en låda: ingen triangelsökning
+	for i: int in inside:
 		var s: Dictionary = comps[i]
 		var v: PackedVector3Array = s["v"]
-		var box := F.bounds(s).grow(0.003)
-		if not box.has_point(p):
-			continue
 		# närmaste triangelmitt avgör (komponenter kan ha överlappande lådor)
 		for t: int in v.size() / 3:
 			var c := (v[t * 3] + v[t * 3 + 1] + v[t * 3 + 2]) / 3.0
@@ -2288,6 +2343,7 @@ static func _compute_static(job: Dictionary) -> void:
 		var xf: Transform3D = it["xf"]
 		for si: int in surf.size():
 			var comps: Variant = surf[si]
+			var fresh := comps == null
 			if comps == null:
 				var t1 := Time.get_ticks_usec()
 				comps = F.components(F.from_arrays(arrays[si] as Array)) if si < arrays.size() else []
@@ -2300,6 +2356,10 @@ static func _compute_static(job: Dictionary) -> void:
 				if v.size() < 9:
 					continue
 				var bx := F.bounds(c)
+				if fresh:
+					# lådan sparas med komponenten (_cbox): första träffen i en säng räknade annars om alla
+					c["_box"] = bx
+					c["_box_n"] = v.size()
 				var pts := F.hull_points({"outer": c, "inner": F.soup()}, 32)
 				var g := PackedVector3Array()
 				for q: Vector3 in pts:
