@@ -23,12 +23,21 @@ Klart och incheckat (worldscript `dev`, skjutbanan `dev`):
 | färgregel för banor (skjutbanans kameramodell, COLOR_GUIDE.md) | `demos/pang/tools/banlib.py`, `tools/range_color_check.py` |
 | banor, vänster/höger pil byter | `content/games/pang/game.gd`, `demos/pang/demo.json` |
 | testrigg mot skjutbanans riktiga moduler (menyn -> GameScene -> adaptern -> WorldScript -> träff) | `integrations/skjutbana/try_adapter.py --menu pang2` |
+| tio banor (lägenhet, studentetta, familjekök, villa, kontor, sommarstuga, hotell, kafé, festvåning, butik), alla genom färgregeln | `demos/pang/tools/banor_*.py`, `demos/pang/worlds/` |
+| skjutbanans provskott (testShot) syns över WorldScript-fönstret (`DOT`) | adaptern, `remote_shots.gd` |
+| kontroll utan vapen på riktiga banan: nio provskott, jämför skjutbanans träff med `[WS] HIT` | `integrations/skjutbana/live_check.py` |
+| inget rör sig när ingen skjuter (`ws_still`: tv-bild, porträttens ögon, flytande belopp står still); efter en träff stilla inom 1-2 s | `remote_shots.gd`, `game.gd` |
+| fönstret alltid överst i värdläge | `engine/player/main.gd` |
+| start till spelbar 20,6 s -> 10,6 s (väggkontrollen läste hörnpunkter från grafikkortet) | `engine/presentation/wall_check.gd` |
 
 Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dagens första prov
 (steg i `integrations/skjutbana/README.md`).
 
 ## Dagens prov (28 december), i ordning
 
+0. Utan vapen: skjutbanan igång på projektorn, sen `python3 integrations/skjutbana/live_check.py` (startar PANG2!,
+   nio provskott över spelytan, jämför skjutbanans träff med WorldScripts, ESC tillbaka). Visar att fönstret ligger
+   rätt och att kedjan skott -> frys -> träff håller, innan någon skjuter.
 1. Starta skjutbanan, välj PANG2!. Kontrollera att WorldScript-fönstret ligger exakt över spelytan (kalibreringens
    hörn): ett skott i tv:ns mitt ska ge `[WS] HIT ... home_tv/screen ~0.5,0.5`.
 2. Tio skott på olika ställen (tv, lampor, glas, vägg, soffa). För varje: syns `FROZEN`, kommer `HIT`, stämmer u,v med
@@ -36,6 +45,15 @@ Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dag
 3. Falska träffar? Om kameran hittar "hål" där inget skott gick: titta på `rewind` i FROZEN-raden och prova
    `WORLDSCRIPT_REWIND_S` 0,2-0,4. Om hål missas på mörka ställen: `WORLDSCRIPT_COLORSAFE=mild`.
 4. Byt bana med piltangenterna; ESC tillbaka till menyn.
+
+Risker att se efter i provet:
+
+- **Kamerans fördröjning mot bakåtspolningen** (0,28 s, skjutbanans värde): stämmer den inte ser kameran skillnaden
+  mellan den levande bilden och den frysta som hål. I PANG2! står bilden still mellan skotten, så felet syns först när
+  man skjuter tätt (inom 1-2 s, medan saker faller).
+- **Starttiden** ~11 s till spelbar (bygget ~3 s, resten Godot och förstörelsen). Bytet av bana med pilarna tar ~4 s.
+- **Sommarstugan** är tyngst (400 000 trianglar, enstaka bildrutor 30-50 ms). Påverkar inte träffen (frysningen
+  visar bilden från ringbufferten) men syns som ryck.
 
 ## Motorbytet: 2D, 2½D och 3D -> WorldScript
 
