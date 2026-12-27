@@ -28,6 +28,9 @@ static func geometry(demo: Dictionary) -> Dictionary:
 	# screen_on_floor: dukens nederkant är golvet i dukens plan (bilden blir rummets tvärsnitt från golvet
 	# och uppåt, som när man står direkt innanför). Annars sitter duken 105 cm upp som på banan.
 	g["on_floor"] = bool(r.get("screen_on_floor", false))
+	# med screen_on_floor: dukens nederkant så här högt över golvet (smala rum med liten skala, där
+	# tvärsnittet annars bara blir golv och möbler)
+	g["floor_bottom"] = float(r.get("screen_bottom_m", 0.0))
 	# view_m: kamerans avstånd till dukens plan i världen (vanligt foto: 3–4 m, ~45–50° synvinkel). Utelämnat =
 	# wall_distance x scale, dvs skyttens riktiga vinklar. Ögat sitter då i rummets egen skala (eye_cm).
 	g["view_m"] = float(r.get("view_m", 0.0))
@@ -41,7 +44,7 @@ static func _dist(g: Dictionary) -> float:
 
 ## En vy kan ha egen skala ("scale" i vyn).
 static func for_view(g: Dictionary, v: Dictionary) -> Dictionary:
-	if g.is_empty() or not (v.has("scale") or v.has("screen_on_floor") or v.has("view_m")):
+	if g.is_empty() or not (v.has("scale") or v.has("screen_on_floor") or v.has("view_m") or v.has("screen_bottom_m")):
 		return g
 	var g2 := g.duplicate()
 	g2["scale"] = maxf(0.1, float(v["scale"]))
@@ -49,6 +52,8 @@ static func for_view(g: Dictionary, v: Dictionary) -> Dictionary:
 		g2["on_floor"] = bool(v["screen_on_floor"])
 	if v.has("view_m"):
 		g2["view_m"] = float(v["view_m"])
+	if v.has("screen_bottom_m"):
+		g2["floor_bottom"] = float(v["screen_bottom_m"])
 	return g2
 
 
@@ -87,7 +92,7 @@ static func apply(cam: Camera3D, g: Dictionary, aspect: float) -> void:
 		cam.size = w * k
 	var eye := float(g["eye"])
 	# dukens mitt i världen: på golvet = halva tvärsnittet; annars skalat kring ögat (1:1 när scale = 1)
-	var mid := h * 0.5 if bool(g.get("on_floor", false)) else eye + (float(g["bottom"]) + float(g["h"]) * 0.5 - eye) * sc
+	var mid := float(g.get("floor_bottom", 0.0)) + h * 0.5 if bool(g.get("on_floor", false)) else eye + (float(g["bottom"]) + float(g["h"]) * 0.5 - eye) * sc
 	cam.frustum_offset = Vector2(0.0, (mid - eye) * k)
 
 

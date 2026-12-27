@@ -1282,6 +1282,124 @@
         "rim": "white",
         "time": "08:15"
        }
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.4,
+        0.1786
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.4,
+        0.4
+       ],
+       "rot_deg": 180,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.5875,
+        0.1964
+       ],
+       "rot_deg": -90,
+       "variant": 0
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.37,
+        0.1786
+       ],
+       "rot_deg": 0,
+       "variant": 8,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.445,
+        0.2357
+       ],
+       "rot_deg": 0,
+       "variant": 6,
+       "data": {
+        "y_off": 0.75,
+        "color": [
+         0.85,
+         0.82,
+         0.7
+        ]
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.425,
+        0.1357
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.33,
+        0.2429
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.475,
+        0.1607
+       ],
+       "rot_deg": 0,
+       "variant": 9,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.4,
+        0.1786
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "place": "ceiling",
+       "data": {
+        "hang_m": 0.75
+       }
+      },
+      {
+       "kind": "rug",
+       "at": [
+        0.525,
+        0.7321
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "w": 2.2,
+        "d": 0.7
+       }
       }
      ],
      "arbete": [

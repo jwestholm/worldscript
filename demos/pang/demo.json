@@ -34,13 +34,13 @@
    "name": "Köket",
    "screen": [
     15.75,
-    11.4
+    11.45
    ],
    "toward": [
     19.4,
-    11.4
+    11.45
    ],
-   "scale": 2.85,
+   "scale": 2.7,
    "view_m": 3.2
   },
   {
@@ -57,15 +57,16 @@
   {
    "name": "Arbetsrummet",
    "screen": [
-    15.75,
-    13.88
+    15.7,
+    13.84
    ],
    "toward": [
     19.4,
-    13.9
+    13.84
    ],
-   "scale": 2.2,
-   "view_m": 2.9
+   "scale": 2.05,
+   "view_m": 2.9,
+   "screen_bottom_m": 0.45
   },
   {
    "name": "Sovrummet",

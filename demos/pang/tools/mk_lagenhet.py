@@ -131,6 +131,18 @@ for _l in _c['layers']:
     if _l['use'] == 'interior.furnish':
         items['kok'] = _l['params']['by_room']['kok']
 items['kok'].append({"kind": "home_clock", "at": [0.004, 0.2], "rot_deg": 90, "data": {"hang_y": 1.9, "rim": "white", "time": "08:15"}})
+# köksbord vid fönstret med två stolar, frukost på bordet och en lampa över; trasmatta framför bänken
+K = 'kok'
+put(K, 'table', 7.0, 0.5, 0, 0)
+put(K, 'chair', 7.0, 1.12, 180, 0)
+put(K, 'chair', 7.75, 0.55, -90, 0)
+put(K, 'home_vessel', 6.88, 0.5, 0, 8, y_off=0.75)
+put(K, 'home_vessel', 7.18, 0.66, 0, 6, y_off=0.75, color=[0.85, 0.82, 0.7])
+put(K, 'home_vessel', 7.1, 0.38, 0, 0, y_off=0.75)
+put(K, 'home_vessel', 6.72, 0.68, 0, 3, y_off=0.75)
+put(K, 'home_vessel', 7.3, 0.45, 0, 9, y_off=0.75)
+put(K, 'home_lamp', 7.0, 0.5, 0, 2, place='ceiling', hang_m=0.75)
+put(K, 'rug', 7.5, 2.05, 0, 0, w=2.2, d=0.7)
 
 # ---- sovrummet (byggt av en hjälpagent i prylar_d.json, 4,2 x 3,6 m med fönstret i norr): vänt ett halvt
 # varv så att fönstret hamnar i söder och sänggaveln mot den hela väggen i norr; det som står mot öster- och
