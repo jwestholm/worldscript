@@ -740,8 +740,160 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		if not shell:
 			_push(ent_node, brk, man, pos, dir * float(imp["impulse"]), bool(res["broke"]))
 	_prof("push", tq)
+	# vätska: det som var i (vinet i flaskan, vattnet i vasen) rinner ut; ett element under tryck sprutar
+	if ent_node != null and not shell and not ent_node.has_meta("ws_leaked"):
+		var liq := _liquid_of(brk, int(e.get("variant", 0)))
+		if not liq.is_empty() and (bool(res["broke"]) or (bool(liq.get("jet", false)) and imp["cause"] == "shot")):
+			ent_node.set_meta("ws_leaked", true)
+			_leak(ent_node, pos, nrm, liq)
+			res["liquid"] = liq
 	struck.emit(res)
 	return res
+
+
+## Kindens break.liquid (eller liquid_by_variant): {"color": [r,g,b], "litres": l, "jet": bool, "seconds": s}.
+static func _liquid_of(brk: Dictionary, variant: int) -> Dictionary:
+	if brk.has("liquid_by_variant"):
+		var lv: Array = brk["liquid_by_variant"]
+		if variant < lv.size() and lv[variant] is Dictionary:
+			return lv[variant]
+		return {}
+	return brk.get("liquid", {})
+
+
+## Vätska ut: ett skvätt där kulan gick in, en stråle om det står under tryck, och en pöl som breder ut sig
+## på det som finns under (bordet, golvet).
+func _leak(ent_node: Node3D, at: Vector3, nrm: Vector3, liq: Dictionary) -> void:
+	var cl: Array = liq.get("color", [0.7, 0.75, 0.78])
+	var col := Color(float(cl[0]), float(cl[1]), float(cl[2]))
+	var jet := bool(liq.get("jet", false))
+	var drops := CPUParticles3D.new()
+	drops.amount = 320 if jet else 40
+	drops.lifetime = 0.55 if jet else 0.9
+	drops.one_shot = not jet
+	drops.explosiveness = 0.0 if jet else 0.9
+	drops.direction = (nrm + Vector3.UP * 0.15).normalized() if nrm.length() > 0.1 else Vector3.UP
+	drops.spread = 3.0 if jet else 60.0
+	drops.initial_velocity_min = 2.8 if jet else 0.5
+	drops.initial_velocity_max = 3.2 if jet else 1.8
+	drops.gravity = Vector3(0, -9.8, 0)
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.012, 0.012) if jet else Vector2(0.01, 0.01)
+	drops.mesh = qm
+	var dm := StandardMaterial3D.new()
+	dm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.albedo_color = Color(minf(col.r * 1.1, 1.0), minf(col.g * 1.1, 1.0), minf(col.b * 1.15, 1.0), 0.8) if jet else Color(col.r, col.g, col.b, 0.85)
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if jet else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	dm.roughness = 0.1
+	drops.material_override = dm
+	add_child(drops)
+	drops.global_position = at + nrm * 0.01
+	drops.emitting = true
+	var secs := float(liq.get("seconds", 25.0)) if jet else 2.0
+	get_tree().create_timer(secs).timeout.connect(func() -> void:
+		if is_instance_valid(drops):
+			drops.emitting = false
+			get_tree().create_timer(2.0).timeout.connect(drops.queue_free))
+	# pölen: på det som finns under (strålen landar en bit ut från elementet)
+	var land := at
+	if jet:
+		# strålen landar där kastbanan når golvet: ut ~3 m/s från hålet
+		var below := _surface_below(at + Vector3(nrm.x, 0.0, nrm.z).normalized() * 0.1, ent_node)
+		var h := at.y - ((below["position"] as Vector3).y if not below.is_empty() else at.y - 0.5)
+		var vh := 3.0 * Vector2(nrm.x, nrm.z).length()
+		var vy := 3.0 * (nrm.y + 0.15)
+		var t := (vy + sqrt(vy * vy + 2.0 * 9.8 * maxf(h, 0.02))) / 9.8
+		land = at + Vector3(nrm.x, 0.0, nrm.z).normalized() * clampf(vh * t, 0.1, 2.0)
+	var floor_hit := _surface_below(land + Vector3.UP * 0.05, ent_node)
+	if floor_hit.is_empty():
+		if log_ms:
+			print("  läcker: %s men inget under %s" % [ent_node.name, land])
+		return
+	var fy: float = (floor_hit["position"] as Vector3).y
+	# det synliga golvet (parketten, mattan) kan ligga någon centimeter över formen
+	var vis := pick(Vector3((floor_hit["position"] as Vector3).x, fy + 0.12, (floor_hit["position"] as Vector3).z), Vector3.DOWN, 0.2)
+	if not vis.is_empty() and absf((vis["pos"] as Vector3).y - fy) < 0.1:
+		fy = maxf(fy, (vis["pos"] as Vector3).y)
+	var fc: Object = floor_hit["collider"]
+	if log_ms:
+		print("  läcker: %s jet=%s pöl på %s y=%.3f" % [ent_node.name, jet, (fc as Node).name if fc is Node else "", fy])
+	var raised := not (fc == _ground or (fc is Node and (fc as Node).has_meta("ws_floor")))
+	var litres := float(liq.get("litres", 2.5 if jet else 0.3))
+	var r_end := clampf(sqrt(litres / 1000.0 / 0.002 / PI), 0.06, 0.3 if raised else 1.1)
+	var pm := MeshInstance3D.new()
+	pm.mesh = _puddle_mesh(Rng.hash32(ent_node.get_instance_id()))
+	var mm := StandardMaterial3D.new()
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mm.albedo_color = Color(col.r * 0.6, col.g * 0.6, col.b * 0.6, 0.55) if col.get_luminance() > 0.4 else Color(col.r, col.g, col.b, 0.8)
+	mm.roughness = 0.03
+	mm.metallic_specular = 0.9
+	mm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	pm.material_override = mm
+	pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pm)
+	var pc := Vector3(land.x, fy + 0.003, land.z) if jet else Vector3((floor_hit["position"] as Vector3).x, fy + 0.003, (floor_hit["position"] as Vector3).z)
+	if raised:
+		# på ett bord: pölen stannar på skivan (rinner inte ut i luften)
+		for sid: Variant in _statics:
+			if _statics[sid] == fc:
+				var on: Object = instance_from_id(int(sid))
+				if on is Node3D:
+					var tb := _node_box(on as Node3D)
+					var half := minf(tb.size.x, tb.size.z) * 0.5
+					r_end = minf(r_end, half * 0.8)
+					pc.x = clampf(pc.x, tb.position.x + r_end * 1.1, tb.end.x - r_end * 1.1)
+					pc.z = clampf(pc.z, tb.position.z + r_end * 1.1, tb.end.z - r_end * 1.1)
+				break
+	pm.global_position = pc
+	pm.scale = Vector3.ONE * 0.02
+	var tw := pm.create_tween()
+	tw.tween_property(pm, "scale", Vector3(r_end, 1.0, r_end), secs if jet else 1.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+
+
+## Ytan under en punkt (golvet, bordsskivan), förbi lösa bitar och föremålets egen form.
+func _surface_below(from: Vector3, ent_node: Node3D) -> Dictionary:
+	var space := get_world_3d().direct_space_state
+	var ex: Array[RID] = []
+	var own: Variant = _statics.get(ent_node.get_instance_id())
+	if own != null and is_instance_valid(own):
+		ex.append((own as StaticBody3D).get_rid())
+	var body := _body_of(ent_node)
+	if body != null:
+		ex.append(body.get_rid())
+	for i: int in 6:
+		var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 4.0)
+		q.exclude = ex
+		var r := space.intersect_ray(q)
+		if r.is_empty():
+			return {}
+		if r["collider"] is DebrisBody:
+			ex.append((r["collider"] as CollisionObject3D).get_rid())
+			continue
+		return r
+	return {}
+
+
+## En pöl: en platt, ojämn rundel med radien 1 (skalas när den breder ut sig).
+static func _puddle_mesh(seed_value: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rs := Rng.Stream.new(seed_value)
+	var n := 28
+	var rad: Array[float] = []
+	var ph1 := rs.rng(0.0, TAU)
+	var ph2 := rs.rng(0.0, TAU)
+	for i: int in n:
+		var a := TAU * float(i) / float(n)
+		rad.append(1.0 + 0.18 * sin(a * 2.0 + ph1) + 0.1 * sin(a * 5.0 + ph2) + rs.rng(-0.05, 0.05))
+	for i: int in n:
+		var a0 := TAU * float(i) / float(n)
+		var a1 := TAU * float(i + 1) / float(n)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(Vector3.ZERO)
+		st.add_vertex(Vector3(cos(a1), 0.0, sin(a1)) * rad[(i + 1) % n])
+		st.add_vertex(Vector3(cos(a0), 0.0, sin(a0)) * rad[i])
+	return st.commit()
 
 
 func _known(sname: String, brk: Dictionary) -> bool:
@@ -1913,6 +2065,7 @@ func _structure_colliders(at: Vector3, r: float) -> void:
 			sb.add_child(sh)
 			add_child(sb)
 			sb.global_position = Vector3(rc.get_center().x, float(wk["y0"]) - 0.05, rc.get_center().y)
+			sb.set_meta("ws_floor", true)
 	if _ground == null and ctx != null and ctx.has_method("height"):
 		_ground = StaticBody3D.new()
 		var sh := CollisionShape3D.new()

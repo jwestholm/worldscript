@@ -49,7 +49,10 @@ mer kinden berättar om sig själv.
   "mass_kg": 12,                      // annars uppskattat ur volym och densitet
   "light_requires": ["bulb"],
   "value_sek": 899,                   // (spel) vad saken kostar, används av PANG!
-  "part_share": {"smoked": 0.15}      // (spel) ytor som är en utbytbar del: andel av priset när de går sönder
+  "part_share": {"smoked": 0.15},     // (spel) ytor som är en utbytbar del: andel av priset när de går sönder
+  "liquid": {"color": [0.72, 0.78, 0.8], "litres": 0.8, "jet": false, "seconds": 25}
+                                      // det som rinner ut när saken går sönder (jet: under tryck, sprutar vid
+                                      // första träffen i 'seconds' s); liquid_by_variant: en per variant eller null
 }
 ```
 
@@ -62,6 +65,15 @@ Bara byggnaden stoppar allt. Spröda lösa delar (tallrikar i ett diskställ) kr
 Det som vilar på en del som krossas (frukten i skålen, blommorna i vasen, skärmen på bordslampans fot)
 lossnar och faller av sig självt; lossnar ytan i `light_requires` slocknar lampan. Inget att
 deklarera, utom i taklampor (`anchor: ceiling`) där inget faller den vägen.
+
+En kula som stannar i en del lämnar mycket energi där: var 600 J räknas som en träff till (en hyllbräda
+knäcks av ett skott som går på längden). Lösa saker som faller (skålen från hyllan) bär sitt föremål med
+sig och säger `broke` med `loose: true` när de krossas. Fönsterglas i byggnadens skal (spegelytor av sorten
+glass) går sönder som glas: ett hål, resten sitter kvar sprucket.
+
+Spelet bestämmer studsar: `breakables.deflect` (Callable) får varje träff och svarar `{}` eller
+`{dir, keep, sound, sparks}`. Signalen `flew` säger varje sträcka kulan for; `near_path()` och `nudge()`
+låter spelet knuffa det som var nära (lufttryck).
 
 ## Utseende
 

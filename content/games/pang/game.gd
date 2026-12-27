@@ -16,6 +16,9 @@ const TEAR := ["fabric", "cloth", "paper", "plant"]
 const TEAR_SHARE := 0.15
 ## En lös sak som hör till föremålet (en skål på hyllan, en tallrik i diskstället): en del av priset var.
 const LOOSE_SHARE := 0.1
+## Vattenskada när ett element börjar spruta (försäkringsbolagens snitt för en vattenskada ligger högre;
+## det här är golvet runt elementet och fukten i bjälklaget under).
+const WATER_SEK := 18000
 
 const Rng = preload("res://engine/core/rng.gd")
 ## Rikoschetter (spelregel): en 5,56-kula studsar mot hårda ytor när den tar flackt, oftare ju flackare.
@@ -139,6 +142,12 @@ func _unhandled_input(event: InputEvent) -> void:
 # ------------------------------------------------------------ regler
 
 func _on_struck(info: Dictionary) -> void:
+	var liq: Dictionary = info.get("liquid", {})
+	if bool(liq.get("jet", false)):
+		# ett genomskjutet element sprutar tills någon stänger ventilen: golvet (och grannen under) tar skada
+		var room1: Dictionary = rooms[room_i]
+		var wd := int(room1.get("water_sek", WATER_SEK))
+		_charge("water_" + String(info.get("entity", "")), "Vattenskada (golv och bjälklag)", wd, "läcker", info.get("at", Vector3.ZERO) as Vector3, wd)
 	if bool(info.get("broke", false)) or bool(info.get("piece", false)):
 		return # räknas i _on_broke; lösa bitar är redan betalda
 	var id := String(info.get("entity", ""))
