@@ -659,7 +659,8 @@
         "pane": true,
         "subject": 0,
         "width_m": 0.62,
-        "height_m": 0.46
+        "height_m": 0.46,
+        "tilt_deg": -0.8
        }
       },
       {
@@ -676,7 +677,8 @@
         "pane": true,
         "subject": 3,
         "width_m": 0.62,
-        "height_m": 0.46
+        "height_m": 0.46,
+        "tilt_deg": 0.4
        }
       },
       {
@@ -1195,7 +1197,7 @@
       {
        "kind": "home_lamp",
        "at": [
-        0.2875,
+        0.645,
         0.9
        ],
        "rot_deg": 0,
@@ -1341,7 +1343,7 @@
       {
        "kind": "home_vessel",
        "at": [
-        0.6375,
+        0.305,
         0.8909
        ],
        "rot_deg": 0,
@@ -1364,7 +1366,8 @@
         "pane": true,
         "subject": 0,
         "width_m": 0.5,
-        "height_m": 0.4
+        "height_m": 0.4,
+        "tilt_deg": -0.5
        }
       },
       {
@@ -1381,7 +1384,8 @@
         "pane": true,
         "subject": 3,
         "width_m": 0.4,
-        "height_m": 0.5
+        "height_m": 0.5,
+        "tilt_deg": 0.9
        }
       },
       {
@@ -1637,7 +1641,8 @@
         "pane": true,
         "subject": 0,
         "width_m": 0.8,
-        "height_m": 0.55
+        "height_m": 0.55,
+        "tilt_deg": -0.3
        }
       },
       {
@@ -1654,7 +1659,8 @@
         "pane": true,
         "subject": 3,
         "width_m": 0.5,
-        "height_m": 0.4
+        "height_m": 0.4,
+        "tilt_deg": 0.6
        }
       },
       {
@@ -1671,7 +1677,8 @@
         "pane": true,
         "subject": 1,
         "width_m": 0.4,
-        "height_m": 0.5
+        "height_m": 0.5,
+        "tilt_deg": -0.8
        }
       },
       {

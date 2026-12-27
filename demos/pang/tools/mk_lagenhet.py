@@ -90,7 +90,7 @@ put(V, 'curtains', 0, 0, 0, 0, place='each_window', fabric=True, valance=False, 
 A = 'arbete'
 put(A, 'table', 8.98, 3.9, 90, 0)
 put(A, 'home_electronics', 8.85, 3.85, -90, 3, y_off=0.75)
-put(A, 'home_lamp', 6.55, 4.78, 0, 1, y_off=0.48, color=[0.9, 0.9, 0.88])
+put(A, 'home_lamp', 7.98, 4.78, 0, 1, y_off=0.48, color=[0.9, 0.9, 0.88])
 put(A, 'home_vessel', 9.1, 3.35, 0, 6, y_off=0.75)
 put(A, 'home_electronics', 9.05, 4.15, 70, 6, y_off=0.75)
 put(A, 'chair', 8.3, 3.9, -90, 0)
@@ -102,7 +102,7 @@ put(A, 'home_electronics', 7.75, 4.76, 180, 5, y_off=0.48)
 put(A, 'home_media_bench', 7.3, 4.76, 180, 2)
 put(A, 'home_electronics', 7.0, 4.76, 180, 0, y_off=0.48)
 put(A, 'home_vessel', 7.95, 2.98, 0, 10)
-put(A, 'home_vessel', 7.95, 4.76, 0, 3, y_off=0.48)
+put(A, 'home_vessel', 6.62, 4.76, 0, 3, y_off=0.48)
 put(A, 'picture', 6.5, 4.97, 180, 2, hang_y=1.55, dust=0.0, pane=True, subject=0, width_m=0.5, height_m=0.4)
 put(A, 'picture', 7.4, 4.97, 180, 2, hang_y=1.6, dust=0.0, pane=True, subject=3, width_m=0.4, height_m=0.5)
 put(A, 'home_electronics', 8.75, 4.78, 180, 1)
@@ -147,8 +147,13 @@ for _l in _d['layers']:
                 _e['at'] = [0.5, 0.5]
             items['sovrum'].append(_e)
 
+# ett välskött hem: tavlorna hänger nästan rakt (kindens slumpade lutning upp till 24° hör till spökhus)
+_n = 0
 for room, lst in items.items():
-    pass
+    for _e in lst:
+        if _e.get('kind') == 'picture' and 'tilt_deg' not in _e.setdefault('data', {}):
+            _n += 1
+            _e['data']['tilt_deg'] = [0.6, -0.8, 0.4, -0.5, 0.9, -0.3][_n % 6]
 for l in W['layers']:
     if l['use'] == 'interior.furnish':
         l['params']['by_room'] = items
