@@ -17,6 +17,8 @@ var scape_id := ""
 var ctx: Object = null
 var style: Object = null
 var eye := 1.65
+## Var örat är när det inte är kameran (skjutbanevyn: kameran står bakom duken, örat i dukens plan).
+var ear: Node3D = null
 var enabled := true
 var volume_db := 0.0
 
@@ -207,7 +209,7 @@ func _process_body(delta: float) -> void:
 	if cam == null:
 		return
 	_t += delta
-	var pos := cam.global_position
+	var pos := _ear(cam)
 	var feet := pos - Vector3(0, eye, 0)
 	room_now = ctx.structure.room_at(feet.x, feet.z, feet.y + 0.3) if ctx.get("structure") != null else {}
 	_update_zone(delta)
@@ -619,6 +621,10 @@ func play_flat(sid: String, db: float = -6.0, pitch: float = 1.0) -> AudioStream
 	return p
 
 
+func _ear(cam: Camera3D) -> Vector3:
+	return ear.global_position if ear != null and is_instance_valid(ear) and ear.is_inside_tree() else cam.global_position
+
+
 func play(sid: String, where: Variant = "near", db: float = -6.0, cam: Camera3D = null) -> AudioStreamPlayer3D:
 	var list: Array = streams.get(sid, [])
 	if list.is_empty():
@@ -627,7 +633,7 @@ func play(sid: String, where: Variant = "near", db: float = -6.0, cam: Camera3D 
 		cam = get_viewport().get_camera_3d()
 	if cam == null:
 		return null
-	var pos := cam.global_position
+	var pos := _ear(cam)
 	var feet := pos - Vector3(0, eye, 0)
 	var at := _place(where, cam, feet)
 	if at == Vector3.INF:
@@ -644,7 +650,8 @@ func play(sid: String, where: Variant = "near", db: float = -6.0, cam: Camera3D 
 	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 	var blocked := false
 	if ctx and ctx.get("structure") != null:
-		blocked = ctx.structure.blocked_line(Vector2(feet.x, feet.z), Vector2(at.x, at.z), feet.y + 1.0) or absf(at.y - pos.y) > 2.5
+		# huvudhöjd (1,3–1,9 m): väggar och höga skåp skymmer ljudet, inte en säng eller ett bord
+		blocked = ctx.structure.blocked_line(Vector2(feet.x, feet.z), Vector2(at.x, at.z), feet.y + 1.6, 0.6) or absf(at.y - pos.y) > 2.5
 	p.attenuation_filter_cutoff_hz = 1400.0 if blocked else 9000.0
 	p.attenuation_filter_db = -18.0
 	add_child(p)
@@ -653,7 +660,7 @@ func play(sid: String, where: Variant = "near", db: float = -6.0, cam: Camera3D 
 	p.finished.connect(p.queue_free)
 	last_event = "%s @ %s" % [sid.get_file(), where if where is String else "pos"]
 	if _log:
-		print("AUDIO t=%.1f %s at %s blocked=%s db=%.0f room=%s" % [_t, sid, at, blocked, p.volume_db, room_now.get("id", "ute")])
+		print("AUDIO t=%.1f %s at %s ear %s blocked=%s db=%.0f room=%s" % [_t, sid, at, pos, blocked, p.volume_db, room_now.get("id", "ute")])
 	return p
 
 

@@ -918,7 +918,7 @@ func _setup_nodes() -> void:
 	add_child(painter)
 	audio = AudioDirector.new()
 	var args := OS.get_cmdline_user_args()
-	audio.enabled = not ("--mute" in args or "--shot" in args or "--bench" in args or "--dump-layout" in args) and DisplayServer.get_name() != "headless"
+	audio.enabled = (not ("--mute" in args or "--shot" in args or "--bench" in args or "--dump-layout" in args) or "--with-audio" in args) and DisplayServer.get_name() != "headless"
 	add_child(audio)
 	haunt = HauntDirector.new()
 	haunt.enabled = audio.enabled or "--haunt-log" in args
@@ -1301,15 +1301,20 @@ func _set_view(i: int, step: int = 1) -> void:
 		if rp.is_empty():
 			if not _range.is_empty():
 				RangeView.clear(cam)
+				if _ear != null:
+					_ear.clear_current()
+				if audio != null:
+					audio.set("ear", null)
 			_range = {}
 		else:
 			_range = g
-			_apply_range()
 		cur_view = idx
 		cam.position = pose[0]
 		eye_y = pose[0].y
 		feet_y = eye_y - float(demo.get("player", {}).get("eye_m", 1.7))
 		cam.look_at(pose[1], Vector3.UP)
+		if not _range.is_empty():
+			_apply_range() # efter att kameran står på plats: örat hamnar i dukens plan
 		yaw = cam.rotation.y
 		pitch = cam.rotation.x
 		fly = pose[2]
@@ -1502,7 +1507,11 @@ func shoot_at(screen: Vector2) -> Dictionary:
 		o = rr[0]
 		d = rr[1]
 	if audio != null:
-		audio.play(String(_shoot_cfg.get("sound", "gunshot")), "near", float(_shoot_cfg.get("db", -4.0)))
+		if _range.is_empty():
+			audio.play(String(_shoot_cfg.get("sound", "gunshot")), "near", float(_shoot_cfg.get("db", -4.0)))
+		else:
+			# skjutbanan: skottet går hos skytten framför duken, inte inne i rummet
+			audio.play_flat(String(_shoot_cfg.get("sound", "gunshot")), float(_shoot_cfg.get("db", -4.0)))
 	var hit: Dictionary = breakables.shoot(o, d, _shoot_cfg)
 	if game != null and game.has_method("shot"):
 		game.call("shot", hit)
@@ -1516,6 +1525,7 @@ func set_view(i: int) -> void:
 
 ## Skjutbanevyn (engine/player/range_view.gd): kameran är skyttens öga genom duken.
 var _range := {}
+var _ear: AudioListener3D = null
 
 
 ## Golvets höjd under en punkt (dukens plats): marken plus sockel och bjälklag, mätt mot det som syns.
@@ -1537,6 +1547,15 @@ func _apply_range() -> void:
 		env.volumetric_fog_enabled = false
 	var sz := get_viewport().get_visible_rect().size
 	RangeView.apply(cam, _range, sz.x / maxf(1.0, sz.y))
+	# örat i dukens plan: kameran står bakom väggen, ljuden ska inte låta som genom en vägg
+	if _ear == null:
+		_ear = AudioListener3D.new()
+		_ear.name = "RangeEar"
+		add_child(_ear)
+	_ear.global_transform = Transform3D(cam.global_transform.basis, cam.global_position - cam.global_transform.basis.z * (cam.near + 0.05))
+	_ear.make_current()
+	if audio != null:
+		audio.set("ear", _ear)
 	if not get_viewport().size_changed.is_connected(_apply_range):
 		get_viewport().size_changed.connect(_apply_range)
 
