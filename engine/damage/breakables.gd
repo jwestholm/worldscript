@@ -2350,6 +2350,18 @@ func _mark_on(parent: Node3D, at: Vector3, nrm: Vector3, kind: int, m: Dictionar
 
 
 ## Partiklar: glitter av glas, damm av puts och trä, flisor, tygludd.
+## Ljud som spelet använder utöver materialens (en rikoschett): laddas med de andra.
+func require_sounds(ids: Array) -> void:
+	if audio == null or not audio.has_method("require"):
+		return
+	var cat: Object = Catalog.shared()
+	var have: Array = []
+	for sid: Variant in ids:
+		if not (cat.get_entry(cat.resolve(String(sid), "sound")) as Dictionary).is_empty():
+			have.append(String(sid))
+	audio.require(have)
+
+
 ## Gnistor där något hårt tog emot (en studs i metall eller sten): korta, ljusa, snabba.
 func _sparks(at: Vector3, dir: Vector3) -> void:
 	var p := CPUParticles3D.new()

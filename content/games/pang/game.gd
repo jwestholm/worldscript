@@ -86,6 +86,8 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 		_prewarm_fonts()
 		_warm_tracer.call_deferred()
 	brk.set("deflect", Callable(self, "_deflect"))
+	if brk.has_method("require_sounds"):
+		brk.call("require_sounds", ["ricochet"])
 	for sig: String in ["struck", "broke", "fell", "flew"]:
 		var cb := Callable(self, "_on_" + sig)
 		if brk.is_connected(sig, cb):
@@ -359,18 +361,24 @@ func _deflect(info: Dictionary) -> Dictionary:
 func _crazy_bounce(info: Dictionary, sn: int) -> Dictionary:
 	var n_b := int(_bounces.get(sn, 0))
 	var mat := String(info.get("material", ""))
-	if n_b >= CRAZY_BOUNCES or mat in SOFT:
-		return {}
+	if n_b >= CRAZY_BOUNCES or mat in SOFT or not _indoors(info.get("at", Vector3.ZERO) as Vector3):
+		return {} # mjukt tar emot; ute (genom ett fönster) syns den inte längre
 	var depth := int(info.get("depth", 0))
 	if _roll(sn, depth, 6) > 0.92:
 		return {}
 	_bounces[sn] = n_b + 1
 	if not _rico_from.has(sn):
 		_rico_from[sn] = depth
-	var nrm: Vector3 = info.get("normal", Vector3.UP)
 	var dir: Vector3 = info.get("dir", Vector3.FORWARD)
+	var nrm: Vector3 = info.get("normal", Vector3.UP)
+	if nrm.length() < 0.5:
+		nrm = -dir
+	nrm = nrm.normalized()
 	var out := dir.bounce(nrm)
-	var side := nrm.cross(out).normalized() if absf(nrm.dot(out)) < 0.99 else nrm.cross(Vector3.RIGHT).normalized()
+	var side := nrm.cross(out)
+	if side.length() < 0.01:
+		side = nrm.cross(Vector3.RIGHT if absf(nrm.x) < 0.9 else Vector3.UP)
+	side = side.normalized()
 	out = out.rotated(nrm, deg_to_rad(lerpf(-30.0, 30.0, _roll(sn, depth, 7))))
 	out = out.rotated(side, deg_to_rad(lerpf(-15.0, 15.0, _roll(sn, depth, 8))))
 	# håll den i rummet man tittar in i: inte tillbaka ut mot skytten
@@ -378,7 +386,7 @@ func _crazy_bounce(info: Dictionary, sn: int) -> Dictionary:
 	fwd.y = 0.0
 	fwd = fwd.normalized()
 	if out.dot(fwd) < -0.35:
-		out = (out - fwd * 2.0 * out.dot(fwd)).normalized()
+		out = (out - fwd * (out.dot(fwd) + 0.35)).normalized() # begränsa, spegla inte (in i väggen)
 	# fast i ett hörn (två studsar tätt): ut i rummet i stället
 	var at: Vector3 = info.get("at", Vector3.ZERO)
 	var last: Variant = _last_bounce.get(sn)
@@ -386,10 +394,19 @@ func _crazy_bounce(info: Dictionary, sn: int) -> Dictionary:
 		out = (out * 0.3 + fwd * 0.5 + nrm * 0.6 + Vector3.UP * 0.25).normalized()
 	_last_bounce[sn] = at
 	if out.dot(nrm) < 0.15:
-		out = (out + nrm * 0.3).normalized()
+		out = (out + nrm * (0.15 - out.dot(nrm) + 0.05)).normalized()
 	if _crazy_label != null and is_instance_valid(_crazy_label):
 		_crazy_label.text = "GALEN KULA!\nSTUDS ×%d" % (n_b + 1)
 	return {"dir": out, "keep": 0.88, "sound": "ricochet", "db": -3.0, "sparks": true}
+
+
+## Inne i något rum (strukturens rum)? Utan struktur: anta inne.
+func _indoors(at: Vector3) -> bool:
+	var c: Variant = brk.get("ctx") if brk != null else null
+	if c == null or (c as Object).get("structure") == null:
+		return true
+	var st: Object = (c as Object).get("structure")
+	return not (st.call("room_at", at.x, at.z, at.y - 0.4) as Dictionary).is_empty() # under taket räknas också
 
 
 func _start_crazy() -> void:
