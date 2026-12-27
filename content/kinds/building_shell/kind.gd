@@ -5,6 +5,7 @@ extends RefCounted
 ## Endast presentation: kollision och gångytor finns redan i ctx.structure.
 
 const Geo = preload("res://engine/presentation/geo.gd")
+const RoofProfile = preload("res://content/kinds/_shared/roof_profile.gd")
 const Reflections = preload("res://engine/presentation/reflections.gd")
 const Rng = preload("res://engine/core/rng.gd")
 const WALL_SHADER = preload("res://content/kinds/building_shell/wall.gdshader")
@@ -93,14 +94,14 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	var order: Array = spec["order"]
 	var floors_d: Dictionary = spec["floors"]
 	var top: Dictionary = floors_d[order[-1]]
-	var eave_y: float = g + float(top["y"]) + float(top["h"]) + 0.3
+	var eave_y: float = g + float(top["y"]) + float(top["h"]) + RoofProfile.EAVE_PAD
 	var facade: Dictionary = schemes.get(bst.get("facade_scheme", "exterior"), schemes["exterior"])
 	var facade_decay := float(bst.get("facade_decay", 0.35))
 	var zones: Array = bst.get("facade_decay_zones", [])
 	var origin: Vector2 = spec["origin"]
 	var roof_holes: Array = []
 	for h in (spec["roof"] as Dictionary).get("holes", []):
-		roof_holes.append(Rect2(float(h[0]) + origin.x, float(h[1]) + origin.y, float(h[2]) - float(h[0]), float(h[3]) - float(h[1])))
+		roof_holes.append(RoofProfile.rect(h, origin))
 	var lid: String = spec["lid"]
 	var room_by_id := {}
 	for r in spec["rooms"]:
@@ -143,10 +144,11 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 					choles.append_array(s["holes"])
 				else:
 					choles.append(s["rect"])
-		if fid == order[-1] or r.get("burnt", false):
-			for rh in roof_holes:
-				if fid == order[-1]:
-					choles.append(rh)
+		# Takhål skär det yttre taket och vindsbjälklaget. Rummets snedtak
+		# kläs sammanhängande under dem. Trappöppningar går genom båda skikten.
+		var attic_holes: Array = choles + roof_holes if fid == order[-1] else choles
+		if not r.has("slope"):
+			choles = attic_holes
 		var fm: String = r["floor_mat"] if r["floor_mat"] != "" else String(sc.get("floor", "concrete"))
 		r["sound_floor"] = fm # läses av ljudmotorn (fotsteg)
 		var fcol: Color = (sc.get("floor_color", Color(0.5, 0.5, 0.5)) as Color).srgb_to_linear()
@@ -166,27 +168,29 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		var cu := Color(ccol.r, ccol.g, ccol.b, -100.0)
 		var soot := 1.0 if r.get("burnt", false) else 0.0
 		var ceil_kind: String = r["ceiling"]
-		var ceil_parts := _subtract(rect, choles)
-		# takets form till strukturen (för det som ska sitta på taket, som avtryck)
-		ctx.structure.ceilings["%s:%s" % [e["data"]["building"], r["id"]]] = {"rect": rect, "y0": y, "y1": y + h, "at": _ceiling_fn(ceil_kind, rect, y + h)}
+		var ceil_parts: Array = [] if r.has("slope") else _subtract(rect, choles)
+		var ceiling_at := _ceiling_fn(ceil_kind, rect, y + h)
 		if r.has("slope"):
 			var slope: Dictionary = r["slope"]
+			ceiling_at = func(x: float, z: float) -> float: return Structure.slope_height(slope, Vector2(x, z))
 			var board_mode := 9.0 if slope["ridge_x"] else float(MODES["board_ceiling"])
-			for part: Rect2 in ceil_parts:
-				_sloped_ceiling(walls, part, slope, ccol, cu, Vector2(y, y + h), Vector2(board_mode, soot), O)
+			_sloped_panels(walls, rect, slope, choles, ccol, cu, Vector2(y, y + h), Vector2(board_mode, soot), O)
 		elif ceil_kind == "vault":
-			for part in ceil_parts:
+			for part: Rect2 in ceil_parts:
 				_vault(walls, part, y + h, ccol, cu, Vector2(y, y + h), Vector2(MODES["plain"], soot), O)
 		else:
 			var cmode := float(MODES["board_ceiling"]) if String(sc.get("ceiling_mode", "")) == "boards" else float(MODES["plain"])
-			for part in ceil_parts:
+			for part: Rect2 in ceil_parts:
 				_hquad(walls, part, y + h, false, ccol, cu, Vector2(y, y + h), Vector2(cmode, soot), O)
 			if ceil_kind == "dropped":
 				_dropped(trim, dark, rect, y + h - 0.5, choles, rs, O)
+		# Samma takhöjd för kamera, inredning och händelser även efter scenbygget.
+		ctx.structure.ceilings["%s:%s" % [e["data"]["building"], r["id"]]] = {"rect": rect, "y0": y, "y1": y + h, "at": ceiling_at}
 		# vindsbjälklag ovanpå översta våningen (syns genom takhålen)
 		if fid == order[-1]:
-			for part in ceil_parts:
-				_hquad(floors, part, y + h + 0.3, true, Color(0.18, 0.16, 0.14), Color(0, 0, 0, 0), Vector2(y + h, y + h + 3), Vector2(2, 1.0), O)
+			var attic_parts := _subtract(rect, attic_holes) if r.has("slope") else ceil_parts
+			for part: Rect2 in attic_parts:
+				_hquad(floors, part, y + h + RoofProfile.EAVE_PAD, true, Color(0.18, 0.16, 0.14), Color(0, 0, 0, 0), Vector2(y + h, y + h + 3), Vector2(2, 1.0), O)
 	# ---------- fönster ----------
 	var bars_on: bool = bst.get("bars", true)
 	var broken := float(bst.get("broken_glass", 0.45))
@@ -220,14 +224,13 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	if roof.has("color"):
 		tile_col = Color(roof["color"][0], roof["color"][1], roof["color"][2])
 	for blk in roof.get("blocks", []):
-		var br: Array = blk["rect"]
-		var rr := Rect2(float(br[0]) + origin.x, float(br[1]) + origin.y, float(br[2]) - float(br[0]), float(br[3]) - float(br[1])).grow(0.55)
+		var inner := RoofProfile.rect(blk["rect"], origin)
+		var rr := inner.grow(RoofProfile.OVERHANG)
 		var ridge := String(blk.get("ridge", "")) # "x" eller "z": sadeltak med nocken längs axeln; tomt = valmat
 		# lift: frontespis, fasaden fortsätter upp genom takfoten så här högt innan gaveln börjar
 		var lift := float(blk.get("lift", 0.0))
 		_hip_roof(roofm, roof_n, trim, dark, rr, eave_y + lift, float(blk.get("pitch", 0.85)), roof_holes, tile_col, rs, O, ridge)
 		if ridge != "":
-			var inner := Rect2(float(br[0]) + origin.x, float(br[1]) + origin.y, float(br[2]) - float(br[0]), float(br[3]) - float(br[1]))
 			_gable_ends(walls, inner, rr, eave_y + lift, float(blk.get("pitch", 0.85)), ridge, facade, O, blk.get("ends", ["-", "+"]))
 			if lift > 0.0 and ridge == "z":
 				_lift_wall(walls, trim, glass, inner, eave_y, lift, float(blk.get("main_pitch", 0.78)), facade, O, blk.get("ends", ["-", "+"]), blk.get("window", [1.6, 1.25]))
@@ -499,26 +502,126 @@ static func _hquad(m: Mesher, r: Rect2, y: float, up: bool, col: Color, cu: Colo
 		m.quad(c, ux, vz, col, cu, uv, uv2)
 
 
-## Dela vid knävägg och övergång till plant tak. Då använder kollisionsfrågan
-## och meshen exakt samma höjdfunktion, även kring utskurna hål.
+## Rektanglarna delas vid gränsen mellan de olika takfallen och vid riktiga
+## trappöppningar. På en höjdskillnad försluter en lodrät skiva hela kanten.
+static func _sloped_panels(m: Mesher, r: Rect2, s: Dictionary, holes: Array, col: Color, cu: Color,
+		uv: Vector2, uv2: Vector2, O: Vector3) -> void:
+	var flats: Array = s.get("flat_areas", [])
+	if flats.is_empty():
+		for part: Rect2 in _subtract(r, holes):
+			_sloped_ceiling(m, part, s, col, cu, uv, uv2, O)
+		return
+	var xs: Array[float] = [r.position.x, r.end.x]
+	var zs: Array[float] = [r.position.y, r.end.y]
+	for area: Rect2 in flats + holes:
+		var cut := r.intersection(area)
+		if not cut.has_area():
+			continue
+		for x: float in [cut.position.x, cut.end.x]:
+			if x not in xs:
+				xs.append(x)
+		for z: float in [cut.position.y, cut.end.y]:
+			if z not in zs:
+				zs.append(z)
+	xs.sort()
+	zs.sort()
+	var flat_y: float = s["flat_y"]
+	for z: int in zs.size() - 1:
+		for x: int in xs.size() - 1:
+			var cell := Rect2(Vector2(xs[x], zs[z]), Vector2(xs[x + 1] - xs[x], zs[z + 1] - zs[z]))
+			var mid := cell.get_center()
+			var section := _ceiling_section(s, holes, mid)
+			if section < 0:
+				continue
+			if section == 1:
+				_hquad(m, cell, flat_y, false, col, cu, uv, uv2, O)
+				_hquad(m, cell, flat_y, true, col, cu, uv, uv2, O)
+			else:
+				_sloped_ceiling(m, cell, s, col, cu, uv, uv2, O)
+			if x + 2 < xs.size():
+				var next := _ceiling_section(s, holes, Vector2((xs[x + 1] + xs[x + 2]) * 0.5, mid.y))
+				if next >= 0 and section != next:
+					_ceiling_joint(m, s, Vector2(cell.end.x, cell.position.y), cell.end,
+						Vector3.RIGHT if next == 1 else Vector3.LEFT, col, cu, uv, uv2, O)
+			if z + 2 < zs.size():
+				var next := _ceiling_section(s, holes, Vector2(mid.x, (zs[z + 1] + zs[z + 2]) * 0.5))
+				if next >= 0 and section != next:
+					_ceiling_joint(m, s, Vector2(cell.position.x, cell.end.y), cell.end,
+						Vector3.BACK if next == 1 else Vector3.FORWARD, col, cu, uv, uv2, O)
+
+
+static func _ceiling_section(s: Dictionary, holes: Array, p: Vector2) -> int:
+	for hole: Rect2 in holes:
+		if hole.has_point(p):
+			return -1
+	return 1 if Structure.slope_is_flat(s, p) else 0
+
+
+static func _ceiling_joint(m: Mesher, s: Dictionary, start: Vector2, finish: Vector2, normal: Vector3,
+		col: Color, cu: Color, uv: Vector2, uv2: Vector2, O: Vector3) -> void:
+	var a := start
+	var b := finish
+	var dir := b - a
+	if Vector3(dir.x, 0, dir.y).cross(Vector3.UP).dot(normal) < 0.0:
+		a = finish
+		b = start
+	# Skivan följer knävägg, takfall och plant mittparti även längs en och samma kant.
+	var cuts := _slope_cuts(s, a, b)
+	var flat_y: float = s["flat_y"]
+	var attrs := Vector2(MODES["boards"], uv2.y)
+	for i: int in cuts.size() - 1:
+		var u: Vector2 = cuts[i]
+		var v: Vector2 = cuts[i + 1]
+		var lo_u := Structure.slope_base_height(s, u)
+		var lo_v := Structure.slope_base_height(s, v)
+		var p := Vector3(u.x, lo_u, u.y) - O
+		var q := Vector3(v.x, lo_v, v.y) - O
+		var high_p := Vector3(u.x, flat_y, u.y) - O
+		var high_q := Vector3(v.x, flat_y, v.y) - O
+		if flat_y - lo_v > 0.0001:
+			m.tri(p, q, high_q, normal, col, cu, uv, attrs)
+			m.tri(p, high_q, q, -normal, col, cu, uv, attrs)
+		if flat_y - lo_u > 0.0001:
+			m.tri(p, high_q, high_p, normal, col, cu, uv, attrs)
+			m.tri(p, high_p, high_q, -normal, col, cu, uv, attrs)
+
+
+## Brytpunkter för den ordinarie profilen längs ett takfält eller en lodrät skiva.
+static func _slope_cuts(s: Dictionary, a: Vector2, b: Vector2) -> Array[Vector2]:
+	var along_x: bool = s["ridge_x"]
+	var first := a.y if along_x else a.x
+	var last := b.y if along_x else b.x
+	var lo: float = s["lo"]
+	var hi: float = s["hi"]
+	var run: float = s["run"]
+	var fractions: Array[float] = [0.0, 1.0]
+	if absf(first - last) > 0.0001:
+		for level: float in [lo, lo + run, hi - run, hi]:
+			var t := (level - first) / (last - first)
+			if t > 0.00001 and t < 0.99999 and t not in fractions:
+				fractions.append(t)
+	fractions.sort()
+	var points: Array[Vector2] = []
+	for t: float in fractions:
+		points.append(a.lerp(b, t))
+	return points
+
+
 static func _sloped_ceiling(m: Mesher, r: Rect2, s: Dictionary, col: Color, cu: Color, uv: Vector2, uv2: Vector2, O: Vector3) -> void:
 	var along_x: bool = s["ridge_x"]
-	var low := r.position.y if along_x else r.position.x
-	var high := r.end.y if along_x else r.end.x
-	var cuts: Array[float] = [low]
-	for point: float in [float(s["lo"]), float(s["lo"]) + float(s["run"]), float(s["hi"]) - float(s["run"]), float(s["hi"])]:
-		if point > cuts[-1] + 0.0001 and point < high - 0.0001:
-			cuts.append(point)
-	cuts.append(high)
+	var b := Vector2(r.position.x, r.end.y) if along_x else Vector2(r.end.x, r.position.y)
+	var cuts := _slope_cuts(s, r.position, b)
 	for i: int in cuts.size() - 1:
-		var a := Vector2(r.position.x, cuts[i]) if along_x else Vector2(cuts[i], r.position.y)
-		var b := Vector2(r.position.x, cuts[i + 1]) if along_x else Vector2(cuts[i + 1], r.position.y)
-		var c := Vector3(a.x, Structure.slope_height(s, a), a.y) - O
-		var across := Vector3(b.x, Structure.slope_height(s, b), b.y) - O - c
-		if along_x:
-			m.quad(c, Vector3(r.size.x, 0, 0), across, col, cu, uv, uv2)
-		else:
-			m.quad(c, across, Vector3(0, 0, r.size.y), col, cu, uv, uv2)
+		var a: Vector2 = cuts[i]
+		var end: Vector2 = cuts[i + 1]
+		var c := Vector3(a.x, Structure.slope_base_height(s, a), a.y) - O
+		var across := Vector3(end.x, Structure.slope_base_height(s, end), end.y) - O - c
+		var lengthwise := Vector3(r.size.x, 0, 0) if along_x else Vector3(0, 0, r.size.y)
+		var u := lengthwise if along_x else across
+		var v := across if along_x else lengthwise
+		# Brädorna syns från vinden och fångar regn när yttertaket har hål.
+		m.quad(c, u, v, col, cu, uv, uv2)
+		m.quad(c, v, u, col, cu, uv, uv2)
 
 
 ## Tunnvalv över korridoren (tvärs den korta sidan).
@@ -1385,10 +1488,6 @@ func _hip_roof(st: SurfaceTool, cnt: Array, trim: SurfaceTool, dark: SurfaceTool
 	var cell := 0.5
 	var nx := maxi(2, int(r.size.x / cell))
 	var nz := maxi(2, int(r.size.y / cell))
-	var hfn := func(x: float, z: float) -> float:
-		var dx := minf(x - r.position.x, r.end.x - x)
-		var dz := minf(z - r.position.y, r.end.y - z)
-		return eave_y - 0.35 + pitch * maxf(0.0, minf(dx, dz))
 	var in_hole := func(x: float, z: float) -> bool:
 		for h in holes:
 			var hr: Rect2 = h
@@ -1404,7 +1503,7 @@ func _hip_roof(st: SurfaceTool, cnt: Array, trim: SurfaceTool, dark: SurfaceTool
 	var z0 := r.position.y
 	var z1 := r.end.y
 	var hd := minf(r.size.x, r.size.y) * 0.5
-	var y0 := eave_y - 0.35
+	var y0 := eave_y - RoofProfile.EAVE_DROP
 	var y1 := y0 + pitch * hd
 	var faces: Array = []
 	if ridge == "x":
@@ -1525,7 +1624,7 @@ func _gable_ends(m: Mesher, inner: Rect2, rr: Rect2, eave_y: float, pitch: float
 	var cu: Color = attr[1]
 	var uv: Vector2 = attr[2]
 	var uv2: Vector2 = attr[3]
-	var y0 := eave_y - 0.35
+	var y0 := eave_y - RoofProfile.EAVE_DROP
 	var half := (inner.size.y if ridge == "x" else inner.size.x) * 0.5
 	var hr := (rr.size.y if ridge == "x" else rr.size.x) * 0.5
 	var trim_c: Color = Color(0.86, 0.85, 0.8).srgb_to_linear()
@@ -1686,8 +1785,15 @@ func _interior_light(root: Node3D, spec: Dictionary, O: Vector3, style: Object, 
 	# prober över rader av rum: omgivningsljuset inne blir svagt, fasaden utanför påverkas inte
 	var sky_holes: Array = []
 	for h in (spec["roof"] as Dictionary).get("holes", []):
-		var o2: Vector2 = spec["origin"]
-		sky_holes.append(Rect2(float(h[0]) + o2.x, float(h[1]) + o2.y, float(h[2]) - float(h[0]), float(h[3]) - float(h[1])))
+		sky_holes.append(RoofProfile.rect(h, spec["origin"]))
+	for room: Dictionary in spec["rooms"]:
+		if sky_holes.is_empty():
+			break
+		if room["floor"] == spec["order"][-1] and room.has("slope"):
+			var uncovered: Array = []
+			for hole: Rect2 in sky_holes:
+				uncovered.append_array(_subtract(hole, [room["rect"]]))
+			sky_holes = uncovered
 	for r in _probe_groups(spec["rooms"]):
 		var rc0: Rect2 = (r["rect"] as Rect2).grow(0.16)
 		# under ett takhål: egen prob med himmelsljus; resten av rummet förblir mörkt

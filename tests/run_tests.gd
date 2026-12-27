@@ -402,6 +402,7 @@ func _init() -> void:
 	var laundry: Array = (bv_built["layout"]["entities"] as Array).filter(func(e: Dictionary) -> bool:
 		return e["kind"] == "clothesline" and e["data"]["room"] == "huset/o_vind")
 	_ok(laundry.size() == 1, "tvättlinan har entitet och rums-id i vindsförrådet")
+	_test_roof_lining(bv, st_day)
 	_test_kitchen(bv_built["layout"], bv_ctx.structure, st_day)
 	var stair: Dictionary = bv_ctx.structure.buildings["huset"]["stairs"][0]
 	var treads: Array = stair.get("winders", [])
@@ -689,6 +690,150 @@ func _init() -> void:
 
 	# Tween-testet behöver en aktiv scen och körs efter _init().
 	_test_interaction.call_deferred(ds_st)
+
+
+func _test_roof_lining(base: Dictionary, style: Object) -> void:
+	var doc: Dictionary = base.duplicate(true)
+	var plan: Dictionary = {}
+	doc["layers"] = (doc["layers"] as Array).filter(func(layer: Dictionary) -> bool: return layer["id"] == "huset")
+	plan = doc["layers"][0]["params"]
+	var samples := ["o_bla", "o_grat"]
+	for room: Dictionary in plan["rooms"]:
+		if room["id"] in samples:
+			room["ceiling"] = "slope"
+	# Prova en utvidgad frontespis över båda rumsgränserna samt ett takhål
+	# utanför frontespisen. Ändringarna stannar i testets kopia.
+	plan["roof"]["blocks"][1]["rect"][0] = 5.2
+	plan["roof"]["holes"] = [[13.0, 9.0, 16.0, 11.6]]
+	for turn: int in [180, 90]:
+		plan["turn_deg"] = turn
+		var built := WorldBuilder.build(doc)
+		var ctx: Object = built["ctx"]
+		var structure: Object = ctx.structure
+		var shell_entity := Layout.find(built["layout"], "huset/shell")
+		_ok(not shell_entity.is_empty(), "takprovet har ett byggnadsskal (%d°)" % turn)
+		if shell_entity.is_empty():
+			continue
+		var cat := Catalog.shared()
+		var shell: Object = cat.instance("building_shell")
+		var params := Schema.with_defaults(shell_entity["data"], cat.get_entry("building_shell")["params"])
+		var n: Node3D = shell.node(shell_entity, params, style, ctx)
+		var mesh: ArrayMesh = (n.get_child(0) as MeshInstance3D).mesh
+		var offset := Vector3(shell_entity["x"], shell_entity["y"], shell_entity["z"])
+		var shell_mesh := mesh.generate_triangle_mesh()
+		var roof := _roof_faces(mesh)
+		for rid: String in samples:
+			var r: Dictionary = structure.room("huset/" + rid)
+			var rect: Rect2 = r["rect"]
+			var y: float = r["y"]
+			var slopes: Dictionary = r["slope"]
+			var boards := _ceiling_faces(mesh, rect, offset, y)
+			var area := 0.0
+			for i: int in range(0, boards.size(), 3):
+				area += absf((boards[i + 1] - boards[i]).cross(boards[i + 2] - boards[i]).y) * 0.5
+			_ok(absf(area - rect.get_area()) < 0.005, "%s %d°: nedåtvända brädor täcker hela planytan (%.2f m²)" % [rid, turn, area])
+			var covered := true
+			var sheltered := true
+			var open_sky := 0
+			var low := 0
+			var raised := 0
+			for iz: int in 35:
+				for ix: int in 45:
+					var p := rect.position + rect.size * Vector2((ix + 0.5) / 45.0, (iz + 0.5) / 35.0)
+					var wanted: float = structure.ceiling_at(p.x, p.y, y)
+					var a := Vector3(p.x, y + 0.1, p.y)
+					var b := Vector3(p.x, y + float(r["h"]) + 0.09, p.y)
+					var actual := _vertical_hit(boards, a, b)
+					covered = covered and absf(actual - wanted) < 0.005
+					covered = covered and absf(actual - float(structure.ceiling_at(p.x, p.y, y + 0.95))) < 0.005
+					var outdoor := roof.intersect_segment(a - offset, b - offset + Vector3.UP * 8.0)
+					if outdoor.is_empty():
+						open_sky += 1
+					else:
+						sheltered = sheltered and (outdoor["position"] as Vector3).y + offset.y > actual + 0.02
+					var base_y: float = structure.slope_base_height(slopes, p)
+					if base_y < float(slopes["flat_y"]) - 0.25:
+						if wanted > base_y + 0.2:
+							raised += 1
+						else:
+							low += 1
+			_ok(covered and low > 0 and raised > 0,
+				"%s %d°: %d strålar följer både snedtak och höjt plant parti under frontespisen" % [rid, turn, 35 * 45])
+			_ok(sheltered and (open_sky == 0 if rid == "o_bla" else open_sky > 0),
+				"%s %d°: innertaket ligger under yttertaket och har täckning vid %d öppna provpunkter" % [rid, turn, open_sky])
+			_ok(_closed_joint(shell_mesh, r, offset), "%s %d°: lodrät skiva försluter nivåskillnaden" % [rid, turn])
+		n.free()
+
+
+static func _roof_faces(mesh: ArrayMesh) -> TriangleMesh:
+	var copy := ArrayMesh.new()
+	var roof_shader := preload("res://content/kinds/building_shell/roof.gdshader")
+	for i: int in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(i) as ShaderMaterial
+		if mat != null and mat.shader == roof_shader:
+			copy.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(i))
+	return copy.generate_triangle_mesh()
+
+
+static func _ceiling_faces(mesh: ArrayMesh, room: Rect2, offset: Vector3, floor_y: float) -> PackedVector3Array:
+	var surface := mesh.surface_get_arrays(0)
+	var positions: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = surface[Mesh.ARRAY_NORMAL]
+	var modes: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV2]
+	var indices: PackedInt32Array = surface[Mesh.ARRAY_INDEX]
+	var result := PackedVector3Array()
+	for i: int in range(0, indices.size(), 3):
+		var idx := indices[i]
+		var mode := modes[idx].x
+		if normals[idx].y >= -0.01 or (mode != 8.0 and mode != 9.0):
+			continue
+		var a := positions[idx] + offset
+		var b := positions[indices[i + 1]] + offset
+		var c := positions[indices[i + 2]] + offset
+		var mid := (a + b + c) / 3.0
+		if mid.y > floor_y + 0.05 and mid.y < floor_y + 3.0 and room.has_point(Vector2(mid.x, mid.z)):
+			result.append_array(PackedVector3Array([a, b, c]))
+	return result
+
+
+static func _vertical_hit(faces: PackedVector3Array, a: Vector3, b: Vector3) -> float:
+	var lowest := INF
+	for i: int in range(0, faces.size(), 3):
+		var hit: Variant = Geometry3D.segment_intersects_triangle(a, b, faces[i], faces[i + 1], faces[i + 2])
+		if hit != null:
+			lowest = minf(lowest, (hit as Vector3).y)
+	return lowest
+
+
+static func _closed_joint(mesh: TriangleMesh, room: Dictionary, offset: Vector3) -> bool:
+	var covered: Array = room["slope"]["flat_areas"]
+	var rect: Rect2 = room["rect"]
+	var lining: Dictionary = room["slope"]
+	var tested := 0
+	for part: Rect2 in covered:
+		for side: int in 4:
+			var across := [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP][side] as Vector2
+			var edge := [part.position.x, part.end.x, part.position.y, part.end.y][side] as float
+			var start := part.position.y if side < 2 else part.position.x
+			var end := part.end.y if side < 2 else part.end.x
+			for i: int in 10:
+				var run := lerpf(start, end, (i + 0.5) / 10.0)
+				var seam := Vector2(edge, run) if side < 2 else Vector2(run, edge)
+				var sheltered := seam + across * 0.015
+				var exposed := seam - across * 0.015
+				if not rect.grow(-0.2).has_point(seam):
+					continue
+				var lo := float(preload("res://engine/world/structure.gd").slope_height(lining, exposed))
+				var hi := float(preload("res://engine/world/structure.gd").slope_height(lining, sheltered))
+				if hi - lo < 0.19:
+					continue
+				var y := (lo + hi) * 0.5
+				var a := Vector3(sheltered.x, y, sheltered.y) - offset
+				var b := Vector3(exposed.x, y, exposed.y) - offset
+				if mesh.intersect_segment(a, b).is_empty():
+					return false
+				tested += 1
+	return tested > 0
 
 
 func _test_kitchen(layout: Dictionary, structure: Object, style: Object) -> void:

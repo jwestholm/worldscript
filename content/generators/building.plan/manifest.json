@@ -72,7 +72,7 @@
   "roof": {
    "type": "any",
    "default": {},
-   "doc": "{blocks:[{rect, pitch?}], holes?:[rect], chimneys?:[[x,z,w,d,h]], gables?:[{x0,x1,z,side,rise}]}"
+   "doc": "{blocks:[{rect, pitch?, ridge?: x|z, lift?}], holes?:[rect], chimneys?:[[x,z,w,d,h]], gables?:[{x0,x1,z,side,rise}]}"
   },
   "shell_kind": {
    "type": "string",

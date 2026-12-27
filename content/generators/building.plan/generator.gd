@@ -3,6 +3,7 @@ extends RefCounted
 ## Allt räknas i planens lokala koordinater (meter) och flyttas sedan till origin.
 
 const Rng = preload("res://engine/core/rng.gd")
+const RoofProfile = preload("res://content/kinds/_shared/roof_profile.gd")
 const Structure = preload("res://engine/world/structure.gd")
 const Layout = preload("res://engine/core/layout.gd")
 const EPS := 0.02
@@ -50,16 +51,19 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 	var outline := Rect2()
 	for i in rooms.size():
 		outline = rooms[i]["rect"] if i == 0 else outline.merge(rooms[i]["rect"])
-	# Det största takblocket anger takfoten och nockens riktning.
+	# Det största takblocket anger takfoten och nockens riktning. Andra
+	# takblock kan ge plats för ett plant innertak under sitt eget takfall.
+	var roof_blocks: Array = p["roof"].get("blocks", [])
 	var roof_rect := outline
 	var roof_ridge := "x"
+	var main: Dictionary = {}
 	var roof_area := 0.0
-	for block: Dictionary in p["roof"].get("blocks", []):
-		var coords: Array = block["rect"]
-		var bounds := Rect2(Vector2(coords[0], coords[1]), Vector2(coords[2] - coords[0], coords[3] - coords[1]))
+	for block: Dictionary in roof_blocks:
+		var bounds := RoofProfile.rect(block["rect"])
 		if bounds.get_area() > roof_area:
+			main = block
 			roof_rect = bounds
-			roof_ridge = String(block.get("ridge", "x"))
+			roof_ridge = String(block.get("ridge", ""))
 			roof_area = bounds.get_area()
 	for room: Dictionary in rooms:
 		if room["ceiling"] != "slope":
@@ -69,11 +73,24 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 		var inset := float(p["ext_t"]) * 0.5
 		var lo := (roof_rect.position.y if along_x else roof_rect.position.x) + inset
 		var hi := (roof_rect.end.y if along_x else roof_rect.end.x) - inset
-		var height: float = floor_data["h"]
+		var floor_y: float = floor_data["y"]
+		var nominal: float = floor_y + float(floor_data["h"])
+		var capped := nominal
+		var flats: Array[Rect2] = []
+		if room["floor"] == order[-1] and not main.is_empty():
+			var eaves := nominal + RoofProfile.EAVE_PAD
+			var rect: Rect2 = room["rect"]
+			capped = clampf(RoofProfile.lowest_over(main, eaves, rect) - RoofProfile.LINING_GAP, floor_y, nominal)
+			for block: Dictionary in roof_blocks:
+				if block == main:
+					continue
+				var cover := RoofProfile.cover_at(block, eaves, nominal + RoofProfile.LINING_GAP).intersection(rect)
+				if cover.has_area():
+					flats.append(cover)
 		room["slope"] = {"ridge_x": along_x, "lo": lo, "hi": hi,
 			"run": clampf(room["slope_run_m"], 0.05, maxf(0.05, (hi - lo) * 0.5)),
-			"knee": float(floor_data["y"]) + clampf(room["slope_knee_m"], 0.0, height),
-			"top": float(floor_data["y"]) + height}
+			"knee": clampf(floor_y + room["slope_knee_m"], floor_y, capped),
+			"top": capped, "flat_y": nominal, "flat_areas": flats}
 	# höjd: bottenvåningens golv = marken vid planens mitt + sockel
 	var cw := o + outline.get_center()
 	var terrain_y: float = ctx.height(cw.x, cw.y)
@@ -155,6 +172,11 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 			slope["hi"] += offset
 			slope["knee"] += g
 			slope["top"] += g
+			slope["flat_y"] += g
+			var world_flats: Array[Rect2] = []
+			for local: Rect2 in slope["flat_areas"]:
+				world_flats.append(Rect2(local.position + o, local.size))
+			slope["flat_areas"] = world_flats
 			rw["slope"] = slope
 			st.slopes.append(rw)
 		st.add_room(rw)
@@ -408,7 +430,6 @@ func _windows(p: Dictionary, f: Dictionary, room: Dictionary, s0: float, s1: flo
 	var mode: String = room["windows"]
 	if mode == "none":
 		return []
-	var L := s1 - s0
 	var out: Array = []
 	var h: float = f["h"]
 	var y0: float = f["y"]
@@ -427,52 +448,79 @@ func _windows(p: Dictionary, f: Dictionary, room: Dictionary, s0: float, s1: flo
 		top = h - 0.35
 		wt = "basement"
 	var slope: Dictionary = room.get("slope", {})
+	var spans: Array[Vector2] = [Vector2(s0, s1)]
 	if not slope.is_empty():
-		# En öppning måste få plats helt under innertaket, även vid smygens hörn.
-		var required := y0 + top + 0.12
+		# Hela öppningen, inklusive smyg, ska ligga under innertaket.
+		spans = _window_spans(slope, spans[0], hz, wall_coord, y0 + top + 0.12)
+	var margin := 0.6 if slope.is_empty() else 0.3
+	for span: Vector2 in spans:
+		var width := span.y - span.x
+		if width < ww + margin:
+			continue
+		var n := maxi(1, roundi(width / float(p["window_spacing_m"])))
+		var centers: Array = []
+		for i: int in n:
+			centers.append(span.x + width * (i + 0.5) / n)
+		if int(room.get("window_count", 0)) > 0:
+			# window_count: så många fönster jämnt fördelade över rummets hela yttervägg (efter foton); väggen kan
+			# vara delad i bitar, varje bit tar de fönster som hamnar på den
+			var rc: Rect2 = room["rect"]
+			var a0: float = rc.position.x if hz else rc.position.y
+			var side: float = rc.size.x if hz else rc.size.y
+			var nc := int(room["window_count"])
+			centers.clear()
+			for i: int in nc:
+				var c0 := a0 + side * (float(i) + 0.5) / float(nc)
+				# mitten på den här biten: skjut in fönstret helt på biten (inte över en skarv)
+				if c0 >= span.x and c0 < span.y:
+					centers.append(clampf(c0, span.x + ww * 0.5 + 0.12, span.y - ww * 0.5 - 0.12))
+		for cxv: Variant in centers:
+			var cx := float(cxv)
+			var a := cx - ww * 0.5
+			var b := cx + ww * 0.5
+			var clash := false
+			for op: Dictionary in ops:
+				if b > op["s0"] - 0.3 and a < op["s1"] + 0.3:
+					clash = true
+			if not clash:
+				out.append({"s0": a, "s1": b, "y0": y0 + sill, "y1": y0 + top, "kind": "window", "wtype": wt})
+	return out
+
+
+## Fria sträckor vid fönstrets överkant. Ett plant parti kan förlänga den
+## ordinarie öppningen eller göra en egen öppning möjlig vid en takfot.
+static func _window_spans(slope: Dictionary, wall: Vector2, hz: bool, coord: float, y: float) -> Array[Vector2]:
+	var spans: Array[Vector2] = []
+	if y <= float(slope["top"]):
 		if hz == bool(slope["ridge_x"]):
-			var cross_pt := Vector2(s0, wall_coord) if hz else Vector2(wall_coord, s0)
-			if Structure.slope_height(slope, cross_pt) < required:
-				return []
+			var p := Vector2(wall.x, coord) if hz else Vector2(coord, wall.x)
+			if Structure.slope_base_height(slope, p) >= y:
+				spans.append(wall)
 		else:
 			var rise: float = float(slope["top"]) - float(slope["knee"])
-			if rise > 0.0:
-				var inset := clampf((required - float(slope["knee"])) / rise, 0.0, 1.0) * float(slope["run"])
-				s0 = maxf(s0, float(slope["lo"]) + inset)
-				s1 = minf(s1, float(slope["hi"]) - inset)
-				L = s1 - s0
-	# I gaveln kan den fria sträckan kapas både av snedtaket och en väggskarv.
-	var margin := 0.6 if slope.is_empty() else 0.3
-	if L < ww + margin:
-		return []
-	var n := maxi(1, roundi(L / float(p["window_spacing_m"])))
-	var centers: Array = []
-	for i in n:
-		centers.append(s0 + L * (i + 0.5) / n)
-	if int(room.get("window_count", 0)) > 0:
-		# window_count: så många fönster jämnt fördelade över rummets hela yttervägg (efter foton); väggen kan
-		# vara delad i bitar, varje bit tar de fönster som hamnar på den
-		var rc: Rect2 = room["rect"]
-		var a0: float = rc.position.x if hz else rc.position.y
-		var side: float = rc.size.x if hz else rc.size.y
-		var nc := int(room["window_count"])
-		centers.clear()
-		for i in nc:
-			var c0 := a0 + side * (float(i) + 0.5) / float(nc)
-			# mitten på den här biten: skjut in fönstret helt på biten (inte över en skarv)
-			if c0 >= s0 and c0 < s1:
-				centers.append(clampf(c0, s0 + ww * 0.5 + 0.12, s1 - ww * 0.5 - 0.12))
-	for cxv: Variant in centers:
-		var cx := float(cxv)
-		var a := cx - ww * 0.5
-		var b := cx + ww * 0.5
-		var clash := false
-		for op in ops:
-			if b > op["s0"] - 0.3 and a < op["s1"] + 0.3:
-				clash = true
-		if not clash:
-			out.append({"s0": a, "s1": b, "y0": y0 + sill, "y1": y0 + top, "kind": "window", "wtype": wt})
-	return out
+			if rise <= 0.0:
+				spans.append(wall)
+			else:
+				var inset := clampf((y - float(slope["knee"])) / rise, 0.0, 1.0) * float(slope["run"])
+				spans.append(Vector2(maxf(wall.x, float(slope["lo"]) + inset), minf(wall.y, float(slope["hi"]) - inset)))
+	if y <= float(slope["flat_y"]):
+		for area: Rect2 in slope["flat_areas"]:
+			var lo := area.position.y if hz else area.position.x
+			var hi := area.end.y if hz else area.end.x
+			if coord >= lo - 0.0001 and coord <= hi + 0.0001:
+				var start := area.position.x if hz else area.position.y
+				var finish := area.end.x if hz else area.end.y
+				spans.append(Vector2(maxf(wall.x, start), minf(wall.y, finish)))
+	spans.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var merged: Array[Vector2] = []
+	for span: Vector2 in spans:
+		if span.y <= span.x:
+			continue
+		if not merged.is_empty() and span.x <= merged[-1].y + 0.0001:
+			merged[-1] = Vector2(merged[-1].x, maxf(merged[-1].y, span.y))
+		else:
+			merged.append(span)
+	return merged
 
 
 ## Delar en väggbit kring öppningar: hela bitar, bröstningar och överstycken.
@@ -864,12 +912,13 @@ static func turned_plan(p: Dictionary, turn: int) -> Dictionary:
 			st["holes"] = (st["holes"] as Array).map(func(a: Variant) -> Array: return rect.call(a))
 	var roof: Dictionary = q.get("roof", {})
 	for b in roof.get("blocks", []):
-		var ridge := String(b.get("ridge", "x"))
+		var ridge := String(b.get("ridge", ""))
 		b["rect"] = rect.call(b["rect"])
-		if b.has("ends"):
-			b["ends"] = (b["ends"] as Array).map(func(e: Variant) -> String: return turn_side(String(e) + ridge, turn).left(1))
-		if turn % 2 == 1:
-			b["ridge"] = "z" if ridge == "x" else "x"
+		if ridge in ["x", "z"]:
+			if b.has("ends"):
+				b["ends"] = (b["ends"] as Array).map(func(e: Variant) -> String: return turn_side(String(e) + ridge, turn).left(1))
+			if turn % 2 == 1:
+				b["ridge"] = "z" if ridge == "x" else "x"
 	if roof.has("chimneys"):
 		roof["chimneys"] = (roof["chimneys"] as Array).map(func(a: Variant) -> Array:
 			var t: Array = pt.call(a)

@@ -200,6 +200,17 @@ func room_at(x: float, z: float, y: float) -> Dictionary:
 ## Takytans höjd ovanför (x, z) för den som står på höjden y: formen som presentationen lagt in (valv,
 ## undertak), annars rummets tak. INF om det inte finns något tak där.
 static func slope_height(slope: Dictionary, p: Vector2) -> float:
+	return float(slope["flat_y"]) if slope_is_flat(slope, p) else slope_base_height(slope, p)
+
+
+static func slope_is_flat(slope: Dictionary, p: Vector2) -> bool:
+	for area: Rect2 in slope.get("flat_areas", []):
+		if area.has_point(p):
+			return true
+	return false
+
+
+static func slope_base_height(slope: Dictionary, p: Vector2) -> float:
 	var cross := p.y if slope["ridge_x"] else p.x
 	var inward := minf(cross - float(slope["lo"]), float(slope["hi"]) - cross)
 	return lerpf(slope["knee"], slope["top"], clampf(inward / float(slope["run"]), 0.0, 1.0))
