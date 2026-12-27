@@ -371,8 +371,9 @@ func _init() -> void:
 	_ok(absf(sn.ceiling_at(5.0, 2.0, 0.3) - 3.0) < 0.001 and absf(sn.ceiling_at(5.0, 0.1, 0.3) - 2.6) < 0.05, "ceiling_at följer takets form (valvet)")
 	_ok(not sn.room_near(5.0, 4.2, 0.3).is_empty() and sn.room_near(5.0, 5.0, 0.3).is_empty(), "room_near räknar en dörröppning till rummet, inte längre bort")
 	var bv: Dictionary = WorldBuilder.load_doc("res://demos/borgvattnet/worlds/dag.json")[0]
-	bv["layers"] = (bv["layers"] as Array).filter(func(layer: Dictionary) -> bool: return layer.get("id") == "huset")
-	var bv_ctx: Object = WorldBuilder.build(bv)["ctx"]
+	bv["layers"] = (bv["layers"] as Array).filter(func(layer: Dictionary) -> bool: return layer.get("id") in ["huset", "inredning"])
+	var bv_built := WorldBuilder.build(bv)
+	var bv_ctx: Object = bv_built["ctx"]
 	var yellow: Dictionary = bv_ctx.structure.room("huset/o_gula")
 	var yellow_rect: Rect2 = yellow["rect"]
 	var middle := yellow_rect.get_center()
@@ -392,6 +393,29 @@ func _init() -> void:
 		tread_ok = tread_ok and is_equal_approx(step, float(treads[i]["y"])) and step > last_tread
 		last_tread = step
 	_ok(tread_ok, "trappans sex vändsteg har samma stigande höjder i gångytan och turens väg")
+	var plants: Array = (bv_built["layout"]["entities"] as Array).filter(func(e: Dictionary) -> bool: return e["kind"] == "potted_plant")
+	var on_sills := not plants.is_empty()
+	for plant: Dictionary in plants:
+		var props: Dictionary = plant["data"]
+		var room: Dictionary = bv_ctx.structure.room(props["room"])
+		on_sills = on_sills and absf(float(plant["y"]) - float(room["y"]) - float(props["win_y0"]) - 0.005) < 0.001
+	_ok(on_sills, "%d krukväxter står på fönsterbänkarnas överkant" % plants.size())
+	_ok(plants.any(func(plant: Dictionary) -> bool: return plant["data"]["room"] == "huset/o_gula"),
+		"Gula rummets gavelfönster har plats för en krukväxt under snedtaket")
+	var plant_kind: Object = cat.instance("potted_plant")
+	var plant_shapes: Array = []
+	for v: int in 4:
+		var planted: MeshInstance3D = plant_kind.node({"id": "test/kruka", "variant": v}, {}, st_day, null)
+		plant_shapes.append(planted.mesh.get_faces())
+		_ok(not (plant_shapes[-1] as PackedVector3Array).is_empty() and planted.mesh.get_aabb().size.y > 0.125,
+			"krukväxtens variant %d har geometri" % v)
+		planted.free()
+	var fresh: MeshInstance3D = plant_kind.node({"id": "test/kruka", "variant": 0}, {}, st_day, null)
+	var wilted: MeshInstance3D = plant_kind.node({"id": "test/kruka", "variant": 0}, {"wilt": 1.0}, st_day, null)
+	_ok(fresh.mesh.get_faces() == plant_shapes[0] and fresh.mesh.get_faces() != wilted.mesh.get_faces(),
+		"krukväxter byggs deterministiskt och vissnande ändrar bladverket")
+	fresh.free()
+	wilted.free()
 	# väder: katalogen har regn och åska, stilen läser dem
 	_ok(not cat.of_type("weather").is_empty() and cat.resolve("storm", "weather") != "", "väder finns i katalogen")
 	# speglar: spegelkameran står i spegelpunkten och bildfönstret är ytan; spegelytor och spegel-lager

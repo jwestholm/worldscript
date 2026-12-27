@@ -20,6 +20,9 @@ def curt(v, col=None):
     if col: r["data"] = {"color": col}
     return r
 RAD = K("radiator", place="each_window")
+def plant(v, colors, offset=0.25):
+    return dict(K("potted_plant", variant=v, place="window_sill", data={"flower_color": colors}),
+                by_window=True, sill_offset_m=offset)
 DARK_CHAIR = {"wood": [0.08, 0.055, 0.045], "seat": [0.3, 0.2, 0.19]}  # salens svartbetsade matstolar
 def lamp(v): return K("old_lamp", at=[0.5, 0.5], variant=v, place="ceiling")
 def deco(v, at, rot, text=None, hang=1.55):
@@ -177,6 +180,12 @@ DOCS = {
 for rid, lst in DOCS.items():
     rooms.setdefault(rid, []).extend(lst)
 # rummen på övervåningen bytte sida när planen rättades (höger om entrén är väster): spegla i x
+rooms["n_salen"].append(plant(0, [0.83, 0.15, 0.19]))
+rooms["n_exp"].append(plant(0, [0.91, 0.48, 0.57], -0.27))
+rooms["n_rosa"].append(plant(0, [0.97, 0.71, 0.78]))
+rooms["o_bla"].append(plant(2, [0.91, 0.55, 0.16], -0.23))
+rooms["o_gula"].append(plant(0, [0.81, 0.20, 0.13]))
+
 MIRROR_X = {"o_bla", "o_gula", "o_grat", "o_kammare", "o_forrad"}
 def _mx(r):
     r = dict(r)

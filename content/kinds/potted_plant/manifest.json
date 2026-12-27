@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "potted_plant",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Krukväxt med drejad terrakottakruka, jord och fat. Varianter: pelargon, hängampel med tre snören, blommande kaktus och vissen pelargon.",
+ "tags": ["plant", "flower", "interior", "windowsill"],
+ "footprint_m": [0.16, 0.16],
+ "height_m": 0.36,
+ "solid": false,
+ "variants": 4,
+ "params": {
+  "flower_color": {"type": "array", "items": {"type": "num", "min": 0, "max": 1}, "default": [0.82, 0.18, 0.22], "doc": "blommornas RGB-färg"},
+  "wilt": {"type": "num", "min": 0, "max": 1, "default": 0, "doc": "hur vissna blad, stjälkar och blommor är"},
+  "night_wilt": {"type": "num", "min": 0, "max": 1, "default": 0.12, "doc": "extra vissnande i mörker"},
+  "fear_wilt": {"type": "num", "min": 0, "max": 1, "default": 0.45, "doc": "extra vissnande när stämningen har ws_fear"}
+ }
+}

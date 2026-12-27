@@ -441,7 +441,9 @@ func _windows(p: Dictionary, f: Dictionary, room: Dictionary, s0: float, s1: flo
 				s0 = maxf(s0, float(slope["lo"]) + inset)
 				s1 = minf(s1, float(slope["hi"]) - inset)
 				L = s1 - s0
-	if L < ww + 0.6:
+	# I gaveln kan den fria sträckan kapas både av snedtaket och en väggskarv.
+	var margin := 0.6 if slope.is_empty() else 0.3
+	if L < ww + margin:
 		return []
 	var n := maxi(1, roundi(L / float(p["window_spacing_m"])))
 	var centers: Array = []

@@ -75,7 +75,8 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 			var cnt: Array = rule.get("count", [1, 1])
 			var n := int(cnt[0]) + int(rng.f(1, ri, k) * (int(cnt[1]) - int(cnt[0]) + 1))
 			# each_window: ett föremål vid varje fönster (gardiner, element), med fönstrets mått i data
-			var each_win: bool = String(rule.get("place", "")) == "each_window"
+			var sill: bool = rule.get("place") == "window_sill"
+			var each_win: bool = sill or rule.get("place") == "each_window"
 			if each_win:
 				n = wins.size()
 			for i in n:
@@ -95,6 +96,12 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 						var inw := Vector2(0, -float(ew["out"])) if ew["horizontal"] else Vector2(-float(ew["out"]), 0)
 						pose = [ewc + inw * (float(ew["t"]) * 0.5 + hd + 0.04), atan2(inw.x, inw.y)]
 						win_data = {"win_w": float(ew["w"]), "win_y0": float(ew["y0"]) - float(room["y"]), "win_y1": float(ew["y1"]) - float(room["y"])}
+						if sill:
+							# Fönsterbänkens överkant ligger 5 mm ovanför öppningens underkant.
+							var along := Vector2(-inw.y, inw.x)
+							var offset := clampf(float(rule.get("sill_offset_m", 0.0)), -0.5 * float(ew["w"]) + 0.15, 0.5 * float(ew["w"]) - 0.15)
+							pose[0] = ewc + inw * (float(ew["t"]) * 0.5 - 0.035) + along * offset
+							win_data["y_off"] = float(win_data["win_y0"]) + 0.005
 					else:
 						pose = _pose(pl, rect, hw, hd, wall_t, wins, rng, ri, k, ci, rule.get("along_wall", false))
 					if rule.has("at"):

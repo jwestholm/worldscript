@@ -21,7 +21,7 @@
   },
   "by_type": {
    "type": "any",
-   "doc": "{rumstyp: [{kind, chance?, count?: [min,max], place?: wall|window|each_window|corner|floor|center|ceiling (each_window: en per fönster, data win_w/win_y0/win_y1), data?, variants?, in_lane?, avoid_windows?, by_window? (fast plats vid ett fönster med flit: ingen varning 'framför fönster'), vary?}]}"
+   "doc": "{rumstyp: [{kind, chance?, count?: [min,max], place?: wall|window|each_window|window_sill (sill_offset_m åt sidan på fönsterbänken)|corner|floor|center|ceiling (each_window: en per fönster, data win_w/win_y0/win_y1), data?, variants?, in_lane?, avoid_windows?, by_window? (fast plats vid ett fönster med flit: ingen varning 'framför fönster'), vary?}]}"
   },
   "everywhere": {
    "type": "any",

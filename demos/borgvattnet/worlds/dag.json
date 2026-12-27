@@ -2940,6 +2940,21 @@
        "variants": 1,
        "variant": 2,
        "place": "each_window"
+      },
+      {
+       "kind": "potted_plant",
+       "variants": 1,
+       "variant": 0,
+       "place": "window_sill",
+       "data": {
+        "flower_color": [
+         0.91,
+         0.48,
+         0.57
+        ]
+       },
+       "by_window": true,
+       "sill_offset_m": -0.27
       }
      ],
      "n_rosa": [
@@ -3073,6 +3088,21 @@
        "variants": 1,
        "variant": 0,
        "place": "each_window"
+      },
+      {
+       "kind": "potted_plant",
+       "variants": 1,
+       "variant": 0,
+       "place": "window_sill",
+       "data": {
+        "flower_color": [
+         0.97,
+         0.71,
+         0.78
+        ]
+       },
+       "by_window": true,
+       "sill_offset_m": 0.25
       }
      ],
      "n_kok": [
@@ -3923,6 +3953,21 @@
         "table_h": 0.762,
         "foot": "Fri återgivning efter tidningsreferat från 1947."
        }
+      },
+      {
+       "kind": "potted_plant",
+       "variants": 1,
+       "variant": 0,
+       "place": "window_sill",
+       "data": {
+        "flower_color": [
+         0.83,
+         0.15,
+         0.19
+        ]
+       },
+       "by_window": true,
+       "sill_offset_m": 0.25
       }
      ],
      "n_matsal": [
@@ -4346,6 +4391,21 @@
          0.38
         ]
        }
+      },
+      {
+       "kind": "potted_plant",
+       "variants": 1,
+       "variant": 2,
+       "place": "window_sill",
+       "data": {
+        "flower_color": [
+         0.91,
+         0.55,
+         0.16
+        ]
+       },
+       "by_window": true,
+       "sill_offset_m": -0.23
       }
      ],
      "o_gula": [
@@ -4481,6 +4541,21 @@
          0.4
         ]
        }
+      },
+      {
+       "kind": "potted_plant",
+       "variants": 1,
+       "variant": 0,
+       "place": "window_sill",
+       "data": {
+        "flower_color": [
+         0.81,
+         0.2,
+         0.13
+        ]
+       },
+       "by_window": true,
+       "sill_offset_m": 0.25
       }
      ],
      "o_allrum": [
