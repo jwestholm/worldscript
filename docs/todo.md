@@ -1,5 +1,16 @@
 # Todo
 
+## Speglar som visar den som står framför (Xbox Kinect), när vi vill
+- Generellt, inte bara Säter: en spegel i en värld (wall_mirror, home_decor-skrinets spegel, badrumsspeglar ...)
+  kan visa en levande bild av personen framför duken/skärmen, tagen med en Xbox Kinect (färg + djup).
+- Valfritt, inte alltid: på per demo eller per spegel (t.ex. `"live_mirror": true` i demot eller spegelns data),
+  annars ritar spegeln som idag. Exempel: Säter, där den man ser i spegeln är en själv, i rummet.
+- Djupbilden gör att bara personen klipps ut (inte rummet bakom på riktigt) och sätts in i spegelns reflektion,
+  spegelvänd och i rätt storlek efter avståndet; en lätt förvrängning/fläckig spegel passar Säter-känslan.
+- Kinect läses av en hjälpprocess (som skjutbanans kamera) som skickar bilder till spelaren lokalt; inget nätverk
+  utåt, inget moln. Kräver en ADR: drivrutin (libfreenect/libfreenect2), format, latens, integritet (bilden sparas
+  aldrig).
+
 ## Terräng från riktiga höjddata
 - Stöd för heightmaps som terräng: en generell terrängkind som läser ett höjdraster (text/JSON eller
   PGM-liknande textformat, inga binära texturfiler) och bygger mark, vatten och vägar som följer höjden.
