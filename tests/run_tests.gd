@@ -958,6 +958,7 @@ func _test_interaction(style: Object) -> void:
 	_test_break_helpers()
 	_test_host_protocol()
 	_test_pang_banor()
+	_test_framryckning()
 	_test_range_view()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
@@ -1140,6 +1141,39 @@ func _test_pang_banor() -> void:
 			if int(r.get("view", -1)) < 0 or int(r.get("view", -1)) >= nv:
 				bad.append("%s: rummet %s saknar vy" % [w, String(r.get("name", ""))])
 	_ok(banor.size() == 10 and bad.is_empty(), "PANG2!: tio banor med världar och en vy per rum %s" % [bad])
+
+
+## FRAMRYCKNING: fienderna (soldier-kinden) har kroppen som kapslar, strålen träffar dem rätt, kläderna syns för
+## skjutbanans kamera, och demots vågor har vägar med minst ett skydd.
+func _test_framryckning() -> void:
+	var G := preload("res://content/games/framryckning/game.gd")
+	var t_hit: float = G._ray_capsule(Vector3.ZERO, Vector3(0, 0, 1), Vector3(0, -1, 5), Vector3(0, 1, 5), 0.2)
+	var t_miss: float = G._ray_capsule(Vector3.ZERO, Vector3(0, 0, 1), Vector3(0.5, -1, 5), Vector3(0.5, 1, 5), 0.2)
+	var t_end: float = G._ray_capsule(Vector3(0, 1.3, 0), Vector3(0, 0, 1), Vector3(0, -1, 5), Vector3(0, 1, 5), 0.2)
+	_ok(absf(t_hit - 4.8) < 0.001 and t_miss == INF and t_end == INF, "strålen mot en kapsel: träff på ytan (%.3f), bom bredvid och ovanför" % t_hit)
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://demos/framryckning/demo.json"))
+	var w: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://demos/framryckning/worlds/gatan.json"))
+	var st: Object = Style.make(w, "Low", 7)
+	var k: Object = load("res://content/kinds/soldier/kind.gd").new()
+	var rig: Node3D = k.node({"id": "f"}, {}, st, null)
+	get_root().add_child(rig)
+	var segs: Array = rig.call("hit_segments")
+	var zones := {}
+	var top := 0.0
+	for sg: Array in segs:
+		zones[String(sg[3])] = true
+		top = maxf(top, (sg[1] as Vector3).y)
+	_ok(segs.size() == 10 and zones.size() == 4 and top > 1.7 and top < 2.0, "fienden: tio kapslar (huvud, kropp, armar, ben), huvudet %.2f m upp" % top)
+	rig.free()
+	var CS := preload("res://engine/presentation/colorsafe.gd")
+	var lv: float = CS.camera_level(Color(0.5, 0.57, 0.62))
+	_ok(lv >= 80.0, "fiendens byxor syns för kameran (nivå %.0f)" % lv)
+	var bad: Array[String] = []
+	for wv: Dictionary in (d["game_data"] as Dictionary).get("waves", []):
+		for e: Dictionary in wv.get("enemies", []):
+			if (e.get("path", []) as Array).size() < 2:
+				bad.append(String(wv.get("name", "")))
+	_ok((d["game_data"]["waves"] as Array).size() >= 3 and bad.is_empty(), "FRAMRYCKNING: tre vågor, varje fiende har minst ett skydd %s" % [bad])
 
 
 func _test_host_protocol() -> void:

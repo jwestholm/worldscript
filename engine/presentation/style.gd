@@ -55,7 +55,8 @@ func _setup(doc: Dictionary, quality_name: String, seed_value: int) -> void:
 	season_id = cat.resolve(doc["season"], "season")
 	season = cat.get_entry(season_id)
 	seed = seed_value
-	for src in [env.get("palette", {}), season.get("palette", {})]:
+	# världens egen "palette" sist: en värld kan ändra enstaka färger (t.ex. ljus asfalt för en skjutbanekamera)
+	for src in [env.get("palette", {}), season.get("palette", {}), doc.get("palette", {})]:
 		for k in src:
 			var c: Array = src[k]
 			pal[k] = Color(c[0], c[1], c[2])

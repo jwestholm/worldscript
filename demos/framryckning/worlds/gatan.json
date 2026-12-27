@@ -1,0 +1,946 @@
+{
+ "schema_version": 3,
+ "world_id": "framryckning_gatan",
+ "title": "Bakgatan",
+ "seed": "0x6a7a",
+ "size_m": 70,
+ "margin_m": 20,
+ "environment": "city",
+ "season": "summer",
+ "time_of_day": "day",
+ "aged": {
+  "dust": 0.5,
+  "grime": 0.7
+ },
+ "palette": {
+  "asphalt": [
+   0.66,
+   0.65,
+   0.62
+  ]
+ },
+ "atmosphere": {
+  "sun_elevation_deg": 70,
+  "sun_azimuth_deg": 200,
+  "ambient": 2.0,
+  "exposure": 1.5,
+  "ambient_color": [
+   0.95,
+   0.93,
+   0.88
+  ],
+  "ambient_sky": 0.25,
+  "ssao_intensity": 1.4
+ },
+ "layers": [
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 0.0,
+    "frequency": 0.01,
+    "edge_rise_m": 0
+   }
+  },
+  {
+   "use": "path.trail",
+   "id": "gatan",
+   "params": {
+    "width_m": 8.0,
+    "wiggle": 0.0,
+    "wiggle_fine": 0.0,
+    "depth_m": 0.02,
+    "surface": "asphalt",
+    "surface_kind": "asphalt",
+    "direction": "z",
+    "offset": 0.5
+   }
+  },
+  {
+   "use": "building.plan",
+   "id": "vanster",
+   "params": {
+    "origin": [
+     22.5,
+     4.0
+    ],
+    "plinth_m": 0.5,
+    "floors": [
+     {
+      "id": "1",
+      "y": 0,
+      "h": 3.4
+     },
+     {
+      "id": "2",
+      "y": 3.7,
+      "h": 3.2
+     }
+    ],
+    "wall_t": 0.2,
+    "ext_t": 0.45,
+    "window_spacing_m": 3.0,
+    "rooms": [
+     {
+      "id": "1_0",
+      "floor": "1",
+      "rect": [
+       0,
+       0.0,
+       8.0,
+       7.0
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "2_0",
+      "floor": "2",
+      "rect": [
+       0,
+       0.0,
+       8.0,
+       7.0
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "1_1",
+      "floor": "1",
+      "rect": [
+       0,
+       7.0,
+       8.0,
+       12.5
+      ],
+      "type": "storage",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "2_1",
+      "floor": "2",
+      "rect": [
+       0,
+       7.0,
+       8.0,
+       12.5
+      ],
+      "type": "storage",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "1_2",
+      "floor": "1",
+      "rect": [
+       0,
+       12.5,
+       8.0,
+       19.5
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "2_2",
+      "floor": "2",
+      "rect": [
+       0,
+       12.5,
+       8.0,
+       19.5
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "1_3",
+      "floor": "1",
+      "rect": [
+       0,
+       19.5,
+       8.0,
+       25.0
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "2_3",
+      "floor": "2",
+      "rect": [
+       0,
+       19.5,
+       8.0,
+       25.0
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "1_4",
+      "floor": "1",
+      "rect": [
+       0,
+       25.0,
+       8.0,
+       32.0
+      ],
+      "type": "storage",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "2_4",
+      "floor": "2",
+      "rect": [
+       0,
+       25.0,
+       8.0,
+       32.0
+      ],
+      "type": "storage",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "1_5",
+      "floor": "1",
+      "rect": [
+       0,
+       32.0,
+       8.0,
+       37.5
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "2_5",
+      "floor": "2",
+      "rect": [
+       0,
+       32.0,
+       8.0,
+       37.5
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "1_6",
+      "floor": "1",
+      "rect": [
+       0,
+       37.5,
+       8.0,
+       44.5
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "2_6",
+      "floor": "2",
+      "rect": [
+       0,
+       37.5,
+       8.0,
+       44.5
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "1_7",
+      "floor": "1",
+      "rect": [
+       0,
+       44.5,
+       8.0,
+       50.0
+      ],
+      "type": "storage",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "2_7",
+      "floor": "2",
+      "rect": [
+       0,
+       44.5,
+       8.0,
+       50.0
+      ],
+      "type": "storage",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "1_8",
+      "floor": "1",
+      "rect": [
+       0,
+       50.0,
+       8.0,
+       57.0
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "2_8",
+      "floor": "2",
+      "rect": [
+       0,
+       50.0,
+       8.0,
+       57.0
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "1_9",
+      "floor": "1",
+      "rect": [
+       0,
+       57.0,
+       8.0,
+       62.0
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     },
+     {
+      "id": "2_9",
+      "floor": "2",
+      "rect": [
+       0,
+       57.0,
+       8.0,
+       62.0
+      ],
+      "type": "office",
+      "decay": 0.55,
+      "name": "Rum"
+     }
+    ]
+   }
+  },
+  {
+   "use": "building.plan",
+   "id": "hoger",
+   "params": {
+    "origin": [
+     39.5,
+     4.0
+    ],
+    "plinth_m": 0.5,
+    "floors": [
+     {
+      "id": "1",
+      "y": 0,
+      "h": 3.4
+     },
+     {
+      "id": "2",
+      "y": 3.7,
+      "h": 3.2
+     }
+    ],
+    "wall_t": 0.2,
+    "ext_t": 0.45,
+    "window_spacing_m": 3.0,
+    "rooms": [
+     {
+      "id": "1_0",
+      "floor": "1",
+      "rect": [
+       0,
+       0.0,
+       8.0,
+       7.0
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "2_0",
+      "floor": "2",
+      "rect": [
+       0,
+       0.0,
+       8.0,
+       7.0
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "1_1",
+      "floor": "1",
+      "rect": [
+       0,
+       7.0,
+       8.0,
+       12.5
+      ],
+      "type": "storage",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "2_1",
+      "floor": "2",
+      "rect": [
+       0,
+       7.0,
+       8.0,
+       12.5
+      ],
+      "type": "storage",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "1_2",
+      "floor": "1",
+      "rect": [
+       0,
+       12.5,
+       8.0,
+       19.5
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "2_2",
+      "floor": "2",
+      "rect": [
+       0,
+       12.5,
+       8.0,
+       19.5
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "1_3",
+      "floor": "1",
+      "rect": [
+       0,
+       19.5,
+       8.0,
+       25.0
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "2_3",
+      "floor": "2",
+      "rect": [
+       0,
+       19.5,
+       8.0,
+       25.0
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "1_4",
+      "floor": "1",
+      "rect": [
+       0,
+       25.0,
+       8.0,
+       32.0
+      ],
+      "type": "storage",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "2_4",
+      "floor": "2",
+      "rect": [
+       0,
+       25.0,
+       8.0,
+       32.0
+      ],
+      "type": "storage",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "1_5",
+      "floor": "1",
+      "rect": [
+       0,
+       32.0,
+       8.0,
+       37.5
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "2_5",
+      "floor": "2",
+      "rect": [
+       0,
+       32.0,
+       8.0,
+       37.5
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "1_6",
+      "floor": "1",
+      "rect": [
+       0,
+       37.5,
+       8.0,
+       44.5
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "2_6",
+      "floor": "2",
+      "rect": [
+       0,
+       37.5,
+       8.0,
+       44.5
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "1_7",
+      "floor": "1",
+      "rect": [
+       0,
+       44.5,
+       8.0,
+       50.0
+      ],
+      "type": "storage",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "2_7",
+      "floor": "2",
+      "rect": [
+       0,
+       44.5,
+       8.0,
+       50.0
+      ],
+      "type": "storage",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "1_8",
+      "floor": "1",
+      "rect": [
+       0,
+       50.0,
+       8.0,
+       57.0
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "2_8",
+      "floor": "2",
+      "rect": [
+       0,
+       50.0,
+       8.0,
+       57.0
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "1_9",
+      "floor": "1",
+      "rect": [
+       0,
+       57.0,
+       8.0,
+       62.0
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     },
+     {
+      "id": "2_9",
+      "floor": "2",
+      "rect": [
+       0,
+       57.0,
+       8.0,
+       62.0
+      ],
+      "type": "office",
+      "decay": 0.5,
+      "name": "Rum"
+     }
+    ]
+   }
+  },
+  {
+   "use": "building.plan",
+   "id": "fond",
+   "params": {
+    "origin": [
+     22.5,
+     67.0
+    ],
+    "plinth_m": 0.5,
+    "floors": [
+     {
+      "id": "1",
+      "y": 0,
+      "h": 3.4
+     },
+     {
+      "id": "2",
+      "y": 3.7,
+      "h": 3.2
+     }
+    ],
+    "wall_t": 0.2,
+    "ext_t": 0.45,
+    "window_spacing_m": 3.0,
+    "rooms": [
+     {
+      "id": "1_0",
+      "floor": "1",
+      "rect": [
+       0,
+       0,
+       8,
+       7.0
+      ],
+      "type": "storage",
+      "decay": 0.8,
+      "name": "Lager"
+     },
+     {
+      "id": "2_0",
+      "floor": "2",
+      "rect": [
+       0,
+       0,
+       8,
+       7.0
+      ],
+      "type": "storage",
+      "decay": 0.8,
+      "name": "Lager"
+     },
+     {
+      "id": "1_1",
+      "floor": "1",
+      "rect": [
+       8,
+       0,
+       16,
+       7.0
+      ],
+      "type": "storage",
+      "decay": 0.8,
+      "name": "Lager"
+     },
+     {
+      "id": "2_1",
+      "floor": "2",
+      "rect": [
+       8,
+       0,
+       16,
+       7.0
+      ],
+      "type": "storage",
+      "decay": 0.8,
+      "name": "Lager"
+     },
+     {
+      "id": "1_2",
+      "floor": "1",
+      "rect": [
+       16,
+       0,
+       25.0,
+       7.0
+      ],
+      "type": "storage",
+      "decay": 0.8,
+      "name": "Lager"
+     },
+     {
+      "id": "2_2",
+      "floor": "2",
+      "rect": [
+       16,
+       0,
+       25.0,
+       7.0
+      ],
+      "type": "storage",
+      "decay": 0.8,
+      "name": "Lager"
+     }
+    ]
+   }
+  },
+  {
+   "use": "decor.graffiti",
+   "id": "vanster_klotter",
+   "params": {
+    "building": "vanster",
+    "count": 0,
+    "exterior_count": 46,
+    "auto_tags": 16,
+    "tags": [
+     "KRAX",
+     "ZEKO",
+     "BRS"
+    ],
+    "texts": [
+     "UT HÄRIFRÅN",
+     "VI SER ER",
+     "INGEN VÄG",
+     "2026",
+     "STOPP"
+    ],
+    "exterior_mix": {
+     "tag": 0.45,
+     "throwup": 0.3,
+     "piece": 0.1,
+     "message": 0.15
+    }
+   }
+  },
+  {
+   "use": "decor.graffiti",
+   "id": "hoger_klotter",
+   "params": {
+    "building": "hoger",
+    "count": 0,
+    "exterior_count": 46,
+    "auto_tags": 16,
+    "tags": [
+     "SÄTE",
+     "OVO",
+     "NKV"
+    ],
+    "texts": [
+     "UT HÄRIFRÅN",
+     "VI SER ER",
+     "INGEN VÄG",
+     "2026",
+     "STOPP"
+    ],
+    "exterior_mix": {
+     "tag": 0.45,
+     "throwup": 0.3,
+     "piece": 0.1,
+     "message": 0.15
+    }
+   }
+  },
+  {
+   "use": "decor.graffiti",
+   "id": "fond_klotter",
+   "params": {
+    "building": "fond",
+    "count": 0,
+    "exterior_count": 46,
+    "auto_tags": 16,
+    "tags": [
+     "DVS",
+     "KRAX"
+    ],
+    "texts": [
+     "UT HÄRIFRÅN",
+     "VI SER ER",
+     "INGEN VÄG",
+     "2026",
+     "STOPP"
+    ],
+    "exterior_mix": {
+     "tag": 0.45,
+     "throwup": 0.3,
+     "piece": 0.1,
+     "message": 0.15
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "bilar",
+   "params": {
+    "kind": "car_estate",
+    "at": [
+     [
+      32.1,
+      24.0,
+      4
+     ],
+     [
+      32.2,
+      38.0,
+      186
+     ]
+    ],
+    "data": {
+     "color": "silver"
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "bilar_vita",
+   "params": {
+    "kind": "car_estate",
+    "at": [
+     [
+      37.9,
+      31.0,
+      178
+     ],
+     [
+      38.0,
+      45.0,
+      2
+     ]
+    ],
+    "data": {
+     "color": "white"
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "lador",
+   "params": {
+    "kind": "wood_bin",
+    "at": [
+     [
+      38.4,
+      20.0,
+      90
+     ],
+     [
+      31.5,
+      34.0,
+      270
+     ]
+    ],
+    "data": {}
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "lyktor",
+   "params": {
+    "kind": "lamp_post",
+    "at": [
+     [
+      31.0,
+      14.0,
+      0
+     ],
+     [
+      39.0,
+      26.0,
+      0
+     ],
+     [
+      31.0,
+      38.0,
+      0
+     ],
+     [
+      39.0,
+      50.0,
+      0
+     ],
+     [
+      31.0,
+      62.0,
+      0
+     ]
+    ],
+    "data": {
+     "lit": "off"
+    }
+   }
+  },
+  {
+   "use": "scatter.objects",
+   "id": "skrap",
+   "params": {
+    "kind": "litter",
+    "count": 70,
+    "spacing_m": 1.2,
+    "variants": 4
+   }
+  },
+  {
+   "use": "scatter.objects",
+   "id": "bråte",
+   "params": {
+    "kind": "debris",
+    "count": 26,
+    "spacing_m": 2.5,
+    "variants": 4
+   }
+  }
+ ]
+}

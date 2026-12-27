@@ -1,0 +1,11 @@
+{"catalog": 1, "id": "soldier", "type": "kind", "script": "kind.gd", "render": "node", "actor": true,
+ "summary": "Beväpnad fiende (humanoid, samma rigg som jägaren): blågrått stadskamouflage (syns mot ljusa fasader, ljust nog för kulhål i en skjutbanekamera), hjälm, gevär i händerna. Animationer: idle, walk, look, aim; fire() ger mynningsflamma och rekyl; hit_segments() ger kroppen som kapslar för träffar.",
+ "tags": ["actor", "human", "person", "soldier", "enemy", "rifle", "hostile"],
+ "footprint_m": [0.6, 0.6],
+ "animations": ["idle", "walk", "look", "aim"],
+ "params": {
+   "outfit": {"type": "string", "default": "urban"},
+   "hat": {"type": "string", "default": "helmet"},
+   "carry": {"type": "string", "default": "hands"},
+   "rifle": {"type": "bool", "default": true}
+ }}
