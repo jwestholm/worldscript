@@ -1,0 +1,284 @@
+{
+ "schema_version": 3,
+ "world_id": "pang_provrum",
+ "title": "PANG! provrum",
+ "seed": "0x9a47",
+ "size_m": 40,
+ "margin_m": 20,
+ "environment": "park",
+ "season": "summer",
+ "time_of_day": "day",
+ "layers": [
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 0.0,
+    "detail_m": 0.0,
+    "edge_rise_m": 0
+   }
+  },
+  {
+   "use": "building.plan",
+   "id": "hem",
+   "params": {
+    "origin": [
+     10,
+     10
+    ],
+    "plinth_m": 0.3,
+    "floors": [
+     {
+      "id": "1",
+      "y": 0,
+      "h": 2.6
+     }
+    ],
+    "wall_t": 0.12,
+    "ext_t": 0.3,
+    "rooms": [
+     {
+      "id": "rum",
+      "floor": "1",
+      "rect": [
+       0,
+       0,
+       5,
+       4
+      ],
+      "type": "living",
+      "scheme": "vardag",
+      "windows": "auto",
+      "window_count": 1,
+      "decay": 0.0
+     }
+    ],
+    "doors": [],
+    "door_style": "home",
+    "door_wear_scale": 0,
+    "door_wear": {
+     "fallen": 0,
+     "hanging": 0,
+     "gone": 0
+    },
+    "style": {
+     "interior_ambient": 0.5,
+     "window_fill": 2.0,
+     "room_ambient": 0.6,
+     "glass_wear": 0.0,
+     "broken_glass": 0.0,
+     "facade_mode": "paint",
+     "sash_color": [
+      0.95,
+      0.95,
+      0.93
+     ],
+     "casing_in": [
+      0.95,
+      0.95,
+      0.93
+     ],
+     "casing_out": [
+      0.95,
+      0.95,
+      0.93
+     ]
+    },
+    "shell_data": {
+     "schemes": {
+      "exterior": {
+       "lower": [
+        0.85,
+        0.84,
+        0.8
+       ],
+       "upper": [
+        0.85,
+        0.84,
+        0.8
+       ],
+       "dado": 0,
+       "mode": "paint",
+       "floor": "wood",
+       "floor_color": [
+        0.6,
+        0.45,
+        0.3
+       ],
+       "ceiling": [
+        0.95,
+        0.95,
+        0.94
+       ]
+      },
+      "vardag": {
+       "mode": "paint",
+       "lower": [
+        0.9,
+        0.89,
+        0.86
+       ],
+       "upper": [
+        0.9,
+        0.89,
+        0.86
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.72,
+        0.56,
+        0.38
+       ],
+       "ceiling": [
+        0.96,
+        0.96,
+        0.95
+       ]
+      },
+      "room": {
+       "mode": "paint",
+       "lower": [
+        0.9,
+        0.89,
+        0.86
+       ],
+       "upper": [
+        0.9,
+        0.89,
+        0.86
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.72,
+        0.56,
+        0.38
+       ],
+       "ceiling": [
+        0.96,
+        0.96,
+        0.95
+       ]
+      }
+     }
+    },
+    "roof": {
+     "blocks": [
+      {
+       "rect": [
+        -0.3,
+        -0.3,
+        5.3,
+        4.3
+       ],
+       "pitch": 20,
+       "ridge": "x"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "use": "interior.furnish",
+   "id": "inredning",
+   "params": {
+    "building": "hem",
+    "keep_clear_m": 0,
+    "min_passage_m": 0,
+    "by_type": {},
+    "by_room": {
+     "rum": [
+      {
+       "kind": "table",
+       "at": [
+        0.55,
+        0.5
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "table_ornament",
+       "at": [
+        0.5,
+        0.45
+       ],
+       "variant": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "table_ornament",
+       "at": [
+        0.6,
+        0.56
+       ],
+       "variant": 1,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.42,
+        0.62
+       ],
+       "variant": 0,
+       "rot_deg": 60
+      },
+      {
+       "kind": "bookshelf",
+       "at": [
+        0.9,
+        0.06
+       ],
+       "variant": 0,
+       "place": "wall"
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.985,
+        0.55
+       ],
+       "rot_deg": -90,
+       "variant": 2,
+       "data": {
+        "hang_y": 1.5
+       }
+      },
+      {
+       "kind": "wall_mirror",
+       "at": [
+        0.985,
+        0.85
+       ],
+       "rot_deg": -90,
+       "variant": 0
+      },
+      {
+       "kind": "old_lamp",
+       "at": [
+        0.55,
+        0.5
+       ],
+       "variant": 2,
+       "place": "ceiling"
+      },
+      {
+       "kind": "kitchen_shelf",
+       "at": [
+        0.6,
+        0.97
+       ],
+       "rot_deg": 180,
+       "variant": 0
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

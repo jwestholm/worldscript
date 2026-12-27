@@ -1,0 +1,14 @@
+{
+ "schema_version": 3,
+ "world_id": "pang_prylar",
+ "title": "PANG! prylar",
+ "seed": "0x9a46",
+ "size_m": 40,
+ "margin_m": 20,
+ "environment": "park",
+ "season": "summer",
+ "time_of_day": "day",
+ "layers": [
+  {"use": "terrain.heightfield", "id": "terrain", "params": {"height_m": 0.0, "detail_m": 0.0, "edge_rise_m": 0}}
+ ]
+}

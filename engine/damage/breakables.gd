@@ -1,0 +1,1644 @@
+extends Node3D
+## Saker som går sönder (ADR 0007, docs/breakables-plan.md, docs/breakable-kinds.md).
+##
+## Allt i världen kan träffas: shoot() kastar en stråle, hittar ytan och delen (komponenten)
+## som träffades och låter materialet avgöra vad som händer: splittras (glas, porslin),
+## spricker (bildskärm), spricker i stycken (trä, plast), bucklas (metall), rivs (tyg, papper)
+## eller smulas (puts). Delar som inte går sönder får ett träffmärke. Föremål som knuffas,
+## lossnar eller tappar sitt stöd blir fysikkroppar; när de slår i något kan de gå sönder igen.
+##
+## Motorn nämner aldrig content-id:n: materialet kommer från ytans namn och kindens "break".
+
+const F = preload("res://engine/damage/fracture.gd")
+const Catalog = preload("res://engine/core/catalog.gd")
+const Rng = preload("res://engine/core/rng.gd")
+const DebrisBody = preload("res://engine/damage/debris_body.gd")
+const MARK_SHADER = preload("res://engine/presentation/shaders/impact_mark.gdshader")
+const PARTICLE_SHADER = preload("res://engine/presentation/shaders/debris_particle.gdshader")
+
+signal struck(info: Dictionary)   ## varje träff: {entity, kind, material, at, broke, cause}
+signal broke(info: Dictionary)    ## en del gick sönder: {entity, kind, material, surface, at, cause, depth}
+signal fell(info: Dictionary)     ## ett föremål slog i golvet/något: {entity, kind, speed, at}
+
+const MAX_PIECES_PER_BREAK := 42
+const MIN_PIECE_VOL := 2.5e-7     # mindre bitar blir glitter (partiklar), inga kroppar
+const BIG_M := 1.4                # komponenter större än så (väggar, golv) går aldrig sönder, får bara märken
+
+var ctx: Object = null
+var world: Node3D = null
+var audio: Node = null
+var enabled := true
+var log_ms := false     # --break-log: tid per träff
+var max_bodies := 220
+var mats: Dictionary = {}
+var aliases: Dictionary = {}
+
+var _tri := {}          # mesh instance_id -> TriangleMesh
+var _live := {}         # MeshInstance3D instance_id -> {si: Array[soppa]} (egen kopia efter första skadan)
+var _comp_cache := {}   # mesh instance_id -> {si: Array[soppa]}
+var _hits := {}         # nyckel -> antal träffar
+var _bodies: Array = [] # DebrisBody, äldst först
+var _statics := {}      # entitetsnod instance_id -> StaticBody3D
+var _walls_done := {}
+var _walks_done := {}
+var _ground: StaticBody3D = null
+var _queue: Array = []  # entitetsnoder som väntar på kolliderare
+var _mat_cache := {}
+var _n := 0             # räknare för frön (deterministiskt per körning)
+var _hang := {}         # entitetsnod instance_id -> {body, joint, hits}
+var _sound_t := {}      # ljud-id -> senaste tid (gallring)
+var _clock := 0.0
+var _last_rebreak := -9.0
+var _guess_cache := {}
+var _brk_cache := {}
+var _md := {}             # mesh instance_id -> {arrays, fmts, names, ends} (läst en gång)
+var _jobs: Array = []     # uppdelningar som räknas i bakgrunden
+var _pending := {}        # komponenter som håller på att delas
+var _spawn_q: Array = []  # bitar som väntar på att läggas ut
+
+
+func setup(context: Object, world_root: Node3D, audio_director: Node, profile: Dictionary = {}) -> void:
+	ctx = context
+	world = world_root
+	audio = audio_director
+	max_bodies = int(profile.get("debris_bodies", max_bodies))
+	log_ms = "--break-log" in OS.get_cmdline_user_args()
+	var j := JSON.new()
+	if j.parse(FileAccess.get_file_as_string("res://engine/damage/break_materials.json")) == OK:
+		var d: Dictionary = j.data
+		mats = d.get("materials", {})
+		aliases = d.get("aliases", {})
+	if audio != null and audio.has_method("require"):
+		var want: Array = ["gunshot"]
+		for m_v: Variant in mats.values():
+			var m: Dictionary = m_v
+			for k: String in ["sound", "land"]:
+				if m.has(k) and not (m[k] in want):
+					want.append(m[k])
+		var cat: Object = Catalog.shared()
+		var have: Array = []
+		for sid: Variant in want:
+			if not (cat.get_entry(cat.resolve(String(sid), "sound")) as Dictionary).is_empty():
+				have.append(sid)
+		audio.require(have)
+	_prewarm.call_deferred()
+	# kolliderare för möbler byggs i bakgrunden, några per bildruta
+	for n: Node in _entity_nodes(world):
+		_queue.append(n)
+	for c: Node in world.get_children():
+		if c is MeshInstance3D and not c.has_meta("entity"):
+			_queue.append(c) # terrängen m.m.: bara träffytan förbereds
+
+
+## Ritar märken, partiklar och bitar en gång osynligt litet framför kameran så att
+## shadrarna är kompilerade innan första skottet (annars hackar det).
+func _prewarm() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var at := cam.global_position - cam.global_transform.basis.z * 0.6
+	var holder := Node3D.new()
+	add_child(holder)
+	holder.global_position = at
+	var tmp := MeshInstance3D.new()
+	tmp.mesh = BoxMesh.new()
+	tmp.scale = Vector3.ONE * 0.001
+	holder.add_child(tmp)
+	_mark_on(tmp, at, -cam.global_transform.basis.z, 0, mats.get("glass", {}), 0.001)
+	for mat_id: String in ["glass", "plaster"]:
+		_burst(at, Vector3.UP, mat_id, 4)
+	var p := F.prism(PackedVector2Array([Vector2(0, 0), Vector2(0.001, 0), Vector2(0, 0.001)]), 0.0005, Color.WHITE, Color.WHITE)
+	var pm := MeshInstance3D.new()
+	pm.mesh = F.to_mesh(p, StandardMaterial3D.new(), _inner_mat("wood", null, Color.WHITE))
+	holder.add_child(pm)
+	for i: int in 4:
+		await get_tree().process_frame
+	holder.queue_free()
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if log_ms and delta > 0.022 and _clock > 3.0:
+		print("SLOW FRAME %.1f ms bodies=%d jobs=%d spawn_q=%d queue=%d" % [delta * 1000.0, _bodies.size(), _jobs.size(), _spawn_q.size(), _queue.size()])
+	_jobs_tick()
+	var t0 := Time.get_ticks_usec()
+	while not _queue.is_empty() and Time.get_ticks_usec() - t0 < 2500:
+		var n: Variant = _queue.pop_front()
+		if not is_instance_valid(n):
+			continue
+		if n is MeshInstance3D and not (n as Node).has_meta("entity"):
+			var mesh: Mesh = (n as MeshInstance3D).mesh
+			if mesh != null and not _tri.has(mesh.get_instance_id()):
+				_tri[mesh.get_instance_id()] = mesh.generate_triangle_mesh()
+		else:
+			_static_for(n as Node3D)
+
+
+# ============================================================ skott och träffar
+
+## Skjuter från origin längs dir. weapon: {energy_j, impulse_ns, penetration}.
+## Svarar med träffen ({} = bom): {entity, kind, material, at, normal, broke}.
+func shoot(origin: Vector3, dir: Vector3, weapon: Dictionary = {}) -> Dictionary:
+	dir = dir.normalized()
+	var energy := float(weapon.get("energy_j", 120.0))
+	var impulse := float(weapon.get("impulse_ns", 0.9))
+	var pen := int(weapon.get("penetration", 2))
+	var first: Dictionary = {}
+	var from := origin
+	for depth: int in pen + 1:
+		var tq := Time.get_ticks_usec()
+		var hit := pick(from, dir, 80.0)
+		_prof("pick", tq)
+		if hit.is_empty():
+			break
+		tq = Time.get_ticks_usec()
+		_colliders_near(hit["pos"] as Vector3, 3.0)
+		_prof("colliders", tq)
+		var imp := {"cause": "shot", "point": hit["pos"], "dir": dir, "energy": energy, "impulse": impulse,
+			"contact": "point", "depth": depth}
+		var res := _apply(hit, imp)
+		if first.is_empty():
+			first = res
+		# genom tunt och sprött (glas, tyg, papper, tunna skivor) fortsätter kulan, svagare
+		if not bool(res.get("pass", false)):
+			break
+		energy *= 0.55
+		impulse *= 0.6
+		from = (hit["pos"] as Vector3) + dir * 0.02
+	return first
+
+
+## Generell påverkan på en punkt (spöken, kast, explosioner): samma väg som ett skott.
+func impact(at: Vector3, dir: Vector3, energy: float, impulse: float, cause: String = "strike") -> Dictionary:
+	var hit := pick(at - dir.normalized() * 0.3, dir.normalized(), 0.6)
+	if hit.is_empty():
+		return {}
+	_colliders_near(at, 3.0)
+	return _apply(hit, {"cause": cause, "point": hit["pos"], "dir": dir.normalized(), "energy": energy,
+		"impulse": impulse, "contact": "blunt", "depth": 0})
+
+
+# ------------------------------------------------------------ plockning
+
+## Närmaste mesh längs strålen: {mi, pos, normal, face, d} eller {}.
+func pick(origin: Vector3, dir: Vector3, max_d: float) -> Dictionary:
+	var best := {"d": INF}
+	var end := origin + dir * max_d
+	_ray(world, origin, end, best)
+	if not best.has("mi"):
+		return {}
+	return best
+
+
+func _ray(node: Node, a: Vector3, b: Vector3, best: Dictionary) -> void:
+	if node is Node3D and not (node as Node3D).is_visible_in_tree():
+		return
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node
+		if mi.mesh != null and not mi.has_meta("ws_no_pick"):
+			_mesh_ray(mi, mi.mesh, mi.global_transform, a, b, best, -1)
+	elif node is MultiMeshInstance3D and node.has_meta("ws_edit_entities"):
+		var g: MultiMeshInstance3D = node
+		if g.multimesh != null and g.get_aabb().intersects_segment(g.to_local(a), g.to_local(b)) != null:
+			for i: int in g.multimesh.instance_count:
+				var xf := g.global_transform * g.multimesh.get_instance_transform(i)
+				_mesh_ray(g, g.multimesh.mesh, xf, a, b, best, i)
+	for c: Node in node.get_children():
+		_ray(c, a, b, best)
+
+
+func _mesh_ray(owner_node: Node3D, mesh: Mesh, xf: Transform3D, a: Vector3, b: Vector3, best: Dictionary, inst: int) -> void:
+	if mesh == null or is_zero_approx(xf.basis.determinant()):
+		return
+	var inv := xf.affine_inverse()
+	var la := inv * a
+	var lb := inv * b
+	var box := mesh.get_aabb().grow(0.002)
+	if box.intersects_segment(la, lb) == null and not box.has_point(la):
+		return
+	var key := mesh.get_instance_id()
+	if not _tri.has(key):
+		var tg := Time.get_ticks_usec()
+		if _md.has(key):
+			_trimesh_from(mesh, _md[key] as Dictionary)
+		else:
+			_tri[key] = mesh.generate_triangle_mesh()
+		if log_ms:
+			print("  trimesh %s %s %.1f ms" % [owner_node.name, owner_node.get_parent().name, (Time.get_ticks_usec() - tg) / 1000.0])
+	var tm: TriangleMesh = _tri[key]
+	if tm == null:
+		return
+	var hit := tm.intersect_segment(la, lb)
+	if hit.is_empty():
+		return
+	var p := xf * (hit["position"] as Vector3)
+	var d := a.distance_squared_to(p)
+	if d < float(best["d"]):
+		best["d"] = d
+		best["pos"] = p
+		best["normal"] = (xf.basis.inverse().transposed() * (hit["normal"] as Vector3)).normalized()
+		best["face"] = int(hit["face_index"])
+		best["mi"] = owner_node
+		best["inst"] = inst
+		best["mesh"] = mesh
+
+
+# ------------------------------------------------------------ vad träffades
+
+func _apply(hit: Dictionary, imp: Dictionary) -> Dictionary:
+	var t_start := Time.get_ticks_usec()
+	var out := _apply_inner(hit, imp)
+	if log_ms:
+		print("BREAK %s %s %s broke=%s %.1f ms bodies=%d" % [out.get("kind", "-"), out.get("surface", ""), out.get("material", ""), out.get("broke", false), (Time.get_ticks_usec() - t_start) / 1000.0, _bodies.size()])
+	return out
+
+
+func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
+	_n += 1
+	var mi: MeshInstance3D = null
+	if hit["mi"] is MultiMeshInstance3D:
+		mi = _extract(hit["mi"] as MultiMeshInstance3D, int(hit["inst"]))
+	else:
+		mi = hit["mi"]
+	if mi == null:
+		return {}
+	var t1 := Time.get_ticks_usec()
+	var ent_node := _entity_root(mi)
+	var e: Dictionary = ent_node.get_meta("entity") if ent_node != null else {}
+	var man := _manifest(e)
+	_prof("manifest", t1)
+	var brk := break_of(e)
+	var si := _surface_of(mi.mesh, int(hit["face"]))
+	_prof("surface", t1)
+	var sname := _surface_name(mi.mesh, si)
+	var mat_id := material_of(sname, brk, man)
+	var local: Vector3 = mi.global_transform.affine_inverse() * (hit["pos"] as Vector3)
+	var tq := Time.get_ticks_usec()
+	var structural := ent_node == null or _structural(ent_node)
+	var comps: Array = [F.soup()] if structural else _comps(mi, si)
+	var ci := 0 if structural else _comp_at(comps, local)
+	if structural:
+		var whole := F.soup()
+		whole["v"] = PackedVector3Array([local - Vector3.ONE * 5.0, local + Vector3.ONE * 5.0, local])
+		comps = [whole]
+	_prof("comps", tq)
+	if ci >= 0 and not _known(sname, brk) and not structural:
+		mat_id = _guess(mi, si, comps[ci] as Dictionary, mat_id)
+	elif structural and not _known(sname, brk):
+		mat_id = "plaster"
+	var m: Dictionary = mats.get(mat_id, mats.get("wood", {}))
+	var res := {"entity": String(e.get("id", "")), "kind": String(e.get("kind", "")), "variant": int(e.get("variant", 0)), "material": mat_id,
+		"at": hit["pos"], "normal": hit["normal"], "broke": false, "cause": imp["cause"], "surface": sname,
+		"value": brk.get("value_sek", 0)}
+	if ci < 0:
+		struck.emit(res)
+		return res
+	var comp: Dictionary = comps[ci]
+	var cbox := F.bounds(comp)
+	var key := "%d|%d|%d" % [mi.get_instance_id(), si, ci]
+	var n_hits := int(_hits.get(key, 0)) + 1
+	_hits[key] = n_hits
+	var mode: String = m.get("mode", "split")
+	# väggar, golv och andra stora saker (husskal, terräng) går aldrig sönder: de får märken
+	var big := structural or _largest(cbox.size) * _scale_of(mi) > BIG_M
+	var need := _shots_needed(m, cbox, mi)
+	var loose := sname in (brk.get("loose", []) as Array)
+	var pos: Vector3 = hit["pos"]
+	var nrm: Vector3 = hit["normal"]
+	var dir: Vector3 = imp["dir"]
+	if imp["cause"] == "shot":
+		_play("gunshot", pos, -30.0, 0.0) # nedslaget (själva knallen spelas av den som skjuter)
+	if loose and not big:
+		# lös del (en bok i hyllan): lossnar och flyger, får ett hål
+		var body := _detach(mi, si, ci, m, mat_id, sname, e)
+		if body != null:
+			body.apply_impulse(dir * float(imp["impulse"]) * 1.6, pos - body.global_position)
+			_mark_on(body.get_child(0) as Node3D, pos, nrm, 4 if mode == "tear" else 0, m, 0.03)
+		_sound_for(m, "sound", pos, -8.0)
+		res["broke"] = true
+		res["pass"] = false
+		_wake_above(_global_box(mi, cbox), ent_node)
+		broke.emit(res)
+		struck.emit(res)
+		return res
+	var breaks := not big and n_hits >= need and mode != "tear" and mode != "crack"
+	if mode == "crack" and not big:
+		_mark(mi, pos, nrm, 3, m, clampf(_largest(cbox.size) * 0.55, 0.12, 0.45))
+		_sound_for(m, "sound", pos, -4.0)
+		_burst(pos, nrm, mat_id, 18)
+		res["broke"] = n_hits == 1
+		if n_hits >= 3:
+			breaks = true # en sönderskjuten skärm rasar till slut
+	elif mode == "tear":
+		_mark(mi, pos, nrm, 4, m, 0.035 if imp["cause"] == "shot" else 0.08)
+		_burst(pos, nrm, mat_id, 10)
+		_sound_for(m, "sound", pos, -14.0)
+		res["broke"] = n_hits == 1
+		res["pass"] = true
+	if breaks:
+		var energy := clampf(float(imp["energy"]) / 140.0, 0.15, 1.0)
+		_fracture(mi, si, ci, m, mat_id, sname, local, energy, dir, imp, e)
+		res["broke"] = true
+		res["pass"] = mat_id in ["glass", "mirror", "bulb", "plastic", "fabric", "paper", "plant"] or _thin(cbox, mi)
+		if bool(m.get("light", false)) or mat_id in (brk.get("light_requires", []) as Array) or sname in (brk.get("light_requires", []) as Array):
+			_lights_off(ent_node if ent_node != null else mi)
+		broke.emit(res)
+	elif mode != "crack" and mode != "tear":
+		var kind_mark := 2 if mode == "dent" else (1 if mode == "shatter" else 0)
+		_mark(mi, pos, nrm, kind_mark, m, 0.045 if kind_mark == 0 else (0.06 if kind_mark == 2 else 0.14))
+		_burst(pos, nrm, mat_id, 8)
+		_sound_for(m, "land", pos, -6.0)
+	# knuffen: föremål som står fritt, hänger eller redan rör sig
+	_prof("effects", tq)
+	tq = Time.get_ticks_usec()
+	if ent_node != null and not big:
+		_push(ent_node, brk, man, pos, dir * float(imp["impulse"]), bool(res["broke"]))
+	_prof("push", tq)
+	struck.emit(res)
+	return res
+
+
+func _known(sname: String, brk: Dictionary) -> bool:
+	if (brk.get("surfaces", {}) as Dictionary).has(sname):
+		return true
+	var base := sname.to_lower()
+	var k := base.find("_")
+	if k > 0:
+		base = base.substr(0, k)
+	return mats.has(base) or aliases.has(base) or mats.has(sname.to_lower()) or aliases.has(sname.to_lower())
+
+
+## Ytor utan känt namn (äldre kinds): genomskinligt material = glas, en platt skiva = papper/duk.
+func _guess(mi: MeshInstance3D, si: int, comp: Dictionary, fallback: String) -> String:
+	var gk := "%d|%d|%s" % [mi.mesh.get_instance_id(), si, str(F.bounds(comp).size)]
+	if not _guess_cache.has(gk):
+		_guess_cache[gk] = _guess_now(mi, si, comp, fallback)
+	return _guess_cache[gk]
+
+
+func _guess_now(mi: MeshInstance3D, si: int, comp: Dictionary, fallback: String) -> String:
+	var mat := mi.get_active_material(si)
+	if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		return "glass"
+	if mat is ShaderMaterial:
+		var code := String((mat as ShaderMaterial).shader.code) if (mat as ShaderMaterial).shader != null else ""
+		if code.contains("blend_add") or code.contains("ALPHA =") and code.contains("glass"):
+			return "glass"
+		if code.contains("mirror"):
+			return "mirror"
+	var e := F.bounds(comp).size
+	if minf(e.x, minf(e.y, e.z)) < 0.002 and maxf(e.x, maxf(e.y, e.z)) > 0.05:
+		return "paper"
+	return fallback
+
+
+func _prof(what: String, t0: int) -> void:
+	if log_ms:
+		print("  %s %.1f ms" % [what, (Time.get_ticks_usec() - t0) / 1000.0])
+
+
+func _structural(n: Node3D) -> bool:
+	if n.has_meta("ws_structural"):
+		return bool(n.get_meta("ws_structural"))
+	var v := _largest(_node_box(n).size) > 6.0
+	n.set_meta("ws_structural", v)
+	return v
+
+
+func material_of(sname: String, brk: Dictionary, man: Dictionary) -> String:
+	var over: Dictionary = brk.get("surfaces", {})
+	if over.has(sname):
+		return String(over[sname])
+	var base := sname.to_lower()
+	for cut: String in ["_", "-", " "]:
+		if mats.has(base) or aliases.has(base):
+			break
+		var k := base.find(cut)
+		if k > 0:
+			var head := base.substr(0, k)
+			if mats.has(head) or aliases.has(head):
+				base = head
+	if mats.has(base):
+		return base
+	if aliases.has(base):
+		return String(aliases[base])
+	if brk.has("material"):
+		return String(brk["material"])
+	for t: Variant in man.get("tags", []):
+		var tag := String(t)
+		if mats.has(tag):
+			return tag
+	return "wood"
+
+
+func _shots_needed(m: Dictionary, box: AABB, mi: Node3D) -> int:
+	var shots := float(m.get("shots", 0.0))
+	if shots <= 0.0:
+		return 1
+	var s := box.size * _scale_of(mi)
+	var e := [s.x, s.y, s.z]
+	e.sort()
+	var cross_cm := sqrt(maxf(float(e[0]), 0.002) * maxf(float(e[1]), 0.002)) * 100.0
+	return maxi(1, roundi(shots * cross_cm))
+
+
+func _thin(box: AABB, mi: Node3D) -> bool:
+	var s := box.size * _scale_of(mi)
+	return minf(s.x, minf(s.y, s.z)) < 0.012
+
+
+func _largest(v: Vector3) -> float:
+	return maxf(v.x, maxf(v.y, v.z))
+
+
+func _scale_of(n: Node3D) -> float:
+	var s := n.global_transform.basis.get_scale()
+	return (absf(s.x) + absf(s.y) + absf(s.z)) / 3.0
+
+
+# ============================================================ sönderdelning
+
+func _fracture(mi: MeshInstance3D, si: int, ci: int, m: Dictionary, mat_id: String, sname: String,
+		local_hit: Vector3, energy: float, dir: Vector3, imp: Dictionary, e: Dictionary) -> void:
+	var comps := _comps(mi, si)
+	var comp: Dictionary = comps[ci]
+	var pkey := "%d|%d|%s" % [mi.get_instance_id(), si, str(F.bounds(comp))]
+	if _pending.has(pkey):
+		return
+	_pending[pkey] = true
+	var job := {"comp": comp, "m": m, "mat_id": mat_id, "sname": sname, "local_hit": local_hit, "energy": energy,
+		"dir": dir, "imp": imp, "e": e, "mi": mi, "si": si, "pkey": pkey,
+		"seed": Rng.hash32(hash(String(e.get("id", str(mi.get_instance_id())))) ^ (si * 7919) ^ (ci * 104729) ^ (_n * 2654435761)),
+		"framed": _surface_count_live(mi) > 1 or comps.size() > 1}
+	# uppdelningen räknas i en bakgrundstråd; delen syns tills bitarna är klara
+	job["task"] = WorkerThreadPool.add_task(_compute_pieces.bind(job), false, "fracture")
+	_jobs.append(job)
+
+
+## (tråd) Räknar fram bitarna. Rör inga noder.
+static func _compute_pieces(job: Dictionary) -> void:
+	var comp: Dictionary = job["comp"]
+	var m: Dictionary = job["m"]
+	var energy: float = job["energy"]
+	var local_hit: Vector3 = job["local_hit"]
+	var seed_value: int = job["seed"]
+	var box := F.bounds(comp)
+	var cells_r: Array = m.get("cells", [4, 10])
+	var cells := int(round(lerpf(float(cells_r[0]), float(cells_r[1]), energy)))
+	var inner_c := _lin(m.get("inner", [0.8, 0.8, 0.8]) as Array)
+	var form: String = m.get("form", "solid")
+	var pieces: Array = []
+	var ext := box.size
+	var order := [[ext.x, 0], [ext.y, 1], [ext.z, 2]]
+	order.sort_custom(func(p: Array, q: Array) -> bool: return float(p[0]) < float(q[0]))
+	var pane := false
+	if form == "shell" and float(order[0][0]) < 0.012 and float(order[1][0]) > 0.04 and m.get("mode") == "shatter":
+		# platt glas: radiella sprickor i skivans plan
+		pane = true
+		var az: int = order[0][1]
+		var ay: int = order[1][1]
+		var ax: int = order[2][1]
+		var bx := Vector3.ZERO
+		var by := Vector3.ZERO
+		var bz := Vector3.ZERO
+		bx[ax] = 1.0
+		by[ay] = 1.0
+		bz[az] = 1.0
+		if bx.cross(by).dot(bz) < 0.0:
+			bz = -bz
+		var basis := Basis(bx, by, bz)
+		var c := box.get_center()
+		var rel := local_hit - c
+		var col: Color = (comp["c"] as PackedColorArray)[0]
+		pieces = F.pane(Vector2(ext[ax], ext[ay]), maxf(ext[az], 0.002), Vector2(rel[ax], rel[ay]), seed_value,
+			energy, col, inner_c)
+		for p: Dictionary in pieces:
+			_rotate_piece(p, basis)
+			p["center"] = c + basis * (p["center"] as Vector3)
+	elif form == "shell":
+		var sub := F.subdivide(comp, maxf(box.size.length() / 8.0, 0.01), 2500)
+		var sd := F.seeds(box, local_hit, cells, seed_value, 0.45, 0.35)
+		pieces = F.voronoi(sub, sd, {"mode": "shell", "thick": float(m.get("thick", 0.004)), "inner": inner_c})
+	else:
+		var sd := F.seeds(box, local_hit, cells, seed_value, 0.5, 0.3)
+		var aniso := Vector3.ONE
+		if bool(m.get("grain", false)):
+			# stickor längs fiberriktningen (komponentens längsta axel)
+			var longest: int = order[2][1]
+			aniso[longest] = 0.3
+		pieces = F.voronoi(comp, sd, {"mode": "solid", "inner": inner_c, "aniso": aniso})
+	pieces.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return float(p["volume"]) > float(q["volume"]))
+	# kollisionspunkter räknas här också (inte i huvudtråden)
+	for p: Dictionary in pieces:
+		p["hull"] = F.hull_points(p, 16)
+	job["pieces"] = pieces
+	job["pane"] = pane
+
+
+func _jobs_tick() -> void:
+	var i := 0
+	while i < _jobs.size():
+		var job: Dictionary = _jobs[i]
+		if WorkerThreadPool.is_task_completed(int(job["task"])):
+			WorkerThreadPool.wait_for_task_completion(int(job["task"]))
+			_jobs.remove_at(i)
+			_pending.erase(job.get("pkey", ""))
+			var t_f := Time.get_ticks_usec()
+			if job.get("type", "") == "piece":
+				_finish_rebreak(job)
+			else:
+				_finish_fracture(job)
+			_prof("finish %d pieces" % (job["pieces"] as Array).size(), t_f)
+			continue
+		i += 1
+	# bitarna läggs ut några per bildruta
+	var n := 0
+	var t_s := Time.get_ticks_usec()
+	while not _spawn_q.is_empty() and n < 6:
+		_spawn_piece(_spawn_q.pop_front() as Dictionary)
+		n += 1
+	if n > 0:
+		_prof("spawn %d" % n, t_s)
+
+
+func _finish_fracture(job: Dictionary) -> void:
+	var mi: MeshInstance3D = job["mi"] if is_instance_valid(job["mi"]) else null
+	if mi == null:
+		return
+	var si: int = job["si"]
+	var comps := _comps(mi, si)
+	var ci := -1
+	for k: int in comps.size():
+		if is_same(comps[k], job["comp"]):
+			ci = k
+			break
+	if ci < 0:
+		return
+	var m: Dictionary = job["m"]
+	var mat_id: String = job["mat_id"]
+	var sname: String = job["sname"]
+	var local_hit: Vector3 = job["local_hit"]
+	var energy: float = job["energy"]
+	var dir: Vector3 = job["dir"]
+	var imp: Dictionary = job["imp"]
+	var e: Dictionary = job["e"]
+	var pieces: Array = job["pieces"]
+	var framed: bool = job["framed"] and job["pane"]
+	var box := F.bounds(job["comp"] as Dictionary)
+	var seed_value: int = job["seed"]
+	var inner_c := _lin(m.get("inner", [0.8, 0.8, 0.8]) as Array)
+	# ta bort komponenten ur föremålet
+	_remove_comp(mi, si, ci)
+	var outer_mat := mi.get_active_material(si)
+	var inner_mat := _inner_mat(mat_id, outer_mat, inner_c)
+	var xf := mi.global_transform
+	var sc := xf.basis.get_scale()
+	var rot := Basis(xf.basis.x.normalized(), xf.basis.y.normalized(), xf.basis.z.normalized())
+	var hit_g := xf * local_hit
+	var spawned := 0
+	var glitter := 0
+	var st := Rng.Stream.new(seed_value)
+	var base_v := Vector3.ZERO
+	var host := _body_of(mi)
+	if host != null:
+		base_v = host.linear_velocity
+	for p: Dictionary in pieces:
+		var vol := float(p["volume"]) * sc.x * sc.y * sc.z
+		if vol < MIN_PIECE_VOL or spawned >= MAX_PIECES_PER_BREAK:
+			glitter += 1
+			continue
+		_scale_piece(p, sc)
+		var center_g: Vector3 = xf * ((p["center"] as Vector3))
+		# bitar i kanten av en inramad ruta sitter ofta kvar i falsen
+		if framed and bool(p.get("edge", false)) and float(p.get("dist", 0.0)) > 0.22 and st.f() < 0.6 and imp["cause"] == "shot":
+			var keep := MeshInstance3D.new()
+			keep.mesh = _piece_mesh(p, outer_mat, inner_mat, sname)
+			mi.add_child(keep)
+			keep.global_transform = Transform3D(rot, center_g)
+			continue
+		var out := (center_g - hit_g)
+		var spread := out.normalized() if out.length() > 1e-4 else Vector3.UP
+		var kick := 0.6 + 2.4 * energy if imp["cause"] == "shot" else 0.4 + 0.25 * float(imp["energy"])
+		if m.get("mode") == "shatter":
+			kick *= 1.4
+		_spawn_q.append({"piece": p, "mat_id": mat_id, "sname": sname, "depth": int(imp.get("depth", 0)) + 1,
+			"kind": String(e.get("kind", "")), "outer": outer_mat, "inner": inner_mat, "m": m, "vol": vol,
+			"xf": Transform3D(rot, center_g),
+			"v": base_v + spread * kick * st.rng(0.5, 1.2) + dir * kick * st.rng(0.1, 0.6),
+			"w": Vector3(st.rng(-1, 1), st.rng(-1, 1), st.rng(-1, 1)) * (4.0 + 10.0 * energy)})
+		spawned += 1
+	_burst(hit_g, -dir, mat_id, 10 + glitter * 2)
+	_sound_for(m, "sound", hit_g, -2.0 + 4.0 * energy)
+	_wake_above(_global_box(mi, box), _entity_root(mi))
+	_refresh_static(_entity_root(mi))
+	_budget()
+
+
+## Mesh för en bit; dess data registreras direkt (ingen läsning från RenderingServer senare).
+func _piece_mesh(p: Dictionary, outer_mat: Material, inner_mat: Material, sname: String) -> ArrayMesh:
+	var mesh := F.to_mesh(p, outer_mat, inner_mat)
+	var arrays: Array = []
+	var names: Array = []
+	var fmts: Array = []
+	for key: String in ["outer", "inner"]:
+		if not ((p[key] as Dictionary)["v"] as PackedVector3Array).is_empty():
+			arrays.append(F.soup_arrays(p[key] as Dictionary))
+			names.append(sname)
+			fmts.append(0)
+	for i: int in mesh.get_surface_count():
+		mesh.surface_set_name(i, sname)
+	_register(mesh, arrays, fmts, names)
+	return mesh
+
+
+func _spawn_piece(q: Dictionary) -> void:
+	var p: Dictionary = q["piece"]
+	var m: Dictionary = q["m"]
+	var body := _new_body({"piece": p, "material": q["mat_id"], "surface": q["sname"], "depth": q["depth"],
+		"kind": q["kind"], "entity": ""})
+	var pm := MeshInstance3D.new()
+	pm.mesh = _piece_mesh(p, q["outer"] as Material, q["inner"] as Material, String(q["sname"]))
+	body.add_child(pm)
+	var shape := CollisionShape3D.new()
+	var cs := ConvexPolygonShape3D.new()
+	cs.points = p.get("hull", F.hull_points(p, 16))
+	shape.shape = cs
+	body.add_child(shape)
+	body.mass = clampf(float(q["vol"]) * float(m.get("density", 1000.0)), 0.003, 40.0)
+	add_child(body)
+	body.global_transform = q["xf"]
+	body.linear_velocity = q["v"]
+	body.angular_velocity = q["w"]
+
+
+static func _rotate_piece(p: Dictionary, b: Basis) -> void:
+	for key: String in ["outer", "inner"]:
+		var s: Dictionary = p[key]
+		var v: PackedVector3Array = s["v"]
+		var n: PackedVector3Array = s["n"]
+		for i: int in v.size():
+			v[i] = b * v[i]
+			n[i] = b * n[i]
+		s["v"] = v
+		s["n"] = n
+
+
+func _scale_piece(p: Dictionary, sc: Vector3) -> void:
+	if sc.is_equal_approx(Vector3.ONE):
+		return
+	p.erase("hull")
+	for key: String in ["outer", "inner"]:
+		var s: Dictionary = p[key]
+		var v: PackedVector3Array = s["v"]
+		for i: int in v.size():
+			v[i] = v[i] * sc
+		s["v"] = v
+
+
+## En lös komponent (bok, tallrik) blir en egen kropp, hel.
+func _detach(mi: MeshInstance3D, si: int, ci: int, m: Dictionary, mat_id: String, sname: String, e: Dictionary) -> DebrisBody:
+	var comps := _comps(mi, si)
+	var comp: Dictionary = comps[ci]
+	var box := F.bounds(comp)
+	var c := box.get_center()
+	var piece := {"outer": comp.duplicate(true), "inner": F.soup(), "center": c, "volume": box.get_volume() * 0.8}
+	F._shift(piece["outer"], -c)
+	_remove_comp(mi, si, ci)
+	var xf := mi.global_transform
+	var sc := xf.basis.get_scale()
+	_scale_piece(piece, sc)
+	var rot := Basis(xf.basis.x.normalized(), xf.basis.y.normalized(), xf.basis.z.normalized())
+	var body := _new_body({"piece": piece, "material": mat_id, "surface": sname, "depth": 0, "kind": String(e.get("kind", "")), "entity": ""})
+	var pm := MeshInstance3D.new()
+	pm.mesh = _piece_mesh(piece, mi.get_active_material(si), null, sname)
+	body.add_child(pm)
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = (box.size * sc).max(Vector3.ONE * 0.004)
+	shape.shape = bs
+	body.add_child(shape)
+	body.mass = clampf(box.get_volume() * sc.x * sc.y * sc.z * float(m.get("density", 700.0)) * 0.8, 0.02, 30.0)
+	add_child(body)
+	body.global_transform = Transform3D(rot, xf * c)
+	_refresh_static(_entity_root(mi))
+	return body
+
+
+# ------------------------------------------------------------ ytor och komponenter
+
+## Meshets data, läst EN gång (läsningar från RenderingServer väntar in renderingstråden
+## och kan kosta en hel bildruta; därför görs de under laddningen eller aldrig).
+func _mdata(mesh: Mesh) -> Dictionary:
+	var k := mesh.get_instance_id()
+	if _md.has(k):
+		return _md[k]
+	var arrays: Array = []
+	var fmts: Array = []
+	var names: Array = []
+	for i: int in mesh.get_surface_count():
+		arrays.append(mesh.surface_get_arrays(i))
+		fmts.append(mesh.surface_get_format(i) if mesh is ArrayMesh else 0)
+		names.append((mesh as ArrayMesh).surface_get_name(i) if mesh is ArrayMesh else "")
+	return _register(mesh, arrays, fmts, names)
+
+
+func _register(mesh: Mesh, arrays: Array, fmts: Array, names: Array) -> Dictionary:
+	var ends := PackedInt32Array()
+	var acc := 0
+	for a_v: Variant in arrays:
+		var a: Array = a_v
+		var idx: Variant = a[Mesh.ARRAY_INDEX]
+		acc += ((idx as PackedInt32Array).size() if idx != null else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+		ends.append(acc)
+	var d := {"arrays": arrays, "fmts": fmts, "names": names, "ends": ends}
+	_md[mesh.get_instance_id()] = d
+	return d
+
+
+## Träffyta för ett mesh ur vår egen data (utan att fråga RenderingServer).
+func _trimesh_from(mesh: Mesh, d: Dictionary) -> void:
+	var tm := TriangleMesh.new()
+	if tm.create_from_faces(F.faces(d["arrays"] as Array)):
+		_tri[mesh.get_instance_id()] = tm
+
+
+func _surface_of(mesh: Mesh, face: int) -> int:
+	var e: PackedInt32Array = _mdata(mesh)["ends"]
+	for i: int in e.size():
+		if face < e[i]:
+			return i
+	return maxi(e.size() - 1, 0)
+
+
+func _surface_name(mesh: Mesh, si: int) -> String:
+	var names: Array = _mdata(mesh)["names"]
+	return String(names[si]) if si < names.size() else ""
+
+
+func _comps(mi: MeshInstance3D, si: int) -> Array:
+	var id := mi.get_instance_id()
+	if _live.has(id) and (_live[id] as Dictionary).has(si):
+		return (_live[id] as Dictionary)[si]
+	var mk := mi.mesh.get_instance_id()
+	if not _comp_cache.has(mk):
+		_comp_cache[mk] = {}
+	var cc: Dictionary = _comp_cache[mk]
+	if not cc.has(si):
+		var arrays: Array = _mdata(mi.mesh)["arrays"]
+		cc[si] = F.components(F.from_arrays(arrays[si] as Array)) if si < arrays.size() else []
+	return cc[si]
+
+
+func _comp_at(comps: Array, p: Vector3) -> int:
+	var best := -1
+	var bd := INF
+	for i: int in comps.size():
+		var s: Dictionary = comps[i]
+		var v: PackedVector3Array = s["v"]
+		var box := F.bounds(s).grow(0.003)
+		if not box.has_point(p):
+			continue
+		# närmaste triangelmitt avgör (komponenter kan ha överlappande lådor)
+		for t: int in v.size() / 3:
+			var c := (v[t * 3] + v[t * 3 + 1] + v[t * 3 + 2]) / 3.0
+			var d := c.distance_squared_to(p)
+			if d < bd:
+				bd = d
+				best = i
+	return best
+
+
+func _surface_count_live(mi: MeshInstance3D) -> int:
+	var n := 0
+	for i: int in mi.mesh.get_surface_count():
+		if not _comps(mi, i).is_empty():
+			n += 1
+	return n
+
+
+## Tar bort en komponent: föremålet får ett eget mesh (det delade cachade rörs inte).
+func _remove_comp(mi: MeshInstance3D, si: int, ci: int) -> void:
+	var id := mi.get_instance_id()
+	var src: Mesh = mi.mesh
+	if not _live.has(id):
+		_live[id] = {}
+	var live: Dictionary = _live[id]
+	var comps: Array = _comps(mi, si).duplicate()
+	comps.remove_at(ci)
+	live[si] = comps
+	var mats_now: Array = []
+	for i: int in src.get_surface_count():
+		mats_now.append(mi.get_active_material(i))
+	var sd := _mdata(src)
+	var out := ArrayMesh.new()
+	var new_arrays: Array = []
+	var new_fmts: Array = []
+	for i: int in src.get_surface_count():
+		var arr: Array
+		var flags := 0
+		if live.has(i):
+			var s := F.soup()
+			for c: Dictionary in live[i]:
+				s["v"].append_array(c["v"])
+				s["n"].append_array(c["n"])
+				s["c"].append_array(c["c"])
+				s["u"].append_array(c["u"])
+			if (s["v"] as PackedVector3Array).is_empty():
+				# tom yta behåller sin plats (ytindex används som nycklar)
+				s["v"] = PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+				s["n"] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP])
+				s["c"] = PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
+				s["u"] = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+			arr = F.soup_arrays(s)
+		else:
+			arr = (sd["arrays"] as Array)[i]
+			# egna attribut (CUSTOM0..3) behåller sitt format
+			for k: int in 4:
+				flags |= Mesh.ARRAY_FORMAT_CUSTOM_MASK << (Mesh.ARRAY_FORMAT_CUSTOM_BASE + k * Mesh.ARRAY_FORMAT_CUSTOM_BITS)
+			flags &= int((sd["fmts"] as Array)[i])
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, flags)
+		out.surface_set_name(i, String((sd["names"] as Array)[i]))
+		out.surface_set_material(i, mats_now[i] as Material)
+		new_arrays.append(arr)
+		new_fmts.append(flags)
+	# komponenterna i ytor som inte ändrats följer med till det nya meshet
+	var mk := src.get_instance_id()
+	if _comp_cache.has(mk):
+		var cc: Dictionary = _comp_cache[mk]
+		for i_v: Variant in cc:
+			if not live.has(i_v):
+				live[i_v] = cc[i_v]
+	var nd := _register(out, new_arrays, new_fmts, sd["names"] as Array)
+	_trimesh_from(out, nd)
+	mi.mesh = out
+	_tri.erase(src.get_instance_id())
+
+
+## En instans i en MultiMesh blir en egen nod (så att den kan gå sönder ensam).
+func _extract(g: MultiMeshInstance3D, i: int) -> MeshInstance3D:
+	var ents: Array = g.get_meta("ws_edit_entities", [])
+	var xf := g.global_transform * g.multimesh.get_instance_transform(i)
+	var holder := Node3D.new()
+	if i < ents.size():
+		holder.set_meta("entity", ents[i])
+	g.get_parent().add_child(holder)
+	holder.global_transform = xf
+	var mi := MeshInstance3D.new()
+	mi.mesh = g.multimesh.mesh
+	mi.material_override = g.material_override
+	holder.add_child(mi)
+	g.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 1e-5), Vector3(0, -1000, 0)))
+	_queue.push_front(holder)
+	return mi
+
+
+# ============================================================ rörelse
+
+func _new_body(info: Dictionary) -> DebrisBody:
+	var b := DebrisBody.new()
+	b.owner_b = self
+	b.info = info
+	_bodies.append(b)
+	return b
+
+
+func _body_of(n: Node) -> DebrisBody:
+	var p := n
+	while p != null and p != world:
+		if p is DebrisBody:
+			return p
+		p = p.get_parent()
+	return null
+
+
+## Knuffen från en träff: fritt stående föremål blir kroppar, hängande gungar och lossnar.
+func _push(ent_node: Node3D, brk: Dictionary, man: Dictionary, at: Vector3, j: Vector3, broke_part: bool) -> void:
+	var anchor: String = brk.get("anchor", "rest")
+	var body := _body_of(ent_node)
+	if body != null:
+		body.freeze = false
+		body.sleeping = false
+		body.apply_impulse(j, at - body.global_position)
+		return
+	var hang: Dictionary = brk.get("hang", {})
+	if hang.is_empty() and not brk.has("anchor"):
+		# äldre kinds: en nod Hang (tavlor, speglar) eller Pendant (taklampor) hänger
+		if ent_node.has_node("Hang"):
+			hang = {"node": "Hang", "strength": 2}
+		elif ent_node.has_node("Pendant"):
+			hang = {"node": "Pendant", "strength": 3, "ball": true}
+	if not hang.is_empty():
+		_hang_hit(ent_node, hang, at, j)
+		return
+	if anchor != "rest" or bool(man.get("solid", false)) and _mass_of(ent_node, brk) > 60.0:
+		return
+	if not _supported(ent_node):
+		return # sitter på väggen eller i taket utan att hänga: rör sig inte
+	var mass := _mass_of(ent_node, brk)
+	if j.length() / mass < 0.08 and not broke_part:
+		return
+	var b := promote(ent_node, brk)
+	if b != null:
+		b.apply_impulse(j, at - b.global_position)
+
+
+## Står föremålet på något (golv, bord, hylla)? Annars sitter det fast på vägg eller i tak.
+func _supported(ent_node: Node3D) -> bool:
+	var box := _node_box(ent_node)
+	if box.size == Vector3.ZERO:
+		return false
+	var space := get_world_3d().direct_space_state
+	var own: Variant = _statics.get(ent_node.get_instance_id())
+	var ex: Array[RID] = []
+	if own != null and is_instance_valid(own):
+		ex.append((own as StaticBody3D).get_rid())
+	var y := box.position.y + 0.02
+	var c := box.get_center()
+	var h := box.size * 0.35
+	for o: Vector2 in [Vector2.ZERO, Vector2(h.x, h.z), Vector2(-h.x, h.z), Vector2(h.x, -h.z), Vector2(-h.x, -h.z)]:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(c.x + o.x, y, c.z + o.y), Vector3(c.x + o.x, y - 0.12, c.z + o.y))
+		q.exclude = ex
+		if not space.intersect_ray(q).is_empty():
+			return true
+	return false
+
+
+## Gör ett föremål till en fysikkropp (det faller, välter, knuffas).
+func promote(ent_node: Node3D, brk: Dictionary = {}) -> DebrisBody:
+	var existing := _body_of(ent_node)
+	if existing != null:
+		existing.freeze = false
+		return existing
+	if brk.is_empty():
+		brk = break_of(ent_node.get_meta("entity", {}) as Dictionary)
+	var e: Dictionary = ent_node.get_meta("entity", {})
+	var gx := ent_node.global_transform
+	var bxf := Transform3D(gx.basis.orthonormalized(), gx.origin)
+	var ready: Array = []
+	var sb: Variant = _statics.get(ent_node.get_instance_id())
+	if sb != null and is_instance_valid(sb) and (sb as Node3D).global_transform.is_equal_approx(bxf):
+		ready = (sb as Node).get_meta("shapes", [])
+	if ready.is_empty():
+		var inv0 := bxf.affine_inverse()
+		for pts: PackedVector3Array in _hull_shapes(ent_node, 12):
+			var local := PackedVector3Array()
+			for p: Vector3 in pts:
+				local.append(inv0 * p)
+			var cs := ConvexPolygonShape3D.new()
+			cs.points = local
+			ready.append(cs)
+	if ready.is_empty():
+		return null
+	var body := _new_body({"entity": String(e.get("id", "")), "kind": String(e.get("kind", "")), "variant": int(e.get("variant", 0)), "depth": 0})
+	add_child(body)
+	body.global_transform = bxf
+	ent_node.reparent(body, true)
+	for cs: Variant in ready:
+		var sh := CollisionShape3D.new()
+		sh.shape = cs as Shape3D
+		body.add_child(sh)
+	body.mass = _mass_of(ent_node, brk)
+	_drop_static(ent_node)
+	_wake_above(_node_box(ent_node), ent_node)
+	return body
+
+
+func _mass_of(ent_node: Node3D, brk: Dictionary) -> float:
+	if brk.has("mass_kg"):
+		return float(brk["mass_kg"])
+	if ent_node.has_meta("ws_mass"):
+		return float(ent_node.get_meta("ws_mass"))
+	var mass := 0.0
+	for mi: MeshInstance3D in _meshes(ent_node):
+		var sc := _scale_of(mi)
+		for si: int in mi.mesh.get_surface_count():
+			var m: Dictionary = mats.get(material_of(_surface_name(mi.mesh, si), brk, {}), {})
+			var dens := float(m.get("density", 700.0))
+			for c: Dictionary in _comps(mi, si):
+				var box := F.bounds(c)
+				var v := box.get_volume() * pow(sc, 3.0)
+				if m.get("form") == "shell":
+					var s := box.size * sc
+					v = 2.0 * (s.x * s.y + s.y * s.z + s.x * s.z) * float(m.get("thick", 0.003)) * 0.6
+				else:
+					v *= 0.55
+				mass += v * dens
+	mass = clampf(mass, 0.05, 400.0)
+	ent_node.set_meta("ws_mass", mass)
+	return mass
+
+
+## Konvexa höljen (i världen) för ett föremåls komponenter; de minsta slås ihop.
+func _hull_shapes(ent_node: Node3D, max_n: int) -> Array:
+	var items: Array = []
+	for mi: MeshInstance3D in _meshes(ent_node):
+		var xf := mi.global_transform
+		for si: int in mi.mesh.get_surface_count():
+			for c: Dictionary in _comps(mi, si):
+				var v: PackedVector3Array = c["v"]
+				if v.size() < 9:
+					continue
+				var box := F.bounds(c)
+				var pts := F.hull_points({"outer": c, "inner": F.soup()}, 32)
+				var g := PackedVector3Array()
+				for p: Vector3 in pts:
+					g.append(xf * p)
+				items.append([box.get_volume() + box.size.length() * 1e-4, g])
+	items.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+	var out: Array = []
+	var rest := PackedVector3Array()
+	for i: int in items.size():
+		if i < max_n - 1:
+			out.append(items[i][1])
+		else:
+			rest.append_array(items[i][1] as PackedVector3Array)
+	if rest.size() >= 4:
+		var thin := PackedVector3Array()
+		var step := maxi(1, rest.size() / 48)
+		for i: int in range(0, rest.size(), step):
+			thin.append(rest[i])
+		out.append(thin)
+	return out
+
+
+## Konvexa former i nodens egen (ortonormerade) ram.
+func _local_shapes(n: Node3D, max_n: int) -> Array:
+	var inv := Transform3D(n.global_transform.basis.orthonormalized(), n.global_transform.origin).affine_inverse()
+	var out: Array = []
+	for pts: PackedVector3Array in _hull_shapes(n, max_n):
+		var local := PackedVector3Array()
+		for p: Vector3 in pts:
+			local.append(inv * p)
+		var cs := ConvexPolygonShape3D.new()
+		cs.points = local
+		out.append(cs)
+	return out
+
+
+## Tavlor och lampor: gungar kring sin upphängning, lossnar efter "strength" träffar.
+func _hang_hit(ent_node: Node3D, hang: Dictionary, at: Vector3, j: Vector3) -> void:
+	var id := ent_node.get_instance_id()
+	var hn := ent_node.get_node_or_null(String(hang.get("node", "Hang"))) as Node3D
+	if hn == null:
+		return
+	if not _hang.has(id):
+		var ready: Array = hn.get_meta("ws_hang_shapes", [])
+		if ready.is_empty():
+			ready = _local_shapes(hn, 8)
+		if ready.is_empty():
+			return
+		var e: Dictionary = ent_node.get_meta("entity", {})
+		var body := _new_body({"entity": String(e.get("id", "")), "kind": String(e.get("kind", "")), "variant": int(e.get("variant", 0)), "depth": 0, "joint": true})
+		var hx := hn.global_transform
+		add_child(body)
+		body.global_transform = Transform3D(hx.basis.orthonormalized(), hx.origin)
+		body.set_meta("entity", e)
+		hn.reparent(body, true)
+		for cs: Variant in ready:
+			var sh := CollisionShape3D.new()
+			sh.shape = cs as Shape3D
+			body.add_child(sh)
+		body.mass = clampf(_mass_of(hn, {}), 0.3, 30.0)
+		body.angular_damp = 0.4
+		var anchor := StaticBody3D.new()
+		add_child(anchor)
+		anchor.global_position = hx.origin
+		var joint := PinJoint3D.new()
+		add_child(joint)
+		joint.global_position = hx.origin
+		joint.node_a = joint.get_path_to(anchor)
+		joint.node_b = joint.get_path_to(body)
+		_hang[id] = {"body": body, "joint": joint, "anchor": anchor, "hits": 0}
+		_drop_static(ent_node)
+	var h: Dictionary = _hang[id]
+	h["hits"] = int(h["hits"]) + 1
+	var b: DebrisBody = h["body"]
+	b.sleeping = false
+	b.freeze = false
+	if int(h["hits"]) >= int(hang.get("strength", 2)) and is_instance_valid(h["joint"]):
+		(h["joint"] as Node).queue_free()
+		(h["anchor"] as Node).queue_free()
+		b.info.erase("joint")
+		_play("knock", at, -12.0, 0.05)
+	b.apply_impulse(j * 1.5, at - b.global_position)
+
+
+## Något slog i något: går det sönder?
+func landed(body: DebrisBody, speed: float, at: Vector3) -> void:
+	if not is_instance_valid(body):
+		return
+	var info := body.info
+	var mat_id: String = info.get("material", "")
+	if info.has("piece"):
+		var m: Dictionary = mats.get(mat_id, {})
+		_sound_for(m, "land", at, clampf(-26.0 + speed * 4.0, -30.0, -6.0), 0.04)
+		var fall := float(m.get("fall_mps", 0.0))
+		var p: Dictionary = info["piece"]
+		if fall > 0.0 and speed > fall * 1.6 and int(info.get("depth", 1)) < 3 and float(p["volume"]) > 6e-6:
+			_rebreak(body, speed, at)
+		return
+	# helt föremål: spröda delar nära kontakten går sönder
+	fell.emit({"entity": info.get("entity", ""), "kind": info.get("kind", ""), "variant": info.get("variant", 0), "speed": speed, "at": at})
+	var any := false
+	for mi: MeshInstance3D in _meshes(body):
+		var e: Dictionary = {}
+		var en := _entity_root(mi)
+		if en != null:
+			e = en.get_meta("entity", {})
+		var brk := break_of(e)
+		for si: int in mi.mesh.get_surface_count():
+			var mat2 := material_of(_surface_name(mi.mesh, si), brk, _manifest(e))
+			var m2: Dictionary = mats.get(mat2, {})
+			var fall2 := float(m2.get("fall_mps", 0.0))
+			if fall2 <= 0.0 or speed < fall2:
+				continue
+			var comps := _comps(mi, si)
+			for ci: int in range(comps.size() - 1, -1, -1):
+				var cb := _global_box(mi, F.bounds(comps[ci] as Dictionary))
+				if cb.grow(0.25).has_point(at) or cb.get_center().distance_to(at) < 0.35:
+					var local := mi.global_transform.affine_inverse() * at
+					local = F.bounds(comps[ci] as Dictionary).get_center().lerp(local, 0.5)
+					var res := {"entity": String(e.get("id", "")), "kind": String(e.get("kind", "")), "variant": int(e.get("variant", 0)), "material": mat2,
+						"at": at, "cause": "fall", "surface": _surface_name(mi.mesh, si), "value": brk.get("value_sek", 0)}
+					_fracture(mi, si, ci, m2, mat2, _surface_name(mi.mesh, si), local, clampf(speed / 6.0, 0.2, 1.0),
+						Vector3.DOWN, {"cause": "fall", "energy": speed, "depth": 0}, e)
+					res["broke"] = true
+					broke.emit(res)
+					any = true
+	if not any:
+		_play("thud", at, clampf(-24.0 + speed * 3.0, -26.0, -4.0), 0.1)
+
+
+func _rebreak(body: DebrisBody, speed: float, at: Vector3) -> void:
+	# högst en ny uppdelning åt gången (de görs i huvudtråden och är små)
+	if _clock - _last_rebreak < 0.05:
+		return
+	_last_rebreak = _clock
+	var t_rb := Time.get_ticks_usec()
+	_rebreak_now(body, speed, at)
+	_prof("rebreak", t_rb)
+
+
+func _rebreak_now(body: DebrisBody, speed: float, at: Vector3) -> void:
+	var info := body.info
+	if info.has("rebreaking"):
+		return
+	info["rebreaking"] = true
+	var p: Dictionary = info["piece"]
+	var m: Dictionary = mats.get(String(info["material"]), {})
+	# hela biten (yta + brottytor) blir en soppa som delas igen, i bakgrunden
+	var s := (p["outer"] as Dictionary).duplicate(true)
+	var inner: Dictionary = p["inner"]
+	s["v"].append_array(inner["v"])
+	s["n"].append_array(inner["n"])
+	s["c"].append_array(inner["c"])
+	s["u"].append_array(inner["u"])
+	var job := {"type": "piece", "soup": s, "local": body.global_transform.affine_inverse() * at,
+		"seed": Rng.hash32(body.get_instance_id() ^ (_n * 7919)), "m": m, "body": body, "speed": speed, "at": at,
+		"inner": _lin(m.get("inner", [0.8, 0.8, 0.8]) as Array)}
+	_n += 1
+	job["task"] = WorkerThreadPool.add_task(_compute_rebreak.bind(job), false, "rebreak")
+	_jobs.append(job)
+
+
+static func _compute_rebreak(job: Dictionary) -> void:
+	var s: Dictionary = job["soup"]
+	var parts := F.voronoi(s, F.seeds(F.bounds(s), job["local"] as Vector3, 3, int(job["seed"]), 0.5, 0.4),
+		{"mode": "solid", "inner": job["inner"]})
+	for q: Dictionary in parts:
+		q["hull"] = F.hull_points(q, 12)
+	job["pieces"] = parts
+
+
+func _finish_rebreak(job: Dictionary) -> void:
+	var body: DebrisBody = job["body"] if is_instance_valid(job["body"]) else null
+	if body == null:
+		return
+	var info := body.info
+	var m: Dictionary = job["m"]
+	var speed: float = job["speed"]
+	var at: Vector3 = job["at"]
+	var mi := body.get_child(0) as MeshInstance3D
+	var outer_mat: Material = mi.get_active_material(0) if mi != null else null
+	var inner_mat := _inner_mat(String(info["material"]), outer_mat, job["inner"] as Color)
+	var xf := body.global_transform
+	var st := Rng.Stream.new(int(job["seed"]))
+	for q: Dictionary in job["pieces"]:
+		if float(q["volume"]) < MIN_PIECE_VOL:
+			continue
+		_spawn_q.append({"piece": q, "mat_id": info["material"], "sname": String(info.get("surface", "")),
+			"depth": int(info.get("depth", 1)) + 1, "kind": info.get("kind", ""), "outer": outer_mat, "inner": inner_mat,
+			"m": m, "vol": q["volume"], "xf": Transform3D(xf.basis, xf * (q["center"] as Vector3)),
+			"v": body.linear_velocity * 0.3 + Vector3(st.rng(-1, 1), st.rng(0.3, 1.2), st.rng(-1, 1)) * speed * 0.25,
+			"w": Vector3(st.rng(-1, 1), st.rng(-1, 1), st.rng(-1, 1)) * 8.0})
+	_burst(at, Vector3.UP, String(info["material"]), 8)
+	_sound_for(m, "sound", at, -14.0 + speed, 0.05)
+	_bodies.erase(body)
+	body.queue_free()
+
+
+func settled(body: DebrisBody) -> void:
+	if not is_instance_valid(body) or body.info.has("joint"):
+		return
+	body.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+	body.freeze = true
+
+
+## Håller antalet kroppar nere: de äldsta som legat stilla förlorar sin kollision.
+func _budget() -> void:
+	_bodies = _bodies.filter(func(b: Variant) -> bool: return is_instance_valid(b))
+	var extra := _bodies.size() - max_bodies
+	var i := 0
+	while extra > 0 and i < _bodies.size():
+		var b: DebrisBody = _bodies[i]
+		if b.info.has("piece") and (b.freeze or b.sleeping or b.age > 6.0):
+			# biten ligger kvar som ett mesh utan fysik
+			var mesh_n := b.get_child(0) as Node3D
+			if mesh_n != null:
+				var xf := mesh_n.global_transform
+				mesh_n.reparent(self)
+				mesh_n.global_transform = xf
+			_bodies.remove_at(i)
+			b.queue_free()
+			extra -= 1
+			continue
+		i += 1
+
+
+## När något under försvinner (hyllplan, bord) faller det som stod på det.
+func _wake_above(box: AABB, except: Node) -> void:
+	var top := box.end.y
+	var probe := AABB(Vector3(box.position.x - 0.02, top - 0.06, box.position.z - 0.02), Vector3(box.size.x + 0.04, 0.5, box.size.z + 0.04))
+	for b_v: Variant in _bodies:
+		if not is_instance_valid(b_v):
+			continue
+		var b: DebrisBody = b_v
+		if b.freeze and probe.has_point(b.global_position):
+			b.freeze = false
+			b.sleeping = false
+	for n: Node in _entity_nodes(world):
+		if n == except or _body_of(n) != null:
+			continue
+		var nb := _node_box(n as Node3D)
+		if nb.size == Vector3.ZERO:
+			continue
+		if absf(nb.position.y - top) < 0.08 and nb.intersects(probe) and nb.size.y < 1.2:
+			var brk := break_of(n.get_meta("entity", {}) as Dictionary)
+			if String(brk.get("anchor", "rest")) == "rest":
+				var b := promote(n as Node3D, brk)
+				if b != null:
+					b.sleeping = false
+
+
+# ============================================================ kolliderare
+
+func _colliders_near(at: Vector3, r: float) -> void:
+	if ctx != null and ctx.get("structure") != null:
+		var stc: Object = ctx.structure
+		var walls: Array = stc.walls
+		for i: int in walls.size():
+			if _walls_done.has(i):
+				continue
+			var w: Dictionary = walls[i]
+			var a: Vector2 = w["a"]
+			var b: Vector2 = w["b"]
+			var q := Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), a, b)
+			if q.distance_to(Vector2(at.x, at.z)) > r + 2.0:
+				continue
+			_walls_done[i] = true
+			var len := a.distance_to(b)
+			if len < 0.01:
+				continue
+			var sb := StaticBody3D.new()
+			var sh := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(len, float(w["y1"]) - float(w["y0"]), maxf(float(w["t"]), 0.05))
+			sh.shape = bs
+			sb.add_child(sh)
+			add_child(sb)
+			var mid := (a + b) * 0.5
+			sb.global_position = Vector3(mid.x, (float(w["y0"]) + float(w["y1"])) * 0.5, mid.y)
+			sb.rotation.y = -atan2(b.y - a.y, b.x - a.x)
+		var walks: Array = stc.walks
+		for i: int in walks.size():
+			if _walks_done.has(i):
+				continue
+			var wk: Dictionary = walks[i]
+			var rc: Rect2 = wk["rect"]
+			if not rc.grow(r + 2.0).has_point(Vector2(at.x, at.z)):
+				continue
+			_walks_done[i] = true
+			if String(wk.get("axis", "")) != "":
+				continue # ramper (trappor) hoppas över
+			var sb := StaticBody3D.new()
+			var sh := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(rc.size.x, 0.1, rc.size.y)
+			sh.shape = bs
+			sb.add_child(sh)
+			add_child(sb)
+			sb.global_position = Vector3(rc.get_center().x, float(wk["y0"]) - 0.05, rc.get_center().y)
+	if _ground == null and ctx != null and ctx.has_method("height"):
+		_ground = StaticBody3D.new()
+		var sh := CollisionShape3D.new()
+		sh.shape = WorldBoundaryShape3D.new()
+		_ground.add_child(sh)
+		add_child(_ground)
+		_ground.global_position = Vector3(0, float(ctx.height(at.x, at.z)), 0)
+	for n: Node in _entity_nodes(world):
+		if (n as Node3D).global_position.distance_to(at) < r + 1.5:
+			_static_for(n as Node3D)
+
+
+func _static_for(n: Node3D) -> void:
+	var id := n.get_instance_id()
+	if _statics.has(id) or _body_of(n) != null or not n.is_inside_tree():
+		return
+	# träffytorna förbereds här (under laddningen), så att första skottet inte hackar
+	for mi: MeshInstance3D in _meshes(n):
+		var mk := mi.mesh.get_instance_id()
+		if not _tri.has(mk):
+			_trimesh_from(mi.mesh, _mdata(mi.mesh))
+	var box := _node_box(n)
+	if box.size == Vector3.ZERO or _largest(box.size) > 6.0:
+		_statics[id] = null # skal och terräng: structure sköter dem
+		return
+	var shapes := _hull_shapes(n, 40)
+	var sb := StaticBody3D.new()
+	add_child(sb)
+	# i föremålets egen ram: formerna kan flyttas över till en kropp om det börjar röra sig
+	sb.global_transform = Transform3D(n.global_transform.basis.orthonormalized(), n.global_transform.origin)
+	var inv := sb.global_transform.affine_inverse()
+	var keep: Array = []
+	for pts: PackedVector3Array in shapes:
+		var local := PackedVector3Array()
+		for p: Vector3 in pts:
+			local.append(inv * p)
+		var cs := ConvexPolygonShape3D.new()
+		cs.points = local
+		var sh := CollisionShape3D.new()
+		sh.shape = cs
+		sb.add_child(sh)
+		keep.append(cs)
+	sb.set_meta("shapes", keep)
+	_statics[id] = sb
+	# hängande del (tavla, taklampa): formen i upphängningens ram görs också nu
+	for hname: String in ["Hang", "Pendant"]:
+		var hn := n.get_node_or_null(hname) as Node3D
+		if hn != null and not hn.has_meta("ws_hang_shapes"):
+			hn.set_meta("ws_hang_shapes", _local_shapes(hn, 8))
+			_mass_of(hn, {})
+
+
+func _drop_static(n: Node) -> void:
+	var id := n.get_instance_id()
+	if _statics.has(id):
+		var sb: Variant = _statics[id]
+		if sb != null and is_instance_valid(sb):
+			(sb as Node).queue_free()
+		_statics.erase(id)
+
+
+func _refresh_static(n: Node3D) -> void:
+	if n == null or _body_of(n) != null:
+		return
+	if _statics.has(n.get_instance_id()):
+		_drop_static(n)
+		_static_for(n)
+
+
+# ============================================================ syn och ljud
+
+func _mark(mi: MeshInstance3D, at: Vector3, nrm: Vector3, kind: int, m: Dictionary, size: float) -> void:
+	_mark_on(mi, at, nrm, kind, m, size)
+
+
+func _mark_on(parent: Node3D, at: Vector3, nrm: Vector3, kind: int, m: Dictionary, size: float) -> void:
+	if parent == null:
+		return
+	var q := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	q.mesh = quad
+	q.set_meta("ws_no_pick", true)
+	if not _mat_cache.has("mark"):
+		var sm := ShaderMaterial.new()
+		sm.shader = MARK_SHADER
+		_mat_cache["mark"] = sm
+	q.material_override = _mat_cache["mark"]
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(q)
+	var n := nrm.normalized() if nrm.length() > 0.1 else Vector3.BACK
+	var up := Vector3.UP if absf(n.y) < 0.95 else Vector3.RIGHT
+	var x := up.cross(n).normalized()
+	var y := n.cross(x)
+	var spin := Basis(n, float(_n) * 2.39996)
+	q.global_transform = Transform3D(spin * Basis(x, y, n), at + n * 0.0015)
+	q.set_instance_shader_parameter("kind", kind)
+	q.set_instance_shader_parameter("seed", float(_n % 997) * 0.37)
+	var inner := _lin(m.get("inner", [0.6, 0.6, 0.6]) as Array)
+	q.set_instance_shader_parameter("base", Vector3(inner.r, inner.g, inner.b))
+
+
+## Partiklar: glitter av glas, damm av puts och trä, flisor, tygludd.
+func _burst(at: Vector3, nrm: Vector3, mat_id: String, amount: int) -> void:
+	if amount <= 0:
+		return
+	var m: Dictionary = mats.get(mat_id, {})
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.amount = clampi(amount, 4, 80)
+	p.lifetime = 1.4
+	p.explosiveness = 0.95
+	p.direction = nrm if nrm.length() > 0.1 else Vector3.UP
+	p.spread = 70.0
+	p.initial_velocity_min = 0.6
+	p.initial_velocity_max = 2.8
+	p.gravity = Vector3(0, -9.0, 0)
+	p.damping_min = 0.5
+	p.damping_max = 2.0
+	var brittle := bool(m.get("brittle", false))
+	var dusty := String(m.get("mode", "")) in ["crumble", "split", "tear"]
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.006, 0.006) if brittle else Vector2(0.012, 0.012)
+	p.mesh = quad
+	p.scale_amount_min = 0.4
+	p.scale_amount_max = 1.6
+	p.angular_velocity_min = -400.0
+	p.angular_velocity_max = 400.0
+	var inner := _lin(m.get("inner", [0.8, 0.8, 0.8]) as Array)
+	p.material_override = _burst_mat(mat_id, inner, brittle)
+	add_child(p)
+	p.global_position = at
+	p.emitting = true
+	if dusty:
+		var d := CPUParticles3D.new()
+		d.one_shot = true
+		d.amount = 10
+		d.lifetime = 2.2
+		d.explosiveness = 0.9
+		d.direction = p.direction
+		d.spread = 50.0
+		d.initial_velocity_min = 0.2
+		d.initial_velocity_max = 0.7
+		d.gravity = Vector3(0, -0.25, 0)
+		d.damping_min = 1.5
+		d.damping_max = 3.0
+		var dq := QuadMesh.new()
+		dq.size = Vector2(0.09, 0.09)
+		d.mesh = dq
+		d.scale_amount_min = 0.6
+		d.scale_amount_max = 1.8
+		var grad := Gradient.new()
+		grad.set_color(0, Color(1, 1, 1, 0.35))
+		grad.set_color(1, Color(1, 1, 1, 0.0))
+		d.color_ramp = grad
+		d.material_override = _dust_mat(mat_id, inner)
+		add_child(d)
+		d.global_position = at
+		d.emitting = true
+		get_tree().create_timer(2.6).timeout.connect(d.queue_free)
+	get_tree().create_timer(1.8).timeout.connect(p.queue_free)
+
+
+func _lights_off(n: Node) -> void:
+	for c: Node in n.find_children("*", "Light3D", true, false):
+		(c as Light3D).visible = false
+	if n is Light3D:
+		(n as Light3D).visible = false
+
+
+func _sound_for(m: Dictionary, key: String, at: Vector3, db: float, gap: float = 0.0) -> void:
+	if m.has(key):
+		_play(String(m[key]), at, db, gap)
+
+
+func _play(sid: String, at: Vector3, db: float, gap: float = 0.0) -> void:
+	if audio == null or not audio.has_method("play"):
+		return
+	if gap > 0.0 and _clock - float(_sound_t.get(sid, -9.0)) < gap:
+		return
+	_sound_t[sid] = _clock
+	audio.play(sid, [at.x, at.y, at.z], db)
+
+
+func _inner_mat(mat_id: String, outer: Material, inner_c: Color) -> Material:
+	var m: Dictionary = mats.get(mat_id, {})
+	if mat_id in ["glass", "mirror", "bulb"] and outer != null:
+		return outer
+	var key := "inner_" + mat_id
+	if not _mat_cache.has(key):
+		var sm := StandardMaterial3D.new()
+		sm.vertex_color_use_as_albedo = true
+		sm.roughness = 0.55 if bool(m.get("brittle", false)) else 0.9
+		_mat_cache[key] = sm
+	return _mat_cache[key]
+
+
+func _burst_mat(mat_id: String, inner: Color, brittle: bool) -> Material:
+	var key := "burst_" + mat_id
+	if not _mat_cache.has(key):
+		var sm := ShaderMaterial.new()
+		sm.shader = PARTICLE_SHADER
+		sm.set_shader_parameter("kind", 1 if brittle else 2)
+		sm.set_shader_parameter("tint", Color(inner.r, inner.g, inner.b).linear_to_srgb())
+		_mat_cache[key] = sm
+	return _mat_cache[key]
+
+
+func _dust_mat(mat_id: String, inner: Color) -> Material:
+	var key := "dust_" + mat_id
+	if not _mat_cache.has(key):
+		var sm := ShaderMaterial.new()
+		sm.shader = PARTICLE_SHADER
+		sm.set_shader_parameter("kind", 0)
+		sm.set_shader_parameter("tint", Color(inner.r, inner.g, inner.b).linear_to_srgb())
+		_mat_cache[key] = sm
+	return _mat_cache[key]
+
+
+static func _lin(c: Array) -> Color:
+	return Color(float(c[0]), float(c[1]), float(c[2])).srgb_to_linear()
+
+
+# ============================================================ hjälp
+
+func _entity_root(n: Node) -> Node3D:
+	var p := n
+	while p != null and p != world:
+		if p.has_meta("entity"):
+			return p as Node3D
+		p = p.get_parent()
+	return null
+
+
+func _entity_nodes(root: Node) -> Array:
+	var out: Array = []
+	if root == null:
+		return out
+	for holder: Node in root.get_children():
+		if holder.has_meta("entity") and holder is Node3D:
+			out.append(holder)
+		elif holder.name == "Objects" or holder is DebrisBody:
+			for c: Node in holder.get_children():
+				if c.has_meta("entity") and c is Node3D:
+					out.append(c)
+	return out
+
+
+## Kindens "break" för just den här entitetens variant: by_variant[v] skriver över,
+## value_sek_by_variant / mass_kg_by_variant ger värde och massa per variant.
+func break_of(e: Dictionary) -> Dictionary:
+	var man := _manifest(e)
+	var base: Dictionary = man.get("break", {})
+	if base.is_empty():
+		return base
+	var v := int(e.get("variant", 0))
+	var key := "%s|%d" % [String(e.get("kind", "")), v]
+	if _brk_cache.has(key):
+		return _brk_cache[key]
+	var out := base.duplicate()
+	var over: Dictionary = (base.get("by_variant", {}) as Dictionary).get(str(v), {})
+	for k: Variant in over:
+		out[k] = over[k]
+	for pair: Array in [["value_sek_by_variant", "value_sek"], ["mass_kg_by_variant", "mass_kg"]]:
+		var arr: Array = base.get(pair[0], [])
+		if v < arr.size():
+			out[pair[1]] = arr[v]
+	_brk_cache[key] = out
+	return out
+
+
+func _manifest(e: Dictionary) -> Dictionary:
+	if e.is_empty() or not e.has("kind"):
+		return {}
+	var cat: Object = Catalog.shared()
+	return cat.get_entry(cat.resolve(String(e["kind"]), "kind"))
+
+
+func _meshes(n: Node) -> Array:
+	var out: Array = []
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and not n.has_meta("ws_no_pick"):
+		out.append(n)
+	for c: Node in n.get_children():
+		if c is CollisionShape3D or c is DebrisBody:
+			continue
+		out.append_array(_meshes(c))
+	return out
+
+
+func _node_box(n: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for mi: MeshInstance3D in _meshes(n):
+		var b := mi.global_transform * mi.get_aabb()
+		if first:
+			box = b
+			first = false
+		else:
+			box = box.merge(b)
+	return box
+
+
+func _global_box(mi: Node3D, local: AABB) -> AABB:
+	return mi.global_transform * local

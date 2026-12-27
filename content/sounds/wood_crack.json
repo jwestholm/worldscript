@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.wood_crack", "type": "sound", "summary": "Trä som spricker och splittras.", "tags": ["wood", "break"], "recipe": "crack", "synth": {"seconds": 0.8, "hz": 850.0, "snaps": 8}, "variants": 3, "gain_db": -2}

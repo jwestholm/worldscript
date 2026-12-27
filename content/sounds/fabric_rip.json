@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.fabric_rip", "type": "sound", "summary": "Tyg som rivs eller får ett hål.", "tags": ["fabric", "break"], "recipe": "rip", "synth": {"seconds": 0.35, "hz": 1800.0}, "variants": 3, "gain_db": -6}

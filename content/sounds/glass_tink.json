@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.glass_tink", "type": "sound", "summary": "Glasskärva som landar och klirrar.", "tags": ["glass", "land"], "recipe": "knock", "synth": {"count": 1, "thump_hz": 4200.0, "thump_d": 0.025, "noise_hz": 7000.0, "click": 0.5, "gap_s": 0.05}, "variants": 4, "gain_db": -8}

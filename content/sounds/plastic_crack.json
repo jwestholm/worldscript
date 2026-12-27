@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.plastic_crack", "type": "sound", "summary": "Plast som spricker: ihåligt knak.", "tags": ["plastic", "break"], "recipe": "crack", "synth": {"seconds": 0.5, "hz": 1500.0, "snaps": 4, "snap_d": 0.008, "body_hz": 320.0, "body": 0.4}, "variants": 3, "gain_db": -4}

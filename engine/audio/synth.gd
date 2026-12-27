@@ -6,9 +6,10 @@ extends RefCounted
 const Rng = preload("res://engine/core/rng.gd")
 
 const SR := 22050
-const VERSION := 9 # höj när ett recept ändras (ogiltigförklarar cachen)
+const VERSION := 10 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
-	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring", "scream", "stinger", "bell", "sob", "baby"]
+	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring", "scream", "stinger", "bell", "sob", "baby",
+	"shot", "shatter", "crack", "rip"]
 
 
 static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloat32Array:
@@ -46,6 +47,10 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		"thunder": x = _thunder(p, rs)
 		"ring": x = _ring(p, rs)
 		"bell": x = _bell(p, rs)
+		"shot": x = _shot(p, rs)
+		"shatter": x = _shatter(p, rs)
+		"crack": x = _crack(p, rs)
+		"rip": x = _rip(p, rs)
 		_:
 			x = PackedFloat32Array()
 			x.resize(SR / 10)
@@ -987,4 +992,90 @@ static func _thunder(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 			_svf_step(sc, nz, _fc(lerpf(5000.0, 900.0, t / 0.6)), 0.7)
 			crack = (nz * 0.3 + sc[1]) * exp(-t / 0.07) * 0.9 + sc[0] * exp(-t / 0.3) * 1.2
 		x[i] = (s[0] * 2.2 + s[1] * 0.8 + s2[1] * 0.25 * near) * a + crack * near
+	return x
+
+
+## Skott (ADR 0007): skarp knall, kort tryckstöt och mekaniskt klick. power 0..1 (luftgevär .. krut).
+static func _shot(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = p.get("seconds", 0.9)
+	var x := _buf(dur)
+	var power: float = p.get("power", 0.7)
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var s2 := PackedFloat32Array([0.0, 0.0, 0.0])
+	var ph := 0.0
+	for i in x.size():
+		var t := float(i) / SR
+		var nz := rs.rng(-1.0, 1.0)
+		_svf_step(s, nz, _fc(3800.0), 0.7)
+		_svf_step(s2, nz, _fc(900.0), 0.8)
+		var crack := (s[2] * 1.2 + nz * 0.4) * exp(-t / (0.004 + 0.006 * power))
+		var body := s2[1] * exp(-t / (0.03 + 0.05 * power)) * power
+		ph += TAU * (70.0 + 120.0 * exp(-t / 0.01)) / SR
+		var thump := sin(ph) * exp(-t / (0.04 + 0.05 * power)) * (0.4 + 0.8 * power)
+		x[i] = crack + body * 0.8 + thump
+	# mekaniken: ett litet metalliskt klick strax före
+	_hit(x, 0.0, {"thump_hz": 2400.0, "thump_d": 0.004, "noise_hz": 6000.0, "noise_d": 0.003, "click": 0.6}, rs, 0.25)
+	return x
+
+
+## Något sprött som splittras: inharmoniska toner (glas högt och långt, porslin lägre och kort),
+## ett brak, och skärvor som faller och klirrar en stund efteråt.
+static func _shatter(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = p.get("seconds", 1.6)
+	var x := _buf(dur)
+	var modes: Array = p.get("modes", [2900.0, 4300.0, 5600.0, 7100.0])
+	var ring: float = p.get("ring_s", 0.22)
+	for i in x.size():
+		var t := float(i) / SR
+		var v := 0.0
+		for m in modes.size():
+			v += sin(TAU * float(modes[m]) * rs.rng(0.997, 1.003) * t + float(m)) * exp(-t / (ring / (m + 1))) / (m + 1)
+		x[i] = v * float(p.get("ring_amp", 0.45))
+	_hit(x, 0.0, {"thump_hz": p.get("thump_hz", 260.0), "thump_d": p.get("thump_d", 0.02), "noise_hz": p.get("noise_hz", 5000.0),
+		"noise_d": p.get("noise_d", 0.025), "click": 1.0, "grains": int(p.get("grains", 40)), "grain_s": p.get("grain_s", 0.25),
+		"grain_hz": p.get("grain_hz", 6000.0)}, rs, 1.0)
+	var lo: float = p.get("shard_lo", 2500.0)
+	var hi: float = p.get("shard_hi", 6500.0)
+	var n := int(p.get("shards", 18))
+	for k in n:
+		var tk := rs.rng(0.12, dur - 0.25) * (0.35 + 0.65 * rs.f())
+		_hit(x, tk, {"thump_hz": rs.rng(lo, hi), "thump_d": float(p.get("shard_d", 0.012)), "noise_hz": hi, "noise_d": 0.004, "click": 0.4},
+			rs, rs.rng(0.08, 0.35) * (1.0 - tk / dur))
+	return x
+
+
+## Trä som spricker: en serie torra knäppar genom en resonans, ibland ett utdraget knak.
+static func _crack(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = p.get("seconds", 0.8)
+	var x := _buf(dur)
+	var hz: float = p.get("hz", 900.0)
+	var n := int(p.get("snaps", 7))
+	var t := 0.0
+	for k in n:
+		var a := rs.rng(0.4, 1.0) * (1.0 if k == 0 else 0.7)
+		_hit(x, t, {"thump_hz": hz * rs.rng(0.5, 1.4), "thump_d": float(p.get("snap_d", 0.012)), "noise_hz": hz * 3.0,
+			"noise_d": 0.008, "click": 0.9, "grains": 6, "grain_s": 0.05, "grain_hz": hz * 4.0}, rs, a)
+		t += rs.rng(0.006, 0.05) * (1.0 + float(k) * 0.4)
+		if t > dur - 0.2:
+			break
+	# det tunga: själva stycket som släpper
+	_hit(x, 0.0, {"thump_hz": float(p.get("body_hz", 140.0)), "thump_d": 0.05, "noise_hz": 1200.0, "noise_d": 0.03, "click": 0.3}, rs, float(p.get("body", 0.6)))
+	return x
+
+
+## Tyg eller papper som rivs: korniga, filtrerade brusstötar som avtar.
+static func _rip(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = p.get("seconds", 0.45)
+	var x := _buf(dur)
+	var hz: float = p.get("hz", 2600.0)
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var grain := 0.0
+	for i in x.size():
+		var t := float(i) / SR
+		if rs.f() < 0.004:
+			grain = rs.rng(0.4, 1.0)
+		grain *= 0.9985
+		_svf_step(s, rs.rng(-1.0, 1.0), _fc(hz * (1.0 - 0.3 * t / dur)), 0.6)
+		x[i] = s[1] * (0.25 + grain) * _env(t, 0.01, dur * 0.45)
+	_hit(x, 0.0, {"thump_hz": 400.0, "thump_d": 0.01, "noise_hz": hz, "noise_d": 0.01, "click": 0.6}, rs, 0.5)
 	return x

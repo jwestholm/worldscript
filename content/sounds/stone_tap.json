@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.stone_tap", "type": "sound", "summary": "Sten eller kakel som slår i.", "tags": ["stone", "land"], "recipe": "knock", "synth": {"count": 1, "thump_hz": 1400.0, "thump_d": 0.02, "noise_hz": 3800.0, "click": 0.6, "gap_s": 0.05}, "variants": 3, "gain_db": -8}

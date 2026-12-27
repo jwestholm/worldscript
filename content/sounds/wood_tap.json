@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.wood_tap", "type": "sound", "summary": "Träbit som slår i golvet.", "tags": ["wood", "land"], "recipe": "knock", "synth": {"count": 1, "thump_hz": 320.0, "thump_d": 0.035, "noise_hz": 1600.0, "click": 0.5, "gap_s": 0.05}, "variants": 4, "gain_db": -6}

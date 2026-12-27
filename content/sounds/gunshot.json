@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.gunshot", "type": "sound", "summary": "Skott: skarp knall och tryckstöt.", "tags": ["shot", "gun", "break"], "recipe": "shot", "synth": {"seconds": 0.9, "power": 0.75}, "variants": 3, "gain_db": 0}

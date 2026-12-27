@@ -1,0 +1,28 @@
+{
+ "catalog": 1,
+ "id": "home_vessel",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Kärl och småsaker i ett modernt svenskt hem (PANG!): hög klar glasvas med tulpaner (0), glaserad keramikvas (1), glasskål (2), dricksglas (3), vinglas på fot (4), grön vinflaska med pappersetikett och kork (5), porslinsmugg med öra (6), trave med tre tallrikar (7), keramikskål med frukt (8), glaskaraff (9), terrakottakruka med svärmorstunga på ett fat (10) och ljuslykta av glas med blockljus (11). Glas och porslin är dubbla skal med rundad kant så att skärvorna ser rätt ut; varje tallrik, frukt och blad är en egen del som kan lossna.",
+ "tags": ["home", "modern", "interior", "vase", "glass", "porcelain", "ceramic", "bottle", "mug", "plate", "fruit", "plant", "candle", "breakable", "pang"],
+ "footprint_m": [0.3, 0.3],
+ "height_m": 0.45,
+ "solid": false,
+ "variants": 12,
+ "params": {
+  "color": {"type": "any", "default": [], "doc": "huvudfärg [r,g,b] sRGB eller #rrggbb: glasets ton (0, 2-4, 9), glasyren (1, 6-8), etikettens färgband (5), krukans lera (10), ljusets vax (11); tomt ger variantens egen"},
+  "size": {"type": "num", "min": 0.5, "max": 2.0, "default": 1.0, "doc": "skala mot verklig storlek (1 = vanlig storlek, t.ex. vasen 30 cm, tallrikarna 27 cm)"},
+  "flowers": {"type": "bool", "default": true, "doc": "tulpaner i glasvasen (0)"},
+  "lift_m": {"type": "num", "min": 0.0, "max": 3.0, "default": 0.0, "doc": "höjd över golvet där föremålet står (t.ex. 0.75 på ett bord) när det ställs ut med structure.place"}
+ },
+ "break": {
+  "material": "glass",
+  "surfaces": {"cork": "wood", "petals": "plant", "wick": "fabric"},
+  "loose": ["porcelain", "food", "plant"],
+  "anchor": "rest",
+  "value_sek": 249,
+  "value_sek_by_variant": [399, 549, 299, 59, 129, 159, 149, 297, 449, 249, 329, 199],
+  "mass_kg_by_variant": [1.1, 1.3, 0.8, 0.25, 0.16, 1.3, 0.35, 1.8, 2.2, 0.6, 2.4, 0.9]
+ }
+}

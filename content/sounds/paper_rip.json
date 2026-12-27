@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.paper_rip", "type": "sound", "summary": "Papper som rivs.", "tags": ["paper", "break"], "recipe": "rip", "synth": {"seconds": 0.3, "hz": 3600.0}, "variants": 3, "gain_db": -6}

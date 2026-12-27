@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.soft_tap", "type": "sound", "summary": "Något mjukt som landar.", "tags": ["soft", "land"], "recipe": "knock", "synth": {"count": 1, "thump_hz": 90.0, "thump_d": 0.04, "noise_hz": 700.0, "click": 0.05, "gap_s": 0.05}, "variants": 2, "gain_db": -10}

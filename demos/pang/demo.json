@@ -1,0 +1,36 @@
+{
+ "demo": 1,
+ "title": "PANG!",
+ "summary": "Ett hem fullt av saker. Klicka för att skjuta: allt går sönder, faller och krossas på riktigt. Fem skott per rum, skadan räknas i kronor.",
+ "worlds_dir": "worlds",
+ "start_world": "prylar.json",
+ "player": {
+  "eye_m": 1.6,
+  "walk_mps": 1.6,
+  "fly_mps": 4.0,
+  "radius_m": 0.3,
+  "quality": "High",
+  "shoot": {
+   "energy_j": 120,
+   "impulse_ns": 0.9,
+   "penetration": 2,
+   "sound": "gunshot",
+   "db": -4
+  }
+ },
+ "views": [
+  {
+   "name": "Prylarna",
+   "pos": [
+    10,
+    1.9,
+    24
+   ],
+   "look_at": [
+    10,
+    0.6,
+    16
+   ]
+  }
+ ]
+}

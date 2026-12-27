@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.plastic_tap", "type": "sound", "summary": "Plastbit som slår i.", "tags": ["plastic", "land"], "recipe": "knock", "synth": {"count": 1, "thump_hz": 800.0, "thump_d": 0.02, "noise_hz": 2400.0, "click": 0.5, "gap_s": 0.05}, "variants": 3, "gain_db": -8}

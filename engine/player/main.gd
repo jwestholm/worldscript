@@ -26,6 +26,7 @@ const Mood = preload("res://engine/presentation/mood.gd")
 const Grade = preload("res://engine/presentation/grade.gd")
 const StartMenu = preload("res://engine/player/start_menu.gd")
 const Reader = preload("res://engine/player/reader.gd")
+const Breakables = preload("res://engine/damage/breakables.gd")
 
 var demo_path := "res://demos/skogen/demo.json"
 var demo: Dictionary = {}
@@ -66,6 +67,9 @@ var _drop := {} ## den tappade ficklampan (torch_drop): {t, s, from, land, hit}
 var _torch_body: Node3D
 var stereo: MeshInstance3D ## 3D-läget (av som standard): demo.stereo {mode, disp_px, zero_m}, --stereo <läge>, tangent 3D = V
 var reflections: Node3D # speglar och glas (engine/presentation/reflections.gd)
+var breakables: Node3D # saker som går sönder (engine/damage/breakables.gd); på när demot har player.shoot
+var _shoot_cfg: Dictionary = {} # demo.player.shoot: musen siktar, vänsterklick skjuter, högerknapp tittar
+var game: Node = null # demots spelregler (demo.game: sökväg till ett skript med setup(main, breakables))
 var avatar: Node3D # spelarens kropp, bara synlig i speglar
 var dread: Node # rädsla: hjärta, andning, synfält, bildfel (demo.player.dread)
 var _end_card: Control
@@ -1171,6 +1175,24 @@ func _apply_build(res: Dictionary) -> void:
 	reflections.name = "Reflections"
 	world_root.add_child(reflections)
 	reflections.setup(cam, world_root, ctx, style.profile, torch)
+	_shoot_cfg = demo.get("player", {}).get("shoot", {})
+	breakables = null
+	if not _shoot_cfg.is_empty() or "--breakables" in OS.get_cmdline_user_args():
+		breakables = Breakables.new()
+		breakables.name = "Breakables"
+		world_root.add_child(breakables)
+		breakables.setup(ctx, world_root, audio, style.profile)
+		if not _shoot_cfg.is_empty() and cli["shot"] == "":
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			Input.set_default_cursor_shape(Input.CURSOR_CROSS)
+	if demo.has("game") and breakables != null:
+		if game == null:
+			var gs: Script = load(String(demo["game"]))
+			if gs != null:
+				game = gs.new()
+				add_child(game)
+		if game != null and game.has_method("setup"):
+			game.call("setup", self, breakables, demo.get("game_data", {}))
 	weather = Weather.new()
 	weather.name = "Weather"
 	world_root.add_child(weather)
@@ -1344,6 +1366,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return # startmenyns knappar tar emot tangenter och mus själva
 	if editor != null and not menu.visible and _edit_input(event):
 		return
+	if not _shoot_cfg.is_empty() and not menu.visible and _shoot_input(event):
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if menu.visible:
 			return
@@ -1422,6 +1446,44 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_view(cur_view + 1)
 			JOY_BUTTON_DPAD_LEFT:
 				_set_view(cur_view - 1, -1)
+
+
+## Skjutläget (demo.player.shoot): pekaren syns och siktar, vänsterklick skjuter dit,
+## högerknappen hålls nere för att vrida på huvudet.
+func _shoot_input(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event
+		if mb.button_index == MOUSE_BUTTON_RIGHT:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if mb.pressed else Input.MOUSE_MODE_VISIBLE
+			return true
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+				shoot_at(mb.position)
+			return true
+	return false
+
+
+## Ett skott genom en punkt på skärmen. Svarar med träffen från breakables ({} = bom).
+func shoot_at(screen: Vector2) -> Dictionary:
+	if breakables == null or cam == null:
+		return {}
+	if game != null and game.has_method("can_shoot") and not bool(game.call("can_shoot")):
+		if game.has_method("click"):
+			game.call("click")
+		return {}
+	var o := cam.project_ray_origin(screen)
+	var d := cam.project_ray_normal(screen)
+	if audio != null:
+		audio.play(String(_shoot_cfg.get("sound", "gunshot")), "near", float(_shoot_cfg.get("db", -4.0)))
+	var hit: Dictionary = breakables.shoot(o, d, _shoot_cfg)
+	if game != null and game.has_method("shot"):
+		game.call("shot", hit)
+	return hit
+
+
+## Ställer kameran i en av demots vyer (för spelskript).
+func set_view(i: int) -> void:
+	_set_view(i)
 
 
 func _notification(what: int) -> void:
@@ -2039,6 +2101,19 @@ func _do_shot() -> void:
 		wait = 200
 	for i in wait:
 		await get_tree().process_frame
+	# --fire "u:v;u:v": skott genom punkter på skärmen (andelar 0..1) med --fire-gap sekunders mellanrum
+	var fi := ua.find("--fire")
+	if fi >= 0 and fi + 1 < ua.size() and breakables != null:
+		var gi := ua.find("--fire-gap")
+		var gap := float(ua[gi + 1]) if gi >= 0 else 0.8
+		for spec: String in ua[fi + 1].split(";"):
+			var uv := spec.split(":")
+			if uv.size() < 2:
+				continue
+			var sp := Vector2(float(uv[0]), float(uv[1])) * get_viewport().get_visible_rect().size
+			var hit := shoot_at(sp)
+			print("FIRE %s -> %s %s %s broke=%s" % [spec, hit.get("kind", "-"), hit.get("surface", ""), hit.get("material", ""), hit.get("broke", false)])
+			await get_tree().create_timer(gap).timeout
 	# --wait-s N: vänta N sekunder (spelad tid) till, t.ex. för att fånga en händelse mitt i
 	var ws := ua.find("--wait-s")
 	if ws >= 0 and ws + 1 < ua.size():

@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.metal_tap", "type": "sound", "summary": "Metallbit som slår i.", "tags": ["metal", "land"], "recipe": "metal", "synth": {"seconds": 0.5}, "variants": 3, "gain_db": -10}

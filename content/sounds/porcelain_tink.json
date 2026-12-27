@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.porcelain_tink", "type": "sound", "summary": "Porslinsskärva som landar.", "tags": ["porcelain", "land"], "recipe": "knock", "synth": {"count": 1, "thump_hz": 2300.0, "thump_d": 0.018, "noise_hz": 4500.0, "click": 0.5, "gap_s": 0.05}, "variants": 4, "gain_db": -8}

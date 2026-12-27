@@ -1,0 +1,27 @@
+{
+ "catalog": 1,
+ "id": "home_clock",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Modern rund väggklocka, 31 cm (PANG!): ram av oljad ek, svart eller vit plast, vit urtavla med tim- och minutstreck, tunt glas framför, svarta visare och röd sekundvisare. Hänger på en spik och kan sätta sig snett, gunga och falla; glaset krossas, tavlan rivs och visarna lossnar.",
+ "tags": ["home", "modern", "interior", "wall", "clock", "glass", "breakable", "pang"],
+ "footprint_m": [0.32, 0.05],
+ "height_m": 0.32,
+ "solid": false,
+ "variants": 1,
+ "wall_fit": false,
+ "params": {
+  "rim": {"type": "enum", "values": ["oak", "black", "white"], "default": "oak", "doc": "ramen: oljad ek, svart eller vit plast"},
+  "time": {"type": "string", "default": "10:10", "doc": "visarnas tid HH:MM"},
+  "hang_y": {"type": "num", "min": 0.5, "max": 3.0, "default": 1.7, "doc": "urtavlans mitt över golvet (spiken sitter 12 cm ovanför)"}
+ },
+ "break": {
+  "material": "plastic",
+  "loose": ["metal"],
+  "anchor": "wall",
+  "hang": {"node": "Hang", "strength": 1},
+  "mass_kg": 0.9,
+  "value_sek": 449
+ }
+}

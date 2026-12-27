@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.soft_splat", "type": "sound", "summary": "Något mjukt som går sönder (frukt, jord).", "tags": ["soft", "break"], "recipe": "knock", "synth": {"count": 1, "thump_hz": 120.0, "thump_d": 0.03, "noise_hz": 900.0, "click": 0.1, "seconds": 0.4}, "variants": 2, "gain_db": -6}
