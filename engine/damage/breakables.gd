@@ -2855,13 +2855,12 @@ func _burst_mat(mat_id: String, inner: Color, brittle: bool) -> Material:
 	return _mat_cache[key]
 
 
+## Dammoln: samma mjuka puff som röken, i materialets färg (shaderns egen billboard syntes knappt).
 func _dust_mat(mat_id: String, inner: Color) -> Material:
 	var key := "dust_" + mat_id
 	if not _mat_cache.has(key):
-		var sm := ShaderMaterial.new()
-		sm.shader = PARTICLE_SHADER
-		sm.set_shader_parameter("kind", 0)
-		sm.set_shader_parameter("tint", Color(inner.r, inner.g, inner.b).linear_to_srgb())
+		var sm := (_smoke_mat() as StandardMaterial3D).duplicate() as StandardMaterial3D
+		sm.albedo_color = Color(inner.r, inner.g, inner.b).linear_to_srgb()
 		_mat_cache[key] = sm
 	return _mat_cache[key]
 
