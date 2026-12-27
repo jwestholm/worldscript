@@ -20,6 +20,12 @@ kedjereaktion) kommer från skjutbanans PANG!; grafiken och fysiken är WorldScr
   vet ingenting om kronor; spelet lyssnar på `struck`, `broke` och `fell`.
 - Priser och namn: kindens `break` (`value_sek(_by_variant)`, `name(_by_variant)`); äldre kinder
   utan `break` får sina i demots `game_data.names` / `prices`.
+- Fakturan: det som går sönder ersätts, det som skadas lagas (en andel), tyg med hål lagas; en
+  utbytbar del (`break.part_share`, t.ex. ugnsluckans glas) kostar sin andel. Ett skott kostar ett
+  föremål en gång (det dyraste, om kulan går genom glaset och in i ugnen); det som välts eller krossas
+  av något annat är kedjereaktion och ersätts.
+- Det som vilar på något som krossas faller (frukten när skålen går, böckerna när hyllplanet går,
+  skärmen när bordslampans fot går); lossnar glödlampan slocknar lampan och rummet blir mörkare.
 
 ## Granska
 
@@ -47,6 +53,7 @@ Två lägen:
 
 Allt närmare kameran än dukens plan syns inte och skotten börjar i dukens plan. Lägg dukens plan 0,3 m
 innanför väggen (0,5 m vid fönsterväggar: gardiner och element sticker ut), annars skär planet karmar och
-gardiner. En vy: `{"name": "Köket", "screen": [15.75, 11.4], "toward": [19.4, 11.4], "scale": 2.85}`;
+gardiner. Smala rum med liten skala kan lyfta duken med `screen_bottom_m` (arbetsrummet: 0,45 m, så att
+fönstret syns). En vy: `{"name": "Köket", "screen": [15.75, 11.45], "toward": [19.4, 11.45], "scale": 2.7}`;
 golvhöjden mäts på några ställen in i rummet. Testet `skjutbanevy` kontrollerar skalan och att skottet går
 dit man siktar (Camera3D.project_ray_normal tar inte med frustum_offset, därför RangeView.ray).
