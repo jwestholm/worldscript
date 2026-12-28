@@ -151,8 +151,7 @@ def build_balloons(text, want, name, out):
     demo["summary"] = text
     demo["game_data"] = {"balloons": want["balloons"], "shot_s": float(want["shot_s"]), "misses": want["misses"],
                          "levels": want["levels"], "colors": want["colors"], "power_color": want["power"][1],
-                         "speed": want["speed"], "radius_px": want["radius"],
-                         "seed": hashlib.sha1(text.strip().encode()).hexdigest()[:8]}
+                         "speed": want["speed"], "radius_px": want["radius"]}   # inget frö: nytt parti varje gång
     return demo
 
 

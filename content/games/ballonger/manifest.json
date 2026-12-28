@@ -15,5 +15,5 @@
    "power_color": {"type": "any", "default": [1.0, 0.84, 0.25]},
    "speed": {"type": "num", "min": 0.3, "max": 3.0, "default": 1.0, "doc": "ballongernas fart (1 = originalets 28-46 bildpunkter/s)"},
    "title": {"type": "string", "default": "POP THE BALLOON"},
-   "seed": {"type": "string", "default": "pop_the_balloon", "doc": "slumpen (samma frö ger samma spel)"}}
+   "seed": {"type": "string", "default": "", "doc": "tomt: nytt parti varje gång; ett frö ger samma parti varje gång (prov)"}}
 }

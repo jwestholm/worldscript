@@ -12,7 +12,11 @@ extends CanvasLayer
 ## hunnit flyga när träffen kommer fram.
 
 const RangeView = preload("res://engine/player/range_view.gd")
+const BalloonKind = preload("res://content/kinds/party_balloon/kind.gd")
 const REF_W := 1280.0
+const HOLE_PX := 3.0 # kulhålets radie i spelytans bildpunkter (4,5 mm på en 90 cm duk är ~6 px bred)
+const LATE_S := 0.6 # så länge efter tiden ett skott får komma fram (det small före, frysningen och kameran tar tid)
+const AGAIN_S := 4.0 # vinnarskärmen står minst så länge innan ett skott börjar om
 const HIST_S := 1.0
 const POWERS := ["score100", "score100", "score250", "score500", "big", "small", "slow", "fast", "dir_left", "dir_right",
 	"dir_up", "dir_down", "chaos", "freeze", "lightning", "bomb", "random"]
@@ -50,6 +54,9 @@ var _band: ColorRect
 var _ref_h := 720.0
 var _pops_this_frame := 0
 var _made := 0
+var _age_s := 0.0 # skottets ålder medan det avgörs (powerups prövas också där ballongerna var)
+var _over_at := 0.0
+var _again_shown := false
 
 
 func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
@@ -78,7 +85,12 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 # ------------------------------------------------------------------ regler (samma som skjutbanans pop_the_balloon)
 
 func reset_game() -> void:
-	rng.seed = hash(String(data.get("seed", "pop_the_balloon")))
+	# eget frö = samma parti varje gång (prov, tester); annars nytt varje gång, som originalet
+	var sd := String(data.get("seed", ""))
+	if sd != "":
+		rng.seed = hash(sd)
+	else:
+		rng.randomize()
 	mods = {1: _mods0(), 2: _mods0()}
 	score = {1: 0, 2: 0}
 	misses = {1: 0, 2: 0}
@@ -225,14 +237,22 @@ func _end(title: String, reason: String) -> void:
 	phase = "game_over"
 	over_title = title
 	over_reason = reason
-	_show(title, reason + "\nSkjut för att spela igen", Color(1, 0.95, 0.7))
+	_over_at = _clock
+	_again_shown = false
+	_show(title, reason, Color(1, 0.95, 0.7))
 
 
 ## Ett skott på punkten (spelytans bildpunkter). Ballongerna prövas där de var för age_s sedan.
 func resolve_shot(x: float, y: float, age_s: float = 0.0) -> Dictionary:
 	if phase != "live":
 		return {}
+	# skottet gick för age_s sedan: efter tiden räknas det som TIME OUT, tidsbonusen räknas från när det small
+	var shot_t := _clock - age_s - turn_started
+	if shot_t > float(cfg["shot_s"]):
+		_time_out()
+		return {"result": "timeout"}
 	phase = "processing"
+	_age_s = age_s
 	var hits: Array = []
 	for b: Dictionary in balloons:
 		if b["alive"] and _contains(b, x, y, age_s):
@@ -249,7 +269,7 @@ func resolve_shot(x: float, y: float, age_s: float = 0.0) -> Dictionary:
 			_pop_player(b, player)
 		for b: Dictionary in enemy:
 			_pop_player(b, 0)
-		var left := maxf(0.0, float(cfg["shot_s"]) - (_clock - turn_started))
+		var left := maxf(0.0, float(cfg["shot_s"]) - shot_t)
 		var bonus := int(left) * 5
 		score[player] += bonus
 		var det: Array = ["1 egen" if own.size() == 1 else "%d egna" % own.size(), "tidsbonus +%d" % bonus]
@@ -273,12 +293,36 @@ func resolve_shot(x: float, y: float, age_s: float = 0.0) -> Dictionary:
 	return {"result": "miss"}
 
 
+## Träff om kulhålet når ballongens form som den ritas (kindens profil: smal nertill vid knuten, bredast en bit
+## över mitten; originalets ellips r x 1,22r var bredare nertill än ballongen).
 func _contains(b: Dictionary, x: float, y: float, age_s: float) -> bool:
 	var p := _back(b, age_s)
-	var r := radius_of(b)
-	var dx := (x - p.x) / maxf(1.0, r)
-	var dy := (y - p.y) / maxf(1.0, r * 1.22)
-	return dx * dx + dy * dy <= 1.0
+	var r := maxf(1.0, radius_of(b))
+	var yu := -(y - p.y) / r # uppåt positiv, i radier
+	var prof: Array = BalloonKind.PROF
+	var lo: Array = prof[0]
+	var hi: Array = prof[prof.size() - 1]
+	var tol := HOLE_PX / r
+	if yu < float(lo[1]) - tol or yu > float(hi[1]) + tol:
+		return false
+	return absf(x - p.x) <= half_width(clampf(yu, float(lo[1]), float(hi[1]))) * r + HOLE_PX
+
+
+## Ballongens halva bredd (i radier) på höjden yu (radier, uppåt positiv).
+static func half_width(yu: float) -> float:
+	var prof: Array = BalloonKind.PROF
+	for i: int in range(1, prof.size()):
+		var a: Array = prof[i - 1]
+		var c: Array = prof[i]
+		if yu <= float(c[1]):
+			var t := clampf((yu - float(a[1])) / maxf(float(c[1]) - float(a[1]), 1e-6), 0.0, 1.0)
+			return lerpf(float(a[0]), float(c[0]), t)
+	return 0.0
+
+
+## Där ballongen var när skottet som avgörs nu gick.
+func _pos(b: Dictionary) -> Vector2:
+	return _back(b, _age_s)
 
 
 func _miss() -> void:
@@ -287,8 +331,9 @@ func _miss() -> void:
 
 func _apply_power(b: Dictionary) -> String:
 	var pw := String(b["power"])
-	var px := float(b["x"])
-	var py := float(b["y"])
+	var at := _pos(b)
+	var px := at.x
+	var py := at.y
 	_kill(b)
 	var me := player
 	var other := 2 if me == 1 else 1
@@ -328,7 +373,7 @@ func _apply_power(b: Dictionary) -> String:
 			var own := 0
 			var enemy := 0
 			for x: Dictionary in balloons:
-				if x["alive"] and x["kind"] == "player" and Vector2(x["x"], x["y"]).distance_to(Vector2(px, py)) <= 175.0:
+				if x["alive"] and x["kind"] == "player" and _pos(x).distance_to(Vector2(px, py)) <= 175.0:
 					if int(x["owner"]) == me:
 						own += 1
 						_pop_player(x, me)
@@ -385,7 +430,7 @@ func _random_power(me: int, other: int) -> String:
 
 
 func _near(x: float, y: float, owner: int, r: float) -> Array:
-	return balloons.filter(func(b: Dictionary) -> bool: return b["alive"] and b["kind"] == "player" and int(b["owner"]) == owner and Vector2(b["x"], b["y"]).distance_to(Vector2(x, y)) <= r)
+	return balloons.filter(func(b: Dictionary) -> bool: return b["alive"] and b["kind"] == "player" and int(b["owner"]) == owner and _pos(b).distance_to(Vector2(x, y)) <= r)
 
 
 func _pop_player(b: Dictionary, score_owner: int) -> void:
@@ -421,11 +466,12 @@ func _pop_sound() -> void:
 func step(dt: float) -> void:
 	if phase != "live":
 		return
-	if _clock - turn_started >= float(cfg["shot_s"]):
-		phase = "processing"
-		_miss()
-		_phase("result", 1.35, "TIME OUT!", "MISS %d/%d" % [misses[player], int(cfg["misses"])], Color(1.0, 0.45, 0.4))
+	# en stund extra: ett skott som small före tiden kan vara på väg (frysningen, kameran)
+	if _clock - turn_started >= float(cfg["shot_s"]) + LATE_S:
+		_time_out()
 		return
+	if _clock - turn_started >= float(cfg["shot_s"]):
+		return # tiden är ute: ballongerna står still medan sena skott kommer fram
 	if _clock < freeze_until:
 		return
 	var lm := 1.0 + float(level - 1) * 0.018
@@ -469,6 +515,12 @@ func step(dt: float) -> void:
 		b["x"] = float(b["x"]) + float(b["vx"]) * mul * dt
 		b["y"] = float(b["y"]) + float(b["vy"]) * mul * dt
 		_bounce(b)
+
+
+func _time_out() -> void:
+	phase = "processing"
+	_miss()
+	_phase("result", 1.35, "TIME OUT!", "MISS %d/%d" % [misses[player], int(cfg["misses"])], Color(1.0, 0.45, 0.4))
 
 
 func _bounce(b: Dictionary) -> void:
@@ -521,10 +573,17 @@ func can_shoot() -> bool:
 	return phase == "live"
 
 
-## Skott utanför NU-tiden: efter slutet börjar det om.
+## Skott utanför NU-tiden: när vinnarskärmen stått en stund börjar det om (ett vilset skott eller en dubbel
+## träff direkt efter sista skottet tar inte bort den innan någon hunnit läsa).
 func click() -> void:
 	print("[POP] skott utanför NU-tiden (%s)" % phase)
-	if phase == "game_over":
+	if phase == "game_over" and _clock - _over_at >= AGAIN_S:
+		reset_game()
+
+
+## R börjar om (som originalet; skjutbanan skickar KEY R).
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_R and main != null:
 		reset_game()
 
 
@@ -554,12 +613,29 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_pops_this_frame = 0
+	_follow_window()
+	if phase == "game_over" and not _again_shown and _clock - _over_at >= AGAIN_S:
+		_again_shown = true
+		_show(over_title, over_reason + "\nSkjut för att spela igen", Color(1, 0.95, 0.7))
 	if phase in ["intro", "count3", "count2", "count1", "now", "result"] and _clock >= phase_until:
 		_advance()
 	step(delta)
 	_remember()
 	_place_nodes()
 	_update_hud()
+
+
+## Fönstret byter form: spelytans höjd följer med och ballongerna behåller sin plats i bilden.
+func _follow_window() -> void:
+	var rh := _ref_height()
+	if absf(rh - _ref_h) < 0.5:
+		return
+	var k := rh / maxf(_ref_h, 1.0)
+	for b: Dictionary in balloons:
+		b["y"] = float(b["y"]) * k
+		for h: Array in b["hist"]:
+			h[2] = float(h[2]) * k
+	_ref_h = rh
 
 
 func _ref_height() -> float:

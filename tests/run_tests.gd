@@ -1265,9 +1265,11 @@ func _test_ballonger() -> void:
 	fresh.call([mk.call(1, 500.0, 400.0)])
 	r = g.call("resolve_shot", 100.0, 600.0)
 	_ok(r.get("result") == "miss" and int((g.get("misses") as Dictionary)[1]) == 2, "inget: MISS")
-	# träffytan är en ellips, 1,22 gånger högre än bred (ballongens form)
+	# träffytan är ballongens form (smal nertill), plus kulhålets radie
 	var e: Dictionary = mk.call(1, 500.0, 400.0)
-	_ok(bool(g.call("_contains", e, 500.0, 400.0 + 24.0 * 1.15, 0.0)) and not bool(g.call("_contains", e, 500.0 + 24.0 * 1.15, 400.0, 0.0)), "träffytan: ellips 24 x 29 bildpunkter")
+	_ok(bool(g.call("_contains", e, 500.0, 400.0 + 24.0 * 1.15, 0.0)) and not bool(g.call("_contains", e, 500.0 + 24.0 * 1.15, 400.0, 0.0))
+		and bool(g.call("_contains", e, 500.0 + 24.0, 400.0, 0.0)) and not bool(g.call("_contains", e, 500.0 + 0.8 * 24.0, 400.0 + 0.65 * 24.0, 0.0)),
+		"träffytan: ballongens form (bredast 24 px, smal nertill) och kulhålet")
 	# rörliga mål: prövas där ballongen var när det small
 	g.set("_clock", 10.0)
 	e["hist"] = [[9.0, 400.0, 400.0], [10.0, 500.0, 400.0]]
@@ -1286,6 +1288,24 @@ func _test_ballonger() -> void:
 	g.set("turn_started", float(g.get("_clock")) - 21.0)
 	g.call("step", 0.016)
 	_ok(int((g.get("misses") as Dictionary)[1]) == 1 and String(g.get("phase")) == "result", "20 sekunder utan skott: TIME OUT och en miss")
+	# ett skott som small före tiden men kommer fram efter: räknas; ett som small efter: TIME OUT
+	g.call("reset_game")
+	fresh.call([mk.call(1, 500.0, 400.0)])
+	g.set("turn_started", float(g.get("_clock")) - 20.2)
+	g.call("step", 0.016)
+	r = g.call("resolve_shot", 500.0, 400.0, 0.4)
+	var late_ok: bool = r.get("result") == "pop"
+	fresh.call([mk.call(1, 500.0, 400.0)])
+	g.set("turn_started", float(g.get("_clock")) - 20.3)
+	r = g.call("resolve_shot", 500.0, 400.0, 0.1)
+	_ok(late_ok and r.get("result") == "timeout", "sent skott: smällen före tiden räknas, efter tiden blir det TIME OUT")
+	# vinnarskärmen står kvar en stund: ett skott direkt efter börjar inte om
+	g.call("_end", "SPELARE 1 VINNER!", "test")
+	g.call("click")
+	var kept := String(g.get("phase")) == "game_over"
+	g.set("_clock", float(g.get("_clock")) + 5.0)
+	g.call("click")
+	_ok(kept and String(g.get("phase")) == "intro", "vinnarskärmen: skott direkt efter tas inte, efter fyra sekunder börjar det om")
 	# blixten: egna ballonger inom 155 bildpunkter spricker
 	g.call("reset_game")
 	var pw: Dictionary = g.call("_make", 0, "power", "lightning")
