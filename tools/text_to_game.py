@@ -299,7 +299,8 @@ def enemy_paths(n, wave, tempo):
         path = [mk_gatan.STARTS[k % len(mk_gatan.STARTS)], mk_gatan.COVERS["far"][k % 4],
                 mk_gatan.COVERS["mid"][(k + 1) % 4], mk_gatan.COVERS["near"][(k + 2) % 4]]
         out.append({"path": [[round(x, 2), round(z, 2)] for x, z in path], "delay": round(i * gap, 2),
-                    "aim_s": round(aim + 0.2 * (i % 3), 2), "walk_mps": round(walk - 0.1 * (i % 2), 2)})
+                    "aim_s": round(aim + 0.2 * (i % 3), 2), "walk_mps": round(walk - 0.1 * (i % 2), 2),
+                    "hide_s": 1.0})   # hukar bakom skyddet en stund innan den reser sig och siktar
     return out
 
 

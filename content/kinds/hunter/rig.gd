@@ -1,7 +1,8 @@
 extends Node3D
 ## Procedurell humanoid-rigg: leder som noder, kroppsdelar som enkla meshar, animation i kod.
 ## Gränssnitt mot aktörssystemet: set_anim(namn, hastighet), look_at_point(värld) / clear_look().
-## Animationer: idle, walk, wave, look, aim (geväret mot axeln; med carry = "hands"). Lokalt: framåt = +Z.
+## Animationer: idle, walk, wave, look, aim (geväret mot axeln; med carry = "hands"), crouch (huka bakom skydd).
+## Lokalt: framåt = +Z.
 ## Kläder: outfit "hunter" (rutig flanell, jeans) eller "urban" (blågrått stadskamouflage: syns mot ljusa fasader och
 ## är ljust nog för att en skjutbanekamera ska se kulhål i det). carry: "back" (geväret på ryggen) eller "hands".
 ## hit_segments(): kroppen som kapslar i världen (huvud, kropp, armar, ben) för spel som träffar figuren.
@@ -20,7 +21,10 @@ var anim := "idle"
 var speed := 0.0
 var t := 0.0
 var phase := 0.0
-var w := {"walk": 0.0, "wave": 0.0, "look": 0.0, "aim": 0.0}
+var w := {"walk": 0.0, "wave": 0.0, "look": 0.0, "aim": 0.0, "crouch": 0.0}
+## Huk: lårets vinkel framåt från lodrätt (radianer); smalbenet lutar lika mycket bakåt, så fötterna står kvar under
+## höften, och höften sänks så att fötterna stannar på marken.
+const CROUCH_THIGH := 1.3
 var carry := "back"
 var _kick := 0.0 # rekyl: avtar efter ett skott
 var look_target = null # Vector3 eller null
@@ -152,6 +156,20 @@ func _process(delta: float) -> void:
 	_rx("r_knee", (0.65 * maxf(0.0, -cp)) * ww + 0.04)
 	_rx("l_ankle", -0.15 * sp * ww)
 	_rx("r_ankle", 0.15 * sp * ww)
+	# huka: lår framåt, smalben bakåt, fötterna plana, höften ned och bålen framåt
+	var cw: float = w["crouch"]
+	if cw > 0.01:
+		var a := CROUCH_THIGH * cw
+		var thigh := absf((j["l_knee"] as Node3D).position.y)
+		var shin := absf((j["l_ankle"] as Node3D).position.y)
+		var phi := asin(clampf(thigh * sin(a) / maxf(shin, 0.01), -1.0, 1.0))
+		for s: String in ["l", "r"]:
+			_rx(s + "_hip", -a)
+			_rx(s + "_knee", a + phi)
+			_rx(s + "_ankle", -phi)
+		(j["pelvis"] as Node3D).position.y -= (thigh + shin) - (thigh * cos(a) + shin * cos(phi))
+		(j["chest"] as Node3D).rotation.x += 0.3 * cw
+		(j["head"] as Node3D).rotation.x -= 0.2 * cw
 	# armar (motsatt benen), lätt böjda
 	if carry == "hands":
 		_hold_rifle(w["aim"], delta)

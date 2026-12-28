@@ -1200,6 +1200,16 @@ func _test_framryckning() -> void:
 		zones[String(sg[3])] = true
 		top = maxf(top, (sg[1] as Vector3).y)
 	_ok(segs.size() == 10 and zones.size() == 4 and top > 1.7 and top < 2.0, "fienden: tio kapslar (huvud, kropp, armar, ben), huvudet %.2f m upp" % top)
+	# huka (bakom skydd): huvudet minst en halvmeter lägre, fötterna kvar på marken
+	var foot0: float = (rig.get("j")["l_ankle"] as Node3D).global_position.y
+	rig.call("set_anim", "crouch", 0.0)
+	for _i: int in 4:
+		rig.call("_process", 1.0)
+	var top_c := 0.0
+	for sg: Array in rig.call("hit_segments"):
+		top_c = maxf(top_c, (sg[1] as Vector3).y)
+	var foot1: float = (rig.get("j")["l_ankle"] as Node3D).global_position.y
+	_ok(top_c < top - 0.5 and absf(foot1 - foot0) < 0.04, "fienden hukar: huvudet %.2f m upp (stående %.2f), foten %.2f -> %.2f m" % [top_c, top, foot0, foot1])
 	rig.free()
 	var CS := preload("res://engine/presentation/colorsafe.gd")
 	var lv: float = CS.camera_level(Color(0.5, 0.57, 0.62))

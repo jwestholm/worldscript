@@ -181,6 +181,7 @@ func _start_wave(i: int) -> void:
 		_root.add_child(rig)
 		var e := {"node": rig, "path": path, "i": 1, "state": "wait", "t": float(ed.get("delay", 0.0)),
 			"aim_s": float(ed.get("aim_s", 2.6)), "walk": float(ed.get("walk_mps", 1.8)), "warn": null,
+			"hide_s": float(ed.get("hide_s", 0.0)),
 			"pos": path[0], "yaw": 0.0, "hist": []}
 		e["yaw"] = _yaw_to(path[0], path[1])
 		_place(e)
@@ -209,9 +210,7 @@ func _step(e: Dictionary, delta: float) -> void:
 			var step := float(e["walk"]) * delta
 			if to.length() <= step:
 				e["pos"] = target
-				e["state"] = "aim"
-				e["t"] = float(e["aim_s"])
-				rig.call("set_anim", "aim", 0.0)
+				_take_cover(e)
 			else:
 				e["pos"] = pos + to.normalized() * step
 				e["yaw"] = _turn(float(e["yaw"]), atan2(to.x, to.y), 7.0 * delta)
@@ -224,12 +223,33 @@ func _step(e: Dictionary, delta: float) -> void:
 				e["warn"] = _warn(e)
 			if float(e["t"]) <= 0.0:
 				_enemy_fires(e)
+		"hide":
+			# hukar bakom skyddet; reser sig sedan och siktar
+			e["t"] = float(e["t"]) - delta
+			if float(e["t"]) <= 0.0:
+				e["state"] = "aim"
+				e["t"] = float(e["aim_s"])
+				rig.call("set_anim", "aim", 0.0)
 		"pause":
 			e["t"] = float(e["t"]) - delta
 			if float(e["t"]) <= 0.0:
 				e["state"] = "move"
 				rig.call("set_anim", "walk", float(e["walk"]))
 	_place(e)
+
+
+## Vid ett skydd: huka först (hide_s > 0), annars sikta direkt.
+func _take_cover(e: Dictionary) -> void:
+	var rig: Node3D = e["node"]
+	if float(e["hide_s"]) > 0.0:
+		e["state"] = "hide"
+		# lite olika länge vid varje skydd och för varje fiende (deterministiskt), så att de inte reser sig i takt
+		e["t"] = float(e["hide_s"]) * (0.7 + 0.6 * fposmod(float(e["i"]) * 0.618 + float(enemies.find(e)) * 0.414, 1.0))
+		rig.call("set_anim", "crouch", 0.0)
+	else:
+		e["state"] = "aim"
+		e["t"] = float(e["aim_s"])
+		rig.call("set_anim", "aim", 0.0)
 
 
 ## Fiendens läge sparas varje bildruta (spelets klocka, riggens plats och vridning) en sekund bakåt.
@@ -275,6 +295,8 @@ func _enemy_fires(e: Dictionary) -> void:
 		e["i"] = int(e["i"]) + 1
 		e["state"] = "pause"
 		e["t"] = 0.5
+	elif float(e["hide_s"]) > 0.0:
+		_take_cover(e) # sista skyddet: hukar, reser sig och skjuter igen
 	else:
 		e["t"] = float(e["aim_s"]) * 1.3 # sista skyddet: skjuter igen
 
