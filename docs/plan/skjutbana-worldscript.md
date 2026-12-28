@@ -57,7 +57,8 @@ PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`)
   - ballonger ("Ballongspel för två i en snöig park ...")
   - burkar ("Skjuta burkar på ett bord 30 meter bort, tre skott var, på vintern")
   - mål som dyker upp ("Prylar som dyker upp en i taget på ett bord 25 meter bort, fem sekunder, på hösten")
-  - Hösten var för mörk för kameran (16 % bra); nu har den ljust halmgult gräs (38-86 % bra).
+  - Höst och vår var för mörka för kameran (16-27 % bra). Nu har hösten ljust halmgult gräs och våren sommarens ljusa
+    gräs, både för burkarna och ballongerna (38-86 % bra, ingen vy markerad).
 - **PANG2!:**
   - inga människor eller fiender någonstans, inte ens i tavlorna (banlib vägrar)
   - bilden lever (moln, linsreflexer, tv:n), med stillbild som reserv (`WORLDSCRIPT_STILL=1`)
