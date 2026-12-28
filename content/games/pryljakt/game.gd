@@ -162,6 +162,18 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 	return super(o, d, age_s)
 
 
+## Som SKJUTPRYLAR, med den utpekade prylen först (live_check --targets siktar på första målet).
+func regions() -> Array:
+	var out: Array = super()
+	for k: int in out.size():
+		if String((out[k] as Array)[0]) == active and k > 0:
+			var a: Variant = out[k]
+			out.remove_at(k)
+			out.push_front(a)
+			break
+	return out
+
+
 func _restart() -> void:
 	active = ""
 	_point_at("")

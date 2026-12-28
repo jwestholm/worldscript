@@ -49,6 +49,7 @@ def main() -> int:
     log_pos = LOG.stat().st_size if LOG.exists() else 0
 
     regions_line = [""]
+    called = [False]   # PRYLJAKT pekade ut en pryl sedan förra skottet
 
     def new_log() -> list[str]:
         nonlocal log_pos
@@ -62,6 +63,8 @@ def main() -> int:
         for ln in lines:
             if "[WS] REGIONS " in ln:
                 regions_line[0] = ln
+            if "utpekning" in ln and "[PRYL]" in ln:
+                called[0] = True
         return lines
 
     def target_point():
@@ -102,6 +105,14 @@ def main() -> int:
     for i in range(a.n if a.targets else len(pts)):
         aim = ""
         if a.targets:
+            if called[0] or "pryljakt" in a.game:   # PRYLJAKT: vänta på nästa utpekning (pilen), skjut på den
+                called[0] = False
+                for _ in range(40):
+                    time.sleep(0.25)
+                    new_log()
+                    if called[0]:
+                        break
+                time.sleep(0.3)   # målen i ny ordning (den utpekade först) hinner komma i loggen
             for _ in range(20):   # målen syns bara under skjuttiden: vänta in nästa
                 new_log()
                 pt, aim = target_point()

@@ -22,7 +22,8 @@ PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`)
    spelytans läge och storlek utan `FEL`. Nio provskott utan vapen: skjutbanans träff mot
    WorldScripts `[WS] HIT`.
 2. Samma sak med `--game pop3d`, `--game skjutprylar3d` och `--game pryljakt3d`.
-3. `--game skjutprylar3d --targets --n 7`: provskotten hamnar mitt på burkarna i stället för i rutnätet.
+3. `--game skjutprylar3d --targets --n 7`: provskotten hamnar mitt på burkarna i stället för i rutnätet. Med
+   `--game pryljakt3d --targets --n 7` väntar provet på pilen och skjuter på den utpekade prylen (en hel omgång).
 4. Objektläget: lägg till `"object_regions": true` i skjutbanans `assets/games/skjutprylar3d/worldscript.json`
    och kör punkt 3 igen. Jämför `game` i raderna; skjutbanans terminal visar `[WORLDSCRIPT] objektfrågan: ...`.
 5. Sedan riktiga skott, i ordningen under "Dagens prov".
