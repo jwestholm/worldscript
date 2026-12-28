@@ -19,7 +19,9 @@ var _t := 0.0
 var _check := 0.0
 var _sun_base := -1.0
 var _sun_last := 1.0
-var _sources: Array = [] # [skärmpunkt, styrka 0..1 (tonas), mål 0..1, radie px, färg]
+var _sources: Array = [] # [skärmpunkt, styrka 0..1 (tonas), mål 0..1, radie px, färg, ljusets id, vikt, världspunkt]
+var _seen := {} # ljusets id -> 1 syns, 0 skymt (en stråle per bildruta, i tur och ordning)
+var _probe_i := 0
 var _ctl: Control = null
 var _still := false
 
@@ -49,7 +51,9 @@ func _process(delta: float) -> void:
 		if _check <= 0.0:
 			_check = CHECK_S
 			_find_sources()
+		_probe_one()
 		for s: Array in _sources:
+			s[2] = float(_seen.get(s[5], 0.0)) * float(s[6])
 			s[1] = move_toward(float(s[1]), float(s[2]), delta * 3.0)
 		_ctl.queue_redraw()
 
@@ -82,7 +86,6 @@ func _find_sources() -> void:
 	if cam == null:
 		return
 	var size := get_viewport().get_visible_rect().size
-	var brk: Variant = main.get("breakables")
 	var cands: Array = []
 	for n: Node in get_tree().get_nodes_in_group("ws_lamp_light"):
 		var l: Light3D = n
@@ -112,21 +115,32 @@ func _find_sources() -> void:
 		var c: Array = found[k][1]
 		var d: float = found[k][2]
 		var p: Vector3 = c[0]
-		var seen := 1.0
-		if brk != null and is_instance_valid(brk as Object) and (brk as Object).has_method("pick"):
-			# från ljuset mot kameran: börja utanför lampans egen skärm och sluta vid kamerans närplan (på en
-			# skjutbana sitter kameran bakom väggen, duken är närplanet)
-			var back := (cam.global_position - p).normalized()
-			var hit: Dictionary = (brk as Object).call("pick", p + back * 0.35, back, maxf(d - 0.35 - cam.near, 0.05))
-			if not hit.is_empty():
-				seen = 0.0
+		var lid := (c[3] as Object).get_instance_id()
 		var r := clampf(260.0 / maxf(d, 0.5), 18.0, 120.0) * float(c[1])
 		var prev := 0.0
 		for s: Array in _sources:
-			if (s[0] as Vector2).distance_to(sp) < 12.0:
+			if int(s[5]) == lid:
 				prev = float(s[1])
-		next.append([sp, prev, seen * float(c[1]), r, c[2]])
+		next.append([sp, prev, float(_seen.get(lid, 0.0)) * float(c[1]), r, c[2], lid, float(c[1]), p])
 	_sources = next
+
+
+## Skyms ljuskällan av något? En stråle per bildruta (aldrig alla på en gång), från ljuset mot kameran: börjar
+## utanför lampans egen skärm och slutar vid kamerans närplan (på en skjutbana är duken närplanet).
+func _probe_one() -> void:
+	if _sources.is_empty():
+		return
+	var brk: Variant = main.get("breakables")
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or brk == null or not is_instance_valid(brk as Object) or not (brk as Object).has_method("pick"):
+		return
+	_probe_i = (_probe_i + 1) % _sources.size()
+	var s: Array = _sources[_probe_i]
+	var p: Vector3 = s[7]
+	var d := cam.global_position.distance_to(p)
+	var back := (cam.global_position - p).normalized()
+	var hit: Dictionary = (brk as Object).call("pick", p + back * 0.35, back, maxf(d - 0.35 - cam.near, 0.05))
+	_seen[s[5]] = 0.0 if not hit.is_empty() else 1.0
 
 
 func _draw_flares() -> void:
