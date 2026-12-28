@@ -158,14 +158,17 @@ class Room:
         return self.w, along
 
     def kitchen(self, wall: str, start: float, sections, color: str = "white", counter: str = "white_stone",
-                uppers: bool = True, tiles: bool = True, hood_at: int = -1, gaps=()):
+                uppers: bool = True, tiles: bool = True, hood_at: int = -1, gaps=(), fridge: str = "steel"):
         """En köksrad längs väggen: sections = [(variant, bredd_m), ...] från start (meter längs väggen).
-        Väggskåp (3, var tredje vitrin 4) över bänkskåpen, kakel mellan, fläkt över spisen (variant 2)."""
+        Väggskåp (3, var tredje vitrin 4) över bänkskåpen, kakel mellan, fläkt över spisen (variant 2).
+        fridge: "steel" (fristående i rostfritt) eller "integrated" (högskåp med luckor i köksfärgen)."""
         pos = start
         n = len(sections)
         for i, (v, wd) in enumerate(sections):
             mid = pos + wd * 0.5
             data = {"color": color, "counter": counter, "width_m": wd}
+            if v == 5:
+                data["fridge"] = fridge
             if i == 0:
                 data["end_panel"] = "left" if wall in ("n", "e") else "right"
             if i == n - 1:

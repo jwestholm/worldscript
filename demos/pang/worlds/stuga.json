@@ -262,6 +262,7 @@
         "color": "butter",
         "counter": "birch",
         "width_m": 0.6,
+        "fridge": "steel",
         "end_panel": "left"
        }
       },

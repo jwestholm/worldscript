@@ -205,7 +205,7 @@ def villa() -> dict:
     m.put("potted_plant", 0, 0, 0, 0, place="window_sill", sill_offset_m=0.3, flower_color=PELARGON)
     m.put("radiator", 0, 0, 0, 0, place="each_window", condition=0.0)
     m.put("curtains", 0, 0, 0, 0, place="each_window", fabric=True, valance=False, color=LINEN)
-    b.view("Soffan", "vardag", (3.3, 4.35), (3.3, 0.0), scale=3.4, view_m=3.6)
+    b.view("Soffan", "vardag", (3.3, 4.27), (3.3, 0.0), scale=3.4, view_m=3.6)
     b.view("TV-väggen", "vardag", (3.3, 2.1), (3.3, 5.0), scale=3.0, view_m=3.5, screen_bottom_m=0.3)
     b.view("Matsalen", "matsal", (2.0, 4.45), (2.0, 0.0), scale=3.0, view_m=3.4)
     return b.save()
@@ -372,7 +372,7 @@ def stuga() -> dict:
     s.put("curtains", 0, 0, 0, 0, place="each_window", fabric=True, valance=False, color=PELARGON_WHITE)
     b.view("Stugköket", "kok", (3.0, 4.2), (2.9, 0.0), scale=2.8, view_m=3.2)
     b.view("Matbordet", "kok", (3.9, 3.3), (0.0, 3.3), scale=2.6, view_m=3.2)
-    b.view("Kammaren", "kammare", (2.0, 3.7), (2.0, 0.0), scale=2.8, view_m=3.2)
+    b.view("Kammaren", "kammare", (2.0, 3.6), (2.0, 0.0), scale=2.8, view_m=3.2)
     return b.save()
 
 

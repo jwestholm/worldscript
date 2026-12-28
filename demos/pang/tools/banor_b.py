@@ -129,7 +129,7 @@ def hotell() -> dict:
     r.put("home_lamp", 1.5, 3.3, 0, 3, place="ceiling", hang_m=0.15)
     fonster(r, curtain=LINEN)
     b.view("Sängen", "rum", (3.75, 3.3), (0.0, 3.3), scale=3.0, view_m=3.4)
-    b.view("Skrivbordet och tv:n", "rum", (2.3, 2.6), (4.6, 2.6), scale=3.2, view_m=3.2, floor_y=0.3)
+    b.view("Skrivbordet och tv:n", "rum", (2.4, 2.6), (4.6, 2.6), scale=3.2, view_m=3.2, floor_y=0.3)
     return b.save()
 
 

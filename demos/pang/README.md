@@ -80,7 +80,9 @@ Allt närmare kameran än dukens plan syns inte och skotten börjar i dukens pla
 innanför väggen (0,5 m vid fönsterväggar: gardiner och element sticker ut), annars skär planet karmar och
 gardiner. Smala rum med liten skala kan lyfta duken med `screen_bottom_m` (arbetsrummet: 0,45 m, så att
 fönstret syns). En vy: `{"name": "Köket", "screen": [15.75, 11.45], "toward": [19.4, 11.45], "scale": 2.7}`;
-golvhöjden mäts på några ställen in i rummet. Testet `skjutbanevy` kontrollerar skalan och att skottet går
+golvhöjden mäts på några ställen in i rummet. Skär dukens plan genom en möbel syns snittet (en ljus strimma från
+ett kylskåpshandtag, ett streck från en tv-bänk): `godot4 --headless --audio-driver Dummy --path . --script
+res://tools/range_cuts.gd -- res://demos/pang/demo.json` letar efter sådana och ska svara `RANGE_CUTS 0`. Testet `skjutbanevy` kontrollerar skalan och att skottet går
 dit man siktar (Camera3D.project_ray_normal tar inte med frustum_offset, därför RangeView.ray).
 
 ## Liv i bilden, inga människor

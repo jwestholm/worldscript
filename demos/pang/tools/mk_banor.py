@@ -28,7 +28,7 @@ def etta() -> dict:
     b = Bana("etta", "Studentettan", seed="0x5e11")
     r = b.room("rum", (0, 0, 5.6, 4.4), "living", windows=("n",), count=1, wall=WHITE, floor=BIRCH)
     # kokvrå längs östra väggen: kyl, diskbänk, spis, bänkskåp
-    r.kitchen("e", 0.9, [(5, 0.6), (1, 0.8), (2, 0.6), (0, 0.6)], color="white", counter="birch")
+    r.kitchen("e", 0.9, [(5, 0.6), (1, 0.8), (2, 0.6), (0, 0.6)], color="white", counter="birch", fridge="integrated")
     r.counter_item("e", 1.55, "kitchen_appliance", 3)
     r.counter_item("e", 2.9, "kitchen_appliance", 1)
     r.counter_item("e", 3.15, "kitchen_appliance", 2)
@@ -51,7 +51,7 @@ def etta() -> dict:
     r.on_wall("n", 1.2, "home_shelf", 0, fill=0.6)
     r.put("home_vessel", 4.6, 0.2, 0, 10, y_off=2.02)
     # soffa mot södra väggen, soffbord och virkad matta framför
-    r.put("home_sofa", 3.1, 4.0, 180, 2, color=SOFA_SAGE, accent=[0.96, 0.88, 0.55])
+    r.put("home_sofa", 3.45, 4.0, 180, 2, color=SOFA_SAGE, accent=[0.96, 0.88, 0.55])
     r.put("home_coffee_table", 3.1, 3.05, 0, 2)
     r.put("home_vessel", 2.95, 3.0, 0, 4, y_off=0.42)
     r.put("home_vessel", 3.25, 3.1, 0, 5, y_off=0.42)
@@ -65,7 +65,7 @@ def etta() -> dict:
     r.put("home_lamp", 2.8, 2.2, 0, 3, place="ceiling")
     r.put("radiator", 0, 0, 0, 0, place="each_window", condition=0.0)
     r.put("curtains", 0, 0, 0, 0, place="each_window", fabric=True, valance=False, color=LINEN)
-    b.view("Sängen", "rum", (4.75, 2.3), (0.0, 2.3), scale=2.9, view_m=3.4)
+    b.view("Sängen", "rum", (4.65, 2.3), (0.0, 2.3), scale=2.9, view_m=3.4)
     b.view("Kokvrån", "rum", (2.5, 2.3), (5.6, 2.3), scale=2.6, view_m=3.2)
     return b.save()
 

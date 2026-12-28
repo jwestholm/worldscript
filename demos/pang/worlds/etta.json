@@ -207,6 +207,7 @@
         "color": "white",
         "counter": "birch",
         "width_m": 0.6,
+        "fridge": "integrated",
         "end_panel": "left"
        }
       },
@@ -579,7 +580,7 @@
       {
        "kind": "home_sofa",
        "at": [
-        0.5536,
+        0.6161,
         0.9091
        ],
        "rot_deg": 180,

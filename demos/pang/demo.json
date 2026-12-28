@@ -404,7 +404,7 @@
    {
     "name": "Sängen",
     "screen": [
-     14.75,
+     14.65,
      12.3
     ],
     "toward": [
@@ -474,7 +474,7 @@
     "name": "Soffan",
     "screen": [
      13.3,
-     14.35
+     14.27
     ],
     "toward": [
      13.3,
@@ -583,7 +583,7 @@
     "name": "Kammaren",
     "screen": [
      16.6,
-     13.7
+     13.6
     ],
     "toward": [
      16.6,
@@ -610,7 +610,7 @@
    {
     "name": "Skrivbordet och tv:n",
     "screen": [
-     12.3,
+     12.4,
      12.6
     ],
     "toward": [

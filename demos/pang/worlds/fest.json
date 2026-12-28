@@ -261,6 +261,7 @@
         "color": "sage",
         "counter": "white_stone",
         "width_m": 0.6,
+        "fridge": "steel",
         "end_panel": "right"
        }
       },
