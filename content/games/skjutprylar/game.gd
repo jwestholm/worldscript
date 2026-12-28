@@ -85,6 +85,8 @@ func _start_match() -> void:
 
 
 func _next_station(n: int) -> int:
+	if main == null:
+		return 0 # prov utan spelare: rör inte det riktiga spelets stationsföljd
 	var k := 0
 	if FileAccess.file_exists(STATE_PATH):
 		k = int(FileAccess.get_file_as_string(STATE_PATH).strip_edges())
@@ -151,16 +153,18 @@ func _restart() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_R and main != null:
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo and k.keycode == KEY_R and main != null:
 		_restart()
+		get_viewport().set_input_as_handled() # spelarens egen R bygger annars en gång till och nollar matchen
 
 
 ## Kantregeln: missar strålen genom hålets mitt målen men når hålets kant ett mål, går skottet dit (världen tar det
 ## som vanligt: bucklan, knuffen, krossen). Annars tar världen skottet som det är.
 func intercept(o: Vector3, d: Vector3, _age_s: float = 0.0) -> Dictionary:
-	if phase != "live" or brk == null or not brk.has_method("pick"):
+	if phase != "live" or brk == null or not brk.has_method("entity_at"):
 		return {}
-	var mid: Dictionary = brk.call("pick", o, d, 80.0)
+	var mid: Dictionary = brk.call("entity_at", o, d, 80.0)
 	if _target_index(String(_entity_of(mid))) >= 0:
 		return {}
 	var cam := get_viewport().get_camera_3d()
@@ -169,17 +173,22 @@ func intercept(o: Vector3, d: Vector3, _age_s: float = 0.0) -> Dictionary:
 		return {}
 	var vs := get_viewport().get_visible_rect().size
 	var sp := cam.unproject_position(o + d * 2.0)
-	# hålets radie i bildpunkter: 4,5 mm på dukens bredd
-	var r_px := HOLE_MM * 0.0005 / maxf(float(g.get("w", 0.9)) * float(g.get("scale", 1.0)), 0.01) * vs.x
+	# hålets radie i bildpunkter: 4,5 mm på den riktiga duken (som originalet: hålet har verklig storlek, oberoende
+	# av världens skala och målets avstånd)
+	# (dukens höjd fyller fönstret när fönstret är bredare än duken: KEEP_HEIGHT i RangeView.apply)
+	var px_per_m := vs.y / maxf(float(g.get("h", 0.7)), 0.01) if cam.keep_aspect == Camera3D.KEEP_HEIGHT else vs.x / maxf(float(g.get("w", 0.9)), 0.01)
+	var r_px := HOLE_MM * 0.0005 * px_per_m
 	var best_d := INF
 	var best_ray: Array = []
 	for k: int in 12:
 		var a := TAU * float(k) / 12.0
 		var rr: Array = RangeView.ray(cam, g, sp + Vector2(cos(a), sin(a)) * r_px, vs)
-		var h: Dictionary = brk.call("pick", rr[0], rr[1], 80.0)
+		var h: Dictionary = brk.call("entity_at", rr[0], rr[1], 80.0)
 		if _target_index(String(_entity_of(h))) >= 0:
-			var dd := (rr[0] as Vector3).distance_to(h["pos"])
-			if dd < best_d and (mid.is_empty() or dd <= (o.distance_to(mid["pos"]) + 0.02)):
+			var dd := float(h["d"])
+			# något annat närmare i mitten (en annan pryl): det tog kulan, kanten räknas inte. Bordet räknas inte
+			# som hinder (som originalet: hålets kant mot burkens nederkant räknas fast mitten tar bordsskivan)
+			if dd < best_d and (mid.is_empty() or dd <= float(mid["d"]) + 0.02 or String(mid.get("kind", "")) == "target_stand"):
 				best_d = dd
 				best_ray = rr
 	if best_ray.is_empty():

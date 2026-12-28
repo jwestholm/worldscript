@@ -35,6 +35,8 @@ Klart och incheckat (worldscript `dev`, skjutbanan `dev`):
 | spelets krok `intercept`: spelet tar skottet före världen; fienden (`soldier`) har kroppen som kapslar | `engine/player/main.gd`, `content/kinds/hunter/rig.gd` |
 | **POP THE BALLOON 3D**: skjutbanans eget ballongspel med samma regler (två spelare, blått/rosa, nedräkning, tre missar, powerups) men riktiga ballonger som spricker över en ljus sommarpark; träffen prövas där ballongerna var när det small; i skjutbanans meny (`pop3d`). Första 2D-spelet flyttat (steg 5 nedan) | `demos/ballonger/`, `content/games/ballonger/`, `content/kinds/party_balloon/`, skjutbanan `assets/games/pop3d/` |
 | träffsäkerhet: Godots `project_position` tar inte med skjutbanevyns snedställda frustum; det ett spel ställer på en skärmpunkt hamnade fel när ögat inte är dukens mitt (371 px i testets geometri). `RangeView.point` rättar det; ballongerna mätta i bilden mot träffellipserna: 2 px fel på 19 px radie | `engine/player/range_view.gd`, test i `_test_range_view` |
+| **SKJUTPRYLAR 3D**: skjutbanans Skjutprylar med riktiga prylar på ett bord 20 m bort (miniburk, läskburk, glasflaska, guldburk, nallebjörn, bönburk XXL, sardinburk; i verklig storlek, skala 1). Samma regler: fem skott var, poäng per mål, svitbonus, 5/5 +500, kantregeln (kulhålets kant räcker). Burkarna bucklas och flyger, flaskan krossas och vattnet rinner ut på bordet. Varje spelare skjuter vid en egen station (sex stationer som roterar mellan matcher). I menyn (`skjutprylar3d`). Andra 2D-spelet flyttat | `demos/skjutprylar/`, `content/games/skjutprylar/`, `content/kinds/tin_can/`, `content/kinds/target_stand/`, skjutbanan `assets/games/skjutprylar3d/` |
+| förstörelsen: pölen ur en krossad flaska landade på flaskans egen form, som tas bort i slutet av bildrutan, och svävade i luften (gällde också PANG2!); skott i gräsmattan gav grått putsmärke (nu jord) | `engine/damage/breakables.gd` |
 | `tools/range_report.py`: alla skjutbanevyer genom kameramodellen (PANG 30 vyer, 0 för mörka; ballongparken 67 % bra, 9 % mörkt) | `tools/range_report.py` |
 
 Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dagens första prov
@@ -54,9 +56,12 @@ Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dag
    `WORLDSCRIPT_STILL=1` (eller `"still": true` i skjutbanans `assets/games/pang2/worldscript.json`).
    Om hål missas på mörka ställen: `WORLDSCRIPT_COLORSAFE=mild`.
 4. Byt bana med piltangenterna; ESC tillbaka till menyn.
-5. POP THE BALLOON 3D: två skyttar turas om. Skott under nedräkningen räknas inte (som originalet), `[POP]`-raden i
+5. POP THE BALLOON 3D (`live_check.py --game pop3d` först): två skyttar turas om. Skott under nedräkningen räknas inte (som originalet), `[POP]`-raden i
    loggen visar varje skott (resultat, punkt, ålder). Jämför med originalet (`pop_the_balloon`) sida vid sida.
-6. FRAMRYCKNING: `live_check.py --game framryckning`, sedan skarpt. Rörliga mål: här gör frysningen med
+6. SKJUTPRYLAR 3D (`live_check.py --game skjutprylar3d`): stilla mål på 20 m, alltså rent träffsäkerhetsprov.
+   Små mål (miniburken är 5 cm bred: ~1,6 cm på duken, ~20 px; kulhålet 4,5 mm): `[PRYL]`-raden visar träff eller miss och vad skottet tog.
+   `[PRYL] kantträff` betyder att kantregeln avgjorde.
+7. FRAMRYCKNING: `live_check.py --game framryckning`, sedan skarpt. Rörliga mål: här gör frysningen med
    bakåtspolning verklig nytta (fienderna rör sig mellan skotten). Om kameran ser falska hål där fienderna gick:
    bakåtspolningen stämmer inte med kamerans fördröjning (prova `WORLDSCRIPT_REWIND_S`).
 
@@ -82,7 +87,7 @@ Steg för steg, varje steg ett spel som går att skjuta på innan nästa börjar
    tydliga mål (fiender, ballonger), inte PANG där allt är mål.
 4. **Skyttegraven i WorldScript**: fiender, skyttegrav och mynningsljus i WorldScript; läget `SHOT_ONLY` med
    skyttegravens hålsökare under mynningsljuset (infinite_trench_holes.py) eller skjutbanans vanliga detektor.
-5. **2D-spelen** (ballonger klart i natt: POP THE BALLOON 3D; sedan Ljusjakten, dart, tavlor) som WorldScript-scener; skjutbanans
+5. **2D-spelen** (klart i natt: POP THE BALLOON 3D och SKJUTPRYLAR 3D; sedan Ljusjakten, dart, tavlor) som WorldScript-scener; skjutbanans
    pygame-motor finns kvar så länge något spel behöver den.
 
 Det som stannar i skjutbanan: kalibrering, kamera, hålsökning, ljud, menyn, LED, poäng och statistik. Det som flyttar

@@ -538,6 +538,17 @@ func pick(origin: Vector3, dir: Vector3, max_d: float) -> Dictionary:
 	return best
 
 
+## Det strålen träffar först, utan att något händer (för spel som vill pröva ett skott innan det går):
+## {"entity": id ("" för väggar, mark och lösa bitar), "kind", "pos", "d"}; tomt om strålen inte träffar något.
+func entity_at(origin: Vector3, dir: Vector3, max_d: float = 80.0) -> Dictionary:
+	var h := pick(origin, dir, max_d)
+	if h.is_empty():
+		return {}
+	var en := _entity_root(h["mi"] as Node)
+	var e: Dictionary = en.get_meta("entity") if en != null and en.get_meta("entity") is Dictionary else {}
+	return {"entity": String(e.get("id", "")), "kind": String(e.get("kind", "")), "pos": h.get("pos", origin + dir * float(h["d"])), "d": float(h["d"])}
+
+
 ## Nästa träff bortom det som ska hoppas över. Ett varv genom allt som kan träffas (första träffen i
 ## varje mesh), sedan strålar bara genom de överhoppade meshen: att plocka om hela scenen för varje
 ## lager i en säng tog 10 ms.
