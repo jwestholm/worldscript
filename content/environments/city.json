@@ -2,6 +2,7 @@
   "catalog": 1,
   "id": "environment.city",
   "type": "environment",
+  "ground_material": "stone",
   "summary": "Stad en högsommarkväll: gräsytor som är klippta men lite sommartorra (gulgröna fläckar), lövträd, inget skogsgolv. Samma växter som parken.",
   "tags": [
     "city",

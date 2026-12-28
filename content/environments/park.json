@@ -2,6 +2,7 @@
   "catalog": 1,
   "id": "environment.park",
   "type": "environment",
+  "ground_material": "soil",
   "summary": "Stadspark: klippt gräsmatta, grusgångar, lövträd i grupper, damm, bänkar och lyktstolpar. Inget skogsgolv (mossa, ormbunkar, kvistar).",
   "tags": [
     "park",

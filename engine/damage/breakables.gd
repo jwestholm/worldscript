@@ -49,6 +49,7 @@ var _walls_done := {}
 var _walks_done := {}
 var _ground: StaticBody3D = null
 var _by_id := {} # entity-id -> nod (entity_box)
+var _ground_mat := "" # markens material (miljöns ground_material), läst vid första träffen i terrängen
 var _queue: Array = []  # entitetsnoder som väntar på kolliderare
 var _mat_cache := {}
 var _n := 0             # räknare för frön (deterministiskt per körning)
@@ -83,6 +84,7 @@ var _spawn_q: Array = []  # bitar som väntar på att läggas ut
 func setup(context: Object, world_root: Node3D, audio_director: Node, profile: Dictionary = {}) -> void:
 	ctx = context
 	world = world_root
+	_ground_mat = ""
 	_was_ready = false
 	_pick_dirty = true
 	audio = audio_director
@@ -539,6 +541,18 @@ func pick(origin: Vector3, dir: Vector3, max_d: float) -> Dictionary:
 	return best
 
 
+## Markens material vid en träff i terrängen: miljöns ground_material (staden: sten, parken och skogen: jord).
+func _ground_material() -> String:
+	if _ground_mat == "":
+		_ground_mat = "soil"
+		var doc: Dictionary = ctx.get("doc") if ctx != null and ctx.get("doc") is Dictionary else {}
+		var cat: Object = Catalog.shared()
+		var env: Dictionary = cat.call("get_entry", cat.call("resolve", String(doc.get("environment", "")), "environment"))
+		if mats.has(String(env.get("ground_material", ""))):
+			_ground_mat = String(env["ground_material"])
+	return _ground_mat
+
+
 ## Det strålen träffar först, utan att något händer (för spel som vill pröva ett skott innan det går):
 ## {"entity": id ("" för väggar, mark och lösa bitar), "kind", "pos", "d"}; tomt om strålen inte träffar något.
 func entity_at(origin: Vector3, dir: Vector3, max_d: float = 80.0) -> Dictionary:
@@ -733,7 +747,7 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 		mat_id = _guess(mi, si, comps[ci] as Dictionary, mat_id)
 	elif structural and not _known(sname, brk):
 		# marken (terrängen) är jord, inte puts: ett skott i gräsmattan gav ett stort grått putsmärke
-		mat_id = "soil" if mi.has_meta("ws_grid") else "plaster"
+		mat_id = _ground_material() if mi.has_meta("ws_grid") else "plaster"
 	if wall_glass:
 		mat_id = "glass"
 	var m: Dictionary = mats.get(mat_id, mats.get("wood", {}))

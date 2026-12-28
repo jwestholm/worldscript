@@ -2,6 +2,7 @@
   "catalog": 1,
   "id": "environment.nordic_forest",
   "type": "environment",
+  "ground_material": "soil",
   "summary": "Nordisk barrblandskog: gran och björk, mossa, ormbunkar, blåbärsris-känsla. Grundpalett som årstiderna justerar.",
   "tags": [
     "forest",
