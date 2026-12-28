@@ -1943,33 +1943,46 @@ func _place_window() -> void:
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, true)
 	_window_want = Rect2i(int(v[0]), int(v[1]), int(v[2]), int(v[3]))
 	_window_checks = 0
+	_window_until = Time.get_ticks_msec() + 8000
 
 
 ## Fönsterhanteraren kan behålla fönstrets yttre mått när ramen tas bort (klientytan blev listens höjd, 37 px, för
 ## hög: bilden sträcktes mot värdens kalibrerade yta). Kontrolleras varje bildruta de första sekunderna och sätts om.
 var _window_want := Rect2i()
 var _window_checks := -1
+var _window_until := 0
+var _window_set_at := 0 # bildrutan för senaste omställningen: läget och storleken svarar med det begärda en stund
 
 
+## (Var 15:e bildruta i högst åtta sekunder: en fönsterhanterare som vägrar ska inte hålla uppe starten. Storleken
+## prövas mot det som faktiskt ritas, get_visible_rect: window_get_size svarar med den begärda storleken direkt,
+## och ritytan följer efter en stund.)
 func _hold_window() -> void:
 	if _window_checks < 0:
 		return
 	_window_checks += 1
 	var size := DisplayServer.window_get_size()
 	var pos := DisplayServer.window_get_position()
-	var wrong := size != _window_want.size or pos != _window_want.position
-	if wrong and _window_checks <= 120:
+	var drawn := Vector2i(get_viewport().get_visible_rect().size)
+	var wrong := size != _window_want.size or pos != _window_want.position or drawn != _window_want.size
+	var settled := _window_checks - _window_set_at >= 10
+	if not wrong and _window_checks > 30 and settled:
+		print("[WS] WINDOW %d,%d %dx%d" % [pos.x, pos.y, drawn.x, drawn.y])
+		_window_checks = -1
+	elif wrong and Time.get_ticks_msec() > _window_until and _window_checks > 30 and settled:
+		# fönsterhanteraren vägrar (en docka eller panel där fönstret skulle ligga): bilden ligger inte där
+		# värden tror, och det ska synas i loggen
+		print("[WS] WINDOW %d,%d %dx%d FEL: ska vara %d,%d %dx%d (fönsterhanteraren flyttade det)" % [pos.x, pos.y,
+			drawn.x, drawn.y, _window_want.position.x, _window_want.position.y, _window_want.size.x, _window_want.size.y])
+		_window_checks = -1
+	elif wrong and _window_checks - _window_set_at >= 15:
+		_window_set_at = _window_checks
+		# genom rotfönstret: då följer ritytan med (DisplayServer ändrar fönstret men inte Godots rityta)
+		get_window().size = _window_want.size
+		get_window().position = _window_want.position
 		DisplayServer.window_set_size(_window_want.size)
 		DisplayServer.window_set_position(_window_want.position)
-		if _window_checks % 30 == 1:
-			print("[WS] WINDOW sätts om: var %dx%d vid %d,%d" % [size.x, size.y, pos.x, pos.y])
-	elif _window_checks > 120:
-		# klart: rätt, eller så vägrar fönsterhanteraren (en docka eller panel där fönstret skulle ligga) och
-		# bilden ligger inte där värden tror; det ska synas i loggen
-		print("[WS] WINDOW %d,%d %dx%d%s" % [pos.x, pos.y, size.x, size.y,
-			"" if not wrong else " FEL: ska vara %d,%d %dx%d (fönsterhanteraren flyttade det)" % [_window_want.position.x,
-			_window_want.position.y, _window_want.size.x, _window_want.size.y]])
-		_window_checks = -1
+		print("[WS] WINDOW sätts om: var %dx%d (ritas %dx%d) vid %d,%d" % [size.x, size.y, drawn.x, drawn.y, pos.x, pos.y])
 
 
 func _process(delta: float) -> void:

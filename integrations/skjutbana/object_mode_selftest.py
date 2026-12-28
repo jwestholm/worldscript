@@ -7,7 +7,9 @@
 Startar ingen Godot, kamera eller mikrofon. Kontrollerar:
 - "[WS] REGIONS" blir spelytans träffytor med objektfrågan (täthetsmetoden), som skjutbanans eget Skjutprylar.
 - Skottets frysta ögonblicksbild bär ytorna.
-- Ett bekräftat mål ger HIT i objektfrågans punkt, allt annat ger MISS, och varje skott besvaras en gång.
+- En bekräftad punkt i ett mål ger HIT där, även när två mål överlappar.
+- Saknar objektfrågan bild före skottet gäller den vanliga träffen.
+- Allt annat ger MISS. Varje skott besvaras en gång; ett eko av samma skott får inget eget svar.
 - Den vanliga träffen är bara jämförelse för ett sådant skott; en simulerad träff (musen) går fram som vanligt.
 - Utan objektläge eller utan mål: inga ytor (skjutbanans täthetssökning över hela spelytan).
 """
@@ -48,9 +50,9 @@ def game(object_mode):
 pygame.init()
 g = game(True)
 ok(g.get_hit_regions() == (), "inga mål än: inga ytor")
-g._parse_regions("REGIONS 1024 805 2 st0_mal0/at0 166 475 15 24 st0_mal0/at3 581 453 30 44")
+g._parse_regions("REGIONS 1024 782 2 st0_mal0/at0 166 475 15 24 st0_mal0/at3 581 453 30 44")
 regs = g.get_hit_regions()
-ok(len(regs) == 2 and abs(regs[0].x - 166 * 760 / 1024) < 1e-6 and abs(regs[0].height - 24 * 580 / 805) < 1e-6,
+ok(len(regs) == 2 and abs(regs[0].x - 166 * 760 / 1024) < 1e-6 and abs(regs[0].height - 24 * 580 / 782) < 1e-6,
    "REGIONS skalas från WorldScripts fönster till spelytan (%d ytor)" % len(regs))
 q = regs[0].metadata.get("physical_query", {})
 ok(q.get("mode") == "OBJECT" and q.get("result_semantics") == "OBJECT_HIT" and q.get("evidence_method") == "dense"
@@ -71,9 +73,9 @@ g.sent.clear()
 
 g._on_object_event({"event": "physical.object_result", "data": {"shot_id": sid, "final": True, "object_decision": {
     "state": "OBJECT_HIT", "object_id": "st0_mal0/at0",
-    "hypothesis": {"confirmed": True, "game_xy": [129.0, 402.0]}}}})
+    "hypothesis": {"confirmed": True, "game_xy": [129.0, 360.0]}}}})
 g.update(0.016)
-ok(g.sent == ["HIT 129.00 402.00 760 580 %d 0" % sid], "bekräftat mål: HIT i objektfrågans punkt (%s)" % g.sent)
+ok(g.sent == ["HIT 129.00 360.00 760 580 %d 0" % sid], "bekräftat mål: HIT i objektfrågans punkt (%s)" % g.sent)
 g.sent.clear()
 g._on_object_event({"event": "physical.object_result", "data": {"shot_id": sid, "final": True,
                                                                  "object_decision": {"state": "UNKNOWN"}}})
@@ -97,15 +99,64 @@ g.update(0.016)
 ok(g.sent == ["MISS %d" % sid3], "en obekräftad punkt räknas inte som träff")
 g.sent.clear()
 
-g._parse_regions("REGIONS 1024 805 0")
+# två måls rektanglar överlappar: skjutbanan säger UNKNOWN (flera mål), men punkten är bekräftad och ligger i ett
+# mål; WorldScript avgör vilket (strålen), så HIT
+sid5 = sid + 5
+object_hit_registry_v2223.snapshot(sid5, time.time(), g)
+g._on_object_event({"event": "physical.object_result", "data": {"shot_id": sid5, "final": True,
+    "object_decision": {"state": "UNKNOWN", "reason": "multiple_supported_objects"},
+    "hypotheses": [{"confirmed": True, "game_xy": [129.0, 364.0]}]}})
+g.update(0.016)
+ok(g.sent == ["HIT 129.00 364.00 760 580 %d 0" % sid5], "överlappande mål: bekräftad punkt i ett mål ger HIT (%s)" % g.sent)
+g.sent.clear()
+# ett eko av samma skott (andra ljudtoppen) får inget eget svar
+sid6 = sid + 6
+object_hit_registry_v2223.snapshot(sid6, time.time(), g)
+g._on_object_event({"event": "physical.object_result", "data": {"shot_id": sid6, "final": True, "paired_follower_of": sid5,
+    "object_decision": {"state": "UNKNOWN"}}})
+g.update(0.016)
+ok(g.sent == [], "ekot av ett skott får inget eget svar")
+# objektfrågan saknade bild före skottet (målen syntes nyss): den vanliga träffen gäller, före eller efter svaret
+sid7 = sid + 7
+object_hit_registry_v2223.snapshot(sid7, time.time(), g)
+g._on_hit(SimpleNamespace(game_x=210.0, game_y=390.0, shot_id=sid7, is_simulated=False))
+g._on_object_event({"event": "physical.object_result", "data": {"shot_id": sid7, "final": True,
+    "object_decision": {"state": "UNKNOWN", "reason": "no_causal_recent_surface"}}})
+g.update(0.016)
+ok(g.sent == ["HIT 210.00 390.00 760 580 %d 0" % sid7], "utan bild före skottet: den vanliga träffen (%s)" % g.sent)
+g.sent.clear()
+sid8 = sid + 8
+object_hit_registry_v2223.snapshot(sid8, time.time(), g)
+g._on_object_event({"event": "physical.object_result", "data": {"shot_id": sid8, "final": True,
+    "object_decision": {"state": "UNKNOWN", "reason": "recent_surface_too_old"}}})
+g.update(0.016)
+g._on_hit(SimpleNamespace(game_x=220.0, game_y=395.0, shot_id=sid8, is_simulated=False))
+ok(g.sent == ["HIT 220.00 395.00 760 580 %d 0" % sid8], "den vanliga träffen som kommer efter svaret går också fram")
+g.sent.clear()
+sid9 = sid + 9
+object_hit_registry_v2223.snapshot(sid9, time.time(), g)
+g._on_object_event({"event": "physical.object_result", "data": {"shot_id": sid9, "final": True,
+    "object_decision": {"state": "UNKNOWN", "reason": "no_causal_recent_surface"}}})
+g.update(0.016)
+g._await_ordinary[sid9] = time.monotonic() - 1.0
+g.update(0.016)
+ok(g.sent == ["MISS %d" % sid9], "ingen vanlig träff heller: bom efter tidsgränsen")
+g.sent.clear()
+
+g._parse_regions("REGIONS 1024 782 0")
 ok(g.get_hit_regions() == (), "mellan skotten (inga mål): inga ytor, skjutbanans vanliga väg")
 sid4 = sid + 4
 object_hit_registry_v2223.snapshot(sid4, time.time(), g)
 g._on_hit(SimpleNamespace(game_x=300.0, game_y=300.0, shot_id=sid4, is_simulated=False))
 ok(len(g.sent) == 1 and g.sent[0].startswith("HIT 300.00 300.00"), "ett skott utan ytor går den vanliga vägen")
 
+g._parse_regions("REGIONS 1024 900 1 a 10 10 20 20")
+ok(g.get_hit_regions() == (), "WorldScripts yta har inte spelytans form: objektläget av")
+g._parse_regions("REGIONS 1024 782 1 a 10 10 20 20")
+ok(len(g.get_hit_regions()) == 1, "samma form: ytorna gäller igen")
+
 off = game(False)
-off._parse_regions("REGIONS 1024 805 1 a 10 10 20 20")
+off._parse_regions("REGIONS 1024 782 1 a 10 10 20 20")
 ok(off.get_hit_regions() == (), "utan objektläge: inga ytor (som förut)")
 
 print("OBJEKTLÄGE %s (%d fel)" % ("OK" if fails == 0 else "FEL", fails))

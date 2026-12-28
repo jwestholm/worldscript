@@ -79,7 +79,10 @@ class WorldScriptGame:
         self._regions = ()            # ((id, x, y, w, h), ...)
         self._regions_ts = None
         self._object_results: queue.Queue = queue.Queue(maxsize=64)
-        self._object_done: dict = {}  # shot_id -> "hit" | "miss" (svaret har skickats)
+        self._object_done: dict = {}  # shot_id -> "hit" | "miss" | "ordinary" (svaret har skickats)
+        self._ordinary: dict = {}     # shot_id -> HIT-raden från den vanliga vägen (jämförelse, reserv)
+        self._await_ordinary: dict = {}   # shot_id -> tidsgräns: objektfrågan saknade bild, vänta på vanliga vägen
+        self._size_warned = False
 
     # ---------------------------------------------------------------- livscykel
     def on_enter(self):
@@ -203,8 +206,21 @@ class WorldScriptGame:
         gy = float(getattr(hit, "game_y", -1.0))
         if not (0.0 <= gx <= self.viewport.width and 0.0 <= gy <= self.viewport.height):
             return
-        if self.object_mode and not getattr(hit, "is_simulated", False) and self._object_owned(getattr(hit, "shot_id", None)):
-            # objektfrågan avgör det här skottet (som skjutbanans Skjutprylar): den vanliga träffen är jämförelse
+        sid0 = getattr(hit, "shot_id", None)
+        if self.object_mode and not getattr(hit, "is_simulated", False) and self._object_owned(sid0):
+            # objektfrågan avgör det här skottet (som skjutbanans Skjutprylar): den vanliga träffen är jämförelse,
+            # och reserv när objektfrågan inte hade någon bild före skottet
+            line = f"HIT {gx:.2f} {gy:.2f} {self.viewport.width} {self.viewport.height} {sid0} 0\n"
+            if int(sid0) in self._await_ordinary and int(sid0) not in self._object_done:
+                self._await_ordinary.pop(int(sid0), None)
+                self._object_done[int(sid0)] = "ordinary"
+                self.hits_sent += 1
+                self._send(line)
+                print(f"[WORLDSCRIPT] vanlig träff {gx:.1f},{gy:.1f} (objektfrågan saknade bild)", flush=True)
+                return
+            self._ordinary[int(sid0)] = line
+            while len(self._ordinary) > 64:
+                self._ordinary.pop(next(iter(self._ordinary)))
             print(f"[WORLDSCRIPT] vanlig träff {gx:.1f},{gy:.1f} (jämförelse, objektfrågan avgör)", flush=True)
             return
         self.hits_sent += 1
@@ -233,37 +249,89 @@ class WorldScriptGame:
             except queue.Full:
                 pass
 
+    # objektfrågan hade ingen bild av målen före skottet (de syntes nyss): då avgör den vanliga vägen
+    _SURFACE_REASONS = ("no_causal_recent_surface", "recent_surface_too_old", "missing_frozen_camera_regions_or_transform",
+                        "board_audit_active")
+
+    def _our_rects(self, sid):
+        try:
+            from src.engine.input.hit_regions import hit_context_snapshot_for_shot
+            snap = hit_context_snapshot_for_shot(int(sid))
+        except Exception:
+            return []
+        return [(r.x, r.y, r.x + r.width, r.y + r.height) for r in getattr(snap, "game_regions", ())
+                if getattr(r, "metadata", {}).get("ws_owner") == self._owner]
+
     def _object_result(self, physical):
-        """Ett slutligt svar från objektfrågan: bekräftat mål -> HIT i punkten, allt annat -> MISS (ett skott)."""
+        """Ett slutligt svar från objektfrågan. En bekräftad punkt i något av målen -> HIT där (WorldScript avgör
+        själv vilket mål: strålen och kantregeln, även där två måls rektanglar överlappar); objektfrågan utan bild
+        före skottet -> den vanliga träffen; annars -> MISS (en bom)."""
         if physical.get("final", True) is not True:
             return
+        if physical.get("paired_follower_of") or physical.get("gameplay_owner") is False:
+            return   # ett eko av samma skott (två ljudtoppar): det första svaret gäller
         try:
             sid = int(physical.get("shot_id"))
         except (TypeError, ValueError):
             return
-        if sid in self._object_done or not self._object_owned(sid):
+        if sid in self._object_done or sid in self._await_ordinary or not self._object_owned(sid):
             return
         decision = physical.get("object_decision") or {}
-        h = decision.get("hypothesis") or {}
-        xy = h.get("game_xy")
-        if decision.get("state") == "OBJECT_HIT" and h.get("confirmed") and xy is not None:
-            gx, gy = float(xy[0]), float(xy[1])
+        rects = self._our_rects(sid)
+        cands = [decision.get("hypothesis") or {}] + list(physical.get("hypotheses") or ())[:3]
+        pick = None
+        for h in cands:
+            xy = h.get("game_xy") if isinstance(h, dict) else None
+            if h.get("confirmed") and xy is not None and any(x0 <= xy[0] <= x1 and y0 <= xy[1] <= y1 for x0, y0, x1, y1 in rects):
+                pick = (float(xy[0]), float(xy[1]))
+                break
+        reason = str(decision.get("reason") or physical.get("reason") or "")
+        if pick is not None:
             self._object_done[sid] = "hit"
             self.hits_sent += 1
-            self._send(f"HIT {gx:.2f} {gy:.2f} {self.viewport.width} {self.viewport.height} {sid} 0\n")
-            print(f"[WORLDSCRIPT] objektfrågan: {decision.get('object_id')} vid {gx:.1f},{gy:.1f} (skott {sid})", flush=True)
+            self._send(f"HIT {pick[0]:.2f} {pick[1]:.2f} {self.viewport.width} {self.viewport.height} {sid} 0\n")
+            print(f"[WORLDSCRIPT] objektfrågan: {decision.get('state')} {decision.get('object_id') or reason} vid "
+                  f"{pick[0]:.1f},{pick[1]:.1f} (skott {sid})", flush=True)
+        elif any(r in reason for r in self._SURFACE_REASONS):
+            line = self._ordinary.pop(sid, None)
+            if line is not None:
+                self._object_done[sid] = "ordinary"
+                self.hits_sent += 1
+                self._send(line)
+                print(f"[WORLDSCRIPT] objektfrågan saknade bild ({reason}): vanliga träffen (skott {sid})", flush=True)
+            else:
+                self._await_ordinary[sid] = time.monotonic() + 2.0
+                print(f"[WORLDSCRIPT] objektfrågan saknade bild ({reason}): väntar på vanliga träffen (skott {sid})", flush=True)
         else:
             self._object_done[sid] = "miss"
             self._send(f"MISS {sid}\n")
-            print(f"[WORLDSCRIPT] objektfrågan: {decision.get('state', '?')} ({decision.get('reason', '')}), bom (skott {sid})", flush=True)
+            print(f"[WORLDSCRIPT] objektfrågan: {decision.get('state', '?')} ({reason}), bom (skott {sid})", flush=True)
         while len(self._object_done) > 256:
             self._object_done.pop(next(iter(self._object_done)))
+
+    def _expire_waits(self):
+        now = time.monotonic()
+        for sid, until in list(self._await_ordinary.items()):
+            if now > until:
+                self._await_ordinary.pop(sid, None)
+                self._object_done[sid] = "miss"
+                self._send(f"MISS {sid}\n")
+                print(f"[WORLDSCRIPT] ingen vanlig träff heller: bom (skott {sid})", flush=True)
 
     def _parse_regions(self, ev: str):
         """'REGIONS w h n [id x y bw bh]...' i WorldScripts fönster -> spelytans bildpunkter."""
         a = ev.split()
         try:
             w, h, n = float(a[1]), float(a[2]), int(a[3])
+            if abs(w / max(h, 1.0) - self.viewport.width / max(self.viewport.height, 1)) > 0.01:
+                # WorldScripts fönster har inte spelytans form ([WS] WINDOW ... FEL): bilden ligger inte där
+                # kalibreringen tror, så inga ytor (den vanliga vägen gäller)
+                if not self._size_warned:
+                    self._size_warned = True
+                    print(f"[WORLDSCRIPT] VARNING: WorldScripts yta {w:.0f}x{h:.0f} har inte spelytans form "
+                          f"{self.viewport.width}x{self.viewport.height}: objektläget av", flush=True)
+                self._regions, self._regions_ts = (), None
+                return
             sx, sy = self.viewport.width / max(w, 1.0), self.viewport.height / max(h, 1.0)
             out = tuple((a[4 + 5 * i], float(a[5 + 5 * i]) * sx, float(a[6 + 5 * i]) * sy,
                          float(a[7 + 5 * i]) * sx, float(a[8 + 5 * i]) * sy) for i in range(n))
@@ -299,6 +367,7 @@ class WorldScriptGame:
                 self._object_result(self._object_results.get_nowait())
             except queue.Empty:
                 break
+        self._expire_waits()
         self._forward_test_holes()
         if self.process is not None and self.process.poll() is not None:
             print(f"[WORLDSCRIPT] avslutades: {self.process.returncode}", flush=True)

@@ -341,11 +341,13 @@ func _fire(p: Array) -> void:
 	if main == null or not main.has_method("shoot_at"):
 		return
 	if p.size() > 7 and bool(p[7]):
+		# som main.shoot_at: click() bara när spelet säger att det inte går att skjuta nu
 		var g: Node = main.get("game")
-		if g != null and g.has_method("can_shoot") and bool(g.call("can_shoot")) and g.has_method("shot"):
+		if g != null and g.has_method("can_shoot") and not bool(g.call("can_shoot")):
+			if g.has_method("click"):
+				g.call("click")
+		elif g != null and g.has_method("shot"):
 			g.call("shot", {})
-		elif g != null and g.has_method("click"):
-			g.call("click")
 		print("[WS] MISS %s" % String(p[4]))
 		return
 	var size: Vector2 = get_viewport().get_visible_rect().size
