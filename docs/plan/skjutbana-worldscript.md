@@ -10,6 +10,20 @@ Gränssnittet är [värdprotokollet](../host-protocol.md): skjutbanan startar `g
 och skickar `SHOT`/`HIT`/`KEY` på stdin; WorldScript svarar `[WS] ...` på stdout. Samma mönster som skyttegraven redan
 använder, så skjutbanans kalibrering, kamera och detektor är orörda.
 
+## Förmiddagen 28 december
+
+- **KRIGSSTIGEN ligger i skjutbanans meny** (skjutbanan `0cdb77b7`). Provat genom adaptern: spelbart efter ca 16 s
+  (Säter är stor), fyra provträffar exakt där de skickades.
+- **Röst: "skapa spel <mening>"** i menyn gör ett WorldScript-spel av meningen (skjutbanan `60f4db79`, WorldScript
+  `9e923be`). Säg "Spelet", sedan till exempel "skapa spel tre fiender som gömmer sig vid sjukhuset i Säter".
+  - Det frågar alltid Ja/Nej och visar vad som hördes.
+  - Det gäller bara i menyn: spelen är döva medan man skjuter, som förut.
+  - Röstens självtest: 16 ok, varav två nya för detta. Provat hela vägen genom adaptern med en mening (inte med
+    mikrofonen än).
+- **Provet med kameran:** skjutbanan startades 09:20, men kalibreringen hittade inga markeringar och kamerabilden är
+  helt svart (25 bilder/s, alla pixlar 0). Projektorn verkar inte vara tänd. En vakt tar en kamerabild var 30:e
+  sekund; när bilden blir ljus startar den om skjutbanan för kalibrering och kör `day_test.py`.
+
 ## Morgonrapport (28 december, skrivet under natten)
 
 **Kort:** fem WorldScript-spel ligger i skjutbanans meny och går genom skjutbanans riktiga moduler i testriggen:
@@ -141,9 +155,8 @@ skjutprylar3d, pryljakt3d och framryckning igenom torrkörningen (`day_test.py -
 
 **Frågor till dig:**
 
-1. KRIGSSTIGEN i skjutbanans meny? Demot är färdigt och godkänt av färgkontrollen, men jag har låtit menyn vara
-   som den var inför provet.
-2. Fritext i röststyrningen (en mening -> ett spel)? Skjutbanans röstpolicy säger nej till fritext i dag.
+1. ~~KRIGSSTIGEN i skjutbanans meny?~~ Ja, inlagd.
+2. ~~Fritext i röststyrningen?~~ Ja: "skapa spel <mening>" i menyn, med Ja/Nej.
 3. Ska `dev` till `main` (och HTC)? Inget är pushat.
 
 **Commits och grenar:**
