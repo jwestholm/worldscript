@@ -137,7 +137,7 @@ skjutprylar3d, pryljakt3d och framryckning igenom torrkörningen (`day_test.py -
   arbetskatalogen är orörda, och inget är pushat.
 - WorldScript `dev`: adaptern pekar på `/home/jw/worldscript`, alltså `dev`. `main` är inte pushad.
 
-Översiktsbild över alla banor och spel (19 rutor, PRYLJAKT och årstiderna med):
+Översiktsbild över alla banor och spel (20 rutor, PRYLJAKT, årstiderna och KRIGSSTIGEN med):
 `/tmp/claude-1000/s/465484569513/scratchpad/oversikt.png`. Den ligger i en tillfällig mapp och kan försvinna vid
 omstart.
 
