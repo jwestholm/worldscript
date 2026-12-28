@@ -4,6 +4,7 @@
     python3 tools/text_to_game.py "Jag vill ha två fiender som rycker fram i en skitig stadsmiljö, vi ska bekämpa dem innan de hinner skjuta oss"
     python3 tools/text_to_game.py --name tva_fiender "..."      mappens namn (annars ett kort namn ur meningen)
     python3 tools/text_to_game.py --check "..."                 pröva också skjutbanans kamerakrav (range_report)
+    python3 tools/text_to_game.py --selftest                    meningarna i ROUTES blir rätt spel
     python3 tools/text_to_game.py "En stor lägenhet med vardagsrum, kök och sovrum där allt går sönder, gröna väggar"
     python3 tools/text_to_game.py "Ballongspel för två i en snöig park med gröna och gula ballonger, 15 var, snabba"
     python3 tools/text_to_game.py "Skjuta burkar på ett bord 30 meter bort, tre skott var, på vintern"
@@ -317,7 +318,40 @@ def build(text, want):
     return demo, world
 
 
+# meningar och spelet de ska bli (--selftest): exemplen överst och fall som gått fel förut
+ROUTES = [
+    ("Jag vill ha två fiender som rycker fram i en skitig stadsmiljö, vi ska bekämpa dem innan de hinner skjuta oss", "framryckning"),
+    ("En stor lägenhet med vardagsrum, kök och sovrum där allt går sönder, gröna väggar", "pang"),
+    ("Ballongspel för två i en snöig park med gröna och gula ballonger, 15 var, snabba", "ballonger"),
+    ("Skjuta burkar på ett bord 30 meter bort, tre skott var, på vintern", "skjutprylar"),
+    ("Prylar som dyker upp en i taget, tio prylar var, fyra sekunder, på hösten", "pryljakt"),
+    ("Skjut ner flaskor från ett bord", "skjutprylar"),
+    ("Allt går sönder på tid", "pang"),
+    ("Krossa allt innan tiden tar slut", "pang"),
+    ("Skjuta flaskor på en hylla, fem skott, snabbhet", "skjutprylar"),
+    ("Fiender som dyker upp bakom husen", "framryckning"),
+    ("Mål som dyker upp på ett bord 25 meter bort, 3 sekunder", "pryljakt"),
+]
+
+
+def selftest():
+    bad = 0
+    for text, want in ROUTES:
+        got = understand(text)[0]["template"]
+        if got != want:
+            bad += 1
+        print("%s  %-12s %s" % ("ok " if got == want else "FEL", got, text))
+    w = understand("pryljakt med 5 mål, 2,5 sek")[0]
+    if (w.get("calls"), w.get("time_s")) != (5, 2.5):
+        bad += 1
+        print("FEL  antal och sekunder: %s" % w)
+    print("TEXT_TO_GAME %d fel" % bad)
+    return 1 if bad else 0
+
+
 def main():
+    if sys.argv[1:] == ["--selftest"]:
+        sys.exit(selftest())
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("text")
     ap.add_argument("--name", default="")

@@ -962,6 +962,7 @@ func _test_interaction(style: Object) -> void:
 	_test_ballonger()
 	_test_skjutprylar()
 	_test_pryljakt()
+	_test_text_to_game()
 	_test_range_view()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
@@ -1274,6 +1275,17 @@ func _test_skjutprylar() -> void:
 	g.call("click")
 	_ok(String(g.get("phase")) == "game_over", "skott direkt på slutskärmen startar inte om")
 	(g as Node).free()
+
+
+## Text till spel (tools/text_to_game.py --selftest): meningarna i ROUTES blir rätt spel.
+func _test_text_to_game() -> void:
+	var out: Array = []
+	var code := OS.execute("python3", [ProjectSettings.globalize_path("res://tools/text_to_game.py"), "--selftest"], out, true)
+	if code == -1:
+		print("  --   text_to_game: python3 saknas, hoppar över")
+		return
+	var text := "".join(out)
+	_ok(code == 0 and text.contains("TEXT_TO_GAME 0 fel"), "text till spel: meningarna blir rätt spel %s" % [text.strip_edges().get_slice("\n", text.strip_edges().get_slice_count("\n") - 1)])
 
 
 func _test_pryljakt() -> void:
