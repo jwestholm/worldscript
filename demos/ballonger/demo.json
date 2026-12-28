@@ -1,0 +1,50 @@
+{
+ "demo": 1,
+ "title": "POP THE BALLOON",
+ "summary": "Två spelare turas om att skjuta sina ballonger (blå och rosa) som svävar över en sommarpark. Ett skott var per nivå, nedräkning, powerups. Skjutbanans eget ballongspel, nu i WorldScript.",
+ "worlds_dir": "worlds",
+ "start_world": "parken.json",
+ "player": {
+  "eye_m": 1.65,
+  "walk_mps": 1.6,
+  "fly_mps": 4.0,
+  "radius_m": 0.3,
+  "quality": "High",
+  "hud": false,
+  "shoot": {
+   "_note": "luftgevär/CO2 på skjutbanan: ballongen spricker av vad som helst",
+   "energy_j": 20,
+   "impulse_ns": 0.05,
+   "penetration": 1,
+   "sound": "gunshot",
+   "db": -10
+  }
+ },
+ "range": {
+  "wall_distance_m": 6.3,
+  "screen_w_cm": 90,
+  "screen_h_cm": 70,
+  "screen_bottom_cm": 105,
+  "eye_cm": 165,
+  "scale": 3.0,
+  "view_m": 3.8,
+  "screen_on_floor": true,
+  "screen_bottom_m": 0.6,
+  "_note": "mått från skjutbanan (range_projection); parken som ett foto från ögonhöjd"
+ },
+ "views": [
+  {
+   "name": "Parken",
+   "screen": [
+    48.0,
+    30.0
+   ],
+   "toward": [
+    48.0,
+    60.0
+   ]
+  }
+ ],
+ "game": "res://content/games/ballonger/game.gd",
+ "game_data": {}
+}

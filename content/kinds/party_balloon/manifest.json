@@ -1,0 +1,18 @@
+{
+ "catalog": 1,
+ "id": "party_balloon",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Festballong i latex: droppformad blank kropp, knut och snöre. Noden har pop() (spricker: gummibitar flyger ut och snöret faller). Rör sig inte själv: ett spel flyttar den (t.ex. game.ballonger).",
+ "tags": ["balloon", "party", "target", "game", "pop"],
+ "footprint_m": [0.3, 0.3],
+ "height_m": 0.8,
+ "solid": false,
+ "variants": 1,
+ "params": {
+  "color": {"type": "any", "default": [0.98, 0.84, 0.3], "doc": "latexens färg [r,g,b] sRGB eller #rrggbb (ljusa färger syns i skjutbanans kamera)"},
+  "radius_m": {"type": "num", "min": 0.02, "max": 2.0, "default": 0.14, "doc": "kroppens halva bredd (höjden är ~1,22 gånger bredden)"},
+  "label": {"type": "string", "default": "", "doc": "text på ballongen (powerup: +100, BIG, ⚡ ...), syns alltid"}
+ }
+}

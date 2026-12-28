@@ -959,6 +959,7 @@ func _test_interaction(style: Object) -> void:
 	_test_host_protocol()
 	_test_pang_banor()
 	_test_framryckning()
+	_test_ballonger()
 	_test_range_view()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
@@ -1213,7 +1214,7 @@ func _test_framryckning() -> void:
 	(g as Node).free()
 	# spelen i katalogen (typen game): demonas game_data följer spelets manifest
 	for pair: Array in [["game.framryckning", "res://demos/framryckning/demo.json"], ["game.pang", "res://demos/pang/demo.json"],
-			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"], ["game.pang", "res://demos/genererat/min_lagenhet/demo.json"]]:
+			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"], ["game.pang", "res://demos/genererat/min_lagenhet/demo.json"], ["game.ballonger", "res://demos/ballonger/demo.json"]]:
 		var gm: Dictionary = Catalog.shared().get_entry(String(pair[0]))
 		var dd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(pair[1])))
 		var errs := PackedStringArray()
@@ -1228,6 +1229,69 @@ func _test_framryckning() -> void:
 	var bad_gd := PackedStringArray()
 	Schema.validate({"waves": [{"name": "x", "enemies": [{"delay": 1.0}]}], "lives": 0}, Catalog.shared().get_entry("game.framryckning").get("params", {}), "game_data.", bad_gd)
 	_ok(bad_gd.size() == 2, "fel game_data fångas (väg saknas, liv under 1): %s" % [bad_gd])
+
+
+func _test_ballonger() -> void:
+	var G := preload("res://content/games/ballonger/game.gd")
+	var g: Object = G.new()
+	g.call("setup", null, null, {})
+	var bs: Array = g.get("balloons")
+	_ok(bs.size() == 61 and String(g.get("phase")) == "intro", "POP THE BALLOON: 30 + 30 ballonger och en powerup, börjar med SPELARE 1 (%d)" % bs.size())
+	# en spelplan med bara de ballonger provet behöver
+	var mk := func(owner: int, x: float, y: float) -> Dictionary:
+		var b: Dictionary = g.call("_make", owner, "player", "")
+		b["x"] = x
+		b["y"] = y
+		return b
+	var fresh := func(list: Array) -> void:
+		g.set("balloons", list)
+		g.set("phase", "live")
+		g.set("turn_started", float(g.get("_clock")))
+	g.set("player", 1)
+	fresh.call([mk.call(1, 500.0, 400.0), mk.call(2, 900.0, 400.0)])
+	var r: Dictionary = g.call("resolve_shot", 500.0, 400.0)
+	var sc: Dictionary = g.get("score")
+	var rem: Dictionary = g.get("remaining")
+	_ok(r.get("result") == "pop" and int(sc[1]) == 200 and int(rem[1]) == 29 and String(g.get("phase")) == "result", "egen ballong: POP, 100 poäng och tidsbonus 5/s (%d), en kvar mindre" % int(sc[1]))
+	fresh.call([mk.call(1, 500.0, 400.0), mk.call(2, 900.0, 400.0)])
+	r = g.call("resolve_shot", 900.0, 400.0)
+	_ok(r.get("result") == "wrong" and int((g.get("misses") as Dictionary)[1]) == 1, "bara motståndarens: FEL FÄRG och en miss")
+	fresh.call([mk.call(1, 500.0, 400.0)])
+	r = g.call("resolve_shot", 100.0, 600.0)
+	_ok(r.get("result") == "miss" and int((g.get("misses") as Dictionary)[1]) == 2, "inget: MISS")
+	# träffytan är en ellips, 1,22 gånger högre än bred (ballongens form)
+	var e: Dictionary = mk.call(1, 500.0, 400.0)
+	_ok(bool(g.call("_contains", e, 500.0, 400.0 + 24.0 * 1.15, 0.0)) and not bool(g.call("_contains", e, 500.0 + 24.0 * 1.15, 400.0, 0.0)), "träffytan: ellips 24 x 29 bildpunkter")
+	# rörliga mål: prövas där ballongen var när det small
+	g.set("_clock", 10.0)
+	e["hist"] = [[9.0, 400.0, 400.0], [10.0, 500.0, 400.0]]
+	_ok(bool(g.call("_contains", e, 450.0, 400.0, 0.5)) and not bool(g.call("_contains", e, 450.0, 400.0, 0.0)), "ballongen för 0,5 s sedan träffas, inte där den är nu")
+	# tredje missen: nivån spelas klart (spelare 2 skjuter), sedan är spelet slut
+	fresh.call([mk.call(1, 500.0, 400.0), mk.call(2, 900.0, 400.0)])
+	g.call("resolve_shot", 10.0, 700.0)
+	g.call("_after_result")
+	var p2 := int(g.get("player"))
+	g.set("phase", "result")
+	g.call("_after_result")
+	_ok(p2 == 2 and String(g.get("phase")) == "game_over" and String(g.get("over_title")) == "SPELARE 2 VINNER!", "tre missar: spelare 2 får sitt skott, sedan vinner hen (%s)" % String(g.get("over_title")))
+	# tiden ute ger en miss
+	g.call("reset_game")
+	fresh.call([mk.call(1, 500.0, 400.0)])
+	g.set("turn_started", float(g.get("_clock")) - 21.0)
+	g.call("step", 0.016)
+	_ok(int((g.get("misses") as Dictionary)[1]) == 1 and String(g.get("phase")) == "result", "20 sekunder utan skott: TIME OUT och en miss")
+	# blixten: egna ballonger inom 155 bildpunkter spricker
+	g.call("reset_game")
+	var pw: Dictionary = g.call("_make", 0, "power", "lightning")
+	pw["x"] = 300.0
+	pw["y"] = 300.0
+	fresh.call([pw, mk.call(1, 400.0, 300.0), mk.call(1, 700.0, 300.0), mk.call(2, 350.0, 300.0)])
+	r = g.call("resolve_shot", 300.0, 300.0)
+	_ok(r.get("result") == "power" and int((g.get("remaining") as Dictionary)[1]) == 29 and int((g.get("remaining") as Dictionary)[2]) == 30, "blixten: en egen inom räckhåll spricker, motståndarens får vara")
+	(g as Node).free()
+	var bd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://demos/ballonger/demo.json"))
+	var bw: String = FileAccess.get_file_as_string("res://demos/ballonger/worlds/parken.json")
+	_ok(not bw.contains("actor.spawn") and String(bd.get("game", "")) == "res://content/games/ballonger/game.gd", "ballongparken: inga människor, spelet är game.ballonger")
 
 
 func _test_host_protocol() -> void:

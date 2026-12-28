@@ -1,0 +1,17 @@
+{"catalog": 1, "id": "game.ballonger", "type": "game", "script": "game.gd",
+ "summary": "POP THE BALLOON, skjutbanans tvåspelarspel med riktiga ballonger i en WorldScript-värld. Spelare 1 skjuter blå ballonger, spelare 2 rosa, ett skott var per nivå efter nedräkning (3, 2, 1, NU!) och 20 sekunder på sig. Egen ballong ger 100 poäng och tidsbonus, bara motståndarens ger FEL FÄRG och en miss. Tre missar slår ut. Gula powerups (poäng, större, mindre, fart, riktning, kaos, frys, blixt, dynamit, slump). Den som först poppat alla sina vinner, annars poäng efter 30 nivåer. Passar skjutbanan (träffen prövas där ballongerna var när det small) och mus.",
+ "tags": ["shooting", "balloons", "two_players", "turns", "powerups", "score", "range", "party", "family"],
+ "needs": {"player.shoot": "vapnet", "views": "en vy (ballongerna svävar framför den)", "kind": "party_balloon"},
+ "params": {
+   "balloons": {"type": "int", "min": 1, "max": 60, "default": 30, "doc": "ballonger per spelare"},
+   "levels": {"type": "int", "min": 1, "max": 99, "default": 30},
+   "misses": {"type": "int", "min": 1, "max": 10, "default": 3, "doc": "så många missar slår ut"},
+   "shot_s": {"type": "num", "min": 3, "max": 120, "default": 20.0, "doc": "sekunder att skjuta på efter NU!"},
+   "radius_px": {"type": "num", "min": 8, "max": 80, "default": 24.0, "doc": "ballongens radie i spelytans bildpunkter (1280 bred)"},
+   "power_radius_px": {"type": "num", "min": 8, "max": 80, "default": 23.0},
+   "top_px": {"type": "num", "min": 0, "max": 400, "default": 152.0, "doc": "poängraden överst: ballongerna studsar under den"},
+   "depth_m": {"type": "num", "min": 0.05, "max": 20, "default": 0.5, "doc": "så långt bakom duken ballongerna svävar"},
+   "colors": {"type": "array", "default": [[0.45, 0.72, 1.0], [1.0, 0.67, 0.65]], "doc": "spelarnas färger [r,g,b] sRGB (ljusa: skjutbanans kamera)"},
+   "power_color": {"type": "any", "default": [1.0, 0.84, 0.25]},
+   "seed": {"type": "string", "default": "pop_the_balloon", "doc": "slumpen (samma frö ger samma spel)"}}
+}
