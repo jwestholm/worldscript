@@ -26,7 +26,8 @@ Klart och incheckat (worldscript `dev`, skjutbanan `dev`):
 | tio banor (lägenhet, studentetta, familjekök, villa, kontor, sommarstuga, hotell, kafé, festvåning, butik), alla genom färgregeln | `demos/pang/tools/banor_*.py`, `demos/pang/worlds/` |
 | skjutbanans provskott (testShot) syns över WorldScript-fönstret (`DOT`) | adaptern, `remote_shots.gd` |
 | kontroll utan vapen på riktiga banan: nio provskott, jämför skjutbanans träff med `[WS] HIT` | `integrations/skjutbana/live_check.py` |
-| inget rör sig när ingen skjuter (`ws_still`: tv-bild, porträttens ögon, flytande belopp står still); efter en träff stilla inom 1-2 s | `remote_shots.gd`, `game.gd` |
+| bilden lever (användaren: "små rörelser ... ljus shadings, glensflare, något visas på tvn"): moln som drar förbi, linsreflexer från lampor och fönster, tv:n med sjön, väderkartan och havet; stillbild bara med `"still": true` (`--still`) | `engine/presentation/light_life.gd`, `home_tv/screen.gdshader`, `remote_shots.gd` |
+| PANG2! utan människor och fiender: tavlorna landskap, huset 1912, abstrakt och botanisk affisch i nya smala ramar; banlib vägrar annat | `demos/pang/tools/banlib.py`, `picture` |
 | fönstret alltid överst i värdläge | `engine/player/main.gd` |
 | start till spelbar 20,6 s -> 10,6 s (väggkontrollen läste hörnpunkter från grafikkortet) | `engine/presentation/wall_check.gd` |
 | **FRAMRYCKNING**, första fiendespelet: fiender rycker fram mellan skydd längs en bakgata, siktar (gult "!") och skjuter; tre vågor, tre liv; i skjutbanans meny | `demos/framryckning/`, `content/games/framryckning/game.gd`, skjutbanan `assets/games/framryckning/` |
@@ -45,7 +46,9 @@ Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dag
 2. Tio skott på olika ställen (tv, lampor, glas, vägg, soffa). För varje: syns `FROZEN`, kommer `HIT`, stämmer u,v med
    hålet? Skjutbanans egen träffsäkerhetslogg + `/data/skjutbana/worldscript_game.log`.
 3. Falska träffar? Om kameran hittar "hål" där inget skott gick: titta på `rewind` i FROZEN-raden och prova
-   `WORLDSCRIPT_REWIND_S` 0,2-0,4. Om hål missas på mörka ställen: `WORLDSCRIPT_COLORSAFE=mild`.
+   `WORLDSCRIPT_REWIND_S` 0,2-0,4. Hittar den hål där något rör sig (tv:n, en reflex, molnljuset): stillbild med
+   `WORLDSCRIPT_STILL=1` (eller `"still": true` i skjutbanans `assets/games/pang2/worldscript.json`).
+   Om hål missas på mörka ställen: `WORLDSCRIPT_COLORSAFE=mild`.
 4. Byt bana med piltangenterna; ESC tillbaka till menyn.
 5. FRAMRYCKNING: `live_check.py --game framryckning`, sedan skarpt. Rörliga mål: här gör frysningen med
    bakåtspolning verklig nytta (fienderna rör sig mellan skotten). Om kameran ser falska hål där fienderna gick:
@@ -54,8 +57,8 @@ Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dag
 Risker att se efter i provet:
 
 - **Kamerans fördröjning mot bakåtspolningen** (0,28 s, skjutbanans värde): stämmer den inte ser kameran skillnaden
-  mellan den levande bilden och den frysta som hål. I PANG2! står bilden still mellan skotten, så felet syns först när
-  man skjuter tätt (inom 1-2 s, medan saker faller).
+  mellan den levande bilden och den frysta som hål. Bilden lever nu (tv, moln, reflexer), så felet kan synas även
+  mellan skotten; då `WORLDSCRIPT_STILL=1` (stillbild, mätt: ingen bildpunkt ändras när ingen skjuter).
 - **Starttiden** ~11 s till spelbar (bygget ~3 s, resten Godot och förstörelsen). Bytet av bana med pilarna tar ~4 s.
 - **Sommarstugan** är tyngst (400 000 trianglar, enstaka bildrutor 30-50 ms). Påverkar inte träffen (frysningen
   visar bilden från ringbufferten) men syns som ryck.
