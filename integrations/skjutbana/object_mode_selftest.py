@@ -131,6 +131,8 @@ g._on_object_event({"event": "physical.object_result", "data": {"shot_id": sid8,
     "object_decision": {"state": "UNKNOWN", "reason": "recent_surface_too_old"}}})
 g.update(0.016)
 g._on_hit(SimpleNamespace(game_x=220.0, game_y=395.0, shot_id=sid8, is_simulated=False))
+ok(g.sent == [], "den vanliga träffen tas om hand i update(), inte i skjutbanans tråd")
+g.update(0.016)
 ok(g.sent == ["HIT 220.00 395.00 760 580 %d 0" % sid8], "den vanliga träffen som kommer efter svaret går också fram")
 g.sent.clear()
 sid9 = sid + 9

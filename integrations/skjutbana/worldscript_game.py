@@ -81,6 +81,7 @@ class WorldScriptGame:
         self._object_results: queue.Queue = queue.Queue(maxsize=64)
         self._object_done: dict = {}  # shot_id -> "hit" | "miss" | "ordinary" (svaret har skickats)
         self._ordinary: dict = {}     # shot_id -> HIT-raden från den vanliga vägen (jämförelse, reserv)
+        self._ordinary_q: queue.Queue = queue.Queue(maxsize=64)
         self._await_ordinary: dict = {}   # shot_id -> tidsgräns: objektfrågan saknade bild, vänta på vanliga vägen
         self._size_warned = False
 
@@ -210,17 +211,12 @@ class WorldScriptGame:
         if self.object_mode and not getattr(hit, "is_simulated", False) and self._object_owned(sid0):
             # objektfrågan avgör det här skottet (som skjutbanans Skjutprylar): den vanliga träffen är jämförelse,
             # och reserv när objektfrågan inte hade någon bild före skottet
+            # (kan komma från täthetssökningens tråd: update() tar hand om den, som objektfrågans svar)
             line = f"HIT {gx:.2f} {gy:.2f} {self.viewport.width} {self.viewport.height} {sid0} 0\n"
-            if int(sid0) in self._await_ordinary and int(sid0) not in self._object_done:
-                self._await_ordinary.pop(int(sid0), None)
-                self._object_done[int(sid0)] = "ordinary"
-                self.hits_sent += 1
-                self._send(line)
-                print(f"[WORLDSCRIPT] vanlig träff {gx:.1f},{gy:.1f} (objektfrågan saknade bild)", flush=True)
-                return
-            self._ordinary[int(sid0)] = line
-            while len(self._ordinary) > 64:
-                self._ordinary.pop(next(iter(self._ordinary)))
+            try:
+                self._ordinary_q.put_nowait((int(sid0), line))
+            except queue.Full:
+                pass
             print(f"[WORLDSCRIPT] vanlig träff {gx:.1f},{gy:.1f} (jämförelse, objektfrågan avgör)", flush=True)
             return
         self.hits_sent += 1
@@ -309,6 +305,23 @@ class WorldScriptGame:
         while len(self._object_done) > 256:
             self._object_done.pop(next(iter(self._object_done)))
 
+    def _take_ordinary(self):
+        while True:
+            try:
+                sid, line = self._ordinary_q.get_nowait()
+            except queue.Empty:
+                return
+            if sid in self._await_ordinary and sid not in self._object_done:
+                self._await_ordinary.pop(sid, None)
+                self._object_done[sid] = "ordinary"
+                self.hits_sent += 1
+                self._send(line)
+                print(f"[WORLDSCRIPT] objektfrågan saknade bild: vanliga träffen (skott {sid})", flush=True)
+                continue
+            self._ordinary[sid] = line
+            while len(self._ordinary) > 64:
+                self._ordinary.pop(next(iter(self._ordinary)))
+
     def _expire_waits(self):
         now = time.monotonic()
         for sid, until in list(self._await_ordinary.items()):
@@ -362,11 +375,13 @@ class WorldScriptGame:
                 print(f"[WORLDSCRIPT] {ev}", flush=True)
             elif ev.startswith("REGIONS"):
                 self._parse_regions(ev)
+        self._take_ordinary()
         while True:
             try:
                 self._object_result(self._object_results.get_nowait())
             except queue.Empty:
                 break
+        self._take_ordinary()
         self._expire_waits()
         self._forward_test_holes()
         if self.process is not None and self.process.poll() is not None:

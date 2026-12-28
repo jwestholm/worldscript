@@ -82,7 +82,7 @@ finns också där. Det som återstår är provet med projektor, kamera och rikti
   - Det är samma väg som skjutbanans eget Skjutprylar, som enligt dess kod har 0 fel på 28 brädverifierade skott.
   - Utan objektläget söker skjutbanan hålet med täthetsmetoden över hela spelytan. Enligt koden ger den ofta inget
     svar, och då räknas skottet inte alls.
-  - Självtest mot skjutbanans riktiga register: 21 kontroller, 0 fel. En andra granskning har gått igenom
+  - Självtest mot skjutbanans riktiga register: 22 kontroller, 0 fel. En andra granskning har gått igenom
     objektläget och fönstret, och allt den hittade är rättat. Skjutbanan `bd0bce4e`, `861a0109`.
 - **Todo:** spegeln kan visa personen framför duken (Xbox Kinect), valfritt per demo eller spegel.
 
