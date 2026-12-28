@@ -44,7 +44,7 @@ Rader som börjar med `[WS] ` är svar; allt annat är vanlig logg.
 | `[WS] FROZEN <t> at <ms> rewind <ms> ms` / `[WS] THAWED` | bilden står still (och hur gammal den visade bilden är) / rör sig igen |
 | `[WS] HIT <id> <kind>/<material> <u>,<v>` | träffen skjuten; vad kulan träffade först och var (andelar av ytan) |
 | `[WS] DOTS <n>` | antal testhål som visas |
-| `[WS] REGIONS <w> <h> <n> [<id> <x> <y> <bredd> <höjd>]...` | spelets mål som syns och kan träffas nu, i fönstrets bildpunkter (spel med `regions()`, t.ex. skjutprylar och pryljakt, som lägger den utpekade prylen först); skrivs när de ändras, `n` = 0 utanför skjuttiden. En värd kan låta sin hålsökning leta där först (skjutbanans objektfråga); träffen skickas ändå som `HIT` |
+| `[WS] REGIONS <w> <h> <n> [<id> <x> <y> <bredd> <höjd>]...` | spelets mål som syns och kan träffas nu, i fönstrets bildpunkter (spel med `regions()`: skjutprylar; pryljakt, som lägger den utpekade prylen först; framryckning, som lägger fienderna som siktar först); skrivs när de ändras, `n` = 0 utanför skjuttiden. En värd kan låta sin hålsökning leta där först (skjutbanans objektfråga); träffen skickas ändå som `HIT` |
 
 ## Färger för en kamera som letar hål
 

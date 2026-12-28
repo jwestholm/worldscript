@@ -128,6 +128,10 @@ def main() -> int:
                 break
             gx, gy = pt
             time.sleep(1.0)   # objektfrågan vill ha bilder av målen före skottet
+            new_log()
+            pt2, aim2 = target_point()   # rörliga mål (FRAMRYCKNING): där målet är nu, inte för en sekund sedan
+            if pt2 is not None:
+                (gx, gy), aim = pt2, aim2
         else:
             gx, gy = pts[i]
         r = send_command("testShot", {"mode": "xy", "x": round(gx, 1), "y": round(gy, 1)})
@@ -146,7 +150,7 @@ def main() -> int:
             ws_err = round(math.hypot(u * w - gx, v * h - gy), 1)
         except ValueError:
             pass   # ingen träffrad, eller en rad i annat format: inget fel att mäta
-        game = [ln.strip() for ln in ws if "[PRYL]" in ln or "[WS] MISS" in ln]
+        game = [ln.strip() for ln in ws if "[PRYL]" in ln or "[WS] MISS" in ln or "[WS] HIT" in ln]
         row = dict(n=i + 1, truth=[round(gx), round(gy)], frozen=frozen, verdict=rec.get("verdict", "inget svar"),
                    camera_err_px=best.get("error_px") if best else None, ws_hit=" ".join(ws_hit.split()[2:4]),
                    ws_err_px=ws_err, ok=r.get("success"))
@@ -165,6 +169,12 @@ def main() -> int:
           flush=True)
     if a.targets:
         lines = [g for r in rows for g in r.get("game", [])]
+        if not any("[PRYL]" in g for g in lines):
+            # spel utan egna rader (FRAMRYCKNING): WorldScripts träffar och bom
+            print(f"spelet: {sum(1 for g in lines if '[WS] HIT' in g)} träffar "
+                  f"({', '.join(sorted(set(g.split()[3] for g in lines if '[WS] HIT' in g and len(g.split()) > 3))) or '-'}), "
+                  f"{sum(1 for g in lines if '[WS] MISS' in g)} bom", flush=True)
+            return 0 if ok == len(rows) else 1
         hits = sum(1 for g in lines if "träff" in g and "kantträff" not in g)
         print(f"spelet: {hits} träffar, {sum(1 for g in lines if '[PRYL]' in g and ': miss' in g)} bom, "
               f"{sum(1 for g in lines if 'fel pryl' in g)} fel pryl, {sum(1 for g in lines if 'för sent' in g)} för sent, "

@@ -1229,6 +1229,15 @@ func _test_framryckning() -> void:
 	g.set("_clock", 1.0)
 	var was: Vector3 = (g.call("_back", e, 0.25) as Transform3D) * nd.position
 	_ok(was.distance_to(Vector3(1.5, 0, 10)) < 0.001 and (g.call("_back", e, 0.0) as Transform3D) == Transform3D.IDENTITY, "fiendens läge för 0,25 s sedan: %s" % [was])
+	# kroppens form följer med bakåt: hukad (huvudet 1,1 m) för en sekund sedan, stående (1,8 m) nu
+	var sa := [[Vector3(0, 1.0, 10), Vector3(0, 1.1, 10), 0.12, "head"]]
+	var sb := [[Vector3(0, 1.7, 10), Vector3(0, 1.8, 10), 0.12, "head"]]
+	e["hist"] = [[0.0, Transform3D(), sa], [1.0, Transform3D(), sb]]
+	var then: Array = g.call("_segs_at", e, 0.25)
+	var top_then: float = (then[0][1] as Vector3).y
+	var top_old: float = ((g.call("_segs_at", e, 2.0) as Array)[0][1] as Vector3).y
+	_ok(absf(top_then - 1.625) < 0.001 and absf(top_old - 1.1) < 0.001 and String(then[0][3]) == "head",
+		"fiendens kropp för 0,25 s sedan (reser sig ur huk): huvudet %.3f m, äldst sparat %.2f m" % [top_then, top_old])
 	nd.free()
 	(g as Node).free()
 	# spelen i katalogen (typen game): demonas game_data följer spelets manifest

@@ -102,4 +102,5 @@ själv och gör `testShot` till `SHOT` + `HIT`. Kameran svarar alltid rätt, så
 inte kameran. Kör det innan provet på den riktiga skjutbanan:
 
     python3 integrations/skjutbana/live_check_dryrun.py --game pryljakt3d --targets --n 7
+    python3 integrations/skjutbana/live_check_dryrun.py --game framryckning --targets --n 6
 

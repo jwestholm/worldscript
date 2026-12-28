@@ -99,9 +99,8 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 		var rig: Node = e["node"]
 		if not rig.has_method("hit_segments"):
 			continue
-		var back := _back(e, age_s)
-		for seg: Array in rig.call("hit_segments"):
-			var t := _ray_capsule(o, d, back * (seg[0] as Vector3), back * (seg[1] as Vector3), float(seg[2]))
+		for seg: Array in _segs_at(e, age_s):
+			var t := _ray_capsule(o, d, seg[0], seg[1], float(seg[2]))
 			if t < best_t:
 				best_t = t
 				best_e = e
@@ -238,6 +237,48 @@ func _step(e: Dictionary, delta: float) -> void:
 	_place(e)
 
 
+## Fienderna som syns och kan träffas, som rektanglar i fönstrets bildpunkter: [[id, Rect2], ...] (värdläget
+## berättar dem för skjutbanan). Ordning: de som siktar (mest bråttom, står still), de som springer, de som hukar.
+func regions() -> Array:
+	var out: Array = []
+	if _state != "play":
+		return out
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return out
+	var vr := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	var prio := {"aim": 0, "pause": 1, "move": 1, "hide": 2}
+	var found: Array = []
+	for i: int in enemies.size():
+		var e: Dictionary = enemies[i]
+		var st := String(e["state"])
+		if not prio.has(st) or not is_instance_valid(e["node"]) or not (e["node"] as Node3D).visible:
+			continue
+		var rig: Node3D = e["node"]
+		if not rig.has_method("hit_segments"):
+			continue
+		var box := AABB()
+		var first := true
+		for seg: Array in rig.call("hit_segments"):
+			for p: Vector3 in [seg[0], seg[1]]:
+				var b := AABB(p - Vector3.ONE * float(seg[2]), Vector3.ONE * 2.0 * float(seg[2]))
+				box = b if first else box.merge(b)
+				first = false
+		if first or cam.is_position_behind(box.get_center()):
+			continue
+		var r := Rect2()
+		for k: int in 8:
+			var sp := cam.unproject_position(box.get_endpoint(k))
+			r = Rect2(sp, Vector2.ZERO) if k == 0 else r.expand(sp)
+		r = r.intersection(vr)
+		if r.size.x >= 1.0 and r.size.y >= 1.0:
+			found.append([int(prio[st]), i, r])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	for f: Array in found:
+		out.append(["fiende/%d" % int(f[1]), f[2]])
+	return out
+
+
 ## Vid ett skydd: huka först (hide_s > 0), annars sikta direkt.
 func _take_cover(e: Dictionary) -> void:
 	var rig: Node3D = e["node"]
@@ -252,16 +293,45 @@ func _take_cover(e: Dictionary) -> void:
 		rig.call("set_anim", "aim", 0.0)
 
 
-## Fiendens läge sparas varje bildruta (spelets klocka, riggens plats och vridning) en sekund bakåt.
+## Fiendens läge sparas varje bildruta (spelets klocka, riggens plats och vridning, kroppens kapslar) en sekund bakåt.
+## Kapslarna följer med för att en fiende som reser sig ur huk eller tar ett steg ändrar form på den tiden.
 func _remember(e: Dictionary) -> void:
 	var h: Array = e["hist"]
-	h.append([_clock, (e["node"] as Node3D).global_transform])
+	var rig: Node3D = e["node"]
+	h.append([_clock, rig.global_transform, rig.call("hit_segments") if rig.has_method("hit_segments") else []])
 	while h.size() > 2 and _clock - float(h[0][0]) > HIST_S:
 		h.pop_front()
 
 
-## Flyttar kroppen från där fienden är nu till där den var för age_s sekunder sedan (bara läge och vridning;
-## benens steg spelar ingen roll på den tiden).
+## Kroppens kapslar för age_s sekunder sedan, mellan de två sparade bildrutorna runt den tiden. Utan sparade
+## kapslar: kapslarna nu, flyttade med _back.
+func _segs_at(e: Dictionary, age_s: float) -> Array:
+	var rig: Node3D = e["node"]
+	var h: Array = e["hist"]
+	if age_s > 0.0 and not h.is_empty() and (h[0] as Array).size() > 2 and not (h[0][2] as Array).is_empty():
+		var want := _clock - age_s
+		var k := 0
+		for i: int in range(h.size() - 1, -1, -1):
+			if float(h[i][0]) <= want:
+				k = i
+				break
+		var a: Array = h[k][2]
+		if k + 1 >= h.size() or float(h[k][0]) > want:
+			return a
+		var b: Array = h[k + 1][2]
+		var f := clampf((want - float(h[k][0])) / maxf(float(h[k + 1][0]) - float(h[k][0]), 1e-6), 0.0, 1.0)
+		var out: Array = []
+		for i: int in mini(a.size(), b.size()):
+			out.append([(a[i][0] as Vector3).lerp(b[i][0], f), (a[i][1] as Vector3).lerp(b[i][1], f), a[i][2], a[i][3]])
+		return out
+	var back := _back(e, age_s)
+	var now: Array = []
+	for seg: Array in rig.call("hit_segments"):
+		now.append([back * (seg[0] as Vector3), back * (seg[1] as Vector3), seg[2], seg[3]])
+	return now
+
+
+## Flyttar kroppen från där fienden är nu till där den var för age_s sekunder sedan (bara läge och vridning).
 func _back(e: Dictionary, age_s: float) -> Transform3D:
 	var h: Array = e["hist"]
 	if age_s <= 0.0 or h.is_empty():

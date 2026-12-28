@@ -53,6 +53,9 @@ skjutprylar3d och pryljakt3d igenom torrkörningen.
     tiden räknas och ett skott före pilen blir FÖR TIDIGT.
 - **FRAMRYCKNING:** fienderna hukar en stund bakom varje skydd innan de reser sig, siktar och skjuter. Det är ett
   steg mot krigsstigen i Säter. Riggen har fått ett huk-läge: huvudet går från 1,85 till 1,14 m, fötterna står kvar.
+  Bakåtspolningen sparar nu kroppens kapslar, inte bara läget, så att träffen prövas mot den form fienden hade vid
+  smällen. Spelet berättar sina fiender för skjutbanan (`[WS] REGIONS`), så att objektläget och
+  `live_check.py --targets` fungerar här också. Torrkört: 6 av 6 träffar i kroppen.
 - **Grafik:** lövträdens stammar har tolv sidor i stället för sex (kanterna syntes i skjutbanans vyer), och barken har
   ett mönster: tvärstreck på björken, sprickor på mörk bark. Samma träd på samma plats i alla världar. Bänken i skogen:
   110,9 -> 108,8 bilder/s.
@@ -80,7 +83,7 @@ skjutprylar3d och pryljakt3d igenom torrkörningen.
   - `tools/range_cuts.gd` (dukens plan skär inga föremål): 0 överallt.
   - Bänk PANG2! (vardagsrummet): 80,6 bilder/s i skjutbanans 760×580 (95 % av bildrutorna under 20 ms), 52 bilder/s
     i 1024×768. Samma som före nattens ändringar (53,4).
-  - Testerna: 429 ok, 0 fel (nu också text till spel: meningarna blir rätt spel).
+  - Testerna: 430 ok, 0 fel (nu också text till spel: meningarna blir rätt spel).
 - **Granskning:** en fristående agent granskade POP THE BALLOON 3D och SKJUTPRYLAR 3D. Allt den hittade är rättat:
   - fast frö
   - omstart från slutskärmen
@@ -186,8 +189,10 @@ Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dag
 7. PRYLJAKT 3D (`live_check.py --game pryljakt3d --targets --n 7`): provet väntar på pilen och skjuter på den
    utpekade prylen; sammanfattningen visar spelets utfall (träff, bom, fel pryl, för sent). Skarpt: snabbhet räknas,
    och skottets tid bedöms vid smällen (SHOT-raden har åldern), inte när skjutbanan säger till.
-8. FRAMRYCKNING: `live_check.py --game framryckning`, sedan skarpt. Rörliga mål: här gör frysningen med
-   bakåtspolning verklig nytta (fienderna rör sig mellan skotten). Om kameran ser falska hål där fienderna gick:
+8. FRAMRYCKNING: `live_check.py --game framryckning`, sedan `--targets --n 6` (provskott på fienderna; de som
+   siktar först, målet läses om precis före skottet), sedan skarpt. Rörliga mål: här gör frysningen med
+   bakåtspolning verklig nytta (fienderna rör sig mellan skotten). Träffen prövas mot kroppens form för skottets
+   ålder sedan, även när fienden reser sig ur huk. Om kameran ser falska hål där fienderna gick:
    bakåtspolningen stämmer inte med kamerans fördröjning (prova `WORLDSCRIPT_REWIND_S`).
 
 Risker att se efter i provet:
