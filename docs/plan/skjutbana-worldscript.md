@@ -33,6 +33,8 @@ Klart och incheckat (worldscript `dev`, skjutbanan `dev`):
 | start till spelbar 20,6 s -> 10,6 s (väggkontrollen läste hörnpunkter från grafikkortet) | `engine/presentation/wall_check.gd` |
 | **FRAMRYCKNING**, första fiendespelet: fiender rycker fram mellan skydd längs en bakgata, siktar (gult "!") och skjuter; tre vågor, tre liv; i skjutbanans meny | `demos/framryckning/`, `content/games/framryckning/game.gd`, skjutbanan `assets/games/framryckning/` |
 | spelets krok `intercept`: spelet tar skottet före världen; fienden (`soldier`) har kroppen som kapslar | `engine/player/main.gd`, `content/kinds/hunter/rig.gd` |
+| **POP THE BALLOON 3D**: skjutbanans eget ballongspel med samma regler (två spelare, blått/rosa, nedräkning, tre missar, powerups) men riktiga ballonger som spricker över en ljus sommarpark; träffen prövas där ballongerna var när det small; i skjutbanans meny (`pop3d`). Första 2D-spelet flyttat (steg 5 nedan) | `demos/ballonger/`, `content/games/ballonger/`, `content/kinds/party_balloon/`, skjutbanan `assets/games/pop3d/` |
+| `tools/range_report.py`: alla skjutbanevyer genom kameramodellen (PANG 30 vyer, 0 för mörka; ballongparken 67 % bra, 9 % mörkt) | `tools/range_report.py` |
 
 Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dagens första prov
 (steg i `integrations/skjutbana/README.md`).
@@ -51,7 +53,9 @@ Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dag
    `WORLDSCRIPT_STILL=1` (eller `"still": true` i skjutbanans `assets/games/pang2/worldscript.json`).
    Om hål missas på mörka ställen: `WORLDSCRIPT_COLORSAFE=mild`.
 4. Byt bana med piltangenterna; ESC tillbaka till menyn.
-5. FRAMRYCKNING: `live_check.py --game framryckning`, sedan skarpt. Rörliga mål: här gör frysningen med
+5. POP THE BALLOON 3D: två skyttar turas om. Skott under nedräkningen räknas inte (som originalet), `[POP]`-raden i
+   loggen visar varje skott (resultat, punkt, ålder). Jämför med originalet (`pop_the_balloon`) sida vid sida.
+6. FRAMRYCKNING: `live_check.py --game framryckning`, sedan skarpt. Rörliga mål: här gör frysningen med
    bakåtspolning verklig nytta (fienderna rör sig mellan skotten). Om kameran ser falska hål där fienderna gick:
    bakåtspolningen stämmer inte med kamerans fördröjning (prova `WORLDSCRIPT_REWIND_S`).
 
@@ -77,7 +81,7 @@ Steg för steg, varje steg ett spel som går att skjuta på innan nästa börjar
    tydliga mål (fiender, ballonger), inte PANG där allt är mål.
 4. **Skyttegraven i WorldScript**: fiender, skyttegrav och mynningsljus i WorldScript; läget `SHOT_ONLY` med
    skyttegravens hålsökare under mynningsljuset (infinite_trench_holes.py) eller skjutbanans vanliga detektor.
-5. **2D-spelen** (ballonger, Ljusjakten, dart, tavlor) som platta WorldScript-scener när 1-4 håller; skjutbanans
+5. **2D-spelen** (ballonger klart i natt: POP THE BALLOON 3D; sedan Ljusjakten, dart, tavlor) som WorldScript-scener; skjutbanans
    pygame-motor finns kvar så länge något spel behöver den.
 
 Det som stannar i skjutbanan: kalibrering, kamera, hålsökning, ljud, menyn, LED, poäng och statistik. Det som flyttar
