@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -65,7 +66,13 @@ class FakeRange:
             pass
 
 
+def _interrupted(*_):
+    raise KeyboardInterrupt
+
+
 def main() -> int:
+    # avbruten med SIGTERM (t.ex. timeout): som Ctrl-C, så att finally nedan stänger Godot och inget blir kvar
+    signal.signal(signal.SIGTERM, _interrupted)
     log = Path(tempfile.gettempdir()) / "worldscript_live_check_dryrun.log"
     fake = FakeRange(log)
     # skjutbanans moduler som live_check importerar
