@@ -20,6 +20,8 @@ Miljövariabler (alla frivilliga):
     WORLDSCRIPT_FREEZE_S   hur länge bilden står still efter skottljudet (standard 1.4, som hit_freeze)
     WORLDSCRIPT_REWIND_S   hur långt före skottet den frysta bilden är (standard 0.28, som skyttegravens REWIND_S)
     WORLDSCRIPT_GODOT_ARGS extra flaggor till godot före --path (t.ex. "--audio-driver Dummy" för tysta tester)
+    WORLDSCRIPT_VOICE_TEXT      sätts av skjutbanans röststyrning ("skapa spel <mening>" i menyn, bekräftad med ja)
+                           tillsammans med WORLDSCRIPT_VOICE_TEXT_TS; läses en gång och bara om den är färsk.
     WORLDSCRIPT_OBJECT_REGIONS  1: objektläge för spel med mål (SKJUTPRYLAR): WorldScripts mål ("[WS] REGIONS")
                            blir skjutbanans träffytor och objektfrågan (täthetsmetoden, som skjutbanans eget
                            Skjutprylar) avgör varje skott: bekräftat mål -> HIT i punkten, annars MISS. Den vanliga
@@ -66,6 +68,16 @@ class WorldScriptGame:
                 self.cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
             print(f"[WORLDSCRIPT] worldscript.json ej läst: {exc!r}", flush=True)
+        # en mening från skjutbanans röststyrning ("skapa spel ..." i menyn, bekräftad med ja; src/engine/voice_control.py):
+        # tas ur miljön direkt så att den bara gäller detta spel, och bara om den är färsk (högst 30 s gammal)
+        self.voice_text = ""
+        vt = os.environ.pop("WORLDSCRIPT_VOICE_TEXT", "")
+        vts = os.environ.pop("WORLDSCRIPT_VOICE_TEXT_TS", "")
+        try:
+            if vt.strip() and 0 <= time.time() - float(vts) <= 30:
+                self.voice_text = vt.strip()
+        except ValueError:
+            pass
         self.process = None
         self._dots_sent = 0
         self.font = None
@@ -120,9 +132,12 @@ class WorldScriptGame:
         ws = Path(self._opt("dir", "/home/jw/worldscript"))
         godot = self._opt("godot", "godot4")
         demo = self._opt("demo", "res://demos/pang/demo.json")
-        text = self._opt("text", "").strip()
+        text = self.voice_text or self._opt("text", "").strip()
         if text:
-            demo = self._demo_from_text(ws, text) or demo
+            built = self._demo_from_text(ws, text)
+            if built is None:
+                print(f"[WORLDSCRIPT] meningen blev inget spel, kör {demo}: {text!r}", flush=True)
+            demo = built or demo
         colorsafe = self._opt("colorsafe", "off")
         x, y = 0, 0
         try:
