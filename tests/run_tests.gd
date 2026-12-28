@@ -960,6 +960,7 @@ func _test_interaction(style: Object) -> void:
 	_test_pang_banor()
 	_test_framryckning()
 	_test_ballonger()
+	_test_skjutprylar()
 	_test_range_view()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
@@ -1220,7 +1221,7 @@ func _test_framryckning() -> void:
 	(g as Node).free()
 	# spelen i katalogen (typen game): demonas game_data följer spelets manifest
 	for pair: Array in [["game.framryckning", "res://demos/framryckning/demo.json"], ["game.pang", "res://demos/pang/demo.json"],
-			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"], ["game.pang", "res://demos/genererat/min_lagenhet/demo.json"], ["game.ballonger", "res://demos/ballonger/demo.json"], ["game.ballonger", "res://demos/genererat/vinterballonger/demo.json"]]:
+			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"], ["game.pang", "res://demos/genererat/min_lagenhet/demo.json"], ["game.ballonger", "res://demos/ballonger/demo.json"], ["game.ballonger", "res://demos/genererat/vinterballonger/demo.json"], ["game.skjutprylar", "res://demos/skjutprylar/demo.json"]]:
 		var gm: Dictionary = Catalog.shared().get_entry(String(pair[0]))
 		var dd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(pair[1])))
 		var errs := PackedStringArray()
@@ -1235,6 +1236,43 @@ func _test_framryckning() -> void:
 	var bad_gd := PackedStringArray()
 	Schema.validate({"waves": [{"name": "x", "enemies": [{"delay": 1.0}]}], "lives": 0}, Catalog.shared().get_entry("game.framryckning").get("params", {}), "game_data.", bad_gd)
 	_ok(bad_gd.size() == 2, "fel game_data fångas (väg saknas, liv under 1): %s" % [bad_gd])
+
+
+func _test_skjutprylar() -> void:
+	var G := preload("res://content/games/skjutprylar/game.gd")
+	var demo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://demos/skjutprylar/demo.json"))
+	var gd: Dictionary = demo["game_data"]
+	var g: Object = G.new()
+	g.call("setup", null, null, gd)
+	var st: Dictionary = g.get("station")
+	_ok(String(g.get("phase")) == "intro" and int(st[1]) != int(st[2]), "SKJUTPRYLAR: börjar med SPELARE 1, spelarna vid var sin station (%d, %d)" % [int(st[1]), int(st[2])])
+	var ids1: Array = (gd["stations"] as Array)[int(st[1])]["targets"]
+	var ids2: Array = (gd["stations"] as Array)[int(st[2])]["targets"]
+	var fire := func(eid: String) -> void:
+		g.set("phase", "live")
+		g.call("shot", {"entity": eid, "kind": "x"})
+	# fem träffar i följd: poängen, svitbonus 0+25+50+75+100 och 5/5 +500
+	for k: int in 5:
+		fire.call(String(ids1[k]))
+	g.call("_finish_player")
+	var sc: Dictionary = g.get("score")
+	_ok(int(sc[1]) == 225 + 125 + 175 + 300 + 250 + 250 + 500 and int((g.get("best") as Dictionary)[1]) == 5, "fem av fem: målens poäng, svitbonus och +500 (%d)" % int(sc[1]))
+	# spelare 2: ett redan fallet mål och den förstas station räknas inte, en miss bryter sviten
+	g.call("_start_player", 2)
+	fire.call(String(ids2[6]))
+	fire.call(String(ids2[6]))
+	fire.call(String(ids1[0]))
+	fire.call("")
+	fire.call(String(ids2[5]))
+	_ok(int(sc[2]) == 275 + 100 and int((g.get("hits") as Dictionary)[2]) == 2 and int((g.get("shots") as Dictionary)[2]) == 5,
+		"samma mål två gånger, fel station och bom ger inget; svit bara i följd (%d)" % int(sc[2]))
+	g.call("_finish_player")
+	g.call("_end_game")
+	_ok(String(g.get("phase")) == "game_over" and String(g.get("over_title")) == "SPELARE 1 VINNER!", "slut: mest poäng vinner")
+	g.set("phase", "game_over")
+	g.call("click")
+	_ok(String(g.get("phase")) == "game_over", "skott direkt på slutskärmen startar inte om")
+	(g as Node).free()
 
 
 func _test_ballonger() -> void:

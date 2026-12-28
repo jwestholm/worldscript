@@ -1,0 +1,18 @@
+{
+ "catalog": 1,
+ "id": "target_stand",
+ "type": "kind",
+ "render": "node",
+ "script": "kind.gd",
+ "summary": "Skjutbord utomhus: ljus planka på två sågbockar i valfri höjd (35 cm till 2,6 m, stag på höga bockar). Burkar och prylar ställs på plankan (lift_m = height_m).",
+ "tags": ["table", "target", "shooting", "outdoor", "wood", "range"],
+ "footprint_m": [2.4, 0.5],
+ "height_m": 0.9,
+ "solid": true,
+ "variants": 1,
+ "params": {
+  "height_m": {"type": "num", "min": 0.3, "max": 3.0, "default": 0.9, "doc": "plankans ovansida över marken"},
+  "width_m": {"type": "num", "min": 0.8, "max": 5.0, "default": 2.4, "doc": "plankans längd"}
+ },
+ "break": {"material": "wood", "anchor": "fixed", "mass_kg": 40, "value_sek": 400, "name": "Skjutbord"}
+}

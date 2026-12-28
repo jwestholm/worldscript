@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "tin_can",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Burkar att skjuta på: miniburk 5 x 8 cm (0), läskburk 33 cl (1), guldburk (2), bönburk XXL i plåt med etikett (3) och sardinburk som ligger ner (4). Tomma och lätta: en träff bucklar, knuffar och fäller dem (klonk).",
+ "tags": ["can", "tin", "target", "shooting", "metal", "outdoor"],
+ "footprint_m": [0.13, 0.11],
+ "height_m": 0.15,
+ "solid": false,
+ "variants": 5,
+ "params": {
+  "color": {"type": "any", "default": [], "doc": "lackens färg [r,g,b] sRGB eller #rrggbb (bönburken: etikettens); tomt ger standard (ljusa färger skjutbanans kamera ser)"},
+  "lift_m": {"type": "num", "min": 0.0, "max": 3.0, "default": 0.0, "doc": "höjd där burken står (t.ex. bordets höjd)"}
+ },
+ "break": {"material": "metal", "surfaces": {"paper": "paper"}, "anchor": "rest", "value_sek": 2,
+  "value_sek_by_variant": [2, 2, 5, 3, 4],
+  "mass_kg_by_variant": [0.01, 0.015, 0.015, 0.06, 0.03],
+  "name_by_variant": ["Miniburk", "Läskburk", "Guldburk", "Bönburk XXL", "Sardinburk"]}
+}

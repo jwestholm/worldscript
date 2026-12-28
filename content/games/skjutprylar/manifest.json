@@ -1,0 +1,16 @@
+{"catalog": 1, "id": "game.skjutprylar", "type": "game", "script": "game.gd",
+ "summary": "SKJUTPRYLAR, skjutbanans tvåspelarspel med riktiga prylar i WorldScript: fem skott var mot sju mål på ett bord 20 m bort (burkar som bucklas och flyger, glasflaska som krossas, nallebjörn). Olika poäng per mål, svitbonus, fem av fem ger +500. Kantregeln: kulhålets kant räcker. Varje spelare skjuter vid en egen station (bord i egen höjd och sidled). Passar skjutbanan (skala 1: målen i verklig storlek) och mus.",
+ "tags": ["shooting", "cans", "targets", "two_players", "turns", "score", "range", "physics", "family"],
+ "needs": {"player.shoot": "vapnet (luftgevär: energy_j ~8, impulse_ns ~0,09)", "views": "en vy per station", "kind": "målen som världens entiteter (tin_can, home_vessel, home_decor) på target_stand"},
+ "params": {
+   "distance_m": {"type": "num", "min": 1, "max": 200, "default": 20.0, "doc": "avståndet som visas (världen bestämmer det verkliga)"},
+   "shots": {"type": "int", "min": 1, "max": 20, "default": 5, "doc": "skott per spelare"},
+   "targets": {"type": "array", "doc": "målen i ordning",
+     "items": {"type": "object", "fields": {
+       "name": {"type": "string"}, "sub": {"type": "string", "default": ""}, "say": {"type": "string", "default": "", "doc": "rubrik vid träff (tomt: KLONK!, TRÄFF! ...)"},
+       "points": {"type": "int", "min": 0, "max": 10000, "default": 100}}}},
+   "stations": {"type": "array", "doc": "skjutstationerna",
+     "items": {"type": "object", "fields": {
+       "view": {"type": "int", "min": 0, "default": 0},
+       "targets": {"type": "array", "doc": "entity-id för varje mål (samma ordning som targets)", "items": {"type": "string"}}}}}}
+}

@@ -704,7 +704,8 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	if ci >= 0 and not _known(sname, brk) and not structural:
 		mat_id = _guess(mi, si, comps[ci] as Dictionary, mat_id)
 	elif structural and not _known(sname, brk):
-		mat_id = "plaster"
+		# marken (terrängen) är jord, inte puts: ett skott i gräsmattan gav ett stort grått putsmärke
+		mat_id = "soil" if mi.has_meta("ws_grid") else "plaster"
 	if wall_glass:
 		mat_id = "glass"
 	var m: Dictionary = mats.get(mat_id, mats.get("wood", {}))
@@ -907,18 +908,30 @@ func _leak(ent_node: Node3D, at: Vector3, nrm: Vector3, liq: Dictionary) -> void
 		return
 	var fy: float = (floor_hit["position"] as Vector3).y
 	# det synliga golvet (parketten, mattan) kan ligga någon centimeter över formen
-	var vis := pick(Vector3((floor_hit["position"] as Vector3).x, fy + 0.12, (floor_hit["position"] as Vector3).z), Vector3.DOWN, 0.2)
-	if not vis.is_empty() and absf((vis["pos"] as Vector3).y - fy) < 0.1:
-		fy = maxf(fy, (vis["pos"] as Vector3).y)
+	# (bara över golvets och markens former; ett bord har sin egen form. Högst några cm: en skärva eller burk som
+	# ligger där pölen hamnar ska inte lyfta pölen upp i luften)
 	var fc: Object = floor_hit["collider"]
+	if fc == _ground or (fc is Node and (fc as Node).has_meta("ws_floor")):
+		var vis := pick(Vector3((floor_hit["position"] as Vector3).x, fy + 0.12, (floor_hit["position"] as Vector3).z), Vector3.DOWN, 0.2)
+		if not vis.is_empty() and absf((vis["pos"] as Vector3).y - fy) < 0.035:
+			fy = maxf(fy, (vis["pos"] as Vector3).y)
 	if log_ms:
-		print("  läcker: %s jet=%s pöl på %s y=%.3f" % [ent_node.name, jet, (fc as Node).name if fc is Node else "", fy])
+		var on_name := ""
+		for sid0: Variant in _statics:
+			if _statics[sid0] == fc and instance_from_id(int(sid0)) is Node:
+				on_name = (instance_from_id(int(sid0)) as Node).name
+		print("  läcker: %s jet=%s pöl på %s (%s) y=%.3f" % [ent_node.name, jet, (fc as Node).name if fc is Node else "", on_name, fy])
 	var raised := not (fc == _ground or (fc is Node and (fc as Node).has_meta("ws_floor")))
 	var litres := float(liq.get("litres", 2.5 if jet else 0.3))
 	var r_end := clampf(sqrt(litres / 1000.0 / 0.002 / PI), 0.06, 0.3 if raised else 1.1)
+	# på marken utomhus sugs vattnet upp: en mörk, matt fläck (en blank pöl på gräset speglade himlen och såg ut
+	# som en grå skiva i luften); på golv och bord blir det en blank pöl
+	var soak := fc == _ground and col.get_luminance() > 0.4
+	if soak:
+		r_end *= 0.6
 	var pm := MeshInstance3D.new()
 	pm.mesh = _puddle_mesh(Rng.hash32(ent_node.get_instance_id()))
-	pm.material_override = _puddle_mat(col)
+	pm.material_override = _wet_mat() if soak else _puddle_mat(col)
 	pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pm)
 	var pc := Vector3(land.x, fy + 0.003, land.z) if jet else Vector3((floor_hit["position"] as Vector3).x, fy + 0.003, (floor_hit["position"] as Vector3).z)
@@ -967,6 +980,19 @@ func _puddle_mat(col: Color) -> Material:
 	return _mat_cache[key]
 
 
+## Blöt mark (vatten på gräs eller jord): mörkare och matt, ingen spegling.
+func _wet_mat() -> Material:
+	if not _mat_cache.has("wet_ground"):
+		var mm := StandardMaterial3D.new()
+		mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mm.albedo_color = Color(0.02, 0.03, 0.01, 0.28)
+		mm.roughness = 0.85
+		mm.metallic_specular = 0.25
+		mm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mat_cache["wet_ground"] = mm
+	return _mat_cache["wet_ground"]
+
+
 ## Ytan under en punkt (golvet, bordsskivan), förbi lösa bitar och föremålets egen form.
 func _surface_below(from: Vector3, ent_node: Node3D) -> Dictionary:
 	var space := get_world_3d().direct_space_state
@@ -983,7 +1009,8 @@ func _surface_below(from: Vector3, ent_node: Node3D) -> Dictionary:
 		var r := space.intersect_ray(q)
 		if r.is_empty():
 			return {}
-		if r["collider"] is DebrisBody:
+		# lösa bitar, och formen av något som just gick sönder (tas bort i slutet av bilden): förbi
+		if r["collider"] is DebrisBody or (r["collider"] is Node and (r["collider"] as Node).is_queued_for_deletion()):
 			ex.append((r["collider"] as CollisionObject3D).get_rid())
 			continue
 		return r
