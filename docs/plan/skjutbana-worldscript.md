@@ -40,6 +40,11 @@ PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`)
   - Pilen står still och blinkar inte, så att kameran inte ser rörelse vid målen. Klockan står medan bilden är fryst.
   - Provat i motorn genom värdprotokollet: en hel match med träff, fel pryl, bom och för sent gav rätt poäng och text.
   - Ljusrapporten: 51-96 % bra, ingen vy markerad. Målen går till objektläget som i SKJUTPRYLAR.
+  - Granskad av en fristående agent, och allt den hittade är rättat. Det viktigaste fyndet: skjutbanan säger till om
+    skottet upp till en halv sekund efter smällen. Nu bedöms skottet vid sin verkliga tid, så ett skott strax före
+    tiden räknas och ett skott före pilen blir FÖR TIDIGT.
+- **Grafik:** lövträdens stammar har tolv sidor i stället för sex (kanterna syntes i skjutbanans vyer). Samma träd på
+  samma plats, och bänken i skogen ger samma 110,9 bilder/s.
 - **Träffsäkerhet:** Godots `project_position` tar inte med skjutbanevyns förskjutning; felet var 371 px i testets
   geometri. Det rättas med `RangeView.point`, som förvärmningen och PANG:s spårljus också använder nu.
 - **Förstörelsen:**
@@ -61,7 +66,7 @@ PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`)
 - **Kontroller:**
   - `tools/range_report.py` (kamerans syn per vy): inga vyer för mörka i något spel.
   - `tools/range_cuts.gd` (dukens plan skär inga föremål): 0 överallt.
-  - Testerna: 423 ok, 0 fel.
+  - Testerna: 427 ok, 0 fel.
 - **Granskning:** en fristående agent granskade båda nya spelen. Allt den hittade är rättat:
   - fast frö
   - omstart från slutskärmen
