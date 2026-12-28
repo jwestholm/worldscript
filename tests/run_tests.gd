@@ -1213,12 +1213,18 @@ func _test_framryckning() -> void:
 	(g as Node).free()
 	# spelen i katalogen (typen game): demonas game_data följer spelets manifest
 	for pair: Array in [["game.framryckning", "res://demos/framryckning/demo.json"], ["game.pang", "res://demos/pang/demo.json"],
-			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"]]:
+			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"], ["game.pang", "res://demos/genererat/min_lagenhet/demo.json"]]:
 		var gm: Dictionary = Catalog.shared().get_entry(String(pair[0]))
 		var dd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(pair[1])))
 		var errs := PackedStringArray()
 		Schema.validate(dd.get("game_data", {}), gm.get("params", {}), "game_data.", errs)
 		_ok(not gm.is_empty() and errs.is_empty() and String(gm["_dir"]).path_join(String(gm["script"])) == String(dd["game"]), "%s i katalogen, demots game_data följer manifestet %s" % [pair[0], errs])
+	# den genererade banan (text_to_game + rumsmallar): världen finns och validerar, en vy per rum, inga människor
+	var gdemo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://demos/genererat/min_lagenhet/demo.json"))
+	var gw := "res://demos/genererat/min_lagenhet/worlds/" + String(gdemo.get("start_world", ""))
+	var gld := WorldBuilder.load_doc(gw)
+	var gerrs: Array = WorldBuilder.validate(gld[0]) if gld[0] is Dictionary else ["laddas inte"]
+	_ok(gerrs.is_empty() and (gdemo["views"] as Array).size() == 3 and (gdemo["game_data"]["banor"] as Array).size() == 1, "genererad bana ur en mening: värld %s, %d vyer %s" % [gw.get_file(), (gdemo["views"] as Array).size(), gerrs])
 	var bad_gd := PackedStringArray()
 	Schema.validate({"waves": [{"name": "x", "enemies": [{"delay": 1.0}]}], "lives": 0}, Catalog.shared().get_entry("game.framryckning").get("params", {}), "game_data.", bad_gd)
 	_ok(bad_gd.size() == 2, "fel game_data fångas (väg saknas, liv under 1): %s" % [bad_gd])

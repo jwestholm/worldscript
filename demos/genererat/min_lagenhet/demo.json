@@ -1,0 +1,165 @@
+{
+ "demo": 1,
+ "title": "PANG2!",
+ "summary": "En stor lägenhet med vardagsrum, kök och sovrum där allt går sönder, gröna väggar och mycket lampor",
+ "worlds_dir": "worlds",
+ "start_world": "min_lagenhet.json",
+ "player": {
+  "eye_m": 1.6,
+  "walk_mps": 1.6,
+  "fly_mps": 4.0,
+  "radius_m": 0.3,
+  "quality": "High",
+  "hud": false,
+  "shoot": {
+   "_note": "5,56x45 mm NATO (M855: 4,0 g, ca 940 m/s): ca 1750 J, 3,8 Ns",
+   "energy_j": 1750,
+   "impulse_ns": 3.76,
+   "penetration": 24,
+   "sound": "gunshot",
+   "db": -4
+  },
+  "light_life": {
+   "clouds": 0.12,
+   "flare": 0.5
+  }
+ },
+ "views": [
+  {
+   "name": "Vardagsrummet",
+   "screen": [
+    12.8,
+    14.0
+   ],
+   "toward": [
+    12.8,
+    10.0
+   ],
+   "scale": 3.4,
+   "view_m": 3.4
+  },
+  {
+   "name": "Köket",
+   "screen": [
+    18.4,
+    14.0
+   ],
+   "toward": [
+    18.4,
+    10.0
+   ],
+   "scale": 3.4,
+   "view_m": 3.4
+  },
+  {
+   "name": "Sovrummet",
+   "screen": [
+    24.0,
+    14.0
+   ],
+   "toward": [
+    24.0,
+    10.0
+   ],
+   "scale": 3.4,
+   "view_m": 3.4
+  }
+ ],
+ "game": "res://content/games/pang/game.gd",
+ "game_data": {
+  "title": "PANG2!",
+  "shots": 5,
+  "rooms": [
+   {
+    "name": "Vardagsrummet",
+    "view": 0,
+    "wall": "Väggen (spackel och målning)",
+    "wall_sek": 180
+   },
+   {
+    "name": "Köket",
+    "view": 1,
+    "wall": "Väggen (spackel och målning)",
+    "wall_sek": 180
+   },
+   {
+    "name": "Soffhörnan",
+    "view": 2,
+    "wall": "Väggen (spackel och målning)",
+    "wall_sek": 180
+   },
+   {
+    "name": "Arbetsrummet",
+    "view": 3,
+    "wall": "Väggen (spackel och målning)",
+    "wall_sek": 180
+   },
+   {
+    "name": "Sovrummet",
+    "view": 4,
+    "wall": "Väggen (spackel och målning)",
+    "wall_sek": 180
+   }
+  ],
+  "names": {
+   "picture": "Tavla",
+   "potted_plant": "Krukväxt",
+   "rug": "Matta",
+   "curtains": "Gardiner",
+   "radiator": "Element",
+   "wall_mirror": "Spegel",
+   "table": "Bord",
+   "chair": "Stol",
+   "ceiling_lamp": "Taklampa"
+  },
+  "prices": {
+   "picture": 650,
+   "potted_plant": 180,
+   "rug": 1200,
+   "curtains": 400,
+   "radiator": 2500,
+   "wall_mirror": 900,
+   "table": 1500,
+   "chair": 600,
+   "ceiling_lamp": 700
+  },
+  "banor": [
+   {
+    "name": "Din bana",
+    "world": "min_lagenhet.json",
+    "rooms": [
+     {
+      "name": "Vardagsrummet",
+      "view": 0,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Köket",
+      "view": 1,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     },
+     {
+      "name": "Sovrummet",
+      "view": 2,
+      "wall": "Väggen (spackel och målning)",
+      "wall_sek": 180
+     }
+    ]
+   }
+  ]
+ },
+ "range": {
+  "wall_distance_m": 6.3,
+  "screen_w_cm": 90,
+  "screen_h_cm": 70,
+  "screen_bottom_cm": 105,
+  "_note": "mått från skjutbanan (content/settings.json range_projection); skyttarna står upp: ögat 165 cm; scale: rummet syns mindre så att hela det möblerade rummet ryms (skyttens vinklar och perspektiv)",
+  "eye_cm": 165,
+  "scale": 3.5,
+  "screen_on_floor": true,
+  "view_m": 3.6
+ },
+ "views_by_world": {}
+}

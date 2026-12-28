@@ -3,8 +3,11 @@
 
     python3 tools/text_to_game.py "Jag vill ha två fiender som rycker fram i en skitig stadsmiljö, vi ska bekämpa dem innan de hinner skjuta oss"
     python3 tools/text_to_game.py --name tva_fiender "..."      mappens namn (annars ett kort namn ur meningen)
+    python3 tools/text_to_game.py "En stor lägenhet med vardagsrum, kök och sovrum där allt går sönder, gröna väggar"
 
-Skriver demos/genererat/<namn>/demo.json och worlds/gatan.json och säger hur man kör det. Deterministisk: samma
+Två spel ur katalogen: fiender (game.framryckning, bakgatan) eller allt-går-sönder (game.pang: rummen ur
+demos/pang/tools/rumsmallar.py: vardagsrum, kök, sovrum, arbetsrum; storlek, väggfärg, köksluckor, tv, bokhyllor,
+lampor, växter). Skriver demos/genererat/<namn>/demo.json och worlds/ och säger hur man kör det. Deterministisk: samma
 mening ger samma demo. Tolkningen är enkla nyckelord. Den visar kedjan som en AI senare gör med katalogen som kontrakt
 (`godot4 ... -- --catalog fil.json`: spelen är typen game, med schema för game_data):
 
@@ -21,6 +24,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "demos", "framryckning", "tools"))
 import mk_gatan  # noqa: E402  (bakgatan: värld, startpunkter och skydd)
+sys.path.insert(0, os.path.join(ROOT, "demos", "pang", "tools"))
+import banlib  # noqa: E402  (PANG2!:s banor: färgregeln, inga människor)
+import rumsmallar  # noqa: E402  (rum i valfri bredd)
 
 NUM = {"en": 1, "ett": 1, "två": 2, "tre": 3, "fyra": 4, "fem": 5, "sex": 6, "sju": 7, "åtta": 8, "nio": 9, "tio": 10,
        "ensam": 1, "par": 2, "några": 3, "många": 6}
@@ -65,16 +71,76 @@ def understand(text):
         want["grime"] = 0.25
         want["graffiti"] = 0.3
         want["mess"] = 0.3
-    if re.search(r"skog|öken|berg|strand|snö|vinter|djungel|by\b|landsbygd", t):
+    if want["template"] != "pang" and re.search(r"skog|öken|berg|strand|snö|vinter|djungel|by\b|landsbygd", t):
         notes.append("bara bakgatan (stad) finns som miljö för fiender än: använder den")
-    elif not re.search(r"stad|gata|gränd|urban|förort|bakgård|kvarter|stadsmiljö", t):
+    elif want["template"] != "pang" and not re.search(r"stad|gata|gränd|urban|förort|bakgård|kvarter|stadsmiljö", t):
         notes.append("ingen miljö nämnd: bakgatan")
     if want["template"] == "pang":
-        notes.append("allt-går-sönder (game.pang) finns i demos/pang; den här prototypen gör bara fiendespel än")
-        want["template"] = "framryckning"
+        want.update(understand_rooms(t, notes))
     if re.search(r"hinner skjuta|skjuter på oss|skjuter tillbaka|skjuta oss", t):
         notes.append("fienderna skjuter (sikta-skjuta vid varje skydd)")
     return want, notes
+
+
+ROOMS = [("vardagsrum", r"vardagsrum|soffa|tv-hörna|tv:n|\btv\b|vardagsrummet"),
+         ("kok", r"\bkök|köket|köks|kyl|spis|diskbänk"),
+         ("sovrum", r"sovrum|säng|sovrummet"),
+         ("arbetsrum", r"arbetsrum|kontor|skrivbord|hemmakontor")]
+
+
+def understand_rooms(t, notes):
+    """Allt-går-sönder: vilka rum, i vilken ordning de nämns, hur stora, färger och prylar."""
+    found = []
+    for sort, rx in ROOMS:
+        m = re.search(rx, t)
+        if m:
+            found.append((m.start(), sort))
+    rooms = [s for _, s in sorted(found)]
+    if not rooms:
+        rooms = ["vardagsrum", "kok"]
+        notes.append("inga rum nämnda: vardagsrum och kök")
+    if len(rooms) > 4:
+        rooms = rooms[:4]
+    width = 4.8
+    if re.search(r"\bliten|litet|små|trång|etta|studentlya", t):
+        width = 4.2
+    elif re.search(r"\bstor|stort|rymlig|villa|lyxig|dyr", t):
+        width = 5.6
+    wall = "vit"
+    for word, key in (("grön", "grön"), ("gul", "gul"), ("mint", "mint"), ("blå", "blå")):
+        if re.search(word + r"\w*\s+(vägg|väggar|tapet)", t):
+            wall = key
+    luckor = "vit"
+    for word, key in (("grön", "grön"), ("gul", "gul")):
+        if re.search(word + r"\w*\s+(kök|köks|lucko)", t):
+            luckor = key
+    if re.search(r"röd|svart|mörk", t):
+        notes.append("röda, svarta och mörka ytor syns inte i skjutbanans kamera: ljusa färger i stället")
+    opts = {"tv": not re.search(r"ingen tv|utan tv", t), "bokhyllor": not re.search(r"inga bokhyllor|utan bokhyllor", t),
+            "lampor": 2 if re.search(r"lampor|ljuskronor|mycket ljus", t) else 1,
+            "vaxter": bool(re.search(r"växt|blomm|grönt", t)), "luckor": luckor}
+    if re.search(r"människ|person|folk|fiend|spöke", t):
+        notes.append("PANG2! har inga människor eller fiender: bara prylar")
+    return {"rooms": rooms, "width": width, "wall": wall, "room_opts": opts}
+
+
+def build_pang(text, want, name, out):
+    """Allt-går-sönder: en bana ur rumsmallarna i demots mapp, demot ärver PANG2!:s regler och priser."""
+    base = json.load(open(os.path.join(ROOT, "demos", "pang", "demo.json")))
+    seed = "0x" + hashlib.sha1(text.strip().encode()).hexdigest()[:6]
+    bid = re.sub(r"[^a-z0-9_]", "_", name.lower())
+    b = banlib.Bana(bid, "Din bana", seed=seed, worlds_dir=os.path.join(out, "worlds"))
+    rumsmallar.bygg(b, [(s, dict(want["room_opts"])) for s in want["rooms"]], bredd=want["width"], vagg=want["wall"])
+    bana = b.save()
+    demo = dict(base)
+    demo["summary"] = text
+    demo["start_world"] = bana["world"]
+    demo["views"] = bana["views"]
+    demo["views_by_world"] = {}
+    gd = dict(base["game_data"])
+    gd["banor"] = [{"name": bana["name"], "world": bana["world"], "rooms": bana["rooms"]}]
+    demo["game_data"] = gd
+    return demo
 
 
 def enemy_paths(n, wave, tempo):
@@ -113,10 +179,23 @@ def main():
     ap.add_argument("--name", default="")
     a = ap.parse_args()
     want, notes = understand(a.text)
-    demo, world = build(a.text, want)
     name = a.name or "spel_" + hashlib.sha1(a.text.strip().encode()).hexdigest()[:6]
     out = os.path.join(ROOT, "demos", "genererat", name)
     os.makedirs(os.path.join(out, "worlds"), exist_ok=True)
+    rel = os.path.relpath(out, ROOT)
+    if want["template"] == "pang":
+        demo = build_pang(a.text, want, name, out)
+        with open(os.path.join(out, "demo.json"), "w") as f:
+            json.dump(demo, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        print("förstod: spel game.pang (allt går sönder), rum: %s, bredd %.1f m, väggar %s" % (
+            ", ".join(want["rooms"]), want["width"], want["wall"]))
+        for n in notes:
+            print("  -", n)
+        print("skrev %s/demo.json" % rel)
+        print("kör:  godot4 --audio-driver Dummy --path . -- --demo res://%s/demo.json" % rel)
+        return
+    demo, world = build(a.text, want)
     with open(os.path.join(out, "demo.json"), "w") as f:
         json.dump(demo, f, ensure_ascii=False, indent=1)
         f.write("\n")
@@ -127,7 +206,6 @@ def main():
         want["template"], want["enemies"], want["waves"], want["lives"], want["tempo"], want["grime"]))
     for n in notes:
         print("  -", n)
-    rel = os.path.relpath(out, ROOT)
     print("skrev %s/demo.json" % rel)
     print("kör:  godot4 --audio-driver Dummy --path . -- --demo res://%s/demo.json" % rel)
 

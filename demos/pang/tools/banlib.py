@@ -201,8 +201,9 @@ class Room:
 
 class Bana:
     def __init__(self, bid: str, name: str, seed: str = "0x1", origin=(10.0, 10.0), environment: str = "park",
-                 time_of_day: str = "day"):
+                 time_of_day: str = "day", worlds_dir: str = ""):
         base = json.load(open(os.path.join(WORLDS, "prylar_b.json")))
+        self.worlds_dir = worlds_dir or WORLDS   # var save() skriver världen (text_to_game: demos/genererat/<namn>/worlds)
         self.w = copy.deepcopy(base)
         self.id = bid
         self.name = name
@@ -289,7 +290,7 @@ class Bana:
                     n += 1
                     e["data"]["tilt_deg"] = [0.6, -0.8, 0.4, -0.5, 0.9, -0.3][n % 6]
         self.furnish["by_room"] = {rid: r.items for rid, r in self.rooms.items()}
-        path = os.path.join(WORLDS, self.id + ".json")
+        path = os.path.join(self.worlds_dir, self.id + ".json")
         json.dump(self.w, open(path, "w"), indent=1, ensure_ascii=False)
         return {"name": self.name, "world": self.id + ".json", "rooms": self.game_rooms, "views": self.views}
 

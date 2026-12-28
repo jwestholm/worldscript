@@ -10,5 +10,13 @@ fiender, tempo, vågor, liv) -> värld (bakgatan, smuts, klotter och skräp efte
 game_data mot manifestet när demot laddas. Samma kedja kan en AI göra med katalogen (`-- --catalog fil.json`)
 som kontrakt, utan att läsa motorn.
 
+Allt-går-sönder (game.pang, som PANG2!) när meningen handlar om rum och att saker går sönder:
+
+    python3 tools/text_to_game.py --name min_lagenhet "En stor lägenhet med vardagsrum, kök och sovrum där allt går sönder, gröna väggar och mycket lampor"
+
+Rummen kommer ur `demos/pang/tools/rumsmallar.py` (vardagsrum, kök, sovrum, arbetsrum i den ordning de nämns;
+liten/stor ger bredden, färgord före "väggar"/"kök" ger väggfärg och köksluckor, "ingen tv", "växter", "lampor").
+Banan går genom banlibs färgregel och regeln om inga människor; `tools/range_cuts.gd` ger 0 för mallarna.
+
 `tva_fiender` är användarens exempelmening; testerna kontrollerar att dess game_data följer manifestet.
 På skjutbanan: en mapp med `worldscript.json` som pekar på demot (se `integrations/skjutbana/`).
