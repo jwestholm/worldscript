@@ -53,7 +53,10 @@ def understand(text):
         want["template"] = "ballonger"
         want.update(understand_balloons(t, notes))
         return want, notes
-    if re.search(r"burk|skjutpryl|prylar på (?:ett |en )?(?:bord|hylla)|flaskor på|nallebjörn", t) and not re.search(ENEMY, t):
+    rooms = re.search(r"lägenhet|vardagsrum|sovrum|kök|arbetsrum|kontor|villa|\brum\b|rummet", t)
+    if (re.search(r"burk|skjutpryl|nallebjörn", t) or
+            (not rooms and re.search(r"(?:flask|pryl|grej|sak|nalle)\w*\b.{0,30}\b(?:bord|hylla|planka)", t))) \
+            and not re.search(ENEMY, t):
         want["template"] = "skjutprylar"
         want.update(understand_cans(t, notes))
         return want, notes
