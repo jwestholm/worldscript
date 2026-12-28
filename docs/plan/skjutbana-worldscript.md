@@ -51,6 +51,8 @@ skjutprylar3d och pryljakt3d igenom torrkörningen.
   - Granskad av en fristående agent, och allt den hittade är rättat. Det viktigaste fyndet: skjutbanan säger till om
     skottet upp till en halv sekund efter smällen. Nu bedöms skottet vid sin verkliga tid, så ett skott strax före
     tiden räknas och ett skott före pilen blir FÖR TIDIGT.
+- **FRAMRYCKNING:** fienderna hukar en stund bakom varje skydd innan de reser sig, siktar och skjuter. Det är ett
+  steg mot krigsstigen i Säter. Riggen har fått ett huk-läge: huvudet går från 1,85 till 1,14 m, fötterna står kvar.
 - **Grafik:** lövträdens stammar har tolv sidor i stället för sex (kanterna syntes i skjutbanans vyer), och barken har
   ett mönster: tvärstreck på björken, sprickor på mörk bark. Samma träd på samma plats i alla världar. Bänken i skogen:
   110,9 -> 108,8 bilder/s.
@@ -76,7 +78,7 @@ skjutprylar3d och pryljakt3d igenom torrkörningen.
 - **Kontroller:**
   - `tools/range_report.py` (kamerans syn per vy): inga vyer för mörka i något spel.
   - `tools/range_cuts.gd` (dukens plan skär inga föremål): 0 överallt.
-  - Testerna: 428 ok, 0 fel (nu också text till spel: meningarna blir rätt spel).
+  - Testerna: 429 ok, 0 fel (nu också text till spel: meningarna blir rätt spel).
 - **Granskning:** en fristående agent granskade POP THE BALLOON 3D och SKJUTPRYLAR 3D. Allt den hittade är rättat:
   - fast frö
   - omstart från slutskärmen
@@ -222,8 +224,9 @@ till WorldScript: bild, värld, fysik, förstörelse, fiender, spelregler som h�
 
 Ett spel i skjutbanan, inte ett spökdemo: man går (eller förs) längs en stig genom Säter-världen, fiender dyker upp,
 rycker fram och skjuter tillbaka. FRAMRYCKNING (natten 28/12) är första steget: fiender, skydd, sikta-skjuta, liv,
-vågor; saknas: stigen (flera stopp), Säter-miljön i dagsljus för kameran, fiender som tar skydd (huka) och träffzoner
-som ger olika reaktion. Behövs i WorldScript:
+vågor, träffzoner (huvud, kropp, arm, ben) och fiender som hukar bakom skydden (natten 28/12); saknas: stigen
+(flera stopp), Säter-miljön i dagsljus för kameran och träffzoner som ger olika reaktion (haltar, tappar vapnet).
+Behövs i WorldScript:
 
 - fiender som kind/agent: gestalt, rörelse längs stig och skydd, "hinner skjuta" (en tid per fiende, synlig
   mynningsflamma innan, så spelaren hinner reagera), träffzoner (huvud/kropp), fall och skada
