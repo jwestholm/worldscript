@@ -10,6 +10,64 @@ Gränssnittet är [värdprotokollet](../host-protocol.md): skjutbanan startar `g
 och skickar `SHOT`/`HIT`/`KEY` på stdin; WorldScript svarar `[WS] ...` på stdout. Samma mönster som skyttegraven redan
 använder, så skjutbanans kalibrering, kamera och detektor är orörda.
 
+## Morgonrapport (28 december, skrivet under natten)
+
+**Kort:** tre WorldScript-spel ligger i skjutbanans meny och går genom skjutbanans riktiga moduler i testriggen:
+PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`) och SKJUTPRYLAR 3D (`skjutprylar3d`). FRAMRYCKNING (`framryckning`)
+finns också där. Det som återstår är provet med projektor, kamera och riktiga skott.
+
+**När projektorn är på (ca 08:00):**
+
+1. `python3 integrations/skjutbana/live_check.py` (PANG2!). Nio provskott utan vapen: skjutbanans träff mot
+   WorldScripts `[WS] HIT`.
+2. Samma sak med `--game pop3d` och `--game skjutprylar3d`.
+3. Sedan riktiga skott, i ordningen under "Dagens prov".
+
+**Nytt i natt:**
+
+- **POP THE BALLOON 3D:** skjutbanans ballongspel med samma regler. Ballongerna är riktiga och spricker i bitar med
+  en smäll (ljudreceptet `pop`). Träffen prövas där ballongen var när skottet gick. Mätt i bilden: ballongen ligger
+  2 px från träffytan på 19 px radie.
+- **SKJUTPRYLAR 3D:** sju prylar i verklig storlek på ett bord 20 m bort. Burkarna bucklas och flyger, flaskan
+  krossas och vattnet rinner ut på bordet. Kantregeln som originalet: kulhålets kant (4,5 mm på duken) räcker.
+  Provat i motorn: 2 px utanför burken räknas, 6 px utanför gör det inte.
+- **Träffsäkerhet:** Godots `project_position` tar inte med skjutbanevyns förskjutning; felet var 371 px i testets
+  geometri. Det rättas med `RangeView.point`, som förvärmningen och PANG:s spårljus också använder nu.
+- **Förstörelsen:**
+  - Pölen ur en krossad flaska svävade i luften, eftersom den landade på flaskans egen form. Det gällde också PANG2!.
+  - Skott i gräsmattan ger jord, inte puts.
+  - Trägolv får plankor; grenen var tom sedan den skrevs. Det syns i alla världar med trägolv, Borgvattnet också.
+- **Text till spel:** `tools/text_to_game.py` gör nu fyra sorters spel ur en mening:
+  - fiender
+  - allt-går-sönder-rum
+  - ballonger ("Ballongspel för två i en snöig park ...")
+  - burkar ("Skjuta burkar på ett bord 30 meter bort, tre skott var, på vintern")
+- **PANG2!:**
+  - inga människor eller fiender någonstans, inte ens i tavlorna (banlib vägrar)
+  - bilden lever (moln, linsreflexer, tv:n), med stillbild som reserv (`WORLDSCRIPT_STILL=1`)
+  - vita golvhögtalare (de svarta syntes inte i kameran)
+  - ljusare där kameran såg sämst
+- **Kontroller:**
+  - `tools/range_report.py` (kamerans syn per vy): inga vyer för mörka i något spel.
+  - `tools/range_cuts.gd` (dukens plan skär inga föremål): 0 överallt.
+  - Testerna: 410 ok, 0 fel.
+- **Granskning:** en fristående agent granskade båda nya spelen. Allt den hittade är rättat:
+  - fast frö
+  - omstart från slutskärmen
+  - sena skott
+  - en kantregel som aldrig slog till
+  - R som byggde två gånger
+- **Todo:** spegeln kan visa personen framför duken (Xbox Kinect), valfritt per demo eller spegel.
+
+**Commits och grenar:**
+
+- Skjutbanan `dev`: 12a25c2b, c511000b, 290609b6, 223be660 (pop3d), 96a3a881 (skjutprylar3d), bara meny och
+  `assets/games/*`. Andras ändringar i arbetskatalogen är orörda, och inget är pushat.
+- WorldScript `dev`: adaptern pekar på `/home/jw/worldscript`, alltså `dev`. `main` är inte pushad.
+
+Översiktsbild över alla banor och spel: `/tmp/claude-1000/s/465484569513/scratchpad/oversikt.png`. Den ligger i en
+tillfällig mapp och kan försvinna vid omstart.
+
 ## Läget (natten 27-28 december)
 
 Klart och incheckat (worldscript `dev`, skjutbanan `dev`):
