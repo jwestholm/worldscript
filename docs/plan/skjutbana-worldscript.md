@@ -25,7 +25,9 @@ PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`)
 3. `--game skjutprylar3d --targets --n 7`: provskotten hamnar mitt på burkarna i stället för i rutnätet. Med
    `--game pryljakt3d --targets --n 7` väntar provet på pilen och skjuter på den utpekade prylen (en hel omgång).
 4. Objektläget: lägg till `"object_regions": true` i skjutbanans `assets/games/skjutprylar3d/worldscript.json`
-   och kör punkt 3 igen. Jämför `game` i raderna; skjutbanans terminal visar `[WORLDSCRIPT] objektfrågan: ...`.
+   (eller `pryljakt3d`) och kör punkt 3 igen. Jämför `game` i raderna; skjutbanans terminal visar
+   `[WORLDSCRIPT] objektfrågan: ...`. Torrkör gärna först: `python3 integrations/skjutbana/live_check_dryrun.py
+   --game pryljakt3d --targets --n 7`.
 5. Sedan riktiga skott, i ordningen under "Dagens prov".
 
 **Torrkört:** `integrations/skjutbana/live_check_dryrun.py` kör samma prov mot en låtsasskjutbana (samma API, kameran
@@ -75,7 +77,7 @@ skjutprylar3d och pryljakt3d igenom torrkörningen.
   - `tools/range_report.py` (kamerans syn per vy): inga vyer för mörka i något spel.
   - `tools/range_cuts.gd` (dukens plan skär inga föremål): 0 överallt.
   - Testerna: 427 ok, 0 fel.
-- **Granskning:** en fristående agent granskade båda nya spelen. Allt den hittade är rättat:
+- **Granskning:** en fristående agent granskade POP THE BALLOON 3D och SKJUTPRYLAR 3D. Allt den hittade är rättat:
   - fast frö
   - omstart från slutskärmen
   - sena skott
@@ -111,13 +113,18 @@ skjutprylar3d och pryljakt3d igenom torrkörningen.
 
 **Commits och grenar:**
 
-- Skjutbanan `dev`, bland annat 12a25c2b, c511000b, 290609b6, 223be660 (pop3d), 96a3a881 (skjutprylar3d) och
-  bd0bce4e, 861a0109 och 66326211 (objektläget i adaptern), 76e9b38e (pryljakt3d), 179d3fd8 (mening i stället för demo). Ändringarna gäller bara menyn, `assets/games/*` och
-  `content/games/worldscript_game.py`. Andras ändringar i arbetskatalogen är orörda, och inget är pushat.
+- Skjutbanan `dev`, bland annat:
+  - 12a25c2b, c511000b, 290609b6
+  - 223be660 (pop3d), 96a3a881 (skjutprylar3d), 76e9b38e (pryljakt3d)
+  - bd0bce4e, 861a0109 och 66326211 (objektläget i adaptern), 179d3fd8 (mening i stället för demo)
+
+  Ändringarna gäller bara menyn, `assets/games/*` och `content/games/worldscript_game.py`. Andras ändringar i
+  arbetskatalogen är orörda, och inget är pushat.
 - WorldScript `dev`: adaptern pekar på `/home/jw/worldscript`, alltså `dev`. `main` är inte pushad.
 
-Översiktsbild över alla banor och spel (19 rutor, PRYLJAKT och årstiderna med): `/tmp/claude-1000/s/465484569513/scratchpad/oversikt.png`. Den ligger i en
-tillfällig mapp och kan försvinna vid omstart.
+Översiktsbild över alla banor och spel (19 rutor, PRYLJAKT och årstiderna med):
+`/tmp/claude-1000/s/465484569513/scratchpad/oversikt.png`. Den ligger i en tillfällig mapp och kan försvinna vid
+omstart.
 
 ## Läget (natten 27-28 december)
 
