@@ -153,4 +153,4 @@ func _draw_flares() -> void:
 		for g: Array in GHOSTS:
 			var gp := sp + axis * (1.0 + float(g[0]))
 			var gc: Color = g[2]
-			_ctl.draw_circle(gp, r * float(g[1]) * 1.6, Color(gc.r, gc.g, gc.b, 0.06 * k))
+			_ctl.draw_circle(gp, r * float(g[1]) * 1.6, Color(gc.r, gc.g, gc.b, 0.035 * k))

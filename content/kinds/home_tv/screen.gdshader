@@ -71,7 +71,10 @@ vec3 weather(vec2 q, float t) {
 	// väderkartan: hav, ett avlångt land i grönt, sol- och molnsymboler med temperaturer, rubrikrad; inga personer
 	vec3 col = vec3(0.35, 0.6, 0.85);
 	vec2 m = (q - vec2(0.52, 0.47)) * vec2(1.78, 1.0);
-	float land = fbm2(m * 3.0 + 2.0) * 0.18 + 0.2 - length(m * vec2(2.4, 0.9));
+	m = mat2(vec2(0.94, -0.34), vec2(0.34, 0.94)) * m; // landet lutar som Skandinavien
+	m.x += 0.08 * sin(m.y * 5.0); // och böjer sig
+	float land = (fbm4(m * 5.0 + 2.0) - 0.5) * 0.2 + 0.3 - length(m * vec2(1.8, 0.8));
+	land = max(land, 0.15 - length((m - vec2(0.3, -0.12)) * vec2(1.8, 1.2)) + (fbm2(m * 9.0) - 0.5) * 0.1); // grannlandet
 	col = mix(col, vec3(0.45, 0.72, 0.42), smoothstep(0.0, 0.01, land));
 	col = mix(col, vec3(0.92, 0.94, 0.95), smoothstep(0.0, 0.01, land) * smoothstep(0.62, 0.72, q.y)); // snö i norr
 	// molnband som driver in från väst
