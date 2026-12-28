@@ -26,7 +26,7 @@ natt med `--dry`: alla åtta stegen OK. Stegen var för sig:
 1. `python3 integrations/skjutbana/live_check.py` (PANG2!). Kontrollera först att `[WS] WINDOW` i loggen visar
    spelytans läge och storlek utan `FEL`. Nio provskott utan vapen: skjutbanans träff mot
    WorldScripts `[WS] HIT`.
-2. Samma sak med `--game pop3d`, `--game skjutprylar3d` och `--game pryljakt3d`.
+2. Samma sak med `--game pop3d`, `--game skjutprylar3d`, `--game pryljakt3d` och `--game framryckning`.
 3. `--game skjutprylar3d --targets --n 7`: provskotten hamnar mitt på burkarna i stället för i rutnätet. Med
    `--game pryljakt3d --targets --n 7` väntar provet på pilen och skjuter på den utpekade prylen (en hel omgång).
 4. Objektläget: lägg till `"object_regions": true` i skjutbanans `assets/games/skjutprylar3d/worldscript.json`
@@ -79,6 +79,8 @@ skjutprylar3d, pryljakt3d och framryckning igenom torrkörningen (`day_test.py -
   - ballonger ("Ballongspel för två i en snöig park ...")
   - burkar ("Skjuta burkar på ett bord 30 meter bort, tre skott var, på vintern")
   - mål som dyker upp ("Prylar som dyker upp en i taget på ett bord 25 meter bort, fem sekunder, på hösten")
+  - fiender vid Säters paviljong ("Tre fiender som gömmer sig och kommer ut ur sjukhuset i Säter")
+  - `--selftest` prövar 18 meningar (exemplen och sådana som gått fel förut) plus antal, tider och hukande; körs i testsviten
   - Höst och vår var för mörka för kameran (16-27 % bra). Nu har hösten ljust halmgult gräs och våren sommarens ljusa
     gräs, både för burkarna och ballongerna (38-86 % bra, ingen vy markerad).
 - **PANG2!:**
@@ -98,6 +100,13 @@ skjutprylar3d, pryljakt3d och framryckning igenom torrkörningen (`day_test.py -
   - sena skott
   - en kantregel som aldrig slog till
   - R som byggde två gånger, i SKJUTPRYLAR och POP THE BALLOON
+
+  Två granskningar till under morgonnatten, av hukandet, bakåtspolningen och KRIGSSTIGEN. Allt de hittade är rättat:
+  - fiender gick rakt genom en bil (nu kontrollerat i testsviten)
+  - "krossa flaskor" blev burkspel i stället för PANG2!
+  - "gömmer sig inte" gav långt hukande
+  - provets sammanfattning räknade bom som träffar
+  - en fiende som inte dykt upp kunde skjutas
 - **Fönstret:** när WorldScript-fönstret blev ramlöst behöll fönsterhanteraren ibland fönstrets yttre mått. Då
   blev spelytan en fönsterlist (37 px) högre än den yta skjutbanan bad om, och bilden sträcktes lodrätt mot
   kalibreringen. Sett i 1024×768 på skrivbordet, inte provat på projektorn; skjutbanans 760×580 såg rätt ut i
