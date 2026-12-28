@@ -1,6 +1,6 @@
 # WorldScript-spelen i skjutbanan
 
-Fyra menyrader, samma adapter: `pang2`, `framryckning`, `pop3d` och `skjutprylar3d` (mappen `assets/games/<id>/`). Ett nytt
+Fem menyrader, samma adapter: `pang2`, `framryckning`, `pop3d`, `skjutprylar3d` och `pryljakt3d` (mappen `assets/games/<id>/`). Ett nytt
 WorldScript-spel i skjutbanan = en mapp med `worldscript.json` (vilket demo) + en rad i `content/menu.json`.
 
 Skjutbanan använder WorldScript som världsmotor. De är två produkter: WorldScript vet inget om skjutbanan, och
