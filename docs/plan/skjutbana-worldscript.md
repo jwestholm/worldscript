@@ -39,7 +39,7 @@ finns också där. Det som återstår är provet med projektor, kamera och rikti
   geometri. Det rättas med `RangeView.point`, som förvärmningen och PANG:s spårljus också använder nu.
 - **Förstörelsen:**
   - Pölen ur en krossad flaska svävade i luften, eftersom den landade på flaskans egen form. Det gällde också PANG2!.
-  - Skott i gräsmattan ger jord, inte puts.
+  - Skott i marken ger miljöns material (`ground_material`): jord i parken och skogen, sten i staden. Förut blev det puts.
   - Trägolv får plankor; grenen var tom sedan den skrevs. Det syns i alla världar med trägolv, Borgvattnet också.
 - **Text till spel:** `tools/text_to_game.py` gör nu fyra sorters spel ur en mening:
   - fiender
