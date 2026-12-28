@@ -76,7 +76,7 @@ skjutprylar3d och pryljakt3d igenom torrkörningen.
 - **Kontroller:**
   - `tools/range_report.py` (kamerans syn per vy): inga vyer för mörka i något spel.
   - `tools/range_cuts.gd` (dukens plan skär inga föremål): 0 överallt.
-  - Testerna: 427 ok, 0 fel.
+  - Testerna: 428 ok, 0 fel (nu också text till spel: meningarna blir rätt spel).
 - **Granskning:** en fristående agent granskade POP THE BALLOON 3D och SKJUTPRYLAR 3D. Allt den hittade är rättat:
   - fast frö
   - omstart från slutskärmen
