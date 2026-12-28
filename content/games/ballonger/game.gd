@@ -49,6 +49,7 @@ var _sub: Label
 var _band: ColorRect
 var _ref_h := 720.0
 var _pops_this_frame := 0
+var _made := 0
 
 
 func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
@@ -105,8 +106,9 @@ func _make(owner: int, kind: String, power: String) -> Dictionary:
 	var sp := rng.randf_range(28.0, 46.0) * float(cfg["speed"])
 	var a := rng.randf_range(0.0, TAU)
 	var f := 1.0 if kind == "player" else 0.85
+	_made += 1
 	return {"kind": kind, "owner": owner, "power": power, "x": xy.x, "y": xy.y, "vx": cos(a) * sp * f, "vy": sin(a) * sp * f,
-		"r": r, "alive": true, "node": null, "phase": rng.randf_range(0.0, TAU),
+		"r": r, "alive": true, "node": null, "phase": rng.randf_range(0.0, TAU), "layer": (_made * 5) % 8,
 		"switch_at": _clock + rng.randf_range(0.45, 1.2) * (1.0 if kind == "player" else 1.4), "hist": []}
 
 
@@ -577,6 +579,8 @@ func _place_nodes() -> void:
 	var vs := get_viewport().get_visible_rect().size
 	var depth: float = cam.near + float(cfg["depth"])
 	var w_m := RangeView.point(cam, Vector2(0, vs.y * 0.5), vs, depth).distance_to(RangeView.point(cam, Vector2(vs.x, vs.y * 0.5), vs, depth))
+	# ett lager djupare än en ballong är tjock (största storleken), så att två lager aldrig skär varandra
+	var layer_m := minf(0.2, 2.0 * 1.45 * float(cfg["radius"]) / REF_W * w_m)
 	for b: Dictionary in balloons:
 		if not b["alive"]:
 			continue
@@ -587,11 +591,18 @@ func _place_nodes() -> void:
 				"label": POWER_LABEL.get(b["power"], "") if b["kind"] == "power" else ""}, main.get("style"), main.get("ctx"))
 			_root.add_child(nd)
 			b["node"] = nd
+			# skuggor av ballonger som svävar tätt framför varandra blir bara prickar (skuggkartans upplösning)
+			for c: Node in nd.get_children():
+				if c is GeometryInstance3D:
+					(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# lite olika djup (som riktiga ballonger): de som överlappar skär inte in i varandra. Storleken följer
+		# djupet så att ballongen fyller samma bildpunkter (träffen prövas i bildplanet)
+		var dk := depth + layer_m * float(b.get("layer", 0))
 		# inte cam.project_position: den tar inte med skjutbanevyns frustum_offset (ballongerna ritades en radie
 		# ovanför där träffen prövas)
-		var p := RangeView.point(cam, Vector2(float(b["x"]) / REF_W * vs.x, float(b["y"]) / _ref_h * vs.y), vs, depth)
+		var p := RangeView.point(cam, Vector2(float(b["x"]) / REF_W * vs.x, float(b["y"]) / _ref_h * vs.y), vs, dk)
 		nd.global_position = p
-		nd.scale = Vector3.ONE * (radius_of(b) / REF_W * w_m / 0.14)
+		nd.scale = Vector3.ONE * (radius_of(b) / REF_W * w_m * (dk / depth) / 0.14)
 		nd.rotation.z = 0.06 * sin(_clock * 0.9 + float(b["phase"])) if phase == "live" else nd.rotation.z
 
 
