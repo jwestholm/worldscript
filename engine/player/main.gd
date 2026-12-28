@@ -1941,9 +1941,39 @@ func _place_window() -> void:
 	if ua.has("--stdin-shots"):
 		# styrd av en värd (skjutbanan) vars eget fönster ligger under: ett klick där får inte dölja spelet
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, true)
+	_window_want = Rect2i(int(v[0]), int(v[1]), int(v[2]), int(v[3]))
+	_window_checks = 0
+
+
+## Fönsterhanteraren kan behålla fönstrets yttre mått när ramen tas bort (klientytan blev listens höjd, 37 px, för
+## hög: bilden sträcktes mot värdens kalibrerade yta). Kontrolleras varje bildruta de första sekunderna och sätts om.
+var _window_want := Rect2i()
+var _window_checks := -1
+
+
+func _hold_window() -> void:
+	if _window_checks < 0:
+		return
+	_window_checks += 1
+	var size := DisplayServer.window_get_size()
+	var pos := DisplayServer.window_get_position()
+	var wrong := size != _window_want.size or pos != _window_want.position
+	if wrong and _window_checks <= 120:
+		DisplayServer.window_set_size(_window_want.size)
+		DisplayServer.window_set_position(_window_want.position)
+		if _window_checks % 30 == 1:
+			print("[WS] WINDOW sätts om: var %dx%d vid %d,%d" % [size.x, size.y, pos.x, pos.y])
+	elif _window_checks > 120:
+		# klart: rätt, eller så vägrar fönsterhanteraren (en docka eller panel där fönstret skulle ligga) och
+		# bilden ligger inte där värden tror; det ska synas i loggen
+		print("[WS] WINDOW %d,%d %dx%d%s" % [pos.x, pos.y, size.x, size.y,
+			"" if not wrong else " FEL: ska vara %d,%d %dx%d (fönsterhanteraren flyttade det)" % [_window_want.position.x,
+			_window_want.position.y, _window_want.size.x, _window_want.size.y]])
+		_window_checks = -1
 
 
 func _process(delta: float) -> void:
+	_hold_window()
 	_update_read_hint(delta)
 	Prof.begin("m.all")
 	_process_main(delta)

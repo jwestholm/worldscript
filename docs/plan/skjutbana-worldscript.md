@@ -18,7 +18,8 @@ finns också där. Det som återstår är provet med projektor, kamera och rikti
 
 **När projektorn är på (ca 08:00):**
 
-1. `python3 integrations/skjutbana/live_check.py` (PANG2!). Nio provskott utan vapen: skjutbanans träff mot
+1. `python3 integrations/skjutbana/live_check.py` (PANG2!). Kontrollera först att `[WS] WINDOW` i loggen visar
+   spelytans läge och storlek utan `FEL`. Nio provskott utan vapen: skjutbanans träff mot
    WorldScripts `[WS] HIT`.
 2. Samma sak med `--game pop3d` och `--game skjutprylar3d`.
 3. Sedan riktiga skott, i ordningen under "Dagens prov".
@@ -57,6 +58,13 @@ finns också där. Det som återstår är provet med projektor, kamera och rikti
   - sena skott
   - en kantregel som aldrig slog till
   - R som byggde två gånger
+- **Fönstret:** när WorldScript-fönstret blev ramlöst behöll fönsterhanteraren ibland fönstrets yttre mått. Då
+  blev spelytan en fönsterlist (37 px) högre än den yta skjutbanan bad om, och bilden sträcktes lodrätt mot
+  kalibreringen. Sett i 1024×768 på skrivbordet, inte provat på projektorn.
+  - Nu kontrolleras storlek och läge de första sekunderna och sätts om vid behov.
+  - Till sist skrivs `[WS] WINDOW x,y bxh`. Står det `FEL` vägrar fönsterhanteraren, till exempel en docka där
+    fönstret skulle ligga.
+  - **Titta på den raden i `/data/skjutbana/worldscript_game.log` i morse.**
 - **Objektläge för spel med mål** (av som standard, inte provat med kamera):
   - WorldScript skriver målens rektanglar (`[WS] REGIONS`), och adaptern ger dem till skjutbanan som träffytor
     med objektfrågan.
