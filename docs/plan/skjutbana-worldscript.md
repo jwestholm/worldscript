@@ -101,6 +101,7 @@ PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`)
     objektläget och fönstret, och allt den hittade är rättat. Skjutbanan `bd0bce4e`, `861a0109`, `66326211`.
 - **Text till spel i skjutbanan:** adaptern kan få en mening i stället för ett demo (`WORLDSCRIPT_TEXT`) och bygger
   spelet själv. Provat: "Prylar som dyker upp en i taget på ett bord, fyra sekunder, på våren" blev PRYLJAKT på våren.
+  **Beslut behövs:** röststyrningen tar i dag ingen fritext, med flit. Se "Tal" under "Text/tal -> nytt spel".
 - **Todo:** spegeln kan visa personen framför duken (Xbox Kinect), valfritt per demo eller spegel.
 
 **Commits och grenar:**
@@ -237,7 +238,11 @@ WorldScript gör redan världar ur text (dokument -> generatorer -> värld). Det
    är för mörk för kameran. Alla genererade demon klarar den nu.
 4. **Tal**: skjutbanan har redan röststyrning (kb-whisper); den skickar texten till WorldScript, som bygger demot;
    adaptern startar det. Adapterns del är klar: `"text"` i `worldscript.json` eller `WORLDSCRIPT_TEXT` bygger spelet
-   ur meningen och startar det (provat i testriggen). Kvar: att röststyrningen skickar texten.
+   ur meningen och startar det (provat i testriggen). Kvar: att röststyrningen skickar texten. Det kräver ett
+   beslut: skjutbanans röstpolicy (`voice/policy.py`) är medvetet "default-deny", med kommandon ur en vitlista och
+   ingen fritext, och den lyssnar inte alls under skjutning. Förslag: ett eget menyval "Säg ett spel" som bara tar
+   emot en mening (efter "spelet ..."), visar vad WorldScript förstod ("PRYLJAKT, 7 prylar, våren") och startar
+   först efter "ja".
 
 ## Prioritet
 
