@@ -153,9 +153,16 @@ def main() -> int:
         send_command("keyPress", ["ESC"])
     ok = sum(1 for r in rows if r["verdict"] == "hit_ok")
     fr = sum(1 for r in rows if r["frozen"])
-    print(f"\n{ok}/{len(rows)} hit_ok (kameran inom 6 px), {fr}/{len(rows)} frysta, "
-          f"WorldScript-fel median {sorted([r['ws_err_px'] for r in rows if r['ws_err_px'] is not None] or [-1])[len(rows) // 2 if rows else 0]} px",
+    errs = sorted(r["ws_err_px"] for r in rows if r["ws_err_px"] is not None)
+    med = f"{errs[len(errs) // 2]} px ({len(errs)} skott)" if errs else "- (ingen WorldScript-träff)"
+    print(f"\n{ok}/{len(rows)} hit_ok (kameran inom 6 px), {fr}/{len(rows)} frysta, WorldScript-fel median {med}",
           flush=True)
+    if a.targets:
+        lines = [g for r in rows for g in r.get("game", [])]
+        hits = sum(1 for g in lines if "träff" in g and "kantträff" not in g)
+        print(f"spelet: {hits} träffar, {sum(1 for g in lines if '[PRYL]' in g and ': miss' in g)} bom, "
+              f"{sum(1 for g in lines if 'fel pryl' in g)} fel pryl, {sum(1 for g in lines if 'för sent' in g)} för sent, "
+              f"{sum(1 for g in lines if 'för tidigt' in g)} för tidigt", flush=True)
     return 0 if ok == len(rows) else 1
 
 
