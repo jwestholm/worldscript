@@ -43,8 +43,9 @@ PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`)
   - Granskad av en fristående agent, och allt den hittade är rättat. Det viktigaste fyndet: skjutbanan säger till om
     skottet upp till en halv sekund efter smällen. Nu bedöms skottet vid sin verkliga tid, så ett skott strax före
     tiden räknas och ett skott före pilen blir FÖR TIDIGT.
-- **Grafik:** lövträdens stammar har tolv sidor i stället för sex (kanterna syntes i skjutbanans vyer). Samma träd på
-  samma plats, och bänken i skogen ger samma 110,9 bilder/s.
+- **Grafik:** lövträdens stammar har tolv sidor i stället för sex (kanterna syntes i skjutbanans vyer), och barken har
+  ett mönster: tvärstreck på björken, sprickor på mörk bark. Samma träd på samma plats i alla världar. Bänken i skogen:
+  110,9 -> 108,8 bilder/s.
 - **Träffsäkerhet:** Godots `project_position` tar inte med skjutbanevyns förskjutning; felet var 371 px i testets
   geometri. Det rättas med `RangeView.point`, som förvärmningen och PANG:s spårljus också använder nu.
 - **Förstörelsen:**
