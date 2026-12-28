@@ -639,7 +639,14 @@
         0.35
        ],
        "rot_deg": 90,
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "color": [
+         0.93,
+         0.85,
+         0.7
+        ]
+       }
       },
       {
        "kind": "home_lamp",
@@ -666,7 +673,14 @@
         0.65
        ],
        "rot_deg": 90,
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "color": [
+         0.93,
+         0.85,
+         0.7
+        ]
+       }
       },
       {
        "kind": "home_lamp",
@@ -711,7 +725,14 @@
         0.275
        ],
        "rot_deg": 90,
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "color": [
+         0.93,
+         0.85,
+         0.7
+        ]
+       }
       },
       {
        "kind": "home_chair",
@@ -720,7 +741,14 @@
         0.275
        ],
        "rot_deg": -90,
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "color": [
+         0.93,
+         0.85,
+         0.7
+        ]
+       }
       },
       {
        "kind": "home_chair",
@@ -729,7 +757,14 @@
         0.425
        ],
        "rot_deg": 90,
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "color": [
+         0.93,
+         0.85,
+         0.7
+        ]
+       }
       },
       {
        "kind": "home_chair",
@@ -738,7 +773,14 @@
         0.425
        ],
        "rot_deg": -90,
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "color": [
+         0.93,
+         0.85,
+         0.7
+        ]
+       }
       },
       {
        "kind": "home_chair",
@@ -747,7 +789,14 @@
         0.575
        ],
        "rot_deg": 90,
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "color": [
+         0.93,
+         0.85,
+         0.7
+        ]
+       }
       },
       {
        "kind": "home_chair",
@@ -756,7 +805,14 @@
         0.575
        ],
        "rot_deg": -90,
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "color": [
+         0.93,
+         0.85,
+         0.7
+        ]
+       }
       },
       {
        "kind": "home_chair",
@@ -765,7 +821,14 @@
         0.725
        ],
        "rot_deg": 90,
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "color": [
+         0.93,
+         0.85,
+         0.7
+        ]
+       }
       },
       {
        "kind": "home_chair",
@@ -774,7 +837,14 @@
         0.725
        ],
        "rot_deg": -90,
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "color": [
+         0.93,
+         0.85,
+         0.7
+        ]
+       }
       },
       {
        "kind": "home_chair",
@@ -783,7 +853,14 @@
         0.1417
        ],
        "rot_deg": 0,
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "color": [
+         0.93,
+         0.85,
+         0.7
+        ]
+       }
       },
       {
        "kind": "home_chair",
@@ -792,7 +869,14 @@
         0.8583
        ],
        "rot_deg": 180,
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "color": [
+         0.93,
+         0.85,
+         0.7
+        ]
+       }
       },
       {
        "kind": "home_vessel",

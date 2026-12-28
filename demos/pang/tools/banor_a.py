@@ -284,6 +284,7 @@ def kontor() -> dict:
     f.put("home_vessel", cx - 0.28, cz + 0.05, 0, 0, y_off=TABLE)
     f.put("home_vessel", cx + 0.25, cz - 0.25, 0, 7, y_off=TABLE)
     f.put("home_lamp", cx, cz, 0, 2, place="ceiling", hang_m=0.85, color=SHADE_WHITE)
+    f.put("home_lamp", 1.7, 3.6, 0, 3, place="ceiling")   # taklampa med opalglob (fikarummet blev dunkelt)
     f.on_wall("w", 1.05, "kitchen_hood", 1)
     f.put("picture", 0.01, 3.6, 90, 9, hang_y=1.55, dust=0.0, pane=True, subject=0, width_m=0.5, height_m=0.38)
     f.put("potted_plant", 0.3, 4.35, 0, 0, flower_color=PELARGON)
@@ -303,6 +304,7 @@ def stuga() -> dict:
     """Sommarstugan: kök med matplats 4,6 x 4,8 m (smörgula luckor, runt bord med pinnstolar vid västra fönstret)
     och kammaren intill 4,0 x 4,8 m med dubbelsäng, soffa, byrå och trasmattor. Golv av ljus furu."""
     b = Bana("stuga", "Sommarstugan", seed="0x57a9")
+    b.plan["style"]["room_ambient"] = 0.85   # stugan blev dunklare än de andra (range_report median ~117): mer rumsljus
     k = b.room("kok", (0, 0, 4.6, 4.8), "kitchen", windows=("s", "w"), count=1, wall=WHITE, floor=PINE_LIGHT)
     s = b.room("kammare", (4.6, 0, 8.6, 4.8), "bedroom", windows=("e",), count=1, wall=SAGE_WALL, floor=PINE_LIGHT)
     b.door((4.6, 3.6), w=0.9)
@@ -329,6 +331,7 @@ def stuga() -> dict:
     k.put("home_vessel", cx - 0.3, cz + 0.12, 0, 9, y_off=TABLE)
     k.put("home_vessel", cx + 0.1, cz + 0.4, 0, 11, y_off=TABLE)
     k.put("home_lamp", cx, cz, 0, 2, place="ceiling", hang_m=0.85, color=SHADE_WHITE)
+    k.put("home_lamp", 2.3, 1.5, 0, 3, place="ceiling")   # taklampa med opalglob över köksgolvet
     k.put("rug", cx, cz, 0, 2, w=1.7, d=1.7, color=RUG_LIGHT)
     k.on_wall("w", 4.1, "kitchen_hood", 1)
     k.put("rug", 2.5, 1.3, 0, 1, w=2.2, d=0.7, color=RUG_BUTTER)

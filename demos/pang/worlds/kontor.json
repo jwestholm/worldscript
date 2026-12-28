@@ -629,6 +629,16 @@
        }
       },
       {
+       "kind": "home_lamp",
+       "at": [
+        0.5,
+        0.7826
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "place": "ceiling"
+      },
+      {
        "kind": "kitchen_hood",
        "at": [
         0.0,

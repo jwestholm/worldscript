@@ -28,6 +28,8 @@ GLAZE_WHITE = [0.95, 0.95, 0.93]
 # byrå 0,41, bokhylla 0,31, tv-bänk 0,395, kökssektion 0,47, matbord/skrivbord 0,62 (footprint 0,9 djupt)
 
 
+LIGHT_OAK = [0.93, 0.85, 0.7]   # ljust lackad ek: pinnstolar och långbord syns i kameran (range_report)
+
 def mot(r, wall: str, along: float, ut: float):
     """Punkten ut meter in från väggens kantlinje, along meter längs väggen (från väster/norr)."""
     if wall == "n":
@@ -250,16 +252,16 @@ def fest() -> dict:
     m.counter_item("w", 4.9, "kitchen_appliance", 7, depth=0.25)
     # långbordet: två matbord i ek på rad (nord-syd) med tio pinnstolar
     for z in (2.1, 3.9):
-        m.put("home_table", 2.5, z, 90, 0)
+        m.put("home_table", 2.5, z, 90, 0, color=LIGHT_OAK)
         m.put("home_lamp", 2.5, z, 0, 2, place="ceiling", hang_m=0.8, color=SHADE_WHITE)
     m.put("rug", 2.5, 3.0, 90, 1, w=4.4, d=2.6, color=RUG_LIGHT)
     seats = []
     for z in (1.65, 2.55, 3.45, 4.35):
-        m.put("home_chair", 1.78, z, 90, 0)
-        m.put("home_chair", 3.22, z, -90, 0)
+        m.put("home_chair", 1.78, z, 90, 0, color=LIGHT_OAK)
+        m.put("home_chair", 3.22, z, -90, 0, color=LIGHT_OAK)
         seats += [(2.22, z, 1), (2.78, z, -1)]
-    m.put("home_chair", 2.5, 0.85, 0, 0)
-    m.put("home_chair", 2.5, 5.15, 180, 0)
+    m.put("home_chair", 2.5, 0.85, 0, 0, color=LIGHT_OAK)
+    m.put("home_chair", 2.5, 5.15, 180, 0, color=LIGHT_OAK)
     for x, z, side in seats:
         m.put("home_vessel", x, z, 0, 7, y_off=0.74, size=0.9)
         m.put("home_vessel", x + side * 0.1, z - 0.24, 0, 4, y_off=0.74)

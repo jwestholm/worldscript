@@ -97,7 +97,7 @@
     "style": {
      "interior_ambient": 0.6,
      "window_fill": 2.0,
-     "room_ambient": 0.72,
+     "room_ambient": 0.85,
      "glass_wear": 0.0,
      "broken_glass": 0.0,
      "facade_mode": "paint",
@@ -653,6 +653,16 @@
          0.9
         ]
        }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.5,
+        0.3125
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "place": "ceiling"
       },
       {
        "kind": "rug",
