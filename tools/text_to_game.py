@@ -107,6 +107,13 @@ def understand(text):
         notes.append("ingen miljö nämnd: bakgatan")
     if want["template"] == "pang":
         want.update(understand_rooms(t, notes))
+    # hur länge fienderna hukar bakom varje skydd innan de reser sig och siktar
+    if re.search(r"inte (?:gömmer|hukar|tar skydd)|utan skydd|står öppet|i det öppna", t):
+        want["hide_s"] = 0.0
+        notes.append("fienderna tar inte skydd: siktar direkt vid varje stopp")
+    elif re.search(r"gömmer sig|hukar|tar skydd|bakom (?:bilar|skydd|containrar|hörn)|lömsk|fega", t):
+        want["hide_s"] = 2.2
+        notes.append("fienderna hukar länge bakom skydden innan de reser sig")
     if re.search(r"hinner skjuta|skjuter på oss|skjuter tillbaka|skjuta oss", t):
         notes.append("fienderna skjuter (sikta-skjuta vid varje skydd)")
     return want, notes
@@ -295,7 +302,7 @@ def build_pang(text, want, name, out):
     return demo
 
 
-def enemy_paths(n, wave, tempo):
+def enemy_paths(n, wave, tempo, hide_s=1.0):
     """n fiender: varannan sida, startar efter varandra, långt bort -> nära genom gatans skydd."""
     walk = {"slow": 1.6, "normal": 2.1, "fast": 2.8}[tempo] + 0.15 * wave
     aim = max(1.2, {"slow": 4.2, "normal": 3.3, "fast": 2.3}[tempo] - 0.25 * wave)
@@ -307,7 +314,7 @@ def enemy_paths(n, wave, tempo):
                 mk_gatan.COVERS["mid"][(k + 1) % 4], mk_gatan.COVERS["near"][(k + 2) % 4]]
         out.append({"path": [[round(x, 2), round(z, 2)] for x, z in path], "delay": round(i * gap, 2),
                     "aim_s": round(aim + 0.2 * (i % 3), 2), "walk_mps": round(walk - 0.1 * (i % 2), 2),
-                    "hide_s": 1.0})   # hukar bakom skyddet en stund innan den reser sig och siktar
+                    "hide_s": hide_s})   # hukar bakom skyddet en stund innan den reser sig och siktar
     return out
 
 
@@ -317,7 +324,7 @@ def build(text, want):
     names = ["Bakgatan", "Förstärkning", "Sista stöten", "Fler kommer", "Ingen reträtt", "Slutet"]
     for w in range(want["waves"]):
         n = min(12, want["enemies"] + w)
-        waves.append({"name": names[w % len(names)], "view": 0, "enemies": enemy_paths(n, w, want["tempo"])})
+        waves.append({"name": names[w % len(names)], "view": 0, "enemies": enemy_paths(n, w, want["tempo"], want.get("hide_s", 1.0))})
     demo = dict(base)
     demo["title"] = "FRAMRYCKNING"
     demo["summary"] = text
@@ -357,6 +364,12 @@ def selftest():
     if (w.get("calls"), w.get("time_s")) != (5, 2.5):
         bad += 1
         print("FEL  antal och sekunder: %s" % w)
+    for text, hide in (("Fiender som gömmer sig bakom bilar och skjuter", 2.2), ("Två fiender som står öppet", 0.0),
+                       ("Två fiender i en stad", None)):
+        got = understand(text)[0].get("hide_s")
+        if got != hide:
+            bad += 1
+            print("FEL  hukandet i '%s': %s" % (text, got))
     w = understand("Skjut så många prylar som möjligt innan tiden tar slut")[0]
     if w.get("calls") != 7:
         bad += 1
