@@ -22,7 +22,10 @@ finns också där. Det som återstår är provet med projektor, kamera och rikti
    spelytans läge och storlek utan `FEL`. Nio provskott utan vapen: skjutbanans träff mot
    WorldScripts `[WS] HIT`.
 2. Samma sak med `--game pop3d` och `--game skjutprylar3d`.
-3. Sedan riktiga skott, i ordningen under "Dagens prov".
+3. `--game skjutprylar3d --targets --n 7`: provskotten hamnar mitt på burkarna i stället för i rutnätet.
+4. Objektläget: lägg till `"object_regions": true` i skjutbanans `assets/games/skjutprylar3d/worldscript.json`
+   och kör punkt 3 igen. Jämför `game` i raderna; skjutbanans terminal visar `[WORLDSCRIPT] objektfrågan: ...`.
+5. Sedan riktiga skott, i ordningen under "Dagens prov".
 
 **Nytt i natt:**
 
@@ -51,34 +54,42 @@ finns också där. Det som återstår är provet med projektor, kamera och rikti
 - **Kontroller:**
   - `tools/range_report.py` (kamerans syn per vy): inga vyer för mörka i något spel.
   - `tools/range_cuts.gd` (dukens plan skär inga föremål): 0 överallt.
-  - Testerna: 410 ok, 0 fel.
+  - Testerna: 411 ok, 0 fel.
 - **Granskning:** en fristående agent granskade båda nya spelen. Allt den hittade är rättat:
   - fast frö
   - omstart från slutskärmen
   - sena skott
   - en kantregel som aldrig slog till
-  - R som byggde två gånger
+  - R som byggde två gånger, i SKJUTPRYLAR och POP THE BALLOON
 - **Fönstret:** när WorldScript-fönstret blev ramlöst behöll fönsterhanteraren ibland fönstrets yttre mått. Då
   blev spelytan en fönsterlist (37 px) högre än den yta skjutbanan bad om, och bilden sträcktes lodrätt mot
-  kalibreringen. Sett i 1024×768 på skrivbordet, inte provat på projektorn.
-  - Nu kontrolleras storlek och läge de första sekunderna och sätts om vid behov.
+  kalibreringen. Sett i 1024×768 på skrivbordet, inte provat på projektorn; skjutbanans 760×580 såg rätt ut i
+  testriggen.
+  - Godot ritade dessutom kvar i den gamla storleken när X-fönstret väl krympt. Därför sätts storleken nu genom
+    rotfönstret, som ritytan följer.
+  - Storlek och läge kontrolleras de första sekunderna och sätts om vid behov.
   - Till sist skrivs `[WS] WINDOW x,y bxh`. Står det `FEL` vägrar fönsterhanteraren, till exempel en docka där
     fönstret skulle ligga.
   - **Titta på den raden i `/data/skjutbana/worldscript_game.log` i morse.**
 - **Objektläge för spel med mål** (av som standard, inte provat med kamera):
   - WorldScript skriver målens rektanglar (`[WS] REGIONS`), och adaptern ger dem till skjutbanan som träffytor
     med objektfrågan.
-  - Ett bekräftat mål ger `HIT` i punkten, annars `MISS` (nytt kommando).
+  - En bekräftad punkt i något mål ger `HIT` där; WorldScript avgör vilket mål, även där två måls rektanglar
+    överlappar. Hade objektfrågan ingen bild av målen före skottet gäller den vanliga träffen. Annars `MISS`
+    (nytt kommando).
+  - Ett eko av samma skott (två ljudtoppar) får inget eget svar. Har WorldScripts yta inte spelytans form stängs
+    objektläget av.
   - Det är samma väg som skjutbanans eget Skjutprylar, som enligt dess kod har 0 fel på 28 brädverifierade skott.
   - Utan objektläget söker skjutbanan hålet med täthetsmetoden över hela spelytan. Enligt koden ger den ofta inget
     svar, och då räknas skottet inte alls.
-  - Självtest mot skjutbanans riktiga register: 0 fel. Skjutbanan `bd0bce4e`.
+  - Självtest mot skjutbanans riktiga register: 21 kontroller, 0 fel. En andra granskning har gått igenom
+    objektläget och fönstret, och allt den hittade är rättat. Skjutbanan `bd0bce4e`, `861a0109`.
 - **Todo:** spegeln kan visa personen framför duken (Xbox Kinect), valfritt per demo eller spegel.
 
 **Commits och grenar:**
 
 - Skjutbanan `dev`, bland annat 12a25c2b, c511000b, 290609b6, 223be660 (pop3d), 96a3a881 (skjutprylar3d) och
-  bd0bce4e (objektläget i adaptern). Ändringarna gäller bara menyn, `assets/games/*` och
+  bd0bce4e och 861a0109 (objektläget i adaptern). Ändringarna gäller bara menyn, `assets/games/*` och
   `content/games/worldscript_game.py`. Andras ändringar i arbetskatalogen är orörda, och inget är pushat.
 - WorldScript `dev`: adaptern pekar på `/home/jw/worldscript`, alltså `dev`. `main` är inte pushad.
 
