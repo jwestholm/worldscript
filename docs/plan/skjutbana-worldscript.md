@@ -239,9 +239,8 @@ till WorldScript: bild, värld, fysik, förstörelse, fiender, spelregler som h�
 Ett spel i skjutbanan, inte ett spökdemo: man går (eller förs) längs en stig genom Säter-världen, fiender dyker upp,
 rycker fram och skjuter tillbaka. FRAMRYCKNING (natten 28/12) är första steget: fiender, skydd, sikta-skjuta, liv,
 vågor, träffzoner (huvud, kropp, arm, ben, var och en med egen reaktion) och fiender som hukar bakom skydden
-(natten 28/12); saknas: stigen
-(flera stopp), Säter-miljön i dagsljus för kameran och fiender som överlever en träff (haltar vidare).
-Behövs i WorldScript:
+(natten 28/12). Saknas: stigen (flera stopp), Säter-miljön i dagsljus för kameran och fiender som överlever en
+träff (haltar vidare). Behövs i WorldScript:
 
 - fiender som kind/agent: gestalt, rörelse längs stig och skydd, "hinner skjuta" (en tid per fiende, synlig
   mynningsflamma innan, så spelaren hinner reagera), träffzoner (huvud/kropp), fall och skada
