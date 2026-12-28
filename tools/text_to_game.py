@@ -60,7 +60,9 @@ def understand(text):
         want.update(understand_balloons(t, notes))
         return want, notes
     rooms = re.search(r"lägenhet|vardagsrum|sovrum|kök|arbetsrum|kontor|villa|\brum\b|rummet", t)
-    popup = bool(re.search(POPUP, t)) and not rooms
+    # inte allt-går-sönder ("krossa allt innan tiden ...") och inte skjutprylar med skott ("fem skott, snabbhet")
+    popup = bool(re.search(POPUP, t)) and not rooms and not re.search(r"sönder|förstör|krossa|pang|vandalis", t) \
+        and not re.search(NUM_RE + r"\s+skott", t)
     if (popup or re.search(r"burk|skjutpryl|nallebjörn|pryljakt", t) or
             (not rooms and re.search(r"(?:flask|pryl|grej|sak|nalle)\w*\b.{0,30}\b(?:bord|hylla|planka)", t))) \
             and not re.search(ENEMY, t):

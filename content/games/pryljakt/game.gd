@@ -14,6 +14,9 @@ extends "res://content/games/skjutprylar/game.gd"
 const SPEED_MAX := 100
 const ALL_BONUS := 500
 const ARROW_COL := Color(1.0, 0.56, 0.12)
+## Skjutbanan säger till om skottet upp till ~0,5 s efter att det small (ljudtoppen, bildtiden), och klockan står först
+## då: utpekningen tar emot skott så här länge efter tiden, och skottet bedöms vid sin verkliga tid (intercept: age_s).
+const GRACE_S := 0.55
 
 var active := "" # entity-id för den utpekade prylen ("" = ingen)
 var active_at := 0.0 # när den pekades ut (spelets klocka)
@@ -22,6 +25,7 @@ var last := ""
 var calls := {1: 0, 2: 0}
 var react := {1: 0.0, 2: 0.0} # summan av reaktionstiderna för träffarna
 var _arrow: Node3D = null
+var _shot_age := 0.0 # hur gammalt skottet var när skjutbanan sa till (intercept), för nästa shot()
 
 
 func _start_player(p: int) -> void:
@@ -86,7 +90,9 @@ func step(delta: float) -> void:
 			if _clock >= phase_until:
 				_activate()
 		"live":
-			if _clock - active_at >= active_s:
+			if _clock - active_at >= active_s and _arrow != null and _arrow.visible:
+				_point_at("") # tiden är ute: pilen går bort, ett skott som redan small räknas ännu en stund
+			if _clock - active_at >= active_s + GRACE_S:
 				_late()
 		"result":
 			if _clock >= phase_until:
@@ -105,6 +111,8 @@ func step(delta: float) -> void:
 
 func _wait() -> void:
 	var w: Array = data.get("wait_s", [1.0, 2.0])
+	if w.is_empty():
+		w = [1.0, 2.0]
 	phase = "wait"
 	phase_until = _clock + rng.randf_range(float(w[0]), float(w[w.size() - 1]))
 	active = ""
@@ -149,12 +157,35 @@ func _result(title: String, sub: String, col: Color) -> void:
 	_phase("result", RESULT_S, title, sub, col)
 
 
+func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
+	_shot_age = maxf(0.0, age_s)
+	return super(o, d, age_s)
+
+
+func _restart() -> void:
+	active = ""
+	_point_at("")
+	super()
+
+
 func shot(hit: Dictionary) -> void:
+	var age := _shot_age
+	_shot_age = 0.0
 	if not _shooting():
 		return
 	shots[player] = int(shots[player]) + 1
 	var eid := _entity_of(hit)
 	var ti := _target_index(eid)
+	# skottets verkliga tid: före pilen är för tidigt, efter tiden för sent (fast skjutbanan sa till senare)
+	var used := _clock - age - active_at
+	if phase == "live" and used < 0.0:
+		phase = "wait" # small innan pilen syntes: ingen utpekning går åt
+		calls[player] = maxi(0, int(calls[player]) - 1)
+	if phase == "live" and used > active_s:
+		if ti >= 0:
+			down[eid] = true # den faller ändå
+		_late()
+		return
 	if phase == "wait":
 		if ti >= 0:
 			down[eid] = true # den faller ändå
@@ -162,7 +193,7 @@ func shot(hit: Dictionary) -> void:
 		print("[PRYL] spelare %d: för tidigt (%s)" % [player, eid])
 		_result("FÖR TIDIGT!", "Vänta på pilen", Color(1.0, 0.45, 0.4))
 		return
-	var used := _clock - active_at
+	used = maxf(used, 0.0)
 	var targets: Array = data.get("targets", [])
 	if eid == active and ti >= 0 and ti < targets.size():
 		down[eid] = true
@@ -193,7 +224,7 @@ func _finish_player() -> void:
 	active = ""
 	_point_at("")
 	# alla: varje utpekning träffad, eller alla prylar på bordet (fler utpekningar än prylar)
-	var all := int(hits[player]) >= mini(_calls_max(), (_station(player).get("targets", []) as Array).size())
+	var all := int(hits[player]) > 0 and int(hits[player]) >= mini(_calls_max(), (_station(player).get("targets", []) as Array).size())
 	if all:
 		score[player] = int(score[player]) + ALL_BONUS
 	var h := int(hits[player])
@@ -225,8 +256,9 @@ func _point_at(eid: String) -> void:
 		var top := cam.unproject_position(_arrow.position + Vector3(0, 0.2 * k, 0))
 		if top.y < get_viewport().get_visible_rect().size.y * 0.15:
 			_arrow.rotation = Vector3(PI, 0, 0)
-			# framför bordsskivan (target_stand är 0,33 m djup), spetsen strax under skivans kant
-			_arrow.position = Vector3(c.x, b.position.y - 0.06 * k, maxf(b.end.z + 0.05, c.z + 0.2))
+			# framför bordsskivan, mot kameran (target_stand är 0,33 m djup), spetsen strax under skivans kant
+			var toward := Vector3(cam.global_position.x - c.x, 0.0, cam.global_position.z - c.z).normalized()
+			_arrow.position = Vector3(c.x, b.position.y - 0.06 * k, c.z) + toward * maxf(0.25, b.size.length() * 0.5 + 0.05)
 	_arrow.visible = true
 
 
