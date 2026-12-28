@@ -9,7 +9,7 @@ const SR := 22050
 const VERSION := 10 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
 	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring", "scream", "stinger", "bell", "sob", "baby",
-	"shot", "shatter", "crack", "rip", "ricochet"]
+	"shot", "pop", "shatter", "crack", "rip", "ricochet"]
 
 
 static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloat32Array:
@@ -48,6 +48,7 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		"ring": x = _ring(p, rs)
 		"bell": x = _bell(p, rs)
 		"shot": x = _shot(p, rs)
+		"pop": x = _pop(p, rs)
 		"shatter": x = _shatter(p, rs)
 		"crack": x = _crack(p, rs)
 		"rip": x = _rip(p, rs)
@@ -1016,6 +1017,32 @@ static func _shot(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 		x[i] = crack + body * 0.8 + thump
 	# mekaniken: ett litet metalliskt klick strax före
 	_hit(x, 0.0, {"thump_hz": 2400.0, "thump_d": 0.004, "noise_hz": 6000.0, "noise_d": 0.003, "click": 0.6}, rs, 0.25)
+	return x
+
+
+## Något spänt som brister (ballong, bubbelplast): en skarp brusknall utan mekanik, en kort tryckduns och
+## flikarna som fladdrar några millisekunder efteråt. p: seconds, bright_hz (knallens färg), thump_hz, flutter.
+static func _pop(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = p.get("seconds", 0.4)
+	var x := _buf(dur)
+	var bright: float = p.get("bright_hz", 2600.0) * rs.rng(0.85, 1.15)
+	var thump_hz: float = p.get("thump_hz", 140.0) * rs.rng(0.9, 1.1)
+	var s := PackedFloat32Array([0.0, 0.0, 0.0])
+	var ph := 0.0
+	for i in x.size():
+		var t := float(i) / SR
+		var nz := rs.rng(-1.0, 1.0)
+		_svf_step(s, nz, _fc(bright), 0.9)
+		var crack := (s[1] * 1.4 + nz * 0.5) * exp(-t / 0.006)
+		ph += TAU * thump_hz / SR
+		var thump := sin(ph) * exp(-t / 0.018) * 0.6
+		x[i] = crack + thump
+	# flikarna: några korta smattrande knäppar som tystnar
+	var flutter: float = p.get("flutter", 0.5)
+	var n := int(3 + flutter * 6)
+	for k in n:
+		var t0 := 0.008 + rs.rng(0.0, 0.05) * (1.0 + float(k) * 0.3)
+		_hit(x, t0, {"thump_hz": rs.rng(500.0, 1400.0), "thump_d": 0.003, "noise_hz": rs.rng(3000.0, 6000.0), "noise_d": 0.002, "click": 0.3}, rs, 0.12 * flutter * exp(-float(k) * 0.35))
 	return x
 
 

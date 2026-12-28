@@ -48,6 +48,7 @@ var _center: Label
 var _sub: Label
 var _band: ColorRect
 var _ref_h := 720.0
+var _pops_this_frame := 0
 
 
 func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
@@ -67,6 +68,9 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 	if _hud_l == null:
 		_build_ui()
 	_kind = load("res://content/kinds/party_balloon/kind.gd").new()
+	var au: Object = main.get("audio") if main != null else null
+	if au != null and au.has_method("require"):
+		au.call("require", ["balloon_pop"])
 	reset_game()
 
 
@@ -396,7 +400,18 @@ func _kill(b: Dictionary) -> void:
 	var nd: Variant = b.get("node")
 	if nd != null and is_instance_valid(nd) and (nd as Node).has_method("pop"):
 		(nd as Node).call("pop")
+		_pop_sound()
 	b["node"] = null
+
+
+## Smällen när en ballong spricker (platt: på skjutbanan står ballongerna vid duken, framför skytten); högst
+## några på samma gång när blixten eller dynamiten tar många.
+func _pop_sound() -> void:
+	var au: Object = main.get("audio") if main != null else null
+	if au == null or not au.has_method("play_flat") or _pops_this_frame >= 4:
+		return
+	_pops_this_frame += 1
+	au.call("play_flat", "balloon_pop", -6.0 - 2.0 * float(_pops_this_frame - 1), rng.randf_range(0.9, 1.15))
 
 
 # ------------------------------------------------------------------ rörelse (bara under NU-tiden)
@@ -536,6 +551,7 @@ func _process(delta: float) -> void:
 	if main == null:
 		return
 	_clock += delta
+	_pops_this_frame = 0
 	if phase in ["intro", "count3", "count2", "count1", "now", "result"] and _clock >= phase_until:
 		_advance()
 	step(delta)

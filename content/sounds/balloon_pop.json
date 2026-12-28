@@ -1,0 +1,1 @@
+{"catalog": 1, "id": "sound.balloon_pop", "type": "sound", "summary": "Ballong som spricker: skarp knall och gummiflikar som fladdrar.", "tags": ["balloon", "pop", "party", "break"], "recipe": "pop", "synth": {"seconds": 0.4, "bright_hz": 2600.0, "thump_hz": 140.0, "flutter": 0.5}, "variants": 3, "gain_db": -4}
