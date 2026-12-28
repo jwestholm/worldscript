@@ -34,6 +34,7 @@ Klart och incheckat (worldscript `dev`, skjutbanan `dev`):
 | **FRAMRYCKNING**, första fiendespelet: fiender rycker fram mellan skydd längs en bakgata, siktar (gult "!") och skjuter; tre vågor, tre liv; i skjutbanans meny | `demos/framryckning/`, `content/games/framryckning/game.gd`, skjutbanan `assets/games/framryckning/` |
 | spelets krok `intercept`: spelet tar skottet före världen; fienden (`soldier`) har kroppen som kapslar | `engine/player/main.gd`, `content/kinds/hunter/rig.gd` |
 | **POP THE BALLOON 3D**: skjutbanans eget ballongspel med samma regler (två spelare, blått/rosa, nedräkning, tre missar, powerups) men riktiga ballonger som spricker över en ljus sommarpark; träffen prövas där ballongerna var när det small; i skjutbanans meny (`pop3d`). Första 2D-spelet flyttat (steg 5 nedan) | `demos/ballonger/`, `content/games/ballonger/`, `content/kinds/party_balloon/`, skjutbanan `assets/games/pop3d/` |
+| träffsäkerhet: Godots `project_position` tar inte med skjutbanevyns snedställda frustum; det ett spel ställer på en skärmpunkt hamnade fel när ögat inte är dukens mitt (371 px i testets geometri). `RangeView.point` rättar det; ballongerna mätta i bilden mot träffellipserna: 2 px fel på 19 px radie | `engine/player/range_view.gd`, test i `_test_range_view` |
 | `tools/range_report.py`: alla skjutbanevyer genom kameramodellen (PANG 30 vyer, 0 för mörka; ballongparken 67 % bra, 9 % mörkt) | `tools/range_report.py` |
 
 Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dagens första prov
@@ -105,14 +106,17 @@ som ger olika reaktion. Behövs i WorldScript:
 WorldScript gör redan världar ur text (dokument -> generatorer -> värld). Det som saknas för spel:
 
 1. **Spelmallar** i WorldScript: "fiender rycker fram" (FRAMRYCKNING finns: game_data med vågor och vägar),
-   "allt går sönder" (PANG2!), "mål dyker upp", "ballonger".
+   "allt går sönder" (PANG2!), "ballonger" (POP THE BALLOON 3D, klar), "mål dyker upp".
    En mall har parametrar (antal fiender, tempo, tid innan de skjuter, miljö) och regler i `game.gd`.
 2. **Från mening till parametrar**: tolka meningen till ett speldokument (mall + parametrar + värld), deterministiskt
    när dokumentet väl finns. Prototyp utan AI: `tools/text_to_game.py` gör båda mallarna. Fiender: bakgatan med
    antal, vågor, liv och tempo (`demos/genererat/tva_fiender`). Allt går sönder: rummen ur
    `demos/pang/tools/rumsmallar.py` i den ordning de nämns, storlek, väggfärg, köksluckor, tv, lampor, växter
    (`demos/genererat/min_lagenhet`: "En stor lägenhet med vardagsrum, kök och sovrum där allt går sönder, gröna väggar
-   och mycket lampor" gav tre möblerade rum som går att spela). Miljön ("skitig stadsmiljö") väljer värld och åldring (smuts, grafitti finns redan).
+   och mycket lampor" gav tre möblerade rum som går att spela). Ballonger: antal, färger (ljusa nyanser kameran ser,
+   röd blir korallrosa), tid, missar, fart, storlek och årstid i parken (`demos/genererat/vinterballonger`:
+   "Ballongspel för två i en snöig park med gröna och gula ballonger, 15 var, snabba, fem missar"; 90 % bra för
+   kameran). Miljön ("skitig stadsmiljö") väljer värld och åldring (smuts, grafitti finns redan).
 3. **Färgregeln och skjutbanans krav i varje genererad värld** (banlib-regeln flyttas in i världsbyggaren som en kontroll).
 4. **Tal**: skjutbanan har redan röststyrning (kb-whisper); den skickar texten till WorldScript, som bygger demot;
    adaptern startar det.
