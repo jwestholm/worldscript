@@ -28,6 +28,11 @@ PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`)
    och kör punkt 3 igen. Jämför `game` i raderna; skjutbanans terminal visar `[WORLDSCRIPT] objektfrågan: ...`.
 5. Sedan riktiga skott, i ordningen under "Dagens prov".
 
+**Torrkört:** `integrations/skjutbana/live_check_dryrun.py` kör samma prov mot en låtsasskjutbana (samma API, kameran
+svarar alltid rätt). Det hittade två fel i `live_check` som hade fällt provet i morse, och båda är rättade: loggen
+skrivs om när ett spel startar (provet väntade förgäves på `PLAYABLE`), och medianen kraschade. Nu går pang2, pop3d,
+skjutprylar3d och pryljakt3d igenom torrkörningen.
+
 **Nytt i natt:**
 
 - **POP THE BALLOON 3D:** skjutbanans ballongspel med samma regler. Ballongerna är riktiga och spricker i bitar med

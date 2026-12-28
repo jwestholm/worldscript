@@ -55,6 +55,8 @@ def main() -> int:
         nonlocal log_pos
         if not LOG.exists():
             return []
+        if LOG.stat().st_size < log_pos:
+            log_pos = 0   # adaptern skriver om loggen från början när ett spel startar
         with LOG.open("r", errors="replace") as f:
             f.seek(log_pos)
             text = f.read()
@@ -105,13 +107,15 @@ def main() -> int:
     for i in range(a.n if a.targets else len(pts)):
         aim = ""
         if a.targets:
-            if called[0] or "pryljakt" in a.game:   # PRYLJAKT: vänta på nästa utpekning (pilen), skjut på den
-                called[0] = False
+            if called[0] or "pryljakt" in a.game:
+                # PRYLJAKT: skjut på en utpekning som inte redan fått ett skott (den kan ha kommit under förra
+                # skottets väntan), annars vänta på nästa
                 for _ in range(40):
-                    time.sleep(0.25)
                     new_log()
                     if called[0]:
                         break
+                    time.sleep(0.25)
+                called[0] = False
                 time.sleep(0.3)   # målen i ny ordning (den utpekade först) hinner komma i loggen
             for _ in range(20):   # målen syns bara under skjuttiden: vänta in nästa
                 new_log()
@@ -137,9 +141,11 @@ def main() -> int:
         frozen = any("[WS] FROZEN" in ln for ln in ws)
         uv = ws_hit.split()[-1] if ws_hit else ""
         ws_err = None
-        if uv:
+        try:
             u, v = (float(x) for x in uv.split(","))
             ws_err = round(math.hypot(u * w - gx, v * h - gy), 1)
+        except ValueError:
+            pass   # ingen träffrad, eller en rad i annat format: inget fel att mäta
         game = [ln.strip() for ln in ws if "[PRYL]" in ln or "[WS] MISS" in ln]
         row = dict(n=i + 1, truth=[round(gx), round(gy)], frozen=frozen, verdict=rec.get("verdict", "inget svar"),
                    camera_err_px=best.get("error_px") if best else None, ws_hit=" ".join(ws_hit.split()[2:4]),

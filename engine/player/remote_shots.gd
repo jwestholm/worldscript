@@ -18,7 +18,8 @@ extends Node
 ##   LAG <s>                        projektorns visningsfördröjning (0,05): en träff efter SHOT prövas mot spelets läge
 ##                                  när skottet gick (SHOT:s ålder + LAG), för spel med rörliga mål (spelets intercept)
 ##   QUIT                           avslutar
-## Svar på stdout: "[WS] READY", "[WS] HIT <id> <träffat> <kronor>", "[WS] FROZEN <t>", "[WS] THAWED".
+## Svar på stdout: "[WS] READY", "[WS] HIT <id> <träffat> <u>,<v>" (punkten som andel av fönstret), "[WS] FROZEN <t>",
+## "[WS] THAWED" (fler i docs/host-protocol.md).
 ## "[WS] REGIONS <w> <h> <n> [<id> <x> <y> <bredd> <höjd>]...": spelets mål som syns och kan träffas nu (spel med
 ## regions(), t.ex. skjutprylar), i fönstrets bildpunkter (w x h); skrivs när de ändras, n = 0 när inga finns.
 ## Värden kan låta sin hålsökning leta där först; en träff kommer ändå som HIT.

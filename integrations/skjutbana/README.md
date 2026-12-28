@@ -95,3 +95,11 @@ med `tools/text_to_game.py` innan WorldScript startar. Samma mening ger samma sp
 
 Skjutbanans röststyrning (kb-whisper) kan skicka sin text hit; det är nästa steg.
 
+## Torrkörning av live_check
+
+`live_check_dryrun.py` kör `live_check.py` mot en låtsasskjutbana med samma automations-API: den startar WorldScript
+själv och gör `testShot` till `SHOT` + `HIT`. Kameran svarar alltid rätt, så provet prövar `live_check` och spelen,
+inte kameran. Kör det innan provet på den riktiga skjutbanan:
+
+    python3 integrations/skjutbana/live_check_dryrun.py --game pryljakt3d --targets --n 7
+
