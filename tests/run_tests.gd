@@ -1210,6 +1210,19 @@ func _test_framryckning() -> void:
 		top_c = maxf(top_c, (sg[1] as Vector3).y)
 	var foot1: float = (rig.get("j")["l_ankle"] as Node3D).global_position.y
 	_ok(top_c < top - 0.5 and absf(foot1 - foot0) < 0.015, "fienden hukar: huvudet %.2f m upp (stående %.2f), foten %.2f -> %.2f m" % [top_c, top, foot0, foot1])
+	# armträff: geväret lämnar händerna och ligger kvar i världen (bredvid fienden, på marken)
+	var holder := Node3D.new()
+	get_root().add_child(holder)
+	var rig2: Node3D = k.node({"id": "f2"}, {}, st, null)
+	holder.add_child(rig2)
+	var had: bool = (rig2.get("j") as Dictionary).has("rifle")
+	rig2.call("drop_weapon")
+	var gun_free := false
+	for c: Node in holder.get_children():
+		gun_free = gun_free or (c != rig2 and c.name == "rifle")
+	rig2.call("_process", 0.1)
+	_ok(had and gun_free and not (rig2.get("j") as Dictionary).has("rifle"), "fienden tappar geväret vid armträff (riggen rör sig vidare utan det)")
+	holder.free()
 	rig.free()
 	var CS := preload("res://engine/presentation/colorsafe.gd")
 	var lv: float = CS.camera_level(Color(0.5, 0.57, 0.62))

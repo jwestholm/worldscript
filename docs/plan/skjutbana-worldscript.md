@@ -59,7 +59,9 @@ skjutprylar3d, pryljakt3d och framryckning igenom torrkörningen (`day_test.py -
   steg mot krigsstigen i Säter. Riggen har fått ett huk-läge: huvudet går från 1,85 till 1,14 m, fötterna står kvar.
   Bakåtspolningen sparar nu kroppens kapslar, inte bara läget, så att träffen prövas mot den form fienden hade vid
   smällen. Spelet berättar sina fiender för skjutbanan (`[WS] REGIONS`), så att objektläget och
-  `live_check.py --targets` fungerar här också. Torrkört: 6 av 6 träffar i kroppen.
+  `live_check.py --targets` fungerar här också. Torrkört: 6 av 6 träffar i kroppen. Träffzonerna syns: armträff
+  och geväret faller till marken, benträff och knäet viker sig innan fienden faller, huvudträff och den faller direkt.
+  I text till spel styr "gömmer sig" och "står öppet" hukandet.
 - **Grafik:** lövträdens stammar har tolv sidor i stället för sex (kanterna syntes i skjutbanans vyer), och barken har
   ett mönster: tvärstreck på björken, sprickor på mörk bark. Samma träd på samma plats i alla världar. Bänken i skogen:
   110,9 -> 108,8 bilder/s.
@@ -87,7 +89,7 @@ skjutprylar3d, pryljakt3d och framryckning igenom torrkörningen (`day_test.py -
   - `tools/range_cuts.gd` (dukens plan skär inga föremål): 0 överallt.
   - Bänk PANG2! (vardagsrummet): 80,6 bilder/s i skjutbanans 760×580 (95 % av bildrutorna under 20 ms), 52 bilder/s
     i 1024×768. Samma som före nattens ändringar (53,4).
-  - Testerna: 430 ok, 0 fel (nu också text till spel: meningarna blir rätt spel).
+  - Testerna: 431 ok, 0 fel (nu också text till spel: meningarna blir rätt spel).
 - **Granskning:** en fristående agent granskade POP THE BALLOON 3D och SKJUTPRYLAR 3D. Allt den hittade är rättat:
   - fast frö
   - omstart från slutskärmen
@@ -236,8 +238,9 @@ till WorldScript: bild, värld, fysik, förstörelse, fiender, spelregler som h�
 
 Ett spel i skjutbanan, inte ett spökdemo: man går (eller förs) längs en stig genom Säter-världen, fiender dyker upp,
 rycker fram och skjuter tillbaka. FRAMRYCKNING (natten 28/12) är första steget: fiender, skydd, sikta-skjuta, liv,
-vågor, träffzoner (huvud, kropp, arm, ben) och fiender som hukar bakom skydden (natten 28/12); saknas: stigen
-(flera stopp), Säter-miljön i dagsljus för kameran och träffzoner som ger olika reaktion (haltar, tappar vapnet).
+vågor, träffzoner (huvud, kropp, arm, ben, var och en med egen reaktion) och fiender som hukar bakom skydden
+(natten 28/12); saknas: stigen
+(flera stopp), Säter-miljön i dagsljus för kameran och fiender som överlever en träff (haltar vidare).
 Behövs i WorldScript:
 
 - fiender som kind/agent: gestalt, rörelse längs stig och skydd, "hinner skjuta" (en tid per fiende, synlig

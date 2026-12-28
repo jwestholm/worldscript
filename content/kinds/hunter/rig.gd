@@ -116,6 +116,25 @@ func fire() -> void:
 		get_tree().create_timer(0.07, false).timeout.connect(func() -> void: fl.visible = false)
 
 
+## Tappar geväret (en träff i armen): det faller till marken bredvid och ligger kvar i världen.
+func drop_weapon() -> void:
+	if not j.has("rifle") or get_parent() == null:
+		return
+	var gun: Node3D = j["rifle"]
+	j.erase("rifle")
+	_rest.erase("rifle")
+	var at := gun.global_transform
+	gun.get_parent().remove_child(gun)
+	get_parent().add_child(gun)
+	gun.global_transform = at
+	var ground := global_position.y + 0.04
+	var side := global_transform.basis.x * 0.25
+	var tw := gun.create_tween().set_parallel(true)
+	tw.tween_property(gun, "global_position", Vector3(at.origin.x + side.x, ground, at.origin.z + side.z), 0.45) \
+		.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(gun, "rotation", Vector3(0.0, gun.rotation.y + 0.6, PI / 2.0), 0.45)
+
+
 ## Kroppen som kapslar i världens koordinater: [[a, b, radie, zon], ...], zon = head | body | arm | leg.
 func hit_segments() -> Array:
 	var out: Array = []

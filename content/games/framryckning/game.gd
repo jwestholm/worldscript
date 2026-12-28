@@ -377,11 +377,15 @@ func _down(e: Dictionary, zone: String, dir: Vector3) -> void:
 	var rig: Node3D = e["node"]
 	rig.call("set_anim", "idle", 0.0)
 	# faller bakåt bort från skottet (riggens framåt är +Z, mot skytten)
+	# armträff: geväret faller; benträff: knäet viker sig först; huvudträff: faller direkt och fortare
+	if zone == "arm" and rig.has_method("drop_weapon"):
+		rig.call("drop_weapon")
 	var tw := rig.create_tween()
 	var fall := -1.5 if (rig.global_transform.basis.z.dot(dir) < 0.0) else 1.5
-	var delay := 0.0 if zone != "leg" else 0.15
-	tw.tween_interval(delay)
-	tw.tween_property(rig, "rotation:x", fall, 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	if zone == "leg":
+		rig.call("set_anim", "crouch", 0.0)
+	tw.tween_interval({"leg": 0.3, "arm": 0.12}.get(zone, 0.0))
+	tw.tween_property(rig, "rotation:x", fall, 0.4 if zone == "head" else 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 
 func _finish(won: bool) -> void:
