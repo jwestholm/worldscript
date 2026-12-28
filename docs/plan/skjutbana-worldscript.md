@@ -12,9 +12,10 @@ använder, så skjutbanans kalibrering, kamera och detektor är orörda.
 
 ## Morgonrapport (28 december, skrivet under natten)
 
-**Kort:** fyra WorldScript-spel ligger i skjutbanans meny och går genom skjutbanans riktiga moduler i testriggen:
-PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`) och det nya PRYLJAKT 3D
-(`pryljakt3d`). FRAMRYCKNING (`framryckning`) finns också där. Det som återstår är provet med projektor, kamera och riktiga skott.
+**Kort:** fem WorldScript-spel ligger i skjutbanans meny och går genom skjutbanans riktiga moduler i testriggen:
+PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`), det nya PRYLJAKT 3D
+(`pryljakt3d`) och FRAMRYCKNING (`framryckning`, fienderna hukar nu bakom skydden). Det som återstår är provet med
+projektor, kamera och riktiga skott.
 
 **När projektorn är på (ca 08:00):**
 
