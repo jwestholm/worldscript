@@ -20,18 +20,19 @@ const Z := Vector3.BACK
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var v := clampi(int(e.get("variant", 0)), 0, 6)
 	var on := bool(p.get("on", true))
-	var key := "home_electronics:%d:%s" % [v, str(on)]
-	var mesh: ArrayMesh = style.cached(key, func() -> ArrayMesh: return _build(v, on, style))
+	var white := String(p.get("finish", "walnut")) == "white"
+	var key := "home_electronics:%d:%s:%s" % [v, str(on), str(white)]
+	var mesh: ArrayMesh = style.cached(key, func() -> ArrayMesh: return _build(v, on, style, white))
 	var root := Node3D.new()
 	root.add_child(H.mi(mesh, Vector3(0, float(p.get("lift_m", 0.0)), 0)))
 	return root
 
 
-static func _build(v: int, on: bool, style: Object) -> ArrayMesh:
+static func _build(v: int, on: bool, style: Object, white: bool = false) -> ArrayMesh:
 	var parts := PG.Parts.new()
 	match v:
 		0: _console(parts)
-		1: _floor_speaker(parts)
+		1: _floor_speaker(parts, white)
 		2: _shelf_speaker(parts)
 		3: _laptop(parts)
 		4: _router(parts)
@@ -125,15 +126,16 @@ static func _feet(st: SurfaceTool, hw: float, hd: float, y0: float, y1: float, c
 			H.revolve(st, [Vector2(0.0, y0), Vector2(0.002, y0), Vector2(0.009, y1), Vector2(0.0, y1)], col, 12, Vector3(sx * hw, 0, sz * hd))
 
 
-static func _floor_speaker(parts: PG.Parts) -> void:
+static func _floor_speaker(parts: PG.Parts, white: bool = false) -> void:
 	var me := parts.get_st("metal")
 	var bo := parts.get_st("board")
 	var fa := parts.get_st("fabric")
 	# spikes, sockel, låda 20 x 98 x 30 cm i valnöt, tyggaller över hela fronten och en liten bricka
 	_feet(me, 0.105, 0.14, 0.0, 0.014, Color(0.1, 0.1, 0.1))
 	H.rbox(me, Vector3(0, 0.019, 0), Vector3(0.125, 0.005, 0.165), 0.003, Color(0.08, 0.08, 0.085))
-	H.rbox(bo, Vector3(0, 0.514, 0), Vector3(0.1, 0.49, 0.15), 0.012, WALNUT)
-	H.rbox(fa, Vector3(0, 0.52, 0.153), Vector3(0.096, 0.47, 0.005), 0.004, Color(0.14, 0.14, 0.15))
+	# vitt utförande (finish "white"): vitlackerad låda och ljusgrått galler, som kameran ser
+	H.rbox(bo, Vector3(0, 0.514, 0), Vector3(0.1, 0.49, 0.15), 0.012, Color(0.92, 0.92, 0.9) if white else WALNUT)
+	H.rbox(fa, Vector3(0, 0.52, 0.153), Vector3(0.096, 0.47, 0.005), 0.004, Color(0.78, 0.78, 0.77) if white else Color(0.14, 0.14, 0.15))
 	H.rbox(me, Vector3(0, 0.09, 0.1585), Vector3(0.015, 0.004, 0.0008), 0.0006, Color(0.75, 0.75, 0.76))
 
 

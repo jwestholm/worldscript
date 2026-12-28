@@ -39,6 +39,15 @@
    "max": 3.0,
    "default": 0.0,
    "doc": "höjd över golvet där saken står (t.ex. 0.75 på ett bord eller en tv-bänk) när den ställs ut med structure.place"
+  },
+  "finish": {
+   "type": "enum",
+   "values": [
+    "walnut",
+    "white"
+   ],
+   "default": "walnut",
+   "doc": "golvhögtalarens (1) utförande: valnöt med mörkt galler eller vitlackerad med ljusgrått galler"
   }
  },
  "break": {

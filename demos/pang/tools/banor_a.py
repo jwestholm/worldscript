@@ -145,8 +145,8 @@ def villa() -> dict:
     # södra väggen: vit tv-bänk med 65-tums tv mellan fönstren, golvhögtalare på var sida
     v.on_wall("s", 3.3, "home_media_bench", 0)
     v.put("home_tv", 3.3, 4.8, 180, 1, on=True, base_y=BENCH_WHITE)
-    v.put("home_electronics", 2.28, 4.82, 180, 1)
-    v.put("home_electronics", 4.32, 4.82, 180, 1)
+    v.put("home_electronics", 2.28, 4.82, 180, 1, finish="white")
+    v.put("home_electronics", 4.32, 4.82, 180, 1, finish="white")
     v.put("home_electronics", 2.8, 4.8, 180, 0, y_off=BENCH_WHITE)
     v.put("home_electronics", 3.95, 4.8, 180, 4, y_off=BENCH_WHITE)
     v.put("home_vessel", 2.75, 4.72, 0, 11, y_off=BENCH_WHITE)

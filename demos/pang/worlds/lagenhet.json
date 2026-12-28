@@ -1697,7 +1697,10 @@
         0.9
        ],
        "rot_deg": 180,
-       "variant": 1
+       "variant": 1,
+       "data": {
+        "finish": "white"
+       }
       },
       {
        "kind": "home_clock",
