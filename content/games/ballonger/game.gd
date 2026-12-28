@@ -583,8 +583,10 @@ func click() -> void:
 
 ## R börjar om (som originalet; skjutbanan skickar KEY R).
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_R and main != null:
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo and k.keycode == KEY_R and main != null:
 		reset_game()
+		get_viewport().set_input_as_handled() # spelarens egen R bygger annars om hela världen också
 
 
 ## Skottet tas före världen: punkten på duken i spelytans bildpunkter. Träffar det en ballong stannar kulan där;
