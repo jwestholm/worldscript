@@ -192,7 +192,8 @@ Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dag
 8. FRAMRYCKNING: `live_check.py --game framryckning`, sedan `--targets --n 6` (provskott på fienderna; de som
    siktar först, målet läses om precis före skottet), sedan skarpt. Rörliga mål: här gör frysningen med
    bakåtspolning verklig nytta (fienderna rör sig mellan skotten). Träffen prövas mot kroppens form för skottets
-   ålder sedan, även när fienden reser sig ur huk. Om kameran ser falska hål där fienderna gick:
+   ålder sedan, även när fienden reser sig ur huk. Objektläget passar inte här (bildjämförelsen ser fiender som
+   rör sig) och är av för `framryckning`; låt det vara så. Om kameran ser falska hål där fienderna gick:
    bakåtspolningen stämmer inte med kamerans fördröjning (prova `WORLDSCRIPT_REWIND_S`).
 
 Risker att se efter i provet:
