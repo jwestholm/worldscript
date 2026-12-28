@@ -88,10 +88,14 @@ def world(dist=DIST_M, season="summer", seed="0x5c4a", world_id="skjutprylar"):
                              "leaf_a": [0.94, 0.7, 0.26], "leaf_b": [0.9, 0.6, 0.2], "broadleaf_a": [0.92, 0.66, 0.24],
                              "broadleaf_b": [0.86, 0.56, 0.18], "bush": [0.76, 0.6, 0.26]})
         w["atmosphere"].update({"ambient": 2.0, "exposure": 1.4})
-    elif season != "summer":
-        w.pop("palette")   # sommarens ljusa gräs hör inte till vinter och vår
-        if season == "winter":   # snön är ljus nog (som vinterballongerna)
-            w["atmosphere"] = {"ambient": 1.1, "fog_density": 0.008, "sun_elevation_deg": 30, "exposure": 0.9}
+    elif season == "spring":
+        # vårens egna färger var också för mörka (17-20 % bra): sommarens ljusa gräs, ljusare vårgröna löv
+        w["palette"].update({"leaf_a": [0.66, 0.84, 0.36], "leaf_b": [0.58, 0.78, 0.3], "broadleaf_a": [0.62, 0.82, 0.34],
+                             "broadleaf_b": [0.54, 0.74, 0.28]})
+        w["atmosphere"].update({"ambient": 2.0, "exposure": 1.4})
+    elif season == "winter":
+        w.pop("palette")   # sommarens ljusa gräs hör inte till vintern; snön är ljus nog (som vinterballongerna)
+        w["atmosphere"] = {"ambient": 1.1, "fog_density": 0.008, "sun_elevation_deg": 30, "exposure": 0.9}
     return w
 
 

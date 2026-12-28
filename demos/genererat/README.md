@@ -46,5 +46,5 @@ eller "pryljakt":
     python3 tools/text_to_game.py --name burkjakt "Prylar som dyker upp en i taget på ett bord 25 meter bort, fem sekunder, på hösten"
 
 Meningen kan ange avstånd, antal ("tio prylar", "5 mål"), sekunder för den första prylen ("fem sekunder", "2,5 sek",
-1,5-15 s; "snabbt" ger 3,5 s) och årstid. Samma bord och prylar som Skjutprylar. Hösten har ljust halmgult gräs:
+1,5-15 s; "snabbt" ger 3,5 s) och årstid. Samma bord och prylar som Skjutprylar. Hösten har ljust halmgult gräs och våren sommarens ljusa gräs (våren: 44-82 % bra, högst 17 % mörkt):
 höstens egna bruna färger var för mörka för kameran (16 % bra), nu 38-86 % bra och högst 3 % mörkt.
