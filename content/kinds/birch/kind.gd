@@ -40,8 +40,14 @@ func mesh(variant: int, style: Object) -> ArrayMesh:
 		var ring: Array = []
 		for j in 6:
 			ring.append(bd if (r.f() < float(sh["spots"]) or t < 0.1) else bb.darkened(r.rng(0.0, 0.08)))
-		cols.append(ring)
-	Geo.tube(wood, pts, radii, 6, cols, 0.0)
+		# tolv sidor (sex syntes som kanter på nära håll, t.ex. i skjutbanans vyer): färgerna mellan de sex dragna,
+		# så slumpföljden och därmed grenar och krona är desamma som förut
+		var ring12: Array = []
+		for j in 12:
+			var h := j >> 1
+			ring12.append(ring[h] if j % 2 == 0 else (ring[h] as Color).lerp(ring[(h + 1) % 6], 0.5))
+		cols.append(ring12)
+	Geo.tube(wood, pts, radii, 12, cols, 0.0)
 	var tips: Array = []
 	var nb := int(r.rng(sh["branches"][0], sh["branches"][1]))
 	for b in nb:
