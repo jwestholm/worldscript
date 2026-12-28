@@ -1,0 +1,20 @@
+{"catalog": 1, "id": "game.pryljakt", "type": "game", "script": "game.gd",
+ "summary": "PRYLJAKT, mål dyker upp: samma bord och prylar som SKJUTPRYLAR, men en pil pekar ut en pryl i taget och den ska träffas innan tiden går ut. Prylens poäng plus fartbonus (upp till +100), tiden krymper för varje träff, fel pryl, bom eller för sent ger inget, alla träffade +500. Två spelare, var sin station. Pilen står still (skjutbanans kamera), klockan står medan bilden är fryst. Passar skjutbanan och mus.",
+ "tags": ["shooting", "cans", "targets", "reaction", "pop_up", "two_players", "turns", "score", "range", "physics", "family"],
+ "needs": {"player.shoot": "vapnet (luftgevär: energy_j ~8, impulse_ns ~0,09)", "views": "en vy per station", "kind": "målen som världens entiteter (tin_can, home_vessel, home_decor) på target_stand"},
+ "params": {
+   "distance_m": {"type": "num", "min": 1, "max": 200, "default": 20.0, "doc": "avståndet som visas (världen bestämmer det verkliga)"},
+   "calls": {"type": "int", "min": 1, "max": 30, "default": 7, "doc": "utpekningar per spelare"},
+   "time_s": {"type": "num", "min": 0.5, "max": 30, "default": 5.0, "doc": "tiden för första prylen"},
+   "time_min_s": {"type": "num", "min": 0.5, "max": 30, "default": 3.0, "doc": "kortaste tiden"},
+   "time_step_s": {"type": "num", "min": 0, "max": 5, "default": 0.3, "doc": "så mycket kortare tid per träff"},
+   "wait_s": {"type": "array", "doc": "pausen innan nästa pryl pekas ut, [min, max] sekunder", "items": {"type": "num", "min": 0.2, "max": 10}},
+   "targets": {"type": "array", "doc": "målen i ordning",
+     "items": {"type": "object", "fields": {
+       "name": {"type": "string"}, "sub": {"type": "string", "default": ""}, "say": {"type": "string", "default": "", "doc": "rubrik vid träff (tomt: KLONK!, TRÄFF! ...)"},
+       "points": {"type": "int", "min": 0, "max": 10000, "default": 100}}}},
+   "stations": {"type": "array", "doc": "skjutstationerna",
+     "items": {"type": "object", "fields": {
+       "view": {"type": "int", "min": 0, "default": 0},
+       "targets": {"type": "array", "doc": "entity-id för varje mål (samma ordning som targets)", "items": {"type": "string"}}}}}}
+}

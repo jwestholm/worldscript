@@ -129,6 +129,11 @@ func _phase(name: String, dur: float, title: String, sub: String = "", col: Colo
 func can_shoot() -> bool:
 	if brk != null and brk.has_method("is_ready") and not bool(brk.call("is_ready")):
 		return false
+	return _shooting()
+
+
+## Skjuttiden: då räknas skotten, kantregeln gäller och målen berättas för skjutbanan (PRYLJAKT ärver och byter).
+func _shooting() -> bool:
 	return phase == "live"
 
 
@@ -162,7 +167,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Kantregeln: missar strålen genom hålets mitt målen men når hålets kant ett mål, går skottet dit (världen tar det
 ## som vanligt: bucklan, knuffen, krossen). Annars tar världen skottet som det är.
 func intercept(o: Vector3, d: Vector3, _age_s: float = 0.0) -> Dictionary:
-	if phase != "live" or brk == null or not brk.has_method("entity_at"):
+	if not _shooting() or brk == null or not brk.has_method("entity_at"):
 		return {}
 	var mid: Dictionary = brk.call("entity_at", o, d, 80.0)
 	if _target_index(String(_entity_of(mid))) >= 0:
@@ -201,7 +206,7 @@ func intercept(o: Vector3, d: Vector3, _age_s: float = 0.0) -> Dictionary:
 ## berättar dem för skjutbanan, vars hålsökning då letar i dem först). Tomt utanför skjuttiden.
 func regions() -> Array:
 	var out: Array = []
-	if phase != "live" or brk == null or not brk.has_method("entity_box"):
+	if not _shooting() or brk == null or not brk.has_method("entity_box"):
 		return out
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:

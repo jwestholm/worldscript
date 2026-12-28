@@ -961,6 +961,7 @@ func _test_interaction(style: Object) -> void:
 	_test_framryckning()
 	_test_ballonger()
 	_test_skjutprylar()
+	_test_pryljakt()
 	_test_range_view()
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
@@ -1221,7 +1222,7 @@ func _test_framryckning() -> void:
 	(g as Node).free()
 	# spelen i katalogen (typen game): demonas game_data följer spelets manifest
 	for pair: Array in [["game.framryckning", "res://demos/framryckning/demo.json"], ["game.pang", "res://demos/pang/demo.json"],
-			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"], ["game.pang", "res://demos/genererat/min_lagenhet/demo.json"], ["game.ballonger", "res://demos/ballonger/demo.json"], ["game.ballonger", "res://demos/genererat/vinterballonger/demo.json"], ["game.skjutprylar", "res://demos/skjutprylar/demo.json"], ["game.skjutprylar", "res://demos/genererat/vinterburkar/demo.json"]]:
+			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"], ["game.pang", "res://demos/genererat/min_lagenhet/demo.json"], ["game.ballonger", "res://demos/ballonger/demo.json"], ["game.ballonger", "res://demos/genererat/vinterballonger/demo.json"], ["game.skjutprylar", "res://demos/skjutprylar/demo.json"], ["game.skjutprylar", "res://demos/genererat/vinterburkar/demo.json"], ["game.pryljakt", "res://demos/pryljakt/demo.json"]]:
 		var gm: Dictionary = Catalog.shared().get_entry(String(pair[0]))
 		var dd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(pair[1])))
 		var errs := PackedStringArray()
@@ -1272,6 +1273,58 @@ func _test_skjutprylar() -> void:
 	g.set("phase", "game_over")
 	g.call("click")
 	_ok(String(g.get("phase")) == "game_over", "skott direkt på slutskärmen startar inte om")
+	(g as Node).free()
+
+
+func _test_pryljakt() -> void:
+	var G := preload("res://content/games/pryljakt/game.gd")
+	var demo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://demos/pryljakt/demo.json"))
+	var gd: Dictionary = demo["game_data"]
+	var g: Object = G.new()
+	g.call("setup", null, null, gd)
+	var ts: Array = gd["targets"]
+	var ids: Array = (gd["stations"] as Array)[int((g.get("station") as Dictionary)[1])]["targets"]
+	var pts_of := func(eid: String) -> int: return int((ts[ids.find(eid)] as Dictionary)["points"])
+	_ok(String(g.get("phase")) == "intro" and not bool(g.call("can_shoot")), "PRYLJAKT: introt först, inga skott räknas då")
+	g.call("step", 2.0)
+	_ok(String(g.get("phase")) == "wait" and String(g.get("active")) == "" and bool(g.call("can_shoot")), "paus utan pil: skott räknas (för tidigt)")
+	g.call("step", 2.5)
+	var a1 := String(g.get("active"))
+	_ok(String(g.get("phase")) == "live" and ids.has(a1) and is_equal_approx(float(g.get("active_s")), 5.0), "en pryl pekas ut, 5 s (%s)" % a1)
+	# träff direkt: prylens poäng och full fartbonus; tiden krymper
+	g.call("step", 1.0)
+	g.call("shot", {"entity": a1})
+	var sc: Dictionary = g.get("score")
+	_ok(int(sc[1]) == int(pts_of.call(a1)) + 80 and (g.get("down") as Dictionary).has(a1) and String(g.get("phase")) == "result", "träff efter 1 av 5 s: poängen + fart 80 (%d)" % int(sc[1]))
+	_ok(is_equal_approx(float(g.call("_time_for", 1)), 4.7), "tiden krymper 0,3 s per träff")
+	# fel pryl: inget, den faller ändå
+	g.call("step", 2.0)
+	g.call("step", 2.5)
+	var a2 := String(g.get("active"))
+	var other := ""
+	for id: Variant in ids:
+		if String(id) != a2 and String(id) != a1:
+			other = String(id)
+			break
+	g.call("shot", {"entity": other})
+	_ok(int(sc[1]) == int(pts_of.call(a1)) + 80 and (g.get("down") as Dictionary).has(other) and int((g.get("hits") as Dictionary)[1]) == 1, "fel pryl: inga poäng, den faller ändå")
+	# för tidigt: ingen utpekning går åt
+	g.call("step", 2.0)
+	var c := int((g.get("calls") as Dictionary)[1])
+	g.call("shot", {"entity": ""})
+	_ok(String(g.get("phase")) == "result" and int((g.get("calls") as Dictionary)[1]) == c, "skott före pilen: FÖR TIDIGT, ingen utpekning går åt")
+	# för sent
+	g.call("step", 2.0)
+	g.call("step", 2.5)
+	var a3 := String(g.get("active"))
+	g.call("step", 4.8)
+	_ok(a3 != "" and String(g.get("phase")) == "result" and not (g.get("down") as Dictionary).has(a3) and String(g.get("active")) == "", "tiden ute: FÖR SENT, prylen står kvar (%s)" % a3)
+	# alla utpekningar gjorda: spelarens resultat, sedan spelare 2 vid sin station
+	(g.get("calls") as Dictionary)[1] = int(g.call("_calls_max"))
+	g.call("step", 2.0)
+	_ok(String(g.get("phase")) == "player_result", "alla utpekningar: spelarens resultat")
+	g.call("step", 2.5)
+	_ok(int(g.get("player")) == 2 and String(g.get("phase")) == "intro" and int((g.get("calls") as Dictionary)[2]) == 0, "sedan spelare 2")
 	(g as Node).free()
 
 
