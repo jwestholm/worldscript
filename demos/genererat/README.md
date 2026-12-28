@@ -6,7 +6,8 @@ Demon här är skrivna av `tools/text_to_game.py` ur en mening (prototyp utan AI
     godot4 --audio-driver Dummy --path . -- --demo res://demos/genererat/tva_fiender/demo.json
 
 Kedjan: mening -> spel ur katalogen (`game.framryckning`, typen game) -> game_data efter spelets manifest (antal
-fiender, tempo, vågor, liv, hur länge de hukar bakom skydden: "gömmer sig" längre, "står öppet" inte alls) -> värld (bakgatan, smuts, klotter och skräp efter "skitig"). Motorn kontrollerar
+fiender, tempo, vågor, liv, hur länge de hukar bakom skydden: "gömmer sig" längre, "står öppet" inte alls) -> värld (bakgatan, smuts, klotter och skräp efter "skitig"; nämns Säter, sjukhuset eller paviljongen blir det
+krigsstigens första stopp framför Säters paviljong i dagsljus: `sater_fiender`). Motorn kontrollerar
 game_data mot manifestet när demot laddas. Samma kedja kan en AI göra med katalogen (`-- --catalog fil.json`)
 som kontrakt, utan att läsa motorn.
 

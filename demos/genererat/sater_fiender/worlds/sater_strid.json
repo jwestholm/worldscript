@@ -1,0 +1,6 @@
+{
+ "schema_version": 3,
+ "extends": "../../../krigsstigen/worlds/sater_strid.json",
+ "world_id": "sater_strid",
+ "title": "Säter – Tre fiender som gömmer sig och kommer ut ur sjukhuset i Säte"
+}

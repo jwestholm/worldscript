@@ -72,6 +72,22 @@ def enemy(start, side, delay, aim, walk, via_far=True, hide=1.0):
     return {"path": path, "delay": delay, "aim_s": aim, "walk_mps": walk, "hide_s": hide}
 
 
+def enemy_paths(n, wave, tempo, hide_s=1.0):
+    """n fiender för text till spel: varannan sida, runt hörnen eller ur entrén, genom gårdens skydd mot skytten."""
+    walk = {"slow": 1.6, "normal": 2.1, "fast": 2.8}[tempo] + 0.15 * wave
+    aim = max(1.2, {"slow": 4.2, "normal": 3.3, "fast": 2.3}[tempo] - 0.25 * wave)
+    gap = {"slow": 2.4, "normal": 1.6, "fast": 1.0}[tempo]
+    out = []
+    for i in range(n):
+        k = i + wave
+        side = k % 2
+        door = (k // 2) % 2 == 1   # varannan omgång ur entrén (via bänkarna), annars runt hörnet
+        e = enemy(STARTS[2 + side] if door else STARTS[side], side, round(i * gap, 2), round(aim + 0.2 * (i % 3), 2),
+                  round(walk - 0.1 * (i % 2), 2), via_far=door, hide=hide_s)
+        out.append(e)
+    return out
+
+
 def demo():
     base = json.load(open(os.path.join(ROOT, "demos", "framryckning", "demo.json")))
     waves = [

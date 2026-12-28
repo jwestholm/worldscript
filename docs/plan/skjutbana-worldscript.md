@@ -91,7 +91,7 @@ skjutprylar3d, pryljakt3d och framryckning igenom torrkörningen (`day_test.py -
   - `tools/range_cuts.gd` (dukens plan skär inga föremål): 0 överallt.
   - Bänk PANG2! (vardagsrummet): 80,6 bilder/s i skjutbanans 760×580 (95 % av bildrutorna under 20 ms), 52 bilder/s
     i 1024×768. Samma som före nattens ändringar (53,4).
-  - Testerna: 432 ok, 0 fel (nu också text till spel: meningarna blir rätt spel).
+  - Testerna: 434 ok, 0 fel (nu också text till spel: meningarna blir rätt spel).
 - **Granskning:** en fristående agent granskade POP THE BALLOON 3D och SKJUTPRYLAR 3D. Allt den hittade är rättat:
   - fast frö
   - omstart från slutskärmen
@@ -244,7 +244,8 @@ vågor, träffzoner (huvud, kropp, arm, ben, var och en med egen reaktion) och f
 (natten 28/12). **KRIGSSTIGEN, första stoppet** (`demos/krigsstigen/`, natten 28/12): FRAMRYCKNING framför
 paviljongen i dagsljus, med fiender ur entrén och skydd på gården. Färgkontrollen godkänner vyn (71 % bra) efter att
 solen flyttats bakom skytten, gräset blivit ljust och taket ljusare. Världen ärver Säter med två nya fält i motorn:
-`add_layers` och `layer_params`. Torrkört: 6 av 6 skott frysta och träffpunkten exakt (0,2 px). Saknas: stigen
+`add_layers` och `layer_params`. Torrkört: 6 av 6 skott frysta och träffpunkten exakt (0,2 px). Text till spel
+känner igen Säter ("Tre fiender som gömmer sig och kommer ut ur sjukhuset i Säter" -> `demos/genererat/sater_fiender`). Saknas: stigen
 (flera stopp efter varandra), en menyrad i skjutbanan och fiender som överlever en träff (haltar vidare). Behövs i WorldScript:
 
 - fiender som kind/agent: gestalt, rörelse längs stig och skydd, "hinner skjuta" (en tid per fiende, synlig

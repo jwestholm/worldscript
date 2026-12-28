@@ -31,6 +31,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "demos", "framryckning", "tools"))
 import mk_gatan  # noqa: E402  (bakgatan: värld, startpunkter och skydd)
+sys.path.insert(0, os.path.join(ROOT, "demos", "krigsstigen", "tools"))
+import mk_krigsstigen  # noqa: E402  (Säters paviljong i dagsljus: krigsstigens första stopp)
 sys.path.insert(0, os.path.join(ROOT, "demos", "pang", "tools"))
 import banlib  # noqa: E402  (PANG2!:s banor: färgregeln, inga människor)
 import rumsmallar  # noqa: E402  (rum i valfri bredd)
@@ -101,7 +103,10 @@ def understand(text):
         want["grime"] = 0.25
         want["graffiti"] = 0.3
         want["mess"] = 0.3
-    if want["template"] != "pang" and re.search(r"skog|öken|berg|strand|snö|vinter|djungel|by\b|landsbygd|park", t):
+    if want["template"] != "pang" and re.search(r"säter|sjukhus|paviljong|dårhus|anstalt|hospital", t):
+        want["env"] = "sater"
+        notes.append("miljö: Säters fasta paviljong i dagsljus (krigsstigens första stopp)")
+    elif want["template"] != "pang" and re.search(r"skog|öken|berg|strand|snö|vinter|djungel|by\b|landsbygd|park", t):
         notes.append("bara bakgatan (stad) finns som miljö för fiender än: använder den")
     elif want["template"] != "pang" and not re.search(r"stad|gata|gränd|urban|förort|bakgård|kvarter|stadsmiljö", t):
         notes.append("ingen miljö nämnd: bakgatan")
@@ -319,17 +324,26 @@ def enemy_paths(n, wave, tempo, hide_s=1.0):
 
 
 def build(text, want):
-    base = json.load(open(os.path.join(ROOT, "demos", "framryckning", "demo.json")))
+    sater = want.get("env") == "sater"
+    base = json.load(open(os.path.join(ROOT, "demos", "krigsstigen" if sater else "framryckning", "demo.json")))
     waves = []
-    names = ["Bakgatan", "Förstärkning", "Sista stöten", "Fler kommer", "Ingen reträtt", "Slutet"]
+    names = (["Framsidan", "Ur entrén", "Sista stöten", "Fler kommer", "Ingen reträtt", "Slutet"] if sater else
+             ["Bakgatan", "Förstärkning", "Sista stöten", "Fler kommer", "Ingen reträtt", "Slutet"])
+    paths = mk_krigsstigen.enemy_paths if sater else enemy_paths
     for w in range(want["waves"]):
         n = min(12, want["enemies"] + w)
-        waves.append({"name": names[w % len(names)], "view": 0, "enemies": enemy_paths(n, w, want["tempo"], want.get("hide_s", 1.0))})
+        waves.append({"name": names[w % len(names)], "view": 0, "enemies": paths(n, w, want["tempo"], want.get("hide_s", 1.0))})
     demo = dict(base)
-    demo["title"] = "FRAMRYCKNING"
+    title = "KRIGSSTIGEN" if sater else "FRAMRYCKNING"
+    demo["title"] = title
     demo["summary"] = text
-    demo["game_data"] = {"title": "FRAMRYCKNING", "lives": want["lives"], "kind": "soldier", "waves": waves}
-    world = mk_gatan.world(grime=want["grime"], graffiti_scale=want["graffiti"], mess=want["mess"])
+    demo["game_data"] = {"title": title, "lives": want["lives"], "kind": "soldier", "waves": waves}
+    if sater:
+        # krigsstigens värld som den är (skydd, ljus för kameran), från demos/genererat/<namn>/worlds/
+        world = {"schema_version": 3, "extends": "../../../krigsstigen/worlds/sater_strid.json",
+                 "world_id": "sater_strid", "title": "Säter – " + text[:60]}
+    else:
+        world = mk_gatan.world(grime=want["grime"], graffiti_scale=want["graffiti"], mess=want["mess"])
     return demo, world
 
 
@@ -350,6 +364,7 @@ ROUTES = [
     ("Krossa flaskor i köket", "pang"),
     ("Ett badrum fullt av saker som går sönder", "pang"),
     ("Tre fiender i en park som springer snabbt", "framryckning"),
+    ("Fiender som kommer ut ur sjukhuset i Säter", "framryckning"),
 ]
 
 
@@ -370,6 +385,10 @@ def selftest():
         if got != hide:
             bad += 1
             print("FEL  hukandet i '%s': %s" % (text, got))
+    if understand("Tre fiender vid Säters paviljong")[0].get("env") != "sater" or \
+            understand("Två fiender i en stad")[0].get("env") != "street":
+        bad += 1
+        print("FEL  miljön för fiender (Säter eller bakgatan)")
     w = understand("Skjut så många prylar som möjligt innan tiden tar slut")[0]
     if w.get("calls") != 7:
         bad += 1
@@ -451,11 +470,12 @@ def generate(a):
     with open(os.path.join(out, "demo.json"), "w") as f:
         json.dump(demo, f, ensure_ascii=False, indent=1)
         f.write("\n")
-    with open(os.path.join(out, "worlds", "gatan.json"), "w") as f:
+    with open(os.path.join(out, "worlds", demo["start_world"]), "w") as f:
         json.dump(world, f, ensure_ascii=False, indent=1)
         f.write("\n")
-    print("förstod: spel game.%s, %d fiender, %d våg(or), %d liv, tempo %s, miljö bakgatan (smuts %.2f)" % (
-        want["template"], want["enemies"], want["waves"], want["lives"], want["tempo"], want["grime"]))
+    env = "Säters paviljong" if want.get("env") == "sater" else "bakgatan (smuts %.2f)" % want["grime"]
+    print("förstod: spel game.%s, %d fiender, %d våg(or), %d liv, tempo %s, miljö %s" % (
+        want["template"], want["enemies"], want["waves"], want["lives"], want["tempo"], env))
     for n in notes:
         print("  -", n)
     print("skrev %s/demo.json" % rel)

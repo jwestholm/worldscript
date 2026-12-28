@@ -1269,7 +1269,7 @@ func _test_framryckning() -> void:
 	(g as Node).free()
 	# spelen i katalogen (typen game): demonas game_data följer spelets manifest
 	for pair: Array in [["game.framryckning", "res://demos/framryckning/demo.json"], ["game.pang", "res://demos/pang/demo.json"],
-			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"], ["game.pang", "res://demos/genererat/min_lagenhet/demo.json"], ["game.ballonger", "res://demos/ballonger/demo.json"], ["game.ballonger", "res://demos/genererat/vinterballonger/demo.json"], ["game.skjutprylar", "res://demos/skjutprylar/demo.json"], ["game.skjutprylar", "res://demos/genererat/vinterburkar/demo.json"], ["game.pryljakt", "res://demos/pryljakt/demo.json"], ["game.pryljakt", "res://demos/genererat/burkjakt/demo.json"]]:
+			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"], ["game.framryckning", "res://demos/krigsstigen/demo.json"], ["game.framryckning", "res://demos/genererat/sater_fiender/demo.json"], ["game.pang", "res://demos/genererat/min_lagenhet/demo.json"], ["game.ballonger", "res://demos/ballonger/demo.json"], ["game.ballonger", "res://demos/genererat/vinterballonger/demo.json"], ["game.skjutprylar", "res://demos/skjutprylar/demo.json"], ["game.skjutprylar", "res://demos/genererat/vinterburkar/demo.json"], ["game.pryljakt", "res://demos/pryljakt/demo.json"], ["game.pryljakt", "res://demos/genererat/burkjakt/demo.json"]]:
 		var gm: Dictionary = Catalog.shared().get_entry(String(pair[0]))
 		var dd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(pair[1])))
 		var errs := PackedStringArray()
