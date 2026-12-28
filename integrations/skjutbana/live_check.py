@@ -10,6 +10,8 @@ Skjutbanan måste vara igång (projektor, kamera, kalibrering). Skriptet använd
   4. clearTestHoles och tillbaka till menyn (keyPress ESC)
 
     cd /home/jw/skjutbana/skjutbana && python3 /home/jw/worldscript/integrations/skjutbana/live_check.py [--n 9]
+    ... live_check.py --game skjutprylar3d --targets --n 7     provskott mitt på målen (med och utan
+                                                              WORLDSCRIPT_OBJECT_REGIONS=1 i skjutbanans miljö)
 
 Projicerade hål är inte riktiga kulhål (de prövar kedjan spel/motor, inte pappershålets fysik).
 """
@@ -33,6 +35,9 @@ def main() -> int:
     ap.add_argument("--game", default="pang2")
     ap.add_argument("--gap", type=float, default=5.0, help="sekunder mellan provskotten")
     ap.add_argument("--no-start", action="store_true", help="spelet är redan igång")
+    ap.add_argument("--targets", action="store_true",
+                    help="sikta på spelets mål ([WS] REGIONS, t.ex. skjutprylar3d) i stället för rutnätet: "
+                         "ett provskott mitt på ett mål som står kvar, före varje skott")
     a = ap.parse_args()
     sys.path.insert(0, a.skjutbana)
     sys.dont_write_bytecode = True
@@ -43,6 +48,8 @@ def main() -> int:
     w, h = (vp.width, vp.height) if vp is not None else (760, 580)
     log_pos = LOG.stat().st_size if LOG.exists() else 0
 
+    regions_line = [""]
+
     def new_log() -> list[str]:
         nonlocal log_pos
         if not LOG.exists():
@@ -51,7 +58,23 @@ def main() -> int:
             f.seek(log_pos)
             text = f.read()
             log_pos = f.tell()
-        return text.splitlines()
+        lines = text.splitlines()
+        for ln in lines:
+            if "[WS] REGIONS " in ln:
+                regions_line[0] = ln
+        return lines
+
+    def target_point():
+        """Mitten på första målet i senaste [WS] REGIONS, i spelytans bildpunkter (None om inga mål syns)."""
+        a = regions_line[0].split("[WS] REGIONS ", 1)[-1].split()
+        try:
+            rw, rh, n = float(a[0]), float(a[1]), int(a[2])
+            if n < 1:
+                return None, ""
+            x, y, bw, bh = (float(v) for v in a[4:8])
+            return ((x + bw / 2) * w / rw, (y + bh / 2) * h / rh), a[3]
+        except (IndexError, ValueError):
+            return None, ""
 
     if not a.no_start:
         print("startGame", send_command("startGame", {"id": a.game}), flush=True)
@@ -76,11 +99,26 @@ def main() -> int:
     send_command("testShotResults", {})   # töm gamla resultat
     pts = [(fx * w, fy * h) for fy in (0.3, 0.55, 0.8) for fx in (0.2, 0.5, 0.8)][: a.n]
     rows = []
-    for i, (gx, gy) in enumerate(pts):
+    for i in range(a.n if a.targets else len(pts)):
+        aim = ""
+        if a.targets:
+            for _ in range(20):   # målen syns bara under skjuttiden: vänta in nästa
+                new_log()
+                pt, aim = target_point()
+                if pt is not None:
+                    break
+                time.sleep(0.5)
+            if pt is None:
+                print("inga mål på skärmen ([WS] REGIONS): slut", flush=True)
+                break
+            gx, gy = pt
+            time.sleep(1.0)   # objektfrågan vill ha bilder av målen före skottet
+        else:
+            gx, gy = pts[i]
         r = send_command("testShot", {"mode": "xy", "x": round(gx, 1), "y": round(gy, 1)})
         time.sleep(a.gap)
         res = send_command("testShotResults", {}).get("data", {}).get("results", [])
-        ws = [ln for ln in new_log() if "[WS] HIT" in ln or "[WS] FROZEN" in ln]
+        ws = [ln for ln in new_log() if "[WS] HIT" in ln or "[WS] FROZEN" in ln or "[WS] MISS" in ln or "[PRYL]" in ln]
         rec = res[-1] if res else {}
         hits = rec.get("hits") or []
         best = min(hits, key=lambda x: x.get("error_px", 1e9)) if hits else None
@@ -91,9 +129,12 @@ def main() -> int:
         if uv:
             u, v = (float(x) for x in uv.split(","))
             ws_err = round(math.hypot(u * w - gx, v * h - gy), 1)
+        game = [ln.strip() for ln in ws if "[PRYL]" in ln or "[WS] MISS" in ln]
         row = dict(n=i + 1, truth=[round(gx), round(gy)], frozen=frozen, verdict=rec.get("verdict", "inget svar"),
                    camera_err_px=best.get("error_px") if best else None, ws_hit=" ".join(ws_hit.split()[2:4]),
                    ws_err_px=ws_err, ok=r.get("success"))
+        if a.targets:
+            row.update(aim=aim, game=game)
         rows.append(row)
         print(json.dumps(row, ensure_ascii=False), flush=True)
     send_command("clearTestHoles", {})
