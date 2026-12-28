@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://engine/presentation/shaders/noise.gdshaderinc"
+
 // Vertex colors are stored linear. COLOR.a = flutter mask (1 = leaves/needles).
 uniform float wind_strength = 0.4;
 uniform float sway_height = 16.0;
@@ -8,21 +10,6 @@ uniform float sway_height = 16.0;
 uniform float bark_detail = 1.0;
 
 varying vec3 lp;
-
-float hash3(vec3 p) {
-	p = fract(p * 0.1031);
-	p += dot(p, p.yzx + 33.33);
-	return fract((p.x + p.y) * p.z);
-}
-
-float vnoise3(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float a = mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y);
-	float b = mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y);
-	return mix(a, b, f.z);
-}
 
 void vertex() {
 	lp = VERTEX;
