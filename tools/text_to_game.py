@@ -54,6 +54,8 @@ def number(word):
 def understand(text):
     """Meningen -> ett speldokument i ord (mall, antal, tempo, vågor, liv, miljö) plus anteckningar."""
     t = text.lower()
+    # "så många (prylar) som möjligt" är inget antal (annars blir "många" sex)
+    t = re.sub(r"\bså många\b", "så", t)
     notes = []
     want = {"template": "framryckning", "enemies": 2, "tempo": "normal", "waves": 1, "lives": 3,
             "env": "street", "grime": 0.7, "graffiti": 1.0, "mess": 1.0}
@@ -65,7 +67,7 @@ def understand(text):
     # inte allt-går-sönder ("krossa allt innan tiden ...") och inte skjutprylar med skott ("fem skott, snabbhet")
     popup = bool(re.search(POPUP, t)) and not rooms and not re.search(r"sönder|förstör|krossa|pang|vandalis", t) \
         and not re.search(NUM_RE + r"\s+skott", t)
-    if (popup or re.search(r"burk|skjutpryl|nallebjörn|pryljakt", t) or
+    if (popup or re.search(r"burk|skjutpryl|nallebjörn|pryljakt", t) or (not rooms and re.search(r"\bflask", t)) or
             (not rooms and re.search(r"(?:flask|pryl|grej|sak|nalle)\w*\b.{0,30}\b(?:bord|hylla|planka)", t))) \
             and not re.search(ENEMY, t):
         popup = popup or "pryljakt" in t
@@ -99,7 +101,7 @@ def understand(text):
         want["grime"] = 0.25
         want["graffiti"] = 0.3
         want["mess"] = 0.3
-    if want["template"] != "pang" and re.search(r"skog|öken|berg|strand|snö|vinter|djungel|by\b|landsbygd", t):
+    if want["template"] != "pang" and re.search(r"skog|öken|berg|strand|snö|vinter|djungel|by\b|landsbygd|park", t):
         notes.append("bara bakgatan (stad) finns som miljö för fiender än: använder den")
     elif want["template"] != "pang" and not re.search(r"stad|gata|gränd|urban|förort|bakgård|kvarter|stadsmiljö", t):
         notes.append("ingen miljö nämnd: bakgatan")
@@ -241,9 +243,14 @@ def understand_rooms(t, notes):
         if m:
             found.append((m.start(), sort))
     rooms = [s for _, s in sorted(found)]
+    other = re.findall(r"badrum\w*|toalett\w*|tvättstug\w*|hallen\b|\bhall\b|källare\w*|garage\w*|barnrum\w*", t)
+    if other:
+        notes.append("%s finns inte än: %s" % (", ".join(dict.fromkeys(other)),
+                                              "de andra rummen" if rooms else "vardagsrum och kök"))
     if not rooms:
         rooms = ["vardagsrum", "kok"]
-        notes.append("inga rum nämnda: vardagsrum och kök")
+        if not other:
+            notes.append("inga rum nämnda: vardagsrum och kök")
     if len(rooms) > 4:
         rooms = rooms[:4]
     width = 4.8
@@ -332,6 +339,10 @@ ROUTES = [
     ("Skjuta flaskor på en hylla, fem skott, snabbhet", "skjutprylar"),
     ("Fiender som dyker upp bakom husen", "framryckning"),
     ("Mål som dyker upp på ett bord 25 meter bort, 3 sekunder", "pryljakt"),
+    ("Jag vill skjuta på flaskor i skogen på sommaren", "skjutprylar"),
+    ("Krossa flaskor i köket", "pang"),
+    ("Ett badrum fullt av saker som går sönder", "pang"),
+    ("Tre fiender i en park som springer snabbt", "framryckning"),
 ]
 
 
@@ -346,6 +357,10 @@ def selftest():
     if (w.get("calls"), w.get("time_s")) != (5, 2.5):
         bad += 1
         print("FEL  antal och sekunder: %s" % w)
+    w = understand("Skjut så många prylar som möjligt innan tiden tar slut")[0]
+    if w.get("calls") != 7:
+        bad += 1
+        print("FEL  'så många som möjligt' blev ett antal: %s" % w.get("calls"))
     print("TEXT_TO_GAME %d fel" % bad)
     return 1 if bad else 0
 
