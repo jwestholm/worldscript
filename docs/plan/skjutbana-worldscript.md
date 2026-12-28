@@ -159,9 +159,13 @@ Steg för steg, varje steg ett spel som går att skjuta på innan nästa börjar
 2. **Generisk WorldScript-adapter** (klar i natt): samma `worldscript_game.py` för vilket WorldScript-demo som helst;
    menyradens `path` pekar på en mapp med `worldscript.json` (demo, colorsafe, freeze_s, rewind_s). Ett nytt spel =
    en mapp + en rad i menu.json + ett demo i WorldScript.
-3. **Träffytor från WorldScript**: WorldScript skickar skärmrektanglar för mål (`[WS] REGIONS ...`) som adaptern ger
-   skjutbanan via `get_hit_regions()`, så detektorn letar först där (skjutbanans V2.24-regioner). Hjälper spel med
-   tydliga mål (fiender, ballonger), inte PANG där allt är mål.
+3. **Träffytor från WorldScript** (klart i natt som tillval, objektläget):
+   - WorldScript skickar skärmrektanglar för mål (`[WS] REGIONS ...`), och adaptern ger dem skjutbanan via
+     `get_hit_regions()` med objektfrågan, som skjutbanans Skjutprylar.
+   - Ett bekräftat mål ger `HIT`, annars `MISS`.
+   - Provas mot kameran med SKJUTPRYLAR 3D (`WORLDSCRIPT_OBJECT_REGIONS=1`).
+   - Hjälper spel med tydliga, stillastående mål, inte PANG där allt är mål. Rörliga mål (ballonger, fiender)
+     behöver ytor som täcker var de var under kamerans bilder före skottet; det är nästa steg.
 4. **Skyttegraven i WorldScript**: fiender, skyttegrav och mynningsljus i WorldScript; läget `SHOT_ONLY` med
    skyttegravens hålsökare under mynningsljuset (infinite_trench_holes.py) eller skjutbanans vanliga detektor.
 5. **2D-spelen** (klart i natt: POP THE BALLOON 3D och SKJUTPRYLAR 3D; sedan Ljusjakten, dart, tavlor) som WorldScript-scener; skjutbanans
