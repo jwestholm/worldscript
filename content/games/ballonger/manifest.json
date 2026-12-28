@@ -9,7 +9,7 @@
    "shot_s": {"type": "num", "min": 3, "max": 120, "default": 20.0, "doc": "sekunder att skjuta på efter NU!"},
    "radius_px": {"type": "num", "min": 8, "max": 80, "default": 24.0, "doc": "ballongens radie i spelytans bildpunkter (1280 bred)"},
    "power_radius_px": {"type": "num", "min": 8, "max": 80, "default": 23.0},
-   "top_px": {"type": "num", "min": 0, "max": 400, "default": 152.0, "doc": "poängraden överst: ballongerna studsar under den"},
+   "top_px": {"type": "num", "min": 0, "max": 400, "default": 104.0, "doc": "poängraden överst: ballongerna studsar under den (originalets 152 rymde dess större rad)"},
    "depth_m": {"type": "num", "min": 0.05, "max": 20, "default": 0.5, "doc": "så långt bakom duken ballongerna svävar"},
    "colors": {"type": "array", "default": [[0.45, 0.72, 1.0], [1.0, 0.67, 0.65]], "doc": "spelarnas färger [r,g,b] sRGB (ljusa: skjutbanans kamera)"},
    "power_color": {"type": "any", "default": [1.0, 0.84, 0.25]},

@@ -1091,6 +1091,12 @@ func _test_range_view() -> void:
 	var d2: Vector3 = rr[1]
 	var miss := (target - o2).cross(d2).length()
 	_ok(miss < 0.005, "skjutbanevy: skottet går dit man siktar (%.1f mm fel)" % (miss * 1000.0))
+	# det ett spel ställer på en skärmpunkt syns där (Camera3D.project_position missar frustum_offset)
+	var sp := Vector2(300.0, 520.0)
+	var at := RV.point(cam, sp, Vector2(900, 700), cam.near + 0.5)
+	var back := cam.unproject_position(at)
+	var naive := cam.unproject_position(cam.project_position(sp, cam.near + 0.5))
+	_ok(back.distance_to(sp) < 0.5 and naive.distance_to(sp) > 5.0, "skjutbanevy: punkten bakom en skärmpunkt syns i den (%.2f px; project_position %.0f px fel)" % [back.distance_to(sp), naive.distance_to(sp)])
 	vp.queue_free()
 
 

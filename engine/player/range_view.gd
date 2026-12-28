@@ -120,6 +120,23 @@ static func ray(cam: Camera3D, g: Dictionary, screen: Vector2, vp_size: Vector2)
 	return [shot_origin(cam, g, o, dir), dir]
 
 
+## Punkten i världen bakom en skärmpunkt, depth meter framför kameran (längs dess blickriktning). Som Camera3D:s
+## project_position, men med frustum_offset (den tar inte med förskjutningen: i skjutbanevyn hamnade det som ett
+## spel ställde på en skärmpunkt för högt). Vanlig perspektivkamera: project_position.
+static func point(cam: Camera3D, screen: Vector2, vp_size: Vector2, depth: float) -> Vector3:
+	if cam.projection != Camera3D.PROJECTION_FRUSTUM:
+		return cam.project_position(screen, depth)
+	var aspect := vp_size.x / maxf(1.0, vp_size.y)
+	var hn := cam.size
+	var wn := cam.size * aspect
+	if cam.keep_aspect == Camera3D.KEEP_WIDTH:
+		wn = cam.size
+		hn = cam.size / aspect
+	var x := (screen.x / maxf(1.0, vp_size.x) - 0.5) * wn + cam.frustum_offset.x
+	var y := (0.5 - screen.y / maxf(1.0, vp_size.y)) * hn + cam.frustum_offset.y
+	return cam.global_transform * (Vector3(x, y, -cam.near) * (depth / maxf(cam.near, 1e-4)))
+
+
 ## Skottet börjar i dukens plan (inte i ögat): väggar mellan skytten och duken träffas aldrig.
 static func shot_origin(cam: Camera3D, g: Dictionary, o: Vector3, dir: Vector3) -> Vector3:
 	var fwd := -cam.global_transform.basis.z

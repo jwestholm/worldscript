@@ -11,6 +11,7 @@ extends CanvasLayer
 ## världen på ett plan strax bakom duken. Ett skott prövas där ballongerna var när det small (age_s), inte där de
 ## hunnit flyga när träffen kommer fram.
 
+const RangeView = preload("res://engine/player/range_view.gd")
 const REF_W := 1280.0
 const HIST_S := 1.0
 const POWERS := ["score100", "score100", "score250", "score500", "big", "small", "slow", "fast", "dir_left", "dir_right",
@@ -56,7 +57,7 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 	cfg = {
 		"balloons": int(data.get("balloons", 30)), "levels": int(data.get("levels", 30)), "misses": int(data.get("misses", 3)),
 		"shot_s": float(data.get("shot_s", 20.0)), "radius": float(data.get("radius_px", 24.0)),
-		"power_radius": float(data.get("power_radius_px", 23.0)), "top": float(data.get("top_px", 152.0)),
+		"power_radius": float(data.get("power_radius_px", 23.0)), "top": float(data.get("top_px", 104.0)),
 		"depth": float(data.get("depth_m", 0.5)), "speed": float(data.get("speed", 1.0)),
 	}
 	var colors: Array = data.get("colors", [[0.45, 0.72, 1.0], [1.0, 0.67, 0.65]])
@@ -559,7 +560,7 @@ func _place_nodes() -> void:
 		main.add_child(_root)
 	var vs := get_viewport().get_visible_rect().size
 	var depth: float = cam.near + float(cfg["depth"])
-	var w_m := cam.project_position(Vector2(0, vs.y * 0.5), depth).distance_to(cam.project_position(Vector2(vs.x, vs.y * 0.5), depth))
+	var w_m := RangeView.point(cam, Vector2(0, vs.y * 0.5), vs, depth).distance_to(RangeView.point(cam, Vector2(vs.x, vs.y * 0.5), vs, depth))
 	for b: Dictionary in balloons:
 		if not b["alive"]:
 			continue
@@ -570,7 +571,9 @@ func _place_nodes() -> void:
 				"label": POWER_LABEL.get(b["power"], "") if b["kind"] == "power" else ""}, main.get("style"), main.get("ctx"))
 			_root.add_child(nd)
 			b["node"] = nd
-		var p := cam.project_position(Vector2(float(b["x"]) / REF_W * vs.x, float(b["y"]) / _ref_h * vs.y), depth)
+		# inte cam.project_position: den tar inte med skjutbanevyns frustum_offset (ballongerna ritades en radie
+		# ovanför där träffen prövas)
+		var p := RangeView.point(cam, Vector2(float(b["x"]) / REF_W * vs.x, float(b["y"]) / _ref_h * vs.y), vs, depth)
 		nd.global_position = p
 		nd.scale = Vector3.ONE * (radius_of(b) / REF_W * w_m / 0.14)
 		nd.rotation.z = 0.06 * sin(_clock * 0.9 + float(b["phase"])) if phase == "live" else nd.rotation.z
@@ -632,7 +635,7 @@ func _show(title: String, sub: String, col: Color = Color.WHITE) -> void:
 
 func _update_hud() -> void:
 	var vs := get_viewport().get_visible_rect().size
-	var band_h: float = float(cfg["top"]) / _ref_h * vs.y * 0.62
+	var band_h: float = float(cfg["top"]) / _ref_h * vs.y * 0.9
 	_band.position = Vector2.ZERO
 	_band.size = Vector2(vs.x, band_h)
 	for l: Label in [_hud_l, _hud_c, _hud_r]:

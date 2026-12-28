@@ -8,9 +8,11 @@ const H = preload("res://content/kinds/_shared/home.gd")
 const Geo = preload("res://engine/presentation/geo.gd")
 const BalloonNode = preload("res://content/kinds/party_balloon/balloon_node.gd")
 
-# kroppens profil [radie, höjd] i enheter av radius_m, nerifrån (knuten) och upp; höjden ~1,22 x bredden
-const PROF := [[0.0, -1.32], [0.1, -1.28], [0.22, -1.18], [0.42, -1.0], [0.66, -0.74], [0.86, -0.42], [0.97, -0.08],
-	[1.0, 0.2], [0.95, 0.5], [0.82, 0.76], [0.6, 0.97], [0.32, 1.1], [0.0, 1.14]]
+# kroppens profil [radie, höjd] i enheter av radius_m, nerifrån (knuten) och upp; höjden ~1,22 x bredden,
+# mitt på origo (ett spels träffellips 1 x 1,22 radier täcker kroppen)
+const PROF := [
+	[0.0, -1.23], [0.1, -1.19], [0.22, -1.09], [0.42, -0.91], [0.66, -0.65], [0.86, -0.33],
+	[0.97, 0.01], [1.0, 0.29], [0.95, 0.59], [0.82, 0.85], [0.6, 1.06], [0.32, 1.19], [0.0, 1.23]]
 
 
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
@@ -32,7 +34,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var seed := float(absi(hash(String(e.get("id", ""))))) * 0.001
 	for k: int in 9:
 		var t := float(k) / 8.0
-		pts.append(Vector3(sin(t * 2.6 + seed) * 0.18 * r * t, -1.42 * r - t * 3.2 * r, cos(t * 1.9 + seed) * 0.1 * r * t))
+		pts.append(Vector3(sin(t * 2.6 + seed) * 0.18 * r * t, -1.33 * r - t * 3.2 * r, cos(t * 1.9 + seed) * 0.1 * r * t))
 	H.tube(cst, pts, 0.006 * maxf(r / 0.14, 0.5), Color(0.92, 0.92, 0.9), 4)
 	var cm := ArrayMesh.new()
 	Geo.commit(cst, cm, _cord_mat(style), "cord")
@@ -65,7 +67,7 @@ static func _mesh_now(r: float) -> ArrayMesh:
 		prof.append(Vector2(float(q[0]) * r, float(q[1]) * r))
 	H.revolve(st, prof, Color.WHITE, 28, Vector3.ZERO, Vector3.UP, false, 50.0)
 	# knuten: en liten tuss under kroppen
-	H.ball(st, Vector3(0, -1.37 * r, 0), 0.075 * r, Color.WHITE, 10, 0.8)
+	H.ball(st, Vector3(0, -1.28 * r, 0), 0.075 * r, Color.WHITE, 10, 0.8)
 	var m := ArrayMesh.new()
 	Geo.commit(st, m, null, "latex")
 	return m
