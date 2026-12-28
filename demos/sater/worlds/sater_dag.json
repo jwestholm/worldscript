@@ -1,0 +1,16 @@
+{
+ "schema_version": 3,
+ "extends": "sater.json",
+ "world_id": "sater_dag",
+ "title": "Säters fasta paviljong – dagsljus",
+ "time_of_day": "day",
+ "season": "autumn",
+ "atmosphere": {
+  "fog_density": 0.003,
+  "grade": {
+   "contrast": 1.05,
+   "saturation": 0.9,
+   "brightness": 1.08
+  }
+ }
+}
