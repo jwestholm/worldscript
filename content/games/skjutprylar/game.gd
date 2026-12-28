@@ -197,6 +197,32 @@ func intercept(o: Vector3, d: Vector3, _age_s: float = 0.0) -> Dictionary:
 	return brk.call("shoot", best_ray[0], best_ray[1], main.get("_shoot_cfg"))
 
 
+## Målen som syns och kan träffas just nu, som rektanglar i fönstrets bildpunkter: [[id, Rect2], ...] (värdläget
+## berättar dem för skjutbanan, vars hålsökning då letar i dem först). Tomt utanför skjuttiden.
+func regions() -> Array:
+	var out: Array = []
+	if phase != "live" or brk == null or not brk.has_method("entity_box"):
+		return out
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return out
+	var vr := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	for id: Variant in _station(player).get("targets", []):
+		if down.has(String(id)):
+			continue
+		var b: AABB = brk.call("entity_box", String(id))
+		if b.size == Vector3.ZERO:
+			continue
+		var r := Rect2()
+		for k: int in 8:
+			var sp := cam.unproject_position(b.get_endpoint(k))
+			r = Rect2(sp, Vector2.ZERO) if k == 0 else r.expand(sp)
+		r = r.intersection(vr)
+		if r.size.x >= 1.0 and r.size.y >= 1.0:
+			out.append([String(id), r])
+	return out
+
+
 static func _entity_of(h: Dictionary) -> String:
 	if h.is_empty():
 		return ""

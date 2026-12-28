@@ -1391,6 +1391,24 @@ func _test_host_protocol() -> void:
 	pend = rs.get("_pending")
 	paused = false
 	_ok(pend.size() == 2 and absf(float((pend[1] as Array)[6]) - 0.16) < 0.001, "träff efter SHOT: skottets ålder 0,1 + LAG 0,06 = %.2f s" % float((pend[1] as Array)[6]))
+	# MISS (värden avgjorde att skottet inte tog något mål): spelet räknar en bom, världen skjuts inte
+	var stub := GDScript.new()
+	stub.source_code = "extends Node\nvar game: Object = null\nvar fired := 0\nfunc shoot_at(_s: Vector2, _q: bool = false, _a: float = 0.0) -> Dictionary:\n\tfired += 1\n\treturn {}\n"
+	stub.reload()
+	var fm: Node = stub.new()
+	var sp: Node = preload("res://content/games/skjutprylar/game.gd").new()
+	sp.call("setup", null, null, {"shots": 5, "stations": [{"view": 0, "targets": ["a"]}, {"view": 0, "targets": ["b"]}], "targets": [{"name": "A", "points": 100}]})
+	sp.set("phase", "live")
+	fm.set("game", sp)
+	rs.set("main", fm)
+	rs.call("handle", "MISS s3")
+	pend = rs.get("_pending")
+	rs.call("_fire", pend[2])
+	_ok(int((sp.get("shots") as Dictionary)[1]) == 1 and int(fm.get("fired")) == 0 and String(sp.get("phase")) == "result",
+		"värdprotokollet: MISS räknar ett skott som bom utan att världen skjuts")
+	rs.set("main", null)
+	sp.free()
+	fm.free()
 	rs.free()
 
 

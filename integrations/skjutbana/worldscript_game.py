@@ -18,6 +18,10 @@ Miljövariabler (alla frivilliga):
     WORLDSCRIPT_FREEZE_S   hur länge bilden står still efter skottljudet (standard 1.4, som hit_freeze)
     WORLDSCRIPT_REWIND_S   hur långt före skottet den frysta bilden är (standard 0.28, som skyttegravens REWIND_S)
     WORLDSCRIPT_GODOT_ARGS extra flaggor till godot före --path (t.ex. "--audio-driver Dummy" för tysta tester)
+    WORLDSCRIPT_OBJECT_REGIONS  1: objektläge för spel med mål (SKJUTPRYLAR): WorldScripts mål ("[WS] REGIONS")
+                           blir skjutbanans träffytor och objektfrågan (täthetsmetoden, som skjutbanans eget
+                           Skjutprylar) avgör varje skott: bekräftat mål -> HIT i punkten, annars MISS. Den vanliga
+                           träffen är då bara jämförelse. Utan mål på skärmen (mellan skotten) gäller vanliga vägen.
 
 Flöde: skottljudet (audio_peak_detector) -> "SHOT t": WorldScript fryser bilden, så att inget rör sig i duken
 medan kameran jämför före och efter. Kamerans träff (hit_input, game_x/game_y i spelytans bildpunkter) ->
@@ -69,6 +73,13 @@ class WorldScriptGame:
         self._launch_deadline = 0.0
         self.playable = False
         self.hits_sent = 0
+        # objektläget: WorldScripts mål i spelytans bildpunkter och när de syntes första gången (time.time())
+        self.object_mode = str(self._opt("object_regions", "false")).lower() in ("1", "true", "yes", "ja")
+        self._owner = f"worldscript:{id(self)}"
+        self._regions = ()            # ((id, x, y, w, h), ...)
+        self._regions_ts = None
+        self._object_results: queue.Queue = queue.Queue(maxsize=64)
+        self._object_done: dict = {}  # shot_id -> "hit" | "miss" (svaret har skickats)
 
     # ---------------------------------------------------------------- livscykel
     def on_enter(self):
@@ -77,6 +88,9 @@ class WorldScriptGame:
         self.font = pygame.font.Font(None, 27)
         hit_input.subscribe(self._on_hit)
         audio_peak_detector.subscribe(self._on_audio_peak)
+        if self.object_mode:
+            from src.engine.events import event_bus
+            event_bus.subscribe(self._on_object_event)
         # kalibrera innan WorldScript-fönstret täcker markörerna (som skyttegraven)
         self._launch_deadline = time.monotonic() + 12.0
         self._launch_pending = True
@@ -147,6 +161,9 @@ class WorldScriptGame:
         from src.engine.audio.audio_peak_detector import audio_peak_detector
         hit_input.unsubscribe(self._on_hit)
         audio_peak_detector.unsubscribe(self._on_audio_peak)
+        if self.object_mode:
+            from src.engine.events import event_bus
+            event_bus.unsubscribe(self._on_object_event)
         if self.process is None:
             return
         if self.process.poll() is None:
@@ -186,10 +203,79 @@ class WorldScriptGame:
         gy = float(getattr(hit, "game_y", -1.0))
         if not (0.0 <= gx <= self.viewport.width and 0.0 <= gy <= self.viewport.height):
             return
+        if self.object_mode and not getattr(hit, "is_simulated", False) and self._object_owned(getattr(hit, "shot_id", None)):
+            # objektfrågan avgör det här skottet (som skjutbanans Skjutprylar): den vanliga träffen är jämförelse
+            print(f"[WORLDSCRIPT] vanlig träff {gx:.1f},{gy:.1f} (jämförelse, objektfrågan avgör)", flush=True)
+            return
         self.hits_sent += 1
         sid = getattr(hit, "shot_id", None) or f"h{self.hits_sent}"
         sim = 1 if getattr(hit, "is_simulated", False) else 0
         self._send(f"HIT {gx:.2f} {gy:.2f} {self.viewport.width} {self.viewport.height} {sid} {sim}\n")
+
+    # ---------------------------------------------------------------- objektläget
+    def _object_owned(self, shot_id) -> bool:
+        """Hade skottet våra träffytor när det gick (då kör skjutbanan objektfrågan över dem)?"""
+        if shot_id is None:
+            return False
+        try:
+            from src.engine.input.hit_regions import hit_context_snapshot_for_shot
+            snap = hit_context_snapshot_for_shot(int(shot_id))
+        except Exception:
+            return False
+        return snap is not None and any(getattr(r, "metadata", {}).get("ws_owner") == self._owner
+                                        for r in getattr(snap, "game_regions", ()))
+
+    def _on_object_event(self, message):
+        # kan komma från en annan tråd: svaret tas om hand i update()
+        if isinstance(message, dict) and message.get("event") == "physical.object_result":
+            try:
+                self._object_results.put_nowait(message.get("data") or {})
+            except queue.Full:
+                pass
+
+    def _object_result(self, physical):
+        """Ett slutligt svar från objektfrågan: bekräftat mål -> HIT i punkten, allt annat -> MISS (ett skott)."""
+        if physical.get("final", True) is not True:
+            return
+        try:
+            sid = int(physical.get("shot_id"))
+        except (TypeError, ValueError):
+            return
+        if sid in self._object_done or not self._object_owned(sid):
+            return
+        decision = physical.get("object_decision") or {}
+        h = decision.get("hypothesis") or {}
+        xy = h.get("game_xy")
+        if decision.get("state") == "OBJECT_HIT" and h.get("confirmed") and xy is not None:
+            gx, gy = float(xy[0]), float(xy[1])
+            self._object_done[sid] = "hit"
+            self.hits_sent += 1
+            self._send(f"HIT {gx:.2f} {gy:.2f} {self.viewport.width} {self.viewport.height} {sid} 0\n")
+            print(f"[WORLDSCRIPT] objektfrågan: {decision.get('object_id')} vid {gx:.1f},{gy:.1f} (skott {sid})", flush=True)
+        else:
+            self._object_done[sid] = "miss"
+            self._send(f"MISS {sid}\n")
+            print(f"[WORLDSCRIPT] objektfrågan: {decision.get('state', '?')} ({decision.get('reason', '')}), bom (skott {sid})", flush=True)
+        while len(self._object_done) > 256:
+            self._object_done.pop(next(iter(self._object_done)))
+
+    def _parse_regions(self, ev: str):
+        """'REGIONS w h n [id x y bw bh]...' i WorldScripts fönster -> spelytans bildpunkter."""
+        a = ev.split()
+        try:
+            w, h, n = float(a[1]), float(a[2]), int(a[3])
+            sx, sy = self.viewport.width / max(w, 1.0), self.viewport.height / max(h, 1.0)
+            out = tuple((a[4 + 5 * i], float(a[5 + 5 * i]) * sx, float(a[6 + 5 * i]) * sy,
+                         float(a[7 + 5 * i]) * sx, float(a[8 + 5 * i]) * sy) for i in range(n))
+        except (IndexError, ValueError):
+            return
+        ids_before = {r[0] for r in self._regions}
+        self._regions = out
+        if out and (not ids_before or {r[0] for r in out} != ids_before):
+            # bilden med målen syns i duken först en eller ett par bildrutor senare
+            self._regions_ts = time.time() + 0.1
+        elif not out:
+            self._regions_ts = None
 
     # ---------------------------------------------------------------- scenen
     def update(self, dt):
@@ -204,8 +290,15 @@ class WorldScriptGame:
                 break
             if ev.startswith("PLAYABLE"):
                 self.playable = True
-            elif ev.startswith("HIT"):
+            elif ev.startswith("HIT") or ev.startswith("MISS"):
                 print(f"[WORLDSCRIPT] {ev}", flush=True)
+            elif ev.startswith("REGIONS"):
+                self._parse_regions(ev)
+        while True:
+            try:
+                self._object_result(self._object_results.get_nowait())
+            except queue.Empty:
+                break
         self._forward_test_holes()
         if self.process is not None and self.process.poll() is not None:
             print(f"[WORLDSCRIPT] avslutades: {self.process.returncode}", flush=True)
@@ -255,7 +348,14 @@ class WorldScriptGame:
             screen.blit(surface, (self.viewport.left + 20, self.viewport.top + 30))
 
     def get_hit_regions(self):
-        return ()
+        # utan objektläge (eller utan mål på skärmen): inga ytor, skjutbanans täthetssökning över hela spelytan
+        if not self.object_mode or not self._regions or self._regions_ts is None:
+            return ()
+        from src.engine.input.hit_regions import HitRegion, object_hit_regions
+        regions = tuple(HitRegion(object_id=rid, x=x, y=y, width=w, height=h, owner=self._owner,
+                                  metadata={"ws_owner": self._owner}) for rid, x, y, w, h in self._regions)
+        return object_hit_regions(regions, top_k=3, owner=self._owner, evidence_method="dense",
+                                  surface_after_ts=self._regions_ts, require_presented_surface=True)
 
 
 def create_game(game_root, viewport):

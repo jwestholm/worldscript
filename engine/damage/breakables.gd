@@ -48,6 +48,7 @@ var _statics := {}      # entitetsnod instance_id -> StaticBody3D
 var _walls_done := {}
 var _walks_done := {}
 var _ground: StaticBody3D = null
+var _by_id := {} # entity-id -> nod (entity_box)
 var _queue: Array = []  # entitetsnoder som väntar på kolliderare
 var _mat_cache := {}
 var _n := 0             # räknare för frön (deterministiskt per körning)
@@ -547,6 +548,22 @@ func entity_at(origin: Vector3, dir: Vector3, max_d: float = 80.0) -> Dictionary
 	var en := _entity_root(h["mi"] as Node)
 	var e: Dictionary = en.get_meta("entity") if en != null and en.get_meta("entity") is Dictionary else {}
 	return {"entity": String(e.get("id", "")), "kind": String(e.get("kind", "")), "pos": h.get("pos", origin + dir * float(h["d"])), "d": float(h["d"])}
+
+
+## En entitets synliga box i världen (alla dess mesher), till exempel för att tala om för en värd var ett mål syns;
+## tom (size noll) om entiteten inte finns.
+func entity_box(id: String) -> AABB:
+	var n: Variant = _by_id.get(id)
+	if n == null or not is_instance_valid(n) or not (n as Node).is_inside_tree():
+		_by_id.clear()
+		for en: Node3D in _entity_nodes(world):
+			var e: Variant = en.get_meta("entity")
+			if e is Dictionary:
+				_by_id[String((e as Dictionary).get("id", ""))] = en
+		n = _by_id.get(id)
+	if n == null or not is_instance_valid(n):
+		return AABB()
+	return _node_box(n as Node3D)
 
 
 ## Nästa träff bortom det som ska hoppas över. Ett varv genom allt som kan träffas (första träffen i

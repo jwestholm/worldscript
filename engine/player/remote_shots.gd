@@ -13,10 +13,15 @@ extends Node
 ##   DOT <x> <y> <w> <h> [r]        ett mörkt testhål (värdens projicerade provskott) som ligger kvar överst, över
 ##                                  frysbilden, som ett hål i duken; r i värdens bildpunkter (2,4)
 ##   DOTS CLEAR                     tar bort testhålen ("lappa tavlan")
+##   MISS [id]                      ett skott som inte träffade något av spelets mål (värden avgjorde det, t.ex.
+##                                  skjutbanans objektfråga mot REGIONS): spelet räknar en bom, världen skjuts inte
 ##   LAG <s>                        projektorns visningsfördröjning (0,05): en träff efter SHOT prövas mot spelets läge
 ##                                  när skottet gick (SHOT:s ålder + LAG), för spel med rörliga mål (spelets intercept)
 ##   QUIT                           avslutar
 ## Svar på stdout: "[WS] READY", "[WS] HIT <id> <träffat> <kronor>", "[WS] FROZEN <t>", "[WS] THAWED".
+## "[WS] REGIONS <w> <h> <n> [<id> <x> <y> <bredd> <höjd>]...": spelets mål som syns och kan träffas nu (spel med
+## regions(), t.ex. skjutprylar), i fönstrets bildpunkter (w x h); skrivs när de ändras, n = 0 när inga finns.
+## Värden kan låta sin hålsökning leta där först; en träff kommer ändå som HIT.
 ## Ingen nätverkstrafik: bara processens egna strömmar (kontraktet: inget nätverk i spelaren).
 
 var main: Node = null
@@ -49,6 +54,8 @@ var _frozen_until := -1.0
 var _clock := 0.0
 var _quit := false
 var _said_playable := false
+var _regions_line := ""
+var _regions_t := 0.0
 
 
 func setup(main_node: Node) -> void:
@@ -109,10 +116,31 @@ func _process(delta: float) -> void:
 		print("[WS] PLAYABLE")
 	elif not ready:
 		_said_playable = false
+	if _frozen_until < 0.0 and _clock - _regions_t >= 0.1:
+		_regions_t = _clock
+		_say_regions()
 	# träffar som kommer medan banan laddar (eller byggs om) väntar tills det går att skjuta
 	if _frozen_until < 0.0 and not _pending.is_empty() and ready:
 		var p: Array = _pending.pop_front()
 		_fire(p)
+
+
+## Spelets mål (regions()) till värden när de ändrats; avrundat till hela bildpunkter så att små skakningar inte
+## ger nya rader.
+func _say_regions() -> void:
+	var g: Node = main.get("game") if main != null else null
+	if g == null or not g.has_method("regions"):
+		return
+	var vs := get_viewport().get_visible_rect().size
+	var rs: Array = g.call("regions")
+	var parts := PackedStringArray()
+	for it: Array in rs:
+		var r: Rect2 = it[1]
+		parts.append("%s %d %d %d %d" % [String(it[0]).replace(" ", "_"), int(r.position.x), int(r.position.y), int(ceil(r.size.x)), int(ceil(r.size.y))])
+	var ln := "%d %d %d %s" % [int(vs.x), int(vs.y), parts.size(), " ".join(parts)]
+	if ln != _regions_line:
+		_regions_line = ln
+		print("[WS] REGIONS " + ln.strip_edges())
 
 
 ## Ett meddelande (även för tester utan stdin).
@@ -131,6 +159,10 @@ func handle(ln: String) -> void:
 				var age := _shot_age + lag_s if _frozen_until > 0.0 else 0.0
 				_pending.append([float(a[1]), float(a[2]), maxf(float(a[3]), 1.0), maxf(float(a[4]), 1.0),
 					a[5] if a.size() > 5 else "", a.size() > 6 and a[6] == "1", age])
+		"MISS":
+			# värden vet att skottet gick men att det inte träffade något mål (skjutbanans objektfråga): spelet
+			# räknar skottet (en bom) utan att världen skjuts någonstans
+			_pending.append([-1.0, -1.0, 1.0, 1.0, a[1] if a.size() > 1 else "", false, 0.0, true])
 		"LAG":
 			if a.size() > 1:
 				lag_s = clampf(float(a[1]), 0.0, 0.5)
@@ -307,6 +339,14 @@ func _thaw() -> void:
 
 func _fire(p: Array) -> void:
 	if main == null or not main.has_method("shoot_at"):
+		return
+	if p.size() > 7 and bool(p[7]):
+		var g: Node = main.get("game")
+		if g != null and g.has_method("can_shoot") and bool(g.call("can_shoot")) and g.has_method("shot"):
+			g.call("shot", {})
+		elif g != null and g.has_method("click"):
+			g.call("click")
+		print("[WS] MISS %s" % String(p[4]))
 		return
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var screen := Vector2(float(p[0]) / float(p[2]) * size.x, float(p[1]) / float(p[3]) * size.y)

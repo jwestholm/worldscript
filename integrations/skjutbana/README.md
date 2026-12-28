@@ -1,6 +1,6 @@
-# PANG2! och FRAMRYCKNING i skjutbanan
+# WorldScript-spelen i skjutbanan
 
-Två menyrader, samma adapter: `pang2` (assets/games/pang2) och `framryckning` (assets/games/framryckning). Ett nytt
+Fyra menyrader, samma adapter: `pang2`, `framryckning`, `pop3d` och `skjutprylar3d` (mappen `assets/games/<id>/`). Ett nytt
 WorldScript-spel i skjutbanan = en mapp med `worldscript.json` (vilket demo) + en rad i `content/menu.json`.
 
 Skjutbanan använder WorldScript som världsmotor. De är två produkter: WorldScript vet inget om skjutbanan, och
@@ -24,7 +24,8 @@ Filer:
 - `worldscript_game.py`: adaptern (källan; kopian i skjutbanan är `content/games/worldscript_game.py`, samma fil)
 - `live_check.py`: provskott genom hela kedjan på den riktiga banan (kamera, kalibrering), utan gevär
 - `try_adapter.py`: kör adaptern mot skjutbanans riktiga moduler utan projektor, kamera eller mikrofon
-  (`--menu pang2` eller `--menu framryckning` bygger spelet via menyn som startGame gör)
+  (`--menu pang2`, `--menu skjutprylar3d` osv. bygger spelet via menyn som startGame gör)
+- `object_mode_selftest.py`: adapterns objektläge mot skjutbanans riktiga register (se nedan)
 
 ## Prova utan hårdvara
 
@@ -62,3 +63,23 @@ Inställningar: `assets/games/pang2/worldscript.json` i skjutbanan (menyradens `
 `colorsafe`, `freeze_s`, `rewind_s`. Ett nytt WorldScript-spel = en sådan mapp + en rad i menu.json.
 Miljövariabler går före: `WORLDSCRIPT_DIR`, `WORLDSCRIPT_GODOT`, `WORLDSCRIPT_DEMO`, `WORLDSCRIPT_COLORSAFE`
 (off/mild/medium/strong), `WORLDSCRIPT_FREEZE_S` (1.4), `WORLDSCRIPT_REWIND_S` (0.28), `WORLDSCRIPT_GODOT_ARGS`.
+
+## Objektläget (spel med mål: SKJUTPRYLAR 3D)
+
+Utan objektläge ger adaptern skjutbanan inga träffytor. Skjutbanan söker då hålet med täthetsmetoden över hela
+spelytan (standard sedan 2026-11-25) och skickar punkten. Ett spel med tydliga mål kan i stället göra som
+skjutbanans eget Skjutprylar:
+
+1. WorldScript skriver målen som rektanglar (`[WS] REGIONS`).
+2. Adaptern ger dem till skjutbanan som träffytor med objektfrågan.
+3. Objektfrågan avgör varje skott. Ett bekräftat mål ger `HIT` i dess punkt, allt annat ger `MISS` (en bom). Den
+   vanliga träffen loggas bara som jämförelse.
+
+Mellan skotten finns inga mål på skärmen. Då gäller den vanliga vägen.
+
+På med `WORLDSCRIPT_OBJECT_REGIONS=1` eller `"object_regions": true` i spelets `worldscript.json`. Det är av som
+standard och inte provat med kamera än. Jämför med och utan på samma bord: `[WORLDSCRIPT] objektfrågan: ...`
+och `[PRYL] ...` i loggarna.
+
+    cd /home/jw/skjutbana/skjutbana && SDL_VIDEODRIVER=dummy PYTHONPATH=. \
+        python3 /home/jw/worldscript/integrations/skjutbana/object_mode_selftest.py

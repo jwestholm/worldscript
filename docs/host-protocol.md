@@ -30,6 +30,7 @@ processen över stdin/stdout. Inget nätverk används (kontraktet: inget nätver
 | `KEY <namn>` | en tangent från värdens fönster (LEFT, RIGHT, UP, DOWN, ENTER, SPACE, ...) |
 | `DOT <x> <y> <b> <h> [r]` | ett mörkt testhål (värdens projicerade provskott) överst i bilden, över frysbilden, som ett hål i duken |
 | `DOTS CLEAR` | tar bort testhålen |
+| `MISS [id]` | ett skott som inte träffade något av spelets mål (värden avgjorde det mot `REGIONS`, t.ex. skjutbanans objektfråga): spelet räknar en bom, världen skjuts inte; köas som `HIT` under frysningen |
 | `QUIT` | avslutar |
 
 ## stdout
@@ -43,6 +44,7 @@ Rader som börjar med `[WS] ` är svar; allt annat är vanlig logg.
 | `[WS] FROZEN <t> at <ms> rewind <ms> ms` / `[WS] THAWED` | bilden står still (och hur gammal den visade bilden är) / rör sig igen |
 | `[WS] HIT <id> <kind>/<material> <u>,<v>` | träffen skjuten; vad kulan träffade först och var (andelar av ytan) |
 | `[WS] DOTS <n>` | antal testhål som visas |
+| `[WS] REGIONS <w> <h> <n> [<id> <x> <y> <bredd> <höjd>]...` | spelets mål som syns och kan träffas nu, i fönstrets bildpunkter (spel med `regions()`, t.ex. skjutprylar); skrivs när de ändras, `n` = 0 utanför skjuttiden. En värd kan låta sin hålsökning leta där först (skjutbanans objektfråga); träffen skickas ändå som `HIT` |
 
 ## Färger för en kamera som letar hål
 

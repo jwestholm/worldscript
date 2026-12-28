@@ -57,12 +57,21 @@ finns också där. Det som återstår är provet med projektor, kamera och rikti
   - sena skott
   - en kantregel som aldrig slog till
   - R som byggde två gånger
+- **Objektläge för spel med mål** (av som standard, inte provat med kamera):
+  - WorldScript skriver målens rektanglar (`[WS] REGIONS`), och adaptern ger dem till skjutbanan som träffytor
+    med objektfrågan.
+  - Ett bekräftat mål ger `HIT` i punkten, annars `MISS` (nytt kommando).
+  - Det är samma väg som skjutbanans eget Skjutprylar, som enligt dess kod har 0 fel på 28 brädverifierade skott.
+  - Utan objektläget söker skjutbanan hålet med täthetsmetoden över hela spelytan. Enligt koden ger den ofta inget
+    svar, och då räknas skottet inte alls.
+  - Självtest mot skjutbanans riktiga register: 0 fel. Skjutbanan `bd0bce4e`.
 - **Todo:** spegeln kan visa personen framför duken (Xbox Kinect), valfritt per demo eller spegel.
 
 **Commits och grenar:**
 
-- Skjutbanan `dev`: 12a25c2b, c511000b, 290609b6, 223be660 (pop3d), 96a3a881 (skjutprylar3d), bara meny och
-  `assets/games/*`. Andras ändringar i arbetskatalogen är orörda, och inget är pushat.
+- Skjutbanan `dev`, bland annat 12a25c2b, c511000b, 290609b6, 223be660 (pop3d), 96a3a881 (skjutprylar3d) och
+  bd0bce4e (objektläget i adaptern). Ändringarna gäller bara menyn, `assets/games/*` och
+  `content/games/worldscript_game.py`. Andras ändringar i arbetskatalogen är orörda, och inget är pushat.
 - WorldScript `dev`: adaptern pekar på `/home/jw/worldscript`, alltså `dev`. `main` är inte pushad.
 
 Översiktsbild över alla banor och spel: `/tmp/claude-1000/s/465484569513/scratchpad/oversikt.png`. Den ligger i en
@@ -118,7 +127,9 @@ Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dag
    loggen visar varje skott (resultat, punkt, ålder). Jämför med originalet (`pop_the_balloon`) sida vid sida.
 6. SKJUTPRYLAR 3D (`live_check.py --game skjutprylar3d`): stilla mål på 20 m, alltså rent träffsäkerhetsprov.
    Små mål (miniburken är 5 cm bred: ~1,6 cm på duken, ~20 px; kulhålet 4,5 mm): `[PRYL]`-raden visar träff eller miss och vad skottet tog.
-   `[PRYL] kantträff` betyder att kantregeln avgjorde.
+   `[PRYL] kantträff` betyder att kantregeln avgjorde. Jämför sedan med objektläget
+   (`WORLDSCRIPT_OBJECT_REGIONS=1`). Där avgör skjutbanans objektfråga mot målens rektanglar varje skott, som i
+   skjutbanans eget Skjutprylar. Utan objektläget söker skjutbanan hålet över hela spelytan.
 7. FRAMRYCKNING: `live_check.py --game framryckning`, sedan skarpt. Rörliga mål: här gör frysningen med
    bakåtspolning verklig nytta (fienderna rör sig mellan skotten). Om kameran ser falska hål där fienderna gick:
    bakåtspolningen stämmer inte med kamerans fördröjning (prova `WORLDSCRIPT_REWIND_S`).
