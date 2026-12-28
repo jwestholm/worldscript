@@ -27,6 +27,7 @@ Klart och incheckat (worldscript `dev`, skjutbanan `dev`):
 | skjutbanans provskott (testShot) syns över WorldScript-fönstret (`DOT`) | adaptern, `remote_shots.gd` |
 | kontroll utan vapen på riktiga banan: nio provskott, jämför skjutbanans träff med `[WS] HIT` | `integrations/skjutbana/live_check.py` |
 | bilden lever (användaren: "små rörelser ... ljus shadings, glensflare, något visas på tvn"): moln som drar förbi, linsreflexer från lampor och fönster, tv:n med sjön, väderkartan och havet; stillbild bara med `"still": true` (`--still`) | `engine/presentation/light_life.gd`, `home_tv/screen.gdshader`, `remote_shots.gd` |
+| dukens plan skär inga möbler (ett avskuret kylskåpshandtag syntes som en ljus strimma): `tools/range_cuts.gd`, 0 i alla banor | `tools/range_cuts.gd` |
 | PANG2! utan människor och fiender: tavlorna landskap, huset 1912, abstrakt och botanisk affisch i nya smala ramar; banlib vägrar annat | `demos/pang/tools/banlib.py`, `picture` |
 | fönstret alltid överst i värdläge | `engine/player/main.gd` |
 | start till spelbar 20,6 s -> 10,6 s (väggkontrollen läste hörnpunkter från grafikkortet) | `engine/presentation/wall_check.gd` |
@@ -103,7 +104,11 @@ WorldScript gör redan världar ur text (dokument -> generatorer -> värld). Det
    "allt går sönder" (PANG2!), "mål dyker upp", "ballonger".
    En mall har parametrar (antal fiender, tempo, tid innan de skjuter, miljö) och regler i `game.gd`.
 2. **Från mening till parametrar**: tolka meningen till ett speldokument (mall + parametrar + värld), deterministiskt
-   när dokumentet väl finns. Miljön ("skitig stadsmiljö") väljer värld och åldring (smuts, grafitti finns redan).
+   när dokumentet väl finns. Prototyp utan AI: `tools/text_to_game.py` gör båda mallarna. Fiender: bakgatan med
+   antal, vågor, liv och tempo (`demos/genererat/tva_fiender`). Allt går sönder: rummen ur
+   `demos/pang/tools/rumsmallar.py` i den ordning de nämns, storlek, väggfärg, köksluckor, tv, lampor, växter
+   (`demos/genererat/min_lagenhet`: "En stor lägenhet med vardagsrum, kök och sovrum där allt går sönder, gröna väggar
+   och mycket lampor" gav tre möblerade rum som går att spela). Miljön ("skitig stadsmiljö") väljer värld och åldring (smuts, grafitti finns redan).
 3. **Färgregeln och skjutbanans krav i varje genererad värld** (banlib-regeln flyttas in i världsbyggaren som en kontroll).
 4. **Tal**: skjutbanan har redan röststyrning (kb-whisper); den skickar texten till WorldScript, som bygger demot;
    adaptern startar det.
