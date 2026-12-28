@@ -73,21 +73,22 @@
   },
   {
    "use": "structure.place",
-   "id": "skydd_lador",
+   "id": "skydd_stenar",
    "params": {
-    "kind": "wood_bin",
+    "kind": "rock",
     "at": [
      [
-      56.8,
+      56.6,
       70.2,
       10
      ],
      [
-      63.4,
+      63.6,
       70.4,
       350
      ]
     ],
+    "scale": 1.5,
     "data": {}
    }
   }

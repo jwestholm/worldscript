@@ -52,6 +52,13 @@
    "type": "any",
    "default": [],
    "doc": "fasta platser [[x, z, vridning°, variant?], ...]; då används inte count/near"
+  },
+  "scale": {
+   "type": "num",
+   "min": 0.2,
+   "max": 5,
+   "default": 1.0,
+   "doc": "storlek för de fasta platserna (t.ex. en stor rasmassa som skydd)"
   }
  },
  "outputs": "entiteter kind=<kind> med data + hw/hd"

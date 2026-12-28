@@ -29,15 +29,16 @@ VIEW = {"scale": 4.0, "view_m": 3.2}
 COVERS = {
     "far": [[49.5, 62.8, 88], [70.5, 62.8, 272]],       # bilar parkerade vid husets sidor (x 47..52 / 68..73)
     "mid": [[53.5, 66.2, 0], [66.5, 66.0, 0]],          # parkbänkar på gräset
-    "near": [[56.8, 70.2, 10], [63.4, 70.4, 350]],      # vedlårar
+    "near": [[56.6, 70.2, 10], [63.6, 70.4, 350]],      # stenblock (skala NEAR_SCALE)
 }
 # där fienden står vid varje skydd (bakom det sett från skytten, vid bilarnas inre ände). Fienden går rakt mellan
-# stoppen, så platserna är valda så att ingen sträcka går genom en bil, bänk eller vedlår (kontrolleras i
+# stoppen, så platserna är valda så att ingen sträcka går genom en bil, bänk eller sten (kontrolleras i
 # tests/run_tests.gd).
+NEAR_SCALE = 1.5   # stenblocken: ca 2,4 m breda och en meter höga (en vedlår, 0,54 m, skyddade inte ens en hukande)
 STANDS = {
     "far": [[52.6, 62.4], [67.4, 62.4]],
     "mid": [[55.0, 64.9], [65.0, 64.7]],
-    "near": [[56.8, 68.9], [63.4, 69.1]],
+    "near": [[56.6, 68.2], [63.6, 68.4]],
 }
 # runt husets hörn (framför bilarna, utanför bilden) och ut genom entrén
 STARTS = [[45.0, 64.5], [75.0, 64.5], [58.4, 61.0], [61.6, 61.0]]
@@ -62,7 +63,8 @@ def world():
             {"use": "structure.place", "id": "skydd_bilar",
              "params": {"kind": "car_estate", "at": COVERS["far"], "data": {"color": "white"}}},
             {"use": "structure.place", "id": "skydd_bankar", "params": {"kind": "bench", "at": COVERS["mid"], "data": {}}},
-            {"use": "structure.place", "id": "skydd_lador", "params": {"kind": "wood_bin", "at": COVERS["near"], "data": {}}},
+            {"use": "structure.place", "id": "skydd_stenar",
+             "params": {"kind": "rock", "at": COVERS["near"], "scale": NEAR_SCALE, "data": {}}},
         ],
     }
     atm = dict(w["atmosphere"])
@@ -111,7 +113,7 @@ def demo():
         "demo": 1,
         "title": "KRIGSSTIGEN",
         "summary": "Första stoppet på krigsstigen: fiender kommer ut ur Säters fasta paviljong i dagsljus och rycker "
-                   "fram mellan bilar, bänkar och vedlårar. Skjut dem innan de hinner skjuta dig.",
+                   "fram mellan bilar, bänkar och stenblock. Skjut dem innan de hinner skjuta dig.",
         "worlds_dir": "worlds",
         "start_world": "sater_strid.json",
         "player": base["player"],
@@ -122,7 +124,8 @@ def demo():
     }
 
 
-KINDS = {"far": "car_estate", "mid": "bench", "near": "wood_bin"}
+KINDS = {"far": "car_estate", "mid": "bench", "near": "rock"}
+SCALE = {"near": NEAR_SCALE}
 
 
 def check(radius=0.3):
@@ -133,7 +136,8 @@ def check(radius=0.3):
     for key, kind in KINDS.items():
         fp = json.load(open(os.path.join(ROOT, "content", "kinds", kind, "manifest.json")))["footprint_m"]
         for x, z, rot in COVERS[key]:
-            boxes.append((kind, x, z, math.radians(rot), fp[0] / 2 + radius, fp[1] / 2 + radius))
+            sc = SCALE.get(key, 1.0)
+            boxes.append((kind, x, z, math.radians(rot), fp[0] * sc / 2 + radius, fp[1] * sc / 2 + radius))
     paths = [e["path"] for w in demo()["game_data"]["waves"] for e in w["enemies"]]
     paths += [e["path"] for wave in range(4) for tempo in ("slow", "fast") for e in enemy_paths(6, wave, tempo)]
     bad = []

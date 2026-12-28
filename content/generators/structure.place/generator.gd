@@ -10,8 +10,9 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 	var cat: Object = Catalog.shared()
 	var km: Dictionary = cat.get_entry(cat.resolve(p["kind"], "kind"))
 	var fp: Array = km.get("footprint_m", [2.0, 2.0])
-	var hw := float(fp[0]) * 0.5
-	var hd := float(fp[1]) * 0.5
+	var sc := float(p.get("scale", 1.0))
+	var hw := float(fp[0]) * 0.5 * sc
+	var hd := float(fp[1]) * 0.5 * sc
 	var a: Dictionary = ctx.anchor(p["near"]) if p["near"] != "" else {}
 	var out: Array = []
 	# fasta platser: [[x, z, vridning i grader, variant?], ...] (en plats som världen vet var den ligger)
@@ -26,7 +27,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 		ctx.reserve({"owner": lid, "tags": ["footprint"], "shape": "rect", "center": fpos, "rot": frot, "hw": hw, "hd": hd,
 			"inner": 0.3, "outer": 1.8, "block": {"objects": 1.5, "cover": 0.3}})
 		var fvar := int(fa[3]) if fa.size() > 3 else 0
-		out.append(Layout.entity("at%d" % i, p["kind"], fvar, fpos.x, ctx.height(fpos.x, fpos.y), fpos.y, frot, 1.0, fdata))
+		out.append(Layout.entity("at%d" % i, p["kind"], fvar, fpos.x, ctx.height(fpos.x, fpos.y), fpos.y, frot, sc, fdata))
 	if not fixed.is_empty():
 		return out
 	for i in int(p["count"]):

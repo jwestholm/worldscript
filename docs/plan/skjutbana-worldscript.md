@@ -261,12 +261,13 @@ Ett spel i skjutbanan, inte ett spökdemo: man går (eller förs) längs en stig
 rycker fram och skjuter tillbaka. FRAMRYCKNING (natten 28/12) är första steget: fiender, skydd, sikta-skjuta, liv,
 vågor, träffzoner (huvud, kropp, arm, ben, var och en med egen reaktion) och fiender som hukar bakom skydden
 (natten 28/12). **KRIGSSTIGEN, första stoppet** (`demos/krigsstigen/`, natten 28/12): FRAMRYCKNING framför
-paviljongen i dagsljus, med fiender ur entrén och skydd på gården. Färgkontrollen godkänner vyn (71 % bra) efter att
+paviljongen i dagsljus, med fiender ur entrén och skydd på gården. Färgkontrollen godkänner vyn (66 % bra) efter att
 solen flyttats bakom skytten, gräset blivit ljust och taket ljusare. Världen ärver Säter med två nya fält i motorn:
 `add_layers` och `layer_params`. Torrkört: 6 av 6 skott frysta och träffpunkten exakt (0,2 px). Text till spel
 känner igen Säter ("Tre fiender som gömmer sig och kommer ut ur sjukhuset i Säter" -> `demos/genererat/sater_fiender`). Saknas: stigen
-(flera stopp efter varandra), en menyrad i skjutbanan, fiender som överlever en träff (haltar vidare) och högre
-skydd nära skytten (vedlåren är 0,54 m, samma som på bakgatan: en hukande fiende syns över den). Behövs i WorldScript:
+(flera stopp efter varandra), en menyrad i skjutbanan och fiender som överlever en träff (haltar vidare). Närmast
+skytten står stora stenblock (`structure.place` har fått `scale`); på bakgatan är vedlåren fortfarande bara 0,54 m
+hög, så en hukande fiende syns över den. Behövs i WorldScript:
 
 - fiender som kind/agent: gestalt, rörelse längs stig och skydd, "hinner skjuta" (en tid per fiende, synlig
   mynningsflamma innan, så spelaren hinner reagera), träffzoner (huvud/kropp), fall och skada

@@ -1,7 +1,7 @@
 {
  "demo": 1,
  "title": "KRIGSSTIGEN",
- "summary": "Första stoppet på krigsstigen: fiender kommer ut ur Säters fasta paviljong i dagsljus och rycker fram mellan bilar, bänkar och vedlårar. Skjut dem innan de hinner skjuta dig.",
+ "summary": "Första stoppet på krigsstigen: fiender kommer ut ur Säters fasta paviljong i dagsljus och rycker fram mellan bilar, bänkar och stenblock. Skjut dem innan de hinner skjuta dig.",
  "worlds_dir": "worlds",
  "start_world": "sater_strid.json",
  "player": {
@@ -68,8 +68,8 @@
         64.9
        ],
        [
-        56.8,
-        68.9
+        56.6,
+        68.2
        ]
       ],
       "delay": 0.0,
@@ -88,8 +88,8 @@
         64.7
        ],
        [
-        63.4,
-        69.1
+        63.6,
+        68.4
        ]
       ],
       "delay": 2.5,
@@ -118,8 +118,8 @@
         64.9
        ],
        [
-        56.8,
-        68.9
+        56.6,
+        68.2
        ]
       ],
       "delay": 0.0,
@@ -142,8 +142,8 @@
         64.7
        ],
        [
-        63.4,
-        69.1
+        63.6,
+        68.4
        ]
       ],
       "delay": 1.2,
@@ -162,8 +162,8 @@
         64.9
        ],
        [
-        56.8,
-        68.9
+        56.6,
+        68.2
        ]
       ],
       "delay": 3.0,
@@ -192,8 +192,8 @@
         64.9
        ],
        [
-        56.8,
-        68.9
+        56.6,
+        68.2
        ]
       ],
       "delay": 0.0,
@@ -216,8 +216,8 @@
         64.7
        ],
        [
-        63.4,
-        69.1
+        63.6,
+        68.4
        ]
       ],
       "delay": 0.8,
@@ -236,8 +236,8 @@
         64.9
        ],
        [
-        56.8,
-        68.9
+        56.6,
+        68.2
        ]
       ],
       "delay": 2.0,
@@ -256,8 +256,8 @@
         64.7
        ],
        [
-        63.4,
-        69.1
+        63.6,
+        68.4
        ]
       ],
       "delay": 3.2,
