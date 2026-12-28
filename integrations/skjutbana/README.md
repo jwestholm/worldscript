@@ -83,3 +83,15 @@ och `[PRYL] ...` i loggarna.
 
     cd /home/jw/skjutbana/skjutbana && SDL_VIDEODRIVER=dummy PYTHONPATH=. \
         python3 /home/jw/worldscript/integrations/skjutbana/object_mode_selftest.py
+
+## En mening i stället för ett demo (steget mot tal till spel)
+
+`"text": "..."` i `worldscript.json` (eller `WORLDSCRIPT_TEXT` i miljön) gör att adaptern bygger spelet ur meningen
+med `tools/text_to_game.py` innan WorldScript startar. Samma mening ger samma spel. Demot hamnar i
+`demos/genererat/_tal_<hash>/`, som git inte följer. Går det inte startar adapterns vanliga demo.
+
+    WORLDSCRIPT_TEXT="Prylar som dyker upp en i taget på ett bord, fyra sekunder, på våren" \
+        python3 integrations/skjutbana/try_adapter.py --menu skjutprylar3d
+
+Skjutbanans röststyrning (kb-whisper) kan skicka sin text hit; det är nästa steg.
+

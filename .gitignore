@@ -7,3 +7,5 @@ export/
 # gamla fristående skogstestet (lokal referens, ersatt av repots struktur)
 test/
 __pycache__/
+# meningar som skjutbanan gjort till spel (WORLDSCRIPT_TEXT, integrations/skjutbana): lokala, inte repots
+demos/genererat/_tal_*/

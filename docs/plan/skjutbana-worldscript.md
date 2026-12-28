@@ -99,6 +99,8 @@ PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`)
     svar, och då räknas skottet inte alls.
   - Självtest mot skjutbanans riktiga register: 22 kontroller, 0 fel. En andra granskning har gått igenom
     objektläget och fönstret, och allt den hittade är rättat. Skjutbanan `bd0bce4e`, `861a0109`, `66326211`.
+- **Text till spel i skjutbanan:** adaptern kan få en mening i stället för ett demo (`WORLDSCRIPT_TEXT`) och bygger
+  spelet själv. Provat: "Prylar som dyker upp en i taget på ett bord, fyra sekunder, på våren" blev PRYLJAKT på våren.
 - **Todo:** spegeln kan visa personen framför duken (Xbox Kinect), valfritt per demo eller spegel.
 
 **Commits och grenar:**
@@ -234,7 +236,8 @@ WorldScript gör redan världar ur text (dokument -> generatorer -> värld). Det
    Första steget klart: `tools/text_to_game.py --check` kör ljusrapporten på det nya demot och ger slutkod 1 om en vy
    är för mörk för kameran. Alla genererade demon klarar den nu.
 4. **Tal**: skjutbanan har redan röststyrning (kb-whisper); den skickar texten till WorldScript, som bygger demot;
-   adaptern startar det.
+   adaptern startar det. Adapterns del är klar: `"text"` i `worldscript.json` eller `WORLDSCRIPT_TEXT` bygger spelet
+   ur meningen och startar det (provat i testriggen). Kvar: att röststyrningen skickar texten.
 
 ## Prioritet
 

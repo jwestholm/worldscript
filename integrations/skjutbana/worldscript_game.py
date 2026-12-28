@@ -13,6 +13,8 @@ Miljövariabler (alla frivilliga):
     WORLDSCRIPT_DIR        WorldScript-projektet (standard /home/jw/worldscript)
     WORLDSCRIPT_GODOT      godot-programmet (standard godot4)
     WORLDSCRIPT_DEMO       demot (standard res://demos/pang/demo.json)
+    WORLDSCRIPT_TEXT       en mening i stället för ett demo ("Prylar som dyker upp en i taget, på hösten"):
+                           WorldScripts tools/text_to_game.py bygger spelet (demos/genererat/_tal_<hash>), som startas
     WORLDSCRIPT_COLORSAFE  WorldScripts färglager: off | mild | medium | strong (standard off: banorna har
                            redan färger som kameran ser)
     WORLDSCRIPT_FREEZE_S   hur länge bilden står still efter skottljudet (standard 1.4, som hit_freeze)
@@ -33,6 +35,7 @@ import json
 import os
 import queue
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -117,6 +120,9 @@ class WorldScriptGame:
         ws = Path(self._opt("dir", "/home/jw/worldscript"))
         godot = self._opt("godot", "godot4")
         demo = self._opt("demo", "res://demos/pang/demo.json")
+        text = self._opt("text", "").strip()
+        if text:
+            demo = self._demo_from_text(ws, text) or demo
         colorsafe = self._opt("colorsafe", "off")
         x, y = 0, 0
         try:
@@ -406,6 +412,26 @@ class WorldScriptGame:
             gx, gy = sx - self.viewport.left, sy - self.viewport.top
             self._send(f"DOT {gx:.1f} {gy:.1f} {self.viewport.width} {self.viewport.height} {RADIUS}\n")
             self._dots_sent += 1
+
+    @staticmethod
+    def _demo_from_text(ws, text):
+        """En mening -> ett WorldScript-demo (tools/text_to_game.py, deterministiskt och utan nät: samma mening ger
+        samma spel). Ger demots res://-sökväg, eller None om det inte gick (då startar standarddemot)."""
+        import hashlib
+        name = "_tal_" + hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]
+        try:
+            r = subprocess.run([sys.executable, str(ws / "tools" / "text_to_game.py"), "--name", name, text],
+                               cwd=str(ws), capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            print(f"[WORLDSCRIPT] text till spel gick inte: {e}", flush=True)
+            return None
+        for ln in r.stdout.splitlines():
+            if ln.startswith(("förstod:", "  -")):
+                print(f"[WORLDSCRIPT] {ln.strip()}", flush=True)
+            if ln.startswith("skrev ") and ln.endswith("/demo.json"):
+                return "res://" + ln[len("skrev "):].strip()
+        print(f"[WORLDSCRIPT] text till spel gav inget demo ({r.returncode}): {r.stderr.strip()[-300:]}", flush=True)
+        return None
 
     def _opt(self, key, default):
         """WORLDSCRIPT_<NYCKEL> i miljön, annars worldscript.json i spelets mapp, annars standardvärdet."""
