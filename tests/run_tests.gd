@@ -1332,6 +1332,11 @@ func _test_text_to_game() -> void:
 		return
 	var text := "".join(out)
 	_ok(code == 0 and text.contains("TEXT_TO_GAME 0 fel"), "text till spel: meningarna blir rätt spel %s" % [text.strip_edges().get_slice("\n", text.strip_edges().get_slice_count("\n") - 1)])
+	# krigsstigen: fienderna går rakt mellan stoppen, så ingen sträcka får gå genom en bil, bänk eller vedlår
+	out.clear()
+	code = OS.execute("python3", [ProjectSettings.globalize_path("res://demos/krigsstigen/tools/mk_krigsstigen.py"), "--check"], out, true)
+	text = "".join(out)
+	_ok(code == 0 and text.contains("KRIGSSTIGEN_CHECK 0 fel"), "krigsstigen: ingen fiende går genom ett skydd %s" % [text.strip_edges().get_slice("\n", text.strip_edges().get_slice_count("\n") - 1)])
 
 
 func _test_pryljakt() -> void:

@@ -69,7 +69,7 @@ def understand(text):
     # inte allt-går-sönder ("krossa allt innan tiden ...") och inte skjutprylar med skott ("fem skott, snabbhet")
     popup = bool(re.search(POPUP, t)) and not rooms and not re.search(r"sönder|förstör|krossa|pang|vandalis", t) \
         and not re.search(NUM_RE + r"\s+skott", t)
-    if (popup or re.search(r"burk|skjutpryl|nallebjörn|pryljakt", t) or (not rooms and re.search(r"\bflask", t)) or
+    if (popup or re.search(r"burk|skjutpryl|nallebjörn|pryljakt", t) or (not rooms and re.search(r"\bflask", t) and not re.search(r"sönder|förstör|krossa|pang|vandalis", t)) or
             (not rooms and re.search(r"(?:flask|pryl|grej|sak|nalle)\w*\b.{0,30}\b(?:bord|hylla|planka)", t))) \
             and not re.search(ENEMY, t):
         popup = popup or "pryljakt" in t
@@ -99,21 +99,22 @@ def understand(text):
         want["grime"] = 0.95
         want["graffiti"] = 1.6
         want["mess"] = 1.8
-    elif re.search(r"\bren\b|fin|städad|ny", t):
+    elif re.search(r"\bren\b|\bfin\b|\bfint\b|städad|\bny\b|\bnytt\b|nybyggd", t):
         want["grime"] = 0.25
         want["graffiti"] = 0.3
         want["mess"] = 0.3
     if want["template"] != "pang" and re.search(r"säter|sjukhus|paviljong|dårhus|anstalt|hospital", t):
         want["env"] = "sater"
         notes.append("miljö: Säters fasta paviljong i dagsljus (krigsstigens första stopp)")
-    elif want["template"] != "pang" and re.search(r"skog|öken|berg|strand|snö|vinter|djungel|by\b|landsbygd|park", t):
+    elif want["template"] != "pang" and re.search(r"skog|öken|berg|strand|snö|vinter|djungel|by\b|landsbygd|\bpark\b|\bparken\b", t):
         notes.append("bara bakgatan (stad) finns som miljö för fiender än: använder den")
     elif want["template"] != "pang" and not re.search(r"stad|gata|gränd|urban|förort|bakgård|kvarter|stadsmiljö", t):
         notes.append("ingen miljö nämnd: bakgatan")
     if want["template"] == "pang":
         want.update(understand_rooms(t, notes))
     # hur länge fienderna hukar bakom varje skydd innan de reser sig och siktar
-    if re.search(r"inte (?:gömmer|hukar|tar skydd)|utan skydd|står öppet|i det öppna", t):
+    if re.search(r"(?:inte|aldrig) (?:gömmer|hukar|tar skydd)|(?:gömmer sig|hukar|tar skydd) (?:inte|aldrig)|"
+                 r"utan skydd|står öppet|i det öppna", t):
         want["hide_s"] = 0.0
         notes.append("fienderna tar inte skydd: siktar direkt vid varje stopp")
     elif re.search(r"gömmer sig|hukar|tar skydd|bakom (?:bilar|skydd|containrar|hörn)|lömsk|fega", t):
@@ -365,6 +366,8 @@ ROUTES = [
     ("Ett badrum fullt av saker som går sönder", "pang"),
     ("Tre fiender i en park som springer snabbt", "framryckning"),
     ("Fiender som kommer ut ur sjukhuset i Säter", "framryckning"),
+    ("Krossa alla flaskor", "pang"),
+    ("Slå sönder flaskor i källaren", "pang"),
 ]
 
 
@@ -380,11 +383,19 @@ def selftest():
         bad += 1
         print("FEL  antal och sekunder: %s" % w)
     for text, hide in (("Fiender som gömmer sig bakom bilar och skjuter", 2.2), ("Två fiender som står öppet", 0.0),
+                       ("Fienderna gömmer sig inte", 0.0), ("Fiender som aldrig hukar", 0.0),
                        ("Två fiender i en stad", None)):
         got = understand(text)[0].get("hide_s")
         if got != hide:
             bad += 1
             print("FEL  hukandet i '%s': %s" % (text, got))
+    if any("bara bakgatan" in n for n in understand("Fiender bakom parkerade bilar på gatan")[1]):
+        bad += 1
+        print("FEL  'parkerade' räknades som en park")
+    if understand("Två fiender i en ny stad som finns")[0]["grime"] != 0.25 or \
+            understand("Två fiender där det finns smuts")[0]["grime"] != 0.7:
+        bad += 1
+        print("FEL  'finns' räknades som 'fin'")
     if understand("Tre fiender vid Säters paviljong")[0].get("env") != "sater" or \
             understand("Två fiender i en stad")[0].get("env") != "street":
         bad += 1
