@@ -20,5 +20,13 @@ Banan går genom banlibs färgregel och regeln om inga människor; `tools/range_
 `python3 tools/range_report.py res://demos/genererat/min_lagenhet/demo.json` visar hur kameran ser varje rum
 (51-65 % bra, högst 7 % mörkt med färglagret mild).
 
+Ballongspel för två (game.ballonger, skjutbanans Pop the Balloon) när meningen nämner ballonger:
+
+    python3 tools/text_to_game.py --name vinterballonger "Ballongspel för två i en snöig park med gröna och gula ballonger, 15 var, snabba, fem missar"
+
+Antal per spelare ("15 var", "20 ballonger"), färgerna i den ordning de nämns (ljusa nyanser kameran ser; röd blir
+korallrosa), powerups i en färg som skiljer sig, "N sekunder", "N missar", "N nivåer", snabba/lugna, stora/små,
+årstiden i parken (vinter/snö, höst, vår, annars sommar). Vinterparken: 90 % bra för kameran, 5 % mörkt.
+
 `tva_fiender` är användarens exempelmening; testerna kontrollerar att dess game_data följer manifestet.
 På skjutbanan: en mapp med `worldscript.json` som pekar på demot (se `integrations/skjutbana/`).

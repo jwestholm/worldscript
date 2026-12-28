@@ -13,5 +13,7 @@
    "depth_m": {"type": "num", "min": 0.05, "max": 20, "default": 0.5, "doc": "så långt bakom duken ballongerna svävar"},
    "colors": {"type": "array", "default": [[0.45, 0.72, 1.0], [1.0, 0.67, 0.65]], "doc": "spelarnas färger [r,g,b] sRGB (ljusa: skjutbanans kamera)"},
    "power_color": {"type": "any", "default": [1.0, 0.84, 0.25]},
+   "speed": {"type": "num", "min": 0.3, "max": 3.0, "default": 1.0, "doc": "ballongernas fart (1 = originalets 28-46 bildpunkter/s)"},
+   "title": {"type": "string", "default": "POP THE BALLOON"},
    "seed": {"type": "string", "default": "pop_the_balloon", "doc": "slumpen (samma frö ger samma spel)"}}
 }

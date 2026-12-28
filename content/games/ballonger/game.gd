@@ -57,7 +57,7 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 		"balloons": int(data.get("balloons", 30)), "levels": int(data.get("levels", 30)), "misses": int(data.get("misses", 3)),
 		"shot_s": float(data.get("shot_s", 20.0)), "radius": float(data.get("radius_px", 24.0)),
 		"power_radius": float(data.get("power_radius_px", 23.0)), "top": float(data.get("top_px", 152.0)),
-		"depth": float(data.get("depth_m", 0.5)),
+		"depth": float(data.get("depth_m", 0.5)), "speed": float(data.get("speed", 1.0)),
 	}
 	var colors: Array = data.get("colors", [[0.45, 0.72, 1.0], [1.0, 0.67, 0.65]])
 	cfg["c1"] = colors[0]
@@ -97,7 +97,7 @@ static func _mods0() -> Dictionary:
 func _make(owner: int, kind: String, power: String) -> Dictionary:
 	var r: float = cfg["radius"] if kind == "player" else cfg["power_radius"]
 	var xy := _spawn_xy(r)
-	var sp := rng.randf_range(28.0, 46.0)
+	var sp := rng.randf_range(28.0, 46.0) * float(cfg["speed"])
 	var a := rng.randf_range(0.0, TAU)
 	var f := 1.0 if kind == "player" else 0.85
 	return {"kind": kind, "owner": owner, "power": power, "x": xy.x, "y": xy.y, "vx": cos(a) * sp * f, "vy": sin(a) * sp * f,
@@ -445,8 +445,9 @@ func step(dt: float) -> void:
 					b["switch_at"] = _clock + rng.randf_range(0.22, 0.6) / ch
 		else:
 			mul *= 0.9
-		b["vx"] = clampf(b["vx"], -78.0, 78.0)
-		b["vy"] = clampf(b["vy"], -78.0, 78.0)
+		var vmax := 78.0 * float(cfg["speed"])
+		b["vx"] = clampf(b["vx"], -vmax, vmax)
+		b["vy"] = clampf(b["vy"], -vmax, vmax)
 		b["x"] = float(b["x"]) + float(b["vx"]) * mul * dt
 		b["y"] = float(b["y"]) + float(b["vy"]) * mul * dt
 		_bounce(b)
@@ -645,7 +646,7 @@ func _update_hud() -> void:
 		t = "%d s" % int(ceilf(maxf(0.0, float(cfg["shot_s"]) - (_clock - turn_started))))
 		if _clock < freeze_until:
 			t += "  ICE"
-	_hud_c.text = "POP THE BALLOON\nNivå %d/%d   %s" % [level, int(cfg["levels"]), t]
+	_hud_c.text = String(data.get("title", "POP THE BALLOON")) + "\nNivå %d/%d   %s" % [level, int(cfg["levels"]), t]
 	_center.position = Vector2(0, vs.y * 0.36)
 	_center.size = Vector2(vs.x, vs.y * 0.3)
 	var big := int(clampf(vs.y / 11.0, 24.0, 72.0))

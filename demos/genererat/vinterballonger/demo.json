@@ -1,0 +1,75 @@
+{
+ "demo": 1,
+ "title": "POP THE BALLOON",
+ "summary": "Ballongspel för två i en snöig park med gröna och gula ballonger, 15 var, snabba, fem missar",
+ "worlds_dir": "worlds",
+ "start_world": "parken.json",
+ "player": {
+  "eye_m": 1.65,
+  "walk_mps": 1.6,
+  "fly_mps": 4.0,
+  "radius_m": 0.3,
+  "quality": "High",
+  "hud": false,
+  "shoot": {
+   "_note": "luftgevär/CO2 på skjutbanan: ballongen spricker av vad som helst",
+   "energy_j": 20,
+   "impulse_ns": 0.05,
+   "penetration": 1,
+   "sound": "gunshot",
+   "db": -10
+  }
+ },
+ "range": {
+  "wall_distance_m": 6.3,
+  "screen_w_cm": 90,
+  "screen_h_cm": 70,
+  "screen_bottom_cm": 105,
+  "eye_cm": 165,
+  "scale": 3.0,
+  "view_m": 3.8,
+  "screen_on_floor": true,
+  "screen_bottom_m": 0.6,
+  "_note": "mått från skjutbanan (range_projection); parken som ett foto från ögonhöjd"
+ },
+ "views": [
+  {
+   "name": "Parken",
+   "screen": [
+    48.0,
+    30.0
+   ],
+   "toward": [
+    48.0,
+    60.0
+   ]
+  }
+ ],
+ "game": "res://content/games/ballonger/game.gd",
+ "game_data": {
+  "balloons": 15,
+  "shot_s": 20.0,
+  "misses": 5,
+  "levels": 30,
+  "colors": [
+   [
+    0.55,
+    0.9,
+    0.5
+   ],
+   [
+    1.0,
+    0.86,
+    0.3
+   ]
+  ],
+  "power_color": [
+   0.96,
+   0.96,
+   0.94
+  ],
+  "speed": 1.5,
+  "radius_px": 24.0,
+  "seed": "d174c5f8"
+ }
+}

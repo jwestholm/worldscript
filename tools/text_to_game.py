@@ -4,8 +4,10 @@
     python3 tools/text_to_game.py "Jag vill ha två fiender som rycker fram i en skitig stadsmiljö, vi ska bekämpa dem innan de hinner skjuta oss"
     python3 tools/text_to_game.py --name tva_fiender "..."      mappens namn (annars ett kort namn ur meningen)
     python3 tools/text_to_game.py "En stor lägenhet med vardagsrum, kök och sovrum där allt går sönder, gröna väggar"
+    python3 tools/text_to_game.py "Ballongspel för två i en snöig park med gröna och gula ballonger, 15 var, snabba"
 
-Två spel ur katalogen: fiender (game.framryckning, bakgatan) eller allt-går-sönder (game.pang: rummen ur
+Tre spel ur katalogen: ballonger för två (game.ballonger: antal, färger, tid, missar, fart, storlek, årstid i
+parken), fiender (game.framryckning, bakgatan) eller allt-går-sönder (game.pang: rummen ur
 demos/pang/tools/rumsmallar.py: vardagsrum, kök, sovrum, arbetsrum; storlek, väggfärg, köksluckor, tv, bokhyllor,
 lampor, växter). Skriver demos/genererat/<namn>/demo.json och worlds/ och säger hur man kör det. Deterministisk: samma
 mening ger samma demo. Tolkningen är enkla nyckelord. Den visar kedjan som en AI senare gör med katalogen som kontrakt
@@ -44,6 +46,10 @@ def understand(text):
     notes = []
     want = {"template": "framryckning", "enemies": 2, "tempo": "normal", "waves": 1, "lives": 3,
             "env": "street", "grime": 0.7, "graffiti": 1.0, "mess": 1.0}
+    if re.search(r"ballong", t):
+        want["template"] = "ballonger"
+        want.update(understand_balloons(t, notes))
+        return want, notes
     if re.search(r"sönder|förstör|krossa|pang|vandalis", t) and not re.search(ENEMY, t):
         want["template"] = "pang"
     m = re.search(NUM_RE + r"\s+(?:\w+\s+){0,2}" + ENEMY, t)
@@ -80,6 +86,74 @@ def understand(text):
     if re.search(r"hinner skjuta|skjuter på oss|skjuter tillbaka|skjuta oss", t):
         notes.append("fienderna skjuter (sikta-skjuta vid varje skydd)")
     return want, notes
+
+
+# ljusa nyanser som skjutbanans kamera ser (COLOR_GUIDE: ingen ren röd, inget mörkt)
+COLORS = [("blå", r"\bblå", [0.45, 0.72, 1.0]), ("rosa", r"\brosa|\bröd", [1.0, 0.67, 0.65]),
+          ("gul", r"\bgul", [1.0, 0.86, 0.3]), ("grön", r"\bgrön", [0.55, 0.9, 0.5]),
+          ("lila", r"\blila|violett", [0.78, 0.66, 1.0]), ("orange", r"\borange", [1.0, 0.72, 0.4]),
+          ("turkos", r"turkos", [0.45, 0.9, 0.88]), ("vit", r"\bvit", [0.96, 0.96, 0.94])]
+
+
+def understand_balloons(t, notes):
+    """Ballongspelet: antal per spelare, färgerna i den ordning de nämns, tid, missar, nivåer, fart, storlek, årstid."""
+    out = {}
+    m = re.search(NUM_RE + r"\s+(?:ballonger|st|var|per spelare|styck)", t)
+    out["balloons"] = max(1, min(60, number(m.group(1)))) if m else 30
+    m = re.search(NUM_RE + r"\s+sekunder", t)
+    out["shot_s"] = max(3, min(120, number(m.group(1)))) if m else 20
+    m = re.search(NUM_RE + r"\s+miss", t)
+    out["misses"] = max(1, min(10, number(m.group(1)))) if m else 3
+    m = re.search(NUM_RE + r"\s+(?:nivåer|omgångar|rundor)", t)
+    out["levels"] = max(1, min(99, number(m.group(1)))) if m else 30
+    found = sorted((mm.start(), name, rgb) for name, rx, rgb in COLORS for mm in [re.search(rx, t)] if mm)
+    if re.search(r"\bröd", t):
+        notes.append("röd syns inte för skjutbanans kamera: ljust korallrosa i stället")
+    cols = [(n, c) for _, n, c in found][:2]
+    for n, c in [("blå", COLORS[0][2]), ("rosa", COLORS[1][2])]:
+        if len(cols) < 2 and n not in [x[0] for x in cols]:
+            cols.append((n, c))
+    if len(found) < 2:
+        notes.append("färger: %s (spelare 1) och %s (spelare 2)" % (cols[0][0], cols[1][0]))
+    used = [n for n, _ in cols]
+    rgb = {n: c for n, _, c in COLORS}
+    pn = next(n for n in ("gul", "vit", "turkos") if n not in used)   # powerups: tydligt annan än spelarnas
+    power = (pn, rgb[pn])
+    out["colors"] = [c for _, c in cols]
+    out["color_names"] = used
+    out["power"] = power
+    out["speed"] = 1.5 if re.search(r"snabb|svår|stress|hets", t) else 0.7 if re.search(r"lugn|långsam|lätt|barn|enkel", t) else 1.0
+    out["radius"] = 32.0 if re.search(r"stora ballong|jättestora|stor ballong", t) else 18.0 if re.search(r"små ballong|pyttesmå|liten ballong", t) else 24.0
+    out["season"] = ("winter" if re.search(r"vinter|snö", t) else "autumn" if re.search(r"höst", t) else
+                     "spring" if re.search(r"vår\b|våren", t) else "summer")
+    if not re.search(r"park", t):
+        notes.append("ingen plats nämnd: parken")
+    elif re.search(r"strand|skog|stad|inne|rum", t):
+        notes.append("bara parken finns för ballongerna än")
+    return out
+
+
+def build_balloons(text, want, name, out):
+    """Ballongspelet: parken ur demos/ballonger i vald årstid, game_data ur meningen."""
+    base = json.load(open(os.path.join(ROOT, "demos", "ballonger", "demo.json")))
+    world = json.load(open(os.path.join(ROOT, "demos", "ballonger", "worlds", "parken.json")))
+    world["world_id"] = re.sub(r"[^a-z0-9_]", "_", name.lower())
+    world["seed"] = "0x" + hashlib.sha1(text.strip().encode()).hexdigest()[:6]
+    world["season"] = want["season"]
+    if want["season"] != "summer":
+        world.pop("palette", None)   # sommarens ljusa löv hör inte till vinter och höst
+        if want["season"] == "winter":   # snön är ljus nog: utan extra exponering bränns den och ballongerna ut
+            world["atmosphere"] = {"ambient": 1.1, "fog_density": 0.008, "sun_elevation_deg": 30, "exposure": 0.9}
+    with open(os.path.join(out, "worlds", "parken.json"), "w") as f:
+        json.dump(world, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    demo = dict(base)
+    demo["summary"] = text
+    demo["game_data"] = {"balloons": want["balloons"], "shot_s": float(want["shot_s"]), "misses": want["misses"],
+                         "levels": want["levels"], "colors": want["colors"], "power_color": want["power"][1],
+                         "speed": want["speed"], "radius_px": want["radius"],
+                         "seed": hashlib.sha1(text.strip().encode()).hexdigest()[:8]}
+    return demo
 
 
 ROOMS = [("vardagsrum", r"vardagsrum|soffa|tv-hörna|tv:n|\btv\b|vardagsrummet"),
@@ -183,6 +257,20 @@ def main():
     out = os.path.join(ROOT, "demos", "genererat", name)
     os.makedirs(os.path.join(out, "worlds"), exist_ok=True)
     rel = os.path.relpath(out, ROOT)
+    if want["template"] == "ballonger":
+        demo = build_balloons(a.text, want, name, out)
+        with open(os.path.join(out, "demo.json"), "w") as f:
+            json.dump(demo, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        print("förstod: spel game.ballonger (två spelare), %d ballonger var, %s mot %s, powerups %s, %d s, %d missar, "
+              "%d nivåer, fart %.1f, radie %.0f, parken (%s)" % (want["balloons"], want["color_names"][0],
+              want["color_names"][1], want["power"][0], want["shot_s"], want["misses"], want["levels"], want["speed"],
+              want["radius"], want["season"]))
+        for n in notes:
+            print("  -", n)
+        print("skrev %s/demo.json" % rel)
+        print("kör:  godot4 --audio-driver Dummy --path . -- --demo res://%s/demo.json" % rel)
+        return
     if want["template"] == "pang":
         demo = build_pang(a.text, want, name, out)
         with open(os.path.join(out, "demo.json"), "w") as f:

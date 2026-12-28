@@ -1214,7 +1214,7 @@ func _test_framryckning() -> void:
 	(g as Node).free()
 	# spelen i katalogen (typen game): demonas game_data följer spelets manifest
 	for pair: Array in [["game.framryckning", "res://demos/framryckning/demo.json"], ["game.pang", "res://demos/pang/demo.json"],
-			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"], ["game.pang", "res://demos/genererat/min_lagenhet/demo.json"], ["game.ballonger", "res://demos/ballonger/demo.json"]]:
+			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"], ["game.pang", "res://demos/genererat/min_lagenhet/demo.json"], ["game.ballonger", "res://demos/ballonger/demo.json"], ["game.ballonger", "res://demos/genererat/vinterballonger/demo.json"]]:
 		var gm: Dictionary = Catalog.shared().get_entry(String(pair[0]))
 		var dd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(pair[1])))
 		var errs := PackedStringArray()
@@ -1292,6 +1292,12 @@ func _test_ballonger() -> void:
 	var bd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://demos/ballonger/demo.json"))
 	var bw: String = FileAccess.get_file_as_string("res://demos/ballonger/worlds/parken.json")
 	_ok(not bw.contains("actor.spawn") and String(bd.get("game", "")) == "res://content/games/ballonger/game.gd", "ballongparken: inga människor, spelet är game.ballonger")
+	# ballongspelet ur en mening (text_to_game): världen validerar, vinter, 15 var, grön mot gul
+	var vd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://demos/genererat/vinterballonger/demo.json"))
+	var vld := WorldBuilder.load_doc("res://demos/genererat/vinterballonger/worlds/parken.json")
+	var verrs: Array = WorldBuilder.validate(vld[0]) if vld[0] is Dictionary else ["laddas inte"]
+	_ok(verrs.is_empty() and String((vld[0] as Dictionary).get("season", "")) == "winter" and int(vd["game_data"]["balloons"]) == 15 and int(vd["game_data"]["misses"]) == 5,
+		"ballongspel ur en mening: snöig park, 15 var, fem missar %s" % [verrs])
 
 
 func _test_host_protocol() -> void:

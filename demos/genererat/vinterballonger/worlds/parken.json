@@ -1,0 +1,84 @@
+{
+ "schema_version": 3,
+ "world_id": "vinterballonger",
+ "title": "Ballongparken",
+ "seed": "0xd174c5",
+ "size_m": 96,
+ "margin_m": 40,
+ "environment": "park",
+ "season": "winter",
+ "soundscape": "forest_calm",
+ "wind": {
+  "strength": 0.2
+ },
+ "layers": [
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 0.8,
+    "detail_m": 0.06,
+    "edge_rise_m": 8
+   }
+  },
+  {
+   "use": "path.trail",
+   "id": "walk",
+   "params": {
+    "offset": 0.45
+   }
+  },
+  {
+   "use": "props.along_route",
+   "id": "benches",
+   "params": {
+    "kind": "bench",
+    "route": "walk",
+    "spacing_m": 21,
+    "start_m": 10,
+    "side": "alternate",
+    "gap_m": 0.5
+   }
+  },
+  {
+   "use": "props.along_route",
+   "id": "lamps",
+   "params": {
+    "kind": "lamp_post",
+    "route": "walk",
+    "spacing_m": 16,
+    "start_m": 4,
+    "side": "both",
+    "gap_m": 0.35,
+    "face": "along"
+   }
+  },
+  {
+   "use": "vegetation.forest",
+   "id": "trees",
+   "params": {
+    "tree_count": 22,
+    "density_frequency": 0.035
+   }
+  },
+  {
+   "use": "scatter.objects",
+   "id": "shrubs",
+   "params": {
+    "kind": "bush",
+    "count": 18,
+    "spacing_m": 4,
+    "prefer": "dense",
+    "scale_min": 0.8,
+    "scale_max": 1.3
+   }
+  }
+ ],
+ "rules": [],
+ "atmosphere": {
+  "ambient": 1.1,
+  "fog_density": 0.008,
+  "sun_elevation_deg": 30,
+  "exposure": 0.9
+ }
+}
