@@ -12,16 +12,16 @@ använder, så skjutbanans kalibrering, kamera och detektor är orörda.
 
 ## Morgonrapport (28 december, skrivet under natten)
 
-**Kort:** tre WorldScript-spel ligger i skjutbanans meny och går genom skjutbanans riktiga moduler i testriggen:
-PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`) och SKJUTPRYLAR 3D (`skjutprylar3d`). FRAMRYCKNING (`framryckning`)
-finns också där. Det som återstår är provet med projektor, kamera och riktiga skott.
+**Kort:** fyra WorldScript-spel ligger i skjutbanans meny och går genom skjutbanans riktiga moduler i testriggen:
+PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`) och det nya PRYLJAKT 3D
+(`pryljakt3d`). FRAMRYCKNING (`framryckning`) finns också där. Det som återstår är provet med projektor, kamera och riktiga skott.
 
 **När projektorn är på (ca 08:00):**
 
 1. `python3 integrations/skjutbana/live_check.py` (PANG2!). Kontrollera först att `[WS] WINDOW` i loggen visar
    spelytans läge och storlek utan `FEL`. Nio provskott utan vapen: skjutbanans träff mot
    WorldScripts `[WS] HIT`.
-2. Samma sak med `--game pop3d` och `--game skjutprylar3d`.
+2. Samma sak med `--game pop3d`, `--game skjutprylar3d` och `--game pryljakt3d`.
 3. `--game skjutprylar3d --targets --n 7`: provskotten hamnar mitt på burkarna i stället för i rutnätet.
 4. Objektläget: lägg till `"object_regions": true` i skjutbanans `assets/games/skjutprylar3d/worldscript.json`
    och kör punkt 3 igen. Jämför `game` i raderna; skjutbanans terminal visar `[WORLDSCRIPT] objektfrågan: ...`.
@@ -35,17 +35,24 @@ finns också där. Det som återstår är provet med projektor, kamera och rikti
 - **SKJUTPRYLAR 3D:** sju prylar i verklig storlek på ett bord 20 m bort. Burkarna bucklas och flyger, flaskan
   krossas och vattnet rinner ut på bordet. Kantregeln som originalet: kulhålets kant (4,5 mm på duken) räcker.
   Provat i motorn: 2 px utanför burken räknas, 6 px utanför gör det inte.
+- **PRYLJAKT 3D (nytt, mål dyker upp):** samma bord och prylar som SKJUTPRYLAR, men en orange pil pekar ut en pryl i
+  taget, och den ska träffas innan tiden går ut. Fartbonus, tiden krymper 0,3 s per träff, två spelare.
+  - Pilen står still och blinkar inte, så att kameran inte ser rörelse vid målen. Klockan står medan bilden är fryst.
+  - Provat i motorn genom värdprotokollet: en hel match med träff, fel pryl, bom och för sent gav rätt poäng och text.
+  - Ljusrapporten: 51-96 % bra, ingen vy markerad. Målen går till objektläget som i SKJUTPRYLAR.
 - **Träffsäkerhet:** Godots `project_position` tar inte med skjutbanevyns förskjutning; felet var 371 px i testets
   geometri. Det rättas med `RangeView.point`, som förvärmningen och PANG:s spårljus också använder nu.
 - **Förstörelsen:**
   - Pölen ur en krossad flaska svävade i luften, eftersom den landade på flaskans egen form. Det gällde också PANG2!.
   - Skott i marken ger miljöns material (`ground_material`): jord i parken och skogen, sten i staden. Förut blev det puts.
   - Trägolv får plankor; grenen var tom sedan den skrevs. Det syns i alla världar med trägolv, Borgvattnet också.
-- **Text till spel:** `tools/text_to_game.py` gör nu fyra sorters spel ur en mening:
+- **Text till spel:** `tools/text_to_game.py` gör nu fem sorters spel ur en mening:
   - fiender
   - allt-går-sönder-rum
   - ballonger ("Ballongspel för två i en snöig park ...")
   - burkar ("Skjuta burkar på ett bord 30 meter bort, tre skott var, på vintern")
+  - mål som dyker upp ("Prylar som dyker upp en i taget på ett bord 25 meter bort, fem sekunder, på hösten")
+  - Hösten var för mörk för kameran (16 % bra); nu har den ljust halmgult gräs (38-86 % bra).
 - **PANG2!:**
   - inga människor eller fiender någonstans, inte ens i tavlorna (banlib vägrar)
   - bilden lever (moln, linsreflexer, tv:n), med stillbild som reserv (`WORLDSCRIPT_STILL=1`)
@@ -54,7 +61,7 @@ finns också där. Det som återstår är provet med projektor, kamera och rikti
 - **Kontroller:**
   - `tools/range_report.py` (kamerans syn per vy): inga vyer för mörka i något spel.
   - `tools/range_cuts.gd` (dukens plan skär inga föremål): 0 överallt.
-  - Testerna: 411 ok, 0 fel.
+  - Testerna: 423 ok, 0 fel.
 - **Granskning:** en fristående agent granskade båda nya spelen. Allt den hittade är rättat:
   - fast frö
   - omstart från slutskärmen
@@ -89,7 +96,7 @@ finns också där. Det som återstår är provet med projektor, kamera och rikti
 **Commits och grenar:**
 
 - Skjutbanan `dev`, bland annat 12a25c2b, c511000b, 290609b6, 223be660 (pop3d), 96a3a881 (skjutprylar3d) och
-  bd0bce4e, 861a0109 och 66326211 (objektläget i adaptern). Ändringarna gäller bara menyn, `assets/games/*` och
+  bd0bce4e, 861a0109 och 66326211 (objektläget i adaptern), 76e9b38e (pryljakt3d). Ändringarna gäller bara menyn, `assets/games/*` och
   `content/games/worldscript_game.py`. Andras ändringar i arbetskatalogen är orörda, och inget är pushat.
 - WorldScript `dev`: adaptern pekar på `/home/jw/worldscript`, alltså `dev`. `main` är inte pushad.
 
@@ -179,7 +186,7 @@ Steg för steg, varje steg ett spel som går att skjuta på innan nästa börjar
      behöver ytor som täcker var de var under kamerans bilder före skottet; det är nästa steg.
 4. **Skyttegraven i WorldScript**: fiender, skyttegrav och mynningsljus i WorldScript; läget `SHOT_ONLY` med
    skyttegravens hålsökare under mynningsljuset (infinite_trench_holes.py) eller skjutbanans vanliga detektor.
-5. **2D-spelen** (klart i natt: POP THE BALLOON 3D och SKJUTPRYLAR 3D; sedan Ljusjakten, dart, tavlor) som WorldScript-scener; skjutbanans
+5. **2D-spelen** (klart i natt: POP THE BALLOON 3D, SKJUTPRYLAR 3D och PRYLJAKT 3D, mål som dyker upp; sedan dart och tavlor) som WorldScript-scener; skjutbanans
    pygame-motor finns kvar så länge något spel behöver den.
 
 Det som stannar i skjutbanan: kalibrering, kamera, hålsökning, ljud, menyn, LED, poäng och statistik. Det som flyttar
@@ -203,7 +210,8 @@ som ger olika reaktion. Behövs i WorldScript:
 WorldScript gör redan världar ur text (dokument -> generatorer -> värld). Det som saknas för spel:
 
 1. **Spelmallar** i WorldScript: "fiender rycker fram" (FRAMRYCKNING finns: game_data med vågor och vägar),
-   "allt går sönder" (PANG2!), "ballonger" (POP THE BALLOON 3D, klar), "mål dyker upp".
+   "allt går sönder" (PANG2!), "ballonger" (POP THE BALLOON 3D, klar), "burkar" (SKJUTPRYLAR 3D, klar), "mål dyker
+   upp" (PRYLJAKT 3D, klar).
    En mall har parametrar (antal fiender, tempo, tid innan de skjuter, miljö) och regler i `game.gd`.
 2. **Från mening till parametrar**: tolka meningen till ett speldokument (mall + parametrar + värld), deterministiskt
    när dokumentet väl finns. Prototyp utan AI: `tools/text_to_game.py` gör båda mallarna. Fiender: bakgatan med
