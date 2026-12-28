@@ -504,6 +504,7 @@ func can_shoot() -> bool:
 
 ## Skott utanför NU-tiden: efter slutet börjar det om.
 func click() -> void:
+	print("[POP] skott utanför NU-tiden (%s)" % phase)
 	if phase == "game_over":
 		reset_game()
 
@@ -523,6 +524,7 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 		if b["alive"] and _contains(b, x, y, age_s):
 			hit_any = true
 	var res := resolve_shot(x, y, age_s)
+	print("[POP] spelare %d nivå %d: %s vid %.0f,%.0f (för %.0f ms sedan)" % [player, level, String(res.get("result", "-")), x, y, age_s * 1000.0])
 	if not hit_any:
 		return {}
 	return {"kind": "party_balloon", "material": "latex", "pos": o + d * (cam.near + float(cfg["depth"])), "entity": "ballong", "result": res.get("result", "")}
