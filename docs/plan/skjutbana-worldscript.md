@@ -172,7 +172,10 @@ Inte provat ännu: riktiga skott med projektor, kamera och mikrofon. Det är dag
    `[PRYL] kantträff` betyder att kantregeln avgjorde. Jämför sedan med objektläget
    (`WORLDSCRIPT_OBJECT_REGIONS=1`). Där avgör skjutbanans objektfråga mot målens rektanglar varje skott, som i
    skjutbanans eget Skjutprylar. Utan objektläget söker skjutbanan hålet över hela spelytan.
-7. FRAMRYCKNING: `live_check.py --game framryckning`, sedan skarpt. Rörliga mål: här gör frysningen med
+7. PRYLJAKT 3D (`live_check.py --game pryljakt3d --targets --n 7`): provet väntar på pilen och skjuter på den
+   utpekade prylen; sammanfattningen visar spelets utfall (träff, bom, fel pryl, för sent). Skarpt: snabbhet räknas,
+   och skottets tid bedöms vid smällen (SHOT-raden har åldern), inte när skjutbanan säger till.
+8. FRAMRYCKNING: `live_check.py --game framryckning`, sedan skarpt. Rörliga mål: här gör frysningen med
    bakåtspolning verklig nytta (fienderna rör sig mellan skotten). Om kameran ser falska hål där fienderna gick:
    bakåtspolningen stämmer inte med kamerans fördröjning (prova `WORLDSCRIPT_REWIND_S`).
 
