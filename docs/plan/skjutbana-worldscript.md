@@ -106,7 +106,7 @@ PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`)
   `content/games/worldscript_game.py`. Andras ändringar i arbetskatalogen är orörda, och inget är pushat.
 - WorldScript `dev`: adaptern pekar på `/home/jw/worldscript`, alltså `dev`. `main` är inte pushad.
 
-Översiktsbild över alla banor och spel: `/tmp/claude-1000/s/465484569513/scratchpad/oversikt.png`. Den ligger i en
+Översiktsbild över alla banor och spel (19 rutor, PRYLJAKT och årstiderna med): `/tmp/claude-1000/s/465484569513/scratchpad/oversikt.png`. Den ligger i en
 tillfällig mapp och kan försvinna vid omstart.
 
 ## Läget (natten 27-28 december)
