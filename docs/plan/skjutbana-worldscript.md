@@ -92,8 +92,10 @@ skjutprylar3d, pryljakt3d och framryckning igenom torrkörningen (`day_test.py -
 - **Kontroller:**
   - `tools/range_report.py` (kamerans syn per vy): inga vyer för mörka i något spel.
   - `tools/range_cuts.gd` (dukens plan skär inga föremål): 0 överallt.
-  - Bänk PANG2! (vardagsrummet): 80,6 bilder/s i skjutbanans 760×580 (95 % av bildrutorna under 20 ms), 52 bilder/s
-    i 1024×768. Samma som före nattens ändringar (53,4).
+  - Bänk PANG2! (vardagsrummet): 171 bilder/s i skjutbanans 760×580 (95 % av bildrutorna under 9 ms), 114 bilder/s
+    i 1024×768. (En första mätning gav hälften, men då körde två kvarglömda Godot-fönster från en torrkörning i
+    bakgrunden; det felet i torrkörningen är rättat. Jämförelsen med före nattens ändringar gjordes under samma
+    förhållanden och visade ingen skillnad.)
   - Testerna: 435 ok, 0 fel (nu också text till spel: meningarna blir rätt spel).
 - **Granskning:** en fristående agent granskade POP THE BALLOON 3D och SKJUTPRYLAR 3D. Allt den hittade är rättat:
   - fast frö
