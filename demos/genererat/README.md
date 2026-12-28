@@ -16,7 +16,9 @@ Allt-går-sönder (game.pang, som PANG2!) när meningen handlar om rum och att s
 
 Rummen kommer ur `demos/pang/tools/rumsmallar.py` (vardagsrum, kök, sovrum, arbetsrum i den ordning de nämns;
 liten/stor ger bredden, färgord före "väggar"/"kök" ger väggfärg och köksluckor, "ingen tv", "växter", "lampor").
-Banan går genom banlibs färgregel och regeln om inga människor; `tools/range_cuts.gd` ger 0 för mallarna.
+Banan går genom banlibs färgregel och regeln om inga människor; `tools/range_cuts.gd` ger 0 för mallarna och
+`python3 tools/range_report.py res://demos/genererat/min_lagenhet/demo.json` visar hur kameran ser varje rum
+(51-65 % bra, högst 7 % mörkt med färglagret mild).
 
 `tva_fiender` är användarens exempelmening; testerna kontrollerar att dess game_data följer manifestet.
 På skjutbanan: en mapp med `worldscript.json` som pekar på demot (se `integrations/skjutbana/`).
