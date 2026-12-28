@@ -114,7 +114,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	cmi.set_instance_shader_parameter("seed", float(sid % 1000) * 0.13)
 	cmi.set_instance_shader_parameter("aspect", w / h)
 	cmi.set_instance_shader_parameter("dust", float(p.get("dust", 0.7)) * rs.rng(0.8, 1.1))
-	cmi.set_instance_shader_parameter("glass", float(spec[7]))
+	# med en riktig glasruta (pane) är bilden matt papper bakom: annars speglar den dubbelt och blir vit i flack vinkel
+	cmi.set_instance_shader_parameter("glass", 0.0 if bool(p.get("pane", false)) else float(spec[7]))
 	cmi.set_instance_shader_parameter("aged", 0.0 if spec.size() > 8 else 1.0) # de nya ramarna har nya tryck
 	hang.add_child(cmi)
 	# pane: en riktig glasruta framför bilden (kan krossas); bara när världen ber om den
@@ -123,13 +124,13 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		pane.name = "Pane"
 		pane.mesh = style.cached("picture_pane:%s" % str([w, h]), func() -> ArrayMesh:
 			var gs := Geo.begin()
-			Geo.box(gs, Vector3.ZERO, Vector3(w * 0.5 + fw * 0.3, h * 0.5 + fw * 0.3, 0.0012), Color(0.9, 0.95, 0.94, 0.12))
+			Geo.box(gs, Vector3.ZERO, Vector3(w * 0.5 + fw * 0.3, h * 0.5 + fw * 0.3, 0.0012), Color(0.9, 0.95, 0.94, 0.05))
 			var pm := ArrayMesh.new()
 			var gm := StandardMaterial3D.new()
 			gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			gm.vertex_color_use_as_albedo = true
 			gm.roughness = 0.04
-			gm.metallic_specular = 0.9
+			gm.metallic_specular = 0.5 # vanligt glas (F0 ~4 %): speglar i flack vinkel, inte rakt framifrån
 			Geo.commit(gs, pm, gm, "glass")
 			return pm)
 		pane.position = Vector3(0, hang_y, fd * 0.7 + 0.005) - nail

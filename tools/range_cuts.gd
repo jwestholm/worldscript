@@ -30,12 +30,16 @@ func _run() -> void:
 		print("inget range i demot")
 		quit(0)
 		return
-	var vbw: Dictionary = demo.get("views_by_world", {})
+	var vbw: Dictionary = demo.get("views_by_world", {}).duplicate()
 	var base := demo_path.get_base_dir()
+	# demots egen värld har vyerna i "views"
+	var own := String(demo.get("start_world", demo.get("world", ""))).get_file()
+	if own != "" and not vbw.has(own) and demo.has("views"):
+		vbw[own] = demo["views"]
 	for wname: String in vbw:
 		if not only.is_empty() and not (wname in only):
 			continue
-		await _check_world(base.path_join("worlds").path_join(wname), wname, vbw[wname], g)
+		await _check_world(base.path_join(String(demo.get("worlds_dir", "worlds"))).path_join(wname), wname, vbw[wname], g)
 	print("RANGE_CUTS %d" % found)
 	quit(1 if found > 0 else 0)
 

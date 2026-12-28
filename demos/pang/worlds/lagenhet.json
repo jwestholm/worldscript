@@ -591,17 +591,8 @@
       {
        "kind": "home_table",
        "at": [
-        0.5,
-        0.26
-       ],
-       "rot_deg": 90,
-       "variant": 0
-      },
-      {
-       "kind": "home_chair",
-       "at": [
-        0.5,
-        0.124
+        0.5093,
+        0.32
        ],
        "rot_deg": 0,
        "variant": 1
@@ -609,17 +600,35 @@
       {
        "kind": "home_chair",
        "at": [
-        0.5,
-        0.396
+        0.5093,
+        0.464
        ],
        "rot_deg": 180,
        "variant": 1
       },
       {
+       "kind": "home_chair",
+       "at": [
+        0.3741,
+        0.3
+       ],
+       "rot_deg": 90,
+       "variant": 1
+      },
+      {
+       "kind": "home_chair",
+       "at": [
+        0.6333,
+        0.24
+       ],
+       "rot_deg": -90,
+       "variant": 1
+      },
+      {
        "kind": "home_vessel",
        "at": [
-        0.4852,
-        0.264
+        0.4944,
+        0.324
        ],
        "rot_deg": 0,
        "variant": 0,
@@ -630,8 +639,8 @@
       {
        "kind": "home_vessel",
        "at": [
-        0.5333,
-        0.224
+        0.5426,
+        0.284
        ],
        "rot_deg": 0,
        "variant": 5,
@@ -642,8 +651,8 @@
       {
        "kind": "home_vessel",
        "at": [
-        0.4481,
-        0.316
+        0.4574,
+        0.376
        ],
        "rot_deg": 0,
        "variant": 4,
@@ -654,8 +663,8 @@
       {
        "kind": "home_vessel",
        "at": [
-        0.5556,
-        0.304
+        0.5648,
+        0.364
        ],
        "rot_deg": 0,
        "variant": 4,
@@ -666,8 +675,8 @@
       {
        "kind": "home_vessel",
        "at": [
-        0.5148,
-        0.324
+        0.5241,
+        0.384
        ],
        "rot_deg": 0,
        "variant": 11,
@@ -678,8 +687,8 @@
       {
        "kind": "home_vessel",
        "at": [
-        0.4444,
-        0.216
+        0.4537,
+        0.276
        ],
        "rot_deg": 0,
        "variant": 8,
@@ -690,8 +699,8 @@
       {
        "kind": "home_lamp",
        "at": [
-        0.5,
-        0.26
+        0.5093,
+        0.32
        ],
        "rot_deg": 0,
        "variant": 3,
