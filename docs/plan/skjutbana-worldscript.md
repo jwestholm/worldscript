@@ -106,7 +106,7 @@ PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`)
 **Commits och grenar:**
 
 - Skjutbanan `dev`, bland annat 12a25c2b, c511000b, 290609b6, 223be660 (pop3d), 96a3a881 (skjutprylar3d) och
-  bd0bce4e, 861a0109 och 66326211 (objektläget i adaptern), 76e9b38e (pryljakt3d). Ändringarna gäller bara menyn, `assets/games/*` och
+  bd0bce4e, 861a0109 och 66326211 (objektläget i adaptern), 76e9b38e (pryljakt3d), 179d3fd8 (mening i stället för demo). Ändringarna gäller bara menyn, `assets/games/*` och
   `content/games/worldscript_game.py`. Andras ändringar i arbetskatalogen är orörda, och inget är pushat.
 - WorldScript `dev`: adaptern pekar på `/home/jw/worldscript`, alltså `dev`. `main` är inte pushad.
 
