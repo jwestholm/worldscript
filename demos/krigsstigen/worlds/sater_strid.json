@@ -1,0 +1,147 @@
+{
+ "schema_version": 3,
+ "extends": "../../sater/worlds/sater_dag.json",
+ "world_id": "sater_strid",
+ "title": "Säter – framryckning vid paviljongen",
+ "atmosphere": {
+  "fog_density": 0.003,
+  "ambient": 2.0,
+  "exposure": 1.4,
+  "sun_azimuth_deg": 20,
+  "sun_elevation_deg": 38,
+  "grade": {
+   "contrast": 1.0,
+   "saturation": 0.9,
+   "brightness": 1.1
+  }
+ },
+ "layer_params": {
+  "fasta": {
+   "roof": {
+    "color": [
+     0.8,
+     0.52,
+     0.42
+    ]
+   }
+  }
+ },
+ "haunts": [],
+ "rules": [],
+ "add_layers": [
+  {
+   "use": "structure.place",
+   "id": "skydd_bilar",
+   "params": {
+    "kind": "car_estate",
+    "at": [
+     [
+      49.5,
+      62.8,
+      88
+     ],
+     [
+      70.5,
+      62.8,
+      272
+     ]
+    ],
+    "data": {
+     "color": "white"
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "skydd_bankar",
+   "params": {
+    "kind": "bench",
+    "at": [
+     [
+      53.5,
+      66.2,
+      0
+     ],
+     [
+      66.5,
+      66.0,
+      0
+     ]
+    ],
+    "data": {}
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "skydd_lador",
+   "params": {
+    "kind": "wood_bin",
+    "at": [
+     [
+      56.8,
+      70.2,
+      10
+     ],
+     [
+      63.4,
+      70.4,
+      350
+     ]
+    ],
+    "data": {}
+   }
+  }
+ ],
+ "palette": {
+  "ground_a": [
+   0.9,
+   0.86,
+   0.64
+  ],
+  "ground_b": [
+   0.94,
+   0.9,
+   0.7
+  ],
+  "grass": [
+   0.9,
+   0.86,
+   0.64
+  ],
+  "grass_dry": [
+   0.94,
+   0.88,
+   0.68
+  ],
+  "moss_ground": [
+   0.86,
+   0.84,
+   0.62
+  ],
+  "leaf_a": [
+   0.94,
+   0.7,
+   0.26
+  ],
+  "leaf_b": [
+   0.9,
+   0.6,
+   0.2
+  ],
+  "broadleaf_a": [
+   0.92,
+   0.66,
+   0.24
+  ],
+  "broadleaf_b": [
+   0.86,
+   0.56,
+   0.18
+  ],
+  "bush": [
+   0.76,
+   0.6,
+   0.26
+  ]
+ }
+}

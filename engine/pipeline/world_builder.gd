@@ -24,7 +24,9 @@ static func world_schema() -> Dictionary:
 
 
 ## Läser ett världsdokument. "extends": "<fil>" (relativt dokumentet) = börja från en annan värld och
-## skriv över de fält som står här (fält för fält på översta nivån; lager ersätts som helhet).
+## skriv över de fält som står här (fält för fält på översta nivån; lager ersätts som helhet). "add_layers": [...]
+## lägger lager efter grundvärldens (samma värld med fler saker, t.ex. skydd för ett spel). "layer_params":
+## {"<lagrets id>": {...}} ändrar parametrar i grundvärldens lager (ordböcker slås ihop på djupet, annat ersätts).
 ## -> [dokument, felmeddelande]
 static func load_doc(path: String, depth: int = 0) -> Array:
 	if not FileAccess.file_exists(path):
@@ -41,10 +43,30 @@ static func load_doc(path: String, depth: int = 0) -> Array:
 			return base
 		var merged: Dictionary = (base[0] as Dictionary).duplicate(true)
 		for k in d:
-			if k != "extends":
+			if k != "extends" and k != "add_layers" and k != "layer_params":
 				merged[k] = d[k]
+		if (d as Dictionary).get("layer_params") is Dictionary:
+			var patch: Dictionary = d["layer_params"]
+			var layers: Array = merged.get("layers", [])
+			for L: Variant in layers:
+				if L is Dictionary and patch.has(String((L as Dictionary).get("id", ""))):
+					L["params"] = _deep_merge((L as Dictionary).get("params", {}), patch[String(L["id"])])
+		if (d as Dictionary).get("add_layers") is Array:
+			var layers: Array = merged.get("layers", []).duplicate()
+			layers.append_array(d["add_layers"])
+			merged["layers"] = layers
 		d = merged
 	return [d, ""]
+
+
+static func _deep_merge(a: Dictionary, b: Dictionary) -> Dictionary:
+	var out := a.duplicate(true)
+	for k: Variant in b:
+		if out.get(k) is Dictionary and b[k] is Dictionary:
+			out[k] = _deep_merge(out[k], b[k])
+		else:
+			out[k] = b[k]
+	return out
 
 
 ## Fullständig kontroll av ett världsdokument mot schema och katalog.

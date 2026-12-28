@@ -1,0 +1,272 @@
+{
+ "demo": 1,
+ "title": "KRIGSSTIGEN",
+ "summary": "Första stoppet på krigsstigen: fiender kommer ut ur Säters fasta paviljong i dagsljus och rycker fram mellan bilar, bänkar och vedlårar. Skjut dem innan de hinner skjuta dig.",
+ "worlds_dir": "worlds",
+ "start_world": "sater_strid.json",
+ "player": {
+  "eye_m": 1.65,
+  "walk_mps": 1.6,
+  "fly_mps": 4.0,
+  "radius_m": 0.3,
+  "quality": "High",
+  "hud": false,
+  "shoot": {
+   "_note": "5,56x45 mm NATO (M855: 4,0 g, ca 940 m/s): ca 1750 J, 3,8 Ns",
+   "energy_j": 1750,
+   "impulse_ns": 3.76,
+   "penetration": 24,
+   "sound": "gunshot",
+   "db": -4
+  }
+ },
+ "range": {
+  "wall_distance_m": 6.3,
+  "screen_w_cm": 90,
+  "screen_h_cm": 70,
+  "screen_bottom_cm": 105,
+  "eye_cm": 165,
+  "scale": 3.0,
+  "view_m": 3.8,
+  "screen_on_floor": true,
+  "screen_bottom_m": 0.6,
+  "_note": "mått från skjutbanan (range_projection); scale 3 och view_m 3,8: gatan som ett foto från ögonhöjd (horisonten mitt i bilden), så att skydden och husen ryms"
+ },
+ "views": [
+  {
+   "name": "Paviljongen",
+   "screen": [
+    60.0,
+    75.0
+   ],
+   "toward": [
+    60.0,
+    40.0
+   ],
+   "scale": 4.0,
+   "view_m": 3.2
+  }
+ ],
+ "game": "res://content/games/framryckning/game.gd",
+ "game_data": {
+  "title": "KRIGSSTIGEN",
+  "lives": 3,
+  "kind": "soldier",
+  "waves": [
+   {
+    "name": "Framsidan",
+    "view": 0,
+    "enemies": [
+     {
+      "path": [
+       [
+        45.0,
+        61.0
+       ],
+       [
+        53.5,
+        64.9
+       ],
+       [
+        56.8,
+        68.9
+       ]
+      ],
+      "delay": 0.0,
+      "aim_s": 3.4,
+      "walk_mps": 2.2,
+      "hide_s": 1.0
+     },
+     {
+      "path": [
+       [
+        75.0,
+        61.0
+       ],
+       [
+        66.5,
+        64.7
+       ],
+       [
+        63.4,
+        69.1
+       ]
+      ],
+      "delay": 2.5,
+      "aim_s": 3.6,
+      "walk_mps": 2.0,
+      "hide_s": 1.0
+     }
+    ]
+   },
+   {
+    "name": "Ur entrén",
+    "view": 0,
+    "enemies": [
+     {
+      "path": [
+       [
+        58.4,
+        61.0
+       ],
+       [
+        49.5,
+        61.5
+       ],
+       [
+        53.5,
+        64.9
+       ],
+       [
+        56.8,
+        68.9
+       ]
+      ],
+      "delay": 0.0,
+      "aim_s": 3.0,
+      "walk_mps": 2.4,
+      "hide_s": 1.0
+     },
+     {
+      "path": [
+       [
+        61.6,
+        61.0
+       ],
+       [
+        70.5,
+        61.5
+       ],
+       [
+        66.5,
+        64.7
+       ],
+       [
+        63.4,
+        69.1
+       ]
+      ],
+      "delay": 1.2,
+      "aim_s": 3.2,
+      "walk_mps": 2.3,
+      "hide_s": 1.0
+     },
+     {
+      "path": [
+       [
+        45.0,
+        61.0
+       ],
+       [
+        53.5,
+        64.9
+       ],
+       [
+        56.8,
+        68.9
+       ]
+      ],
+      "delay": 3.0,
+      "aim_s": 2.8,
+      "walk_mps": 2.5,
+      "hide_s": 1.0
+     }
+    ]
+   },
+   {
+    "name": "Sista stöten",
+    "view": 0,
+    "enemies": [
+     {
+      "path": [
+       [
+        58.4,
+        61.0
+       ],
+       [
+        49.5,
+        61.5
+       ],
+       [
+        53.5,
+        64.9
+       ],
+       [
+        56.8,
+        68.9
+       ]
+      ],
+      "delay": 0.0,
+      "aim_s": 2.6,
+      "walk_mps": 2.6,
+      "hide_s": 1.0
+     },
+     {
+      "path": [
+       [
+        61.6,
+        61.0
+       ],
+       [
+        70.5,
+        61.5
+       ],
+       [
+        66.5,
+        64.7
+       ],
+       [
+        63.4,
+        69.1
+       ]
+      ],
+      "delay": 0.8,
+      "aim_s": 2.8,
+      "walk_mps": 2.5,
+      "hide_s": 1.0
+     },
+     {
+      "path": [
+       [
+        45.0,
+        61.0
+       ],
+       [
+        53.5,
+        64.9
+       ],
+       [
+        56.8,
+        68.9
+       ]
+      ],
+      "delay": 2.0,
+      "aim_s": 2.6,
+      "walk_mps": 2.6,
+      "hide_s": 1.0
+     },
+     {
+      "path": [
+       [
+        75.0,
+        61.0
+       ],
+       [
+        66.5,
+        64.7
+       ],
+       [
+        63.4,
+        69.1
+       ]
+      ],
+      "delay": 3.2,
+      "aim_s": 2.7,
+      "walk_mps": 2.5,
+      "hide_s": 1.0
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -280,6 +280,20 @@ func _init() -> void:
 	var natt: Array = WorldBuilder.load_doc("res://demos/sater/worlds/sater_natt.json")
 	_ok(natt[0] != null and WorldBuilder.validate(natt[0]).is_empty() and natt[0]["weather"] == "storm" and (natt[0]["layers"] as Array).size() > 3,
 		"världen sater_natt ärver sater.json (extends) och är giltig")
+	var strid: Array = WorldBuilder.load_doc("res://demos/krigsstigen/worlds/sater_strid.json")
+	var base_n := (natt[0]["layers"] as Array).size()
+	var roof_ok := false
+	var added := 0
+	if strid[0] != null:
+		for L: Dictionary in strid[0]["layers"]:
+			if String(L.get("id", "")) == "fasta":
+				var rf: Dictionary = (L["params"] as Dictionary).get("roof", {})
+				roof_ok = rf.has("color") and rf.has("blocks") # färgen ändrad, takets block kvar
+			if String(L.get("id", "")).begins_with("skydd_"):
+				added += 1
+	_ok(strid[0] != null and WorldBuilder.validate(strid[0]).is_empty() and roof_ok and added == 3
+		and (strid[0]["layers"] as Array).size() == base_n + 3 and not (strid[0] as Dictionary).has("add_layers"),
+		"världen sater_strid ärver Säter i dagsljus genom två led, lägger till tre skydd (add_layers) och ljusare tak (layer_params)")
 	var sat := WorldBuilder.build(_read_json("res://demos/sater/worlds/sater.json"), "")
 	var sx: Object = sat["ctx"]
 	var stc: Object = sx.structure

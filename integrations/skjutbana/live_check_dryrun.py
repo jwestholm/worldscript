@@ -24,7 +24,8 @@ W, H = 760, 580
 # menyraderna i skjutbanan (assets/games/<id>/worldscript.json) och deras demon
 DEMOS = {"pang2": "res://demos/pang/demo.json", "framryckning": "res://demos/framryckning/demo.json",
          "pop3d": "res://demos/ballonger/demo.json", "skjutprylar3d": "res://demos/skjutprylar/demo.json",
-         "pryljakt3d": "res://demos/pryljakt/demo.json"}
+         "pryljakt3d": "res://demos/pryljakt/demo.json",
+         "krigsstigen": "res://demos/krigsstigen/demo.json"}   # inte i skjutbanans meny än
 
 
 class FakeRange:

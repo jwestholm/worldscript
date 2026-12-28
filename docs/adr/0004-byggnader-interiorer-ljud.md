@@ -46,7 +46,9 @@
      - `charge` med `chase`: springer mot en och följer kamerans spår, med egna fotsteg.
      - `door_ext`: i ytterdörren.
      - Steget `debris` får puts att falla från taket. Steget `clear` tar bort figurerna.
-  19. **Världar ärver:** `"extends": "sater.json"` börjar från en annan värld och skriver över fälten som står i filen. `sater_natt.json` är Säter på natten i åska.
+  19. **Världar ärver:** `"extends": "sater.json"` börjar från en annan värld och skriver över fälten som står i filen. `sater_natt.json` är Säter på natten i åska. `"add_layers": [...]` lägger lager efter grundvärldens och
+     `"layer_params": {"<id>": {...}}` ändrar parametrar i ett lager (Säter i dagsljus med skydd för ett fiendespel och
+     ljusare tak för skjutbanans kamera: `demos/krigsstigen/`).
   20. **Verifiering:** `--haunt-verify <katalog>` ställer kameran vid varje händelses mål, avfyrar händelsen, sparar fyra bilder och skriver en rapport med steg, figurer och ljud. `--frames <katalog> <s>` och `--tour-from <s>` används för att granska förlopp i efterhand.
 - **Avgränsningar:**
   - Rummen är rektanglar i ett rutnät. Sneda väggar och runda rum stöds inte än.
