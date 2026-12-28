@@ -33,3 +33,14 @@ Världen har ingen dekor (`decor: false`). Det ger en klippt gräsmatta, efterso
 Prova med mus:
 
     godot4 --audio-driver Dummy --path . -- --demo res://demos/skjutprylar/demo.json
+
+## I skjutbanan
+
+Menyraden heter `skjutprylar3d` och använder samma adapter som PANG2!.
+
+Spelet talar om var målen syns (`regions()`, skrivs som `[WS] REGIONS`). Det används i adapterns objektläge
+(`WORLDSCRIPT_OBJECT_REGIONS=1`). Där avgör skjutbanans objektfråga varje skott mot målens rektanglar, som i
+skjutbanans eget Skjutprylar: ett bekräftat mål ger träff, annars bom. Utan objektläget söker skjutbanan hålet
+över hela spelytan.
+
+Mer i `integrations/skjutbana/README.md`.
