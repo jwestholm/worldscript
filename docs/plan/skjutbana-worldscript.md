@@ -90,7 +90,8 @@ skjutprylar3d, pryljakt3d och framryckning igenom torrkörningen (`day_test.py -
   - vita golvhögtalare (de svarta syntes inte i kameran)
   - ljusare där kameran såg sämst
 - **Kontroller:**
-  - `tools/range_report.py` (kamerans syn per vy): inga vyer för mörka i något spel.
+  - `tools/range_report.py` (kamerans syn per vy): inga vyer för mörka i något spel (sista körningen 07:03:
+    44 vyer i menyns fem spel, 0 markerade; KRIGSSTIGEN också godkänd).
   - `tools/range_cuts.gd` (dukens plan skär inga föremål): 0 överallt.
   - Bänk PANG2! (vardagsrummet): 171 bilder/s i skjutbanans 760×580 (95 % av bildrutorna under 9 ms), 114 bilder/s
     i 1024×768. (En första mätning gav hälften, men då körde två kvarglömda Godot-fönster från en torrkörning i
