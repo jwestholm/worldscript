@@ -2409,7 +2409,9 @@ static func _compute_static(job: Dictionary) -> void:
 		if bool(it["need_tri"]):
 			var t0 := Time.get_ticks_usec()
 			var tm := TriangleMesh.new()
-			if tm.create_from_faces(F.faces(arrays)):
+			var fa: PackedVector3Array = F.faces(arrays)
+			# ytor utan hela trianglar (linjer, punkter, tomma ytor: t.ex. svalorna i Säter) får ingen träffyta
+			if fa.size() >= 3 and fa.size() % 3 == 0 and tm.create_from_faces(fa):
 				it["tri"] = tm
 			t_tri += Time.get_ticks_usec() - t0
 		if bool(job["structural"]):
