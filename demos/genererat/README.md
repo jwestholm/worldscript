@@ -30,3 +30,12 @@ korallrosa), powerups i en färg som skiljer sig, "N sekunder", "N missar", "N n
 
 `tva_fiender` är användarens exempelmening; testerna kontrollerar att dess game_data följer manifestet.
 På skjutbanan: en mapp med `worldscript.json` som pekar på demot (se `integrations/skjutbana/`).
+
+Skjutprylar för två (game.skjutprylar, skjutbanans Skjutprylar) när meningen nämner burkar, flaskor på ett bord,
+"skjutprylar" eller en nallebjörn:
+
+    python3 tools/text_to_game.py --name vinterburkar "Skjuta burkar på ett bord 30 meter bort, tre skott var, på vintern"
+
+Meningen kan ange avstånd ("30 meter", 10-45 m), "N skott" och årstid. Stationerna kommer ur
+`demos/skjutprylar/tools/mk_skjutprylar.py`. Bordshöjd och sidled anpassas efter vad duken visar på avståndet, så att
+marken syns under bordet och poängraden inte täcker prylarna. Vintern: 85-91 % bra för kameran, högst 7 % mörkt.

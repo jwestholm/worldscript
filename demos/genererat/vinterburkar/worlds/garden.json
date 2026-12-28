@@ -1,0 +1,666 @@
+{
+ "schema_version": 3,
+ "world_id": "vinterburkar",
+ "title": "Skjutprylar",
+ "seed": "0x4631ef",
+ "size_m": 64,
+ "margin_m": 34,
+ "decor": false,
+ "environment": "park",
+ "season": "winter",
+ "soundscape": "forest_calm",
+ "wind": {
+  "strength": 0.15
+ },
+ "atmosphere": {
+  "ambient": 1.1,
+  "fog_density": 0.008,
+  "sun_elevation_deg": 30,
+  "exposure": 0.9
+ },
+ "layers": [
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 0.0,
+    "detail_m": 0.03,
+    "edge_rise_m": 4
+   }
+  },
+  {
+   "use": "vegetation.forest",
+   "id": "trees",
+   "params": {
+    "tree_count": 0,
+    "border_m": 30,
+    "border_density": 0.55,
+    "species": [
+     {
+      "kind": "broadleaf",
+      "share": 0.5,
+      "patch": 0.3
+     },
+     {
+      "kind": "birch",
+      "share": 0.5,
+      "patch": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st0_bord",
+   "params": {
+    "kind": "target_stand",
+    "at": [
+     [
+      9.7,
+      12.0,
+      0
+     ]
+    ],
+    "data": {
+     "height_m": 0.527,
+     "width_m": 2.3
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st0_mal0",
+   "params": {
+    "kind": "tin_can",
+    "at": [
+     [
+      8.8,
+      12.0,
+      0,
+      0
+     ],
+     [
+      9.1,
+      12.0,
+      0,
+      1
+     ],
+     [
+      9.7,
+      12.0,
+      0,
+      2
+     ],
+     [
+      10.3,
+      12.0,
+      0,
+      3
+     ],
+     [
+      10.6,
+      12.0,
+      0,
+      4
+     ]
+    ],
+    "data": {
+     "lift_m": 0.527
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st0_mal1",
+   "params": {
+    "kind": "home_vessel",
+    "at": [
+     [
+      9.4,
+      12.0,
+      0,
+      9
+     ]
+    ],
+    "data": {
+     "size": 0.88,
+     "lift_m": 0.527
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st0_mal2",
+   "params": {
+    "kind": "home_decor",
+    "at": [
+     [
+      10.0,
+      12.0,
+      0,
+      6
+     ]
+    ],
+    "data": {
+     "color": [
+      0.98,
+      0.83,
+      0.3
+     ],
+     "lift_m": 0.527
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st1_bord",
+   "params": {
+    "kind": "target_stand",
+    "at": [
+     [
+      18.35,
+      12.0,
+      0
+     ]
+    ],
+    "data": {
+     "height_m": 1.078,
+     "width_m": 2.3
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st1_mal0",
+   "params": {
+    "kind": "tin_can",
+    "at": [
+     [
+      17.45,
+      12.0,
+      0,
+      0
+     ],
+     [
+      17.75,
+      12.0,
+      0,
+      1
+     ],
+     [
+      18.35,
+      12.0,
+      0,
+      2
+     ],
+     [
+      18.95,
+      12.0,
+      0,
+      3
+     ],
+     [
+      19.25,
+      12.0,
+      0,
+      4
+     ]
+    ],
+    "data": {
+     "lift_m": 1.078
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st1_mal1",
+   "params": {
+    "kind": "home_vessel",
+    "at": [
+     [
+      18.05,
+      12.0,
+      0,
+      9
+     ]
+    ],
+    "data": {
+     "size": 0.88,
+     "lift_m": 1.078
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st1_mal2",
+   "params": {
+    "kind": "home_decor",
+    "at": [
+     [
+      18.65,
+      12.0,
+      0,
+      6
+     ]
+    ],
+    "data": {
+     "color": [
+      0.98,
+      0.83,
+      0.3
+     ],
+     "lift_m": 1.078
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st2_bord",
+   "params": {
+    "kind": "target_stand",
+    "at": [
+     [
+      26.1,
+      12.0,
+      0
+     ]
+    ],
+    "data": {
+     "height_m": 0.4,
+     "width_m": 2.3
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st2_mal0",
+   "params": {
+    "kind": "tin_can",
+    "at": [
+     [
+      25.2,
+      12.0,
+      0,
+      0
+     ],
+     [
+      25.5,
+      12.0,
+      0,
+      1
+     ],
+     [
+      26.1,
+      12.0,
+      0,
+      2
+     ],
+     [
+      26.7,
+      12.0,
+      0,
+      3
+     ],
+     [
+      27.0,
+      12.0,
+      0,
+      4
+     ]
+    ],
+    "data": {
+     "lift_m": 0.4
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st2_mal1",
+   "params": {
+    "kind": "home_vessel",
+    "at": [
+     [
+      25.8,
+      12.0,
+      0,
+      9
+     ]
+    ],
+    "data": {
+     "size": 0.88,
+     "lift_m": 0.4
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st2_mal2",
+   "params": {
+    "kind": "home_decor",
+    "at": [
+     [
+      26.4,
+      12.0,
+      0,
+      6
+     ]
+    ],
+    "data": {
+     "color": [
+      0.98,
+      0.83,
+      0.3
+     ],
+     "lift_m": 0.4
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st3_bord",
+   "params": {
+    "kind": "target_stand",
+    "at": [
+     [
+      33.6,
+      12.0,
+      0
+     ]
+    ],
+    "data": {
+     "height_m": 1.333,
+     "width_m": 2.3
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st3_mal0",
+   "params": {
+    "kind": "tin_can",
+    "at": [
+     [
+      32.7,
+      12.0,
+      0,
+      0
+     ],
+     [
+      33.0,
+      12.0,
+      0,
+      1
+     ],
+     [
+      33.6,
+      12.0,
+      0,
+      2
+     ],
+     [
+      34.2,
+      12.0,
+      0,
+      3
+     ],
+     [
+      34.5,
+      12.0,
+      0,
+      4
+     ]
+    ],
+    "data": {
+     "lift_m": 1.333
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st3_mal1",
+   "params": {
+    "kind": "home_vessel",
+    "at": [
+     [
+      33.3,
+      12.0,
+      0,
+      9
+     ]
+    ],
+    "data": {
+     "size": 0.88,
+     "lift_m": 1.333
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st3_mal2",
+   "params": {
+    "kind": "home_decor",
+    "at": [
+     [
+      33.9,
+      12.0,
+      0,
+      6
+     ]
+    ],
+    "data": {
+     "color": [
+      0.98,
+      0.83,
+      0.3
+     ],
+     "lift_m": 1.333
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st4_bord",
+   "params": {
+    "kind": "target_stand",
+    "at": [
+     [
+      42.4,
+      12.0,
+      0
+     ]
+    ],
+    "data": {
+     "height_m": 0.782,
+     "width_m": 2.3
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st4_mal0",
+   "params": {
+    "kind": "tin_can",
+    "at": [
+     [
+      41.5,
+      12.0,
+      0,
+      0
+     ],
+     [
+      41.8,
+      12.0,
+      0,
+      1
+     ],
+     [
+      42.4,
+      12.0,
+      0,
+      2
+     ],
+     [
+      43.0,
+      12.0,
+      0,
+      3
+     ],
+     [
+      43.3,
+      12.0,
+      0,
+      4
+     ]
+    ],
+    "data": {
+     "lift_m": 0.782
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st4_mal1",
+   "params": {
+    "kind": "home_vessel",
+    "at": [
+     [
+      42.1,
+      12.0,
+      0,
+      9
+     ]
+    ],
+    "data": {
+     "size": 0.88,
+     "lift_m": 0.782
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st4_mal2",
+   "params": {
+    "kind": "home_decor",
+    "at": [
+     [
+      42.7,
+      12.0,
+      0,
+      6
+     ]
+    ],
+    "data": {
+     "color": [
+      0.98,
+      0.83,
+      0.3
+     ],
+     "lift_m": 0.782
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st5_bord",
+   "params": {
+    "kind": "target_stand",
+    "at": [
+     [
+      49.9,
+      12.0,
+      0
+     ]
+    ],
+    "data": {
+     "height_m": 0.951,
+     "width_m": 2.3
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st5_mal0",
+   "params": {
+    "kind": "tin_can",
+    "at": [
+     [
+      49.0,
+      12.0,
+      0,
+      0
+     ],
+     [
+      49.3,
+      12.0,
+      0,
+      1
+     ],
+     [
+      49.9,
+      12.0,
+      0,
+      2
+     ],
+     [
+      50.5,
+      12.0,
+      0,
+      3
+     ],
+     [
+      50.8,
+      12.0,
+      0,
+      4
+     ]
+    ],
+    "data": {
+     "lift_m": 0.951
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st5_mal1",
+   "params": {
+    "kind": "home_vessel",
+    "at": [
+     [
+      49.6,
+      12.0,
+      0,
+      9
+     ]
+    ],
+    "data": {
+     "size": 0.88,
+     "lift_m": 0.951
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "st5_mal2",
+   "params": {
+    "kind": "home_decor",
+    "at": [
+     [
+      50.2,
+      12.0,
+      0,
+      6
+     ]
+    ],
+    "data": {
+     "color": [
+      0.98,
+      0.83,
+      0.3
+     ],
+     "lift_m": 0.951
+    }
+   }
+  }
+ ],
+ "rules": []
+}

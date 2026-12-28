@@ -8,6 +8,9 @@ hamnar inte under nya mål). Mått som skjutbanan: ögat 165 cm, duken 105-175 c
 riktiga vinklar): 20 m bort syns 2,86 m brett och marken upp till ~1,97 m, därför bordshöjder 0,4-1,55 m.
 
     python3 demos/skjutprylar/tools/mk_skjutprylar.py
+
+Funktionerna tar avstånd (10-45 m), skott, årstid och frö (tools/text_to_game.py: "skjutprylar på 30 meter, tre
+skott var, vinter"). Bordshöjder och sidled följer vad duken visar på avståndet; 20 m ger originalets mått.
 """
 import json
 import os
@@ -33,28 +36,43 @@ SAY = {"NALLEBJÖRN": "NALLETRÄFF!", "GLASFLASKA": "GLASKROSS!", "BÖNBURK XXL"
 STATIONS = [(0.55, -0.30), (1.20, 0.35), (0.40, 0.10), (1.50, -0.40), (0.85, 0.40), (1.05, -0.10)]
 SPACING = 8.0
 X0 = 10.0
+EYE_M, SCREEN_LO_M, SCREEN_HI_M = 1.65, 1.05, 1.75
 
 
-def world():
+def layout(dist):
+    """Bordshöjd och sidled per station, och målens sidled, för avståndet: inom det duken visar där (marken syns
+    upp till ögat - 0,6 * d / 6,3, himlen börjar vid ögat + 0,1 * d / 6,3, poängraden tar dukens översta 13 %)."""
+    lo = max(0.4, EYE_M - (EYE_M - SCREEN_LO_M) * dist / WALL_M + 0.1)
+    # överst: spelets ljusa poängrad täcker dukens översta 13 %; nallen (0,25 m) ska stå helt under den
+    hud_m = 0.13 * (SCREEN_HI_M - SCREEN_LO_M)
+    hi = min(1.5, EYE_M + (SCREEN_HI_M - EYE_M - hud_m) * dist / WALL_M - 0.36)
+    side_k = min(1.0, dist / DIST_M)
+    st = [(round(lo + (h - 0.4) / 1.1 * (hi - lo), 3), round(side * side_k, 3)) for h, side in STATIONS]
+    return st, side_k
+
+
+def world(dist=DIST_M, season="summer", seed="0x5c4a", world_id="skjutprylar"):
     """decor false: en klippt gräsmatta (grästuvor framför bordet skymde målen och tog skotten)."""
+    stations, side_k = layout(dist)
     layers = [{"use": "terrain.heightfield", "id": "terrain", "params": {"height_m": 0.0, "detail_m": 0.03, "edge_rise_m": 4}},
               {"use": "vegetation.forest", "id": "trees", "params": {"tree_count": 0, "border_m": 30, "border_density": 0.55,
                "species": [{"kind": "broadleaf", "share": 0.5, "patch": 0.3}, {"kind": "birch", "share": 0.5, "patch": 0.5}]}}]
-    for k, (h, side) in enumerate(STATIONS):
+    for k, (h, side) in enumerate(stations):
         cx = X0 + SPACING * k + side
         layers.append({"use": "structure.place", "id": "st%d_bord" % k,
-                       "params": {"kind": "target_stand", "at": [[cx, TABLE_Z, 0]], "data": {"height_m": h, "width_m": 2.3}}})
+                       "params": {"kind": "target_stand", "at": [[cx, TABLE_Z, 0]],
+                                  "data": {"height_m": h, "width_m": round(max(1.2, 2.3 * side_k), 2)}}})
         groups = {}
         for i, (_n, _s, _p, (kind, var, data), lat) in enumerate(TARGETS):
             key = (kind, json.dumps(data, sort_keys=True))
             groups.setdefault(key, {"kind": kind, "data": dict(data, lift_m=h), "at": [], "idx": []})
-            groups[key]["at"].append([round(cx + lat, 3), TABLE_Z, 0, var])
+            groups[key]["at"].append([round(cx + lat * side_k, 3), TABLE_Z, 0, var])
             groups[key]["idx"].append(i)
         for gi, g in enumerate(groups.values()):
             layers.append({"use": "structure.place", "id": "st%d_mal%d" % (k, gi),
                            "params": {"kind": g["kind"], "at": g["at"], "data": g["data"]}})
-    return {"schema_version": 3, "world_id": "skjutprylar", "title": "Skjutprylar", "seed": "0x5c4a",
-            "size_m": 64, "margin_m": 34, "decor": False, "environment": "park", "season": "summer", "soundscape": "forest_calm",
+    w = {"schema_version": 3, "world_id": world_id, "title": "Skjutprylar", "seed": seed,
+            "size_m": 64, "margin_m": 34, "decor": False, "environment": "park", "season": season, "soundscape": "forest_calm",
             "wind": {"strength": 0.15},
             "palette": {"leaf_a": [0.56, 0.72, 0.3], "leaf_b": [0.46, 0.64, 0.24], "broadleaf_a": [0.5, 0.68, 0.28],
                         "broadleaf_b": [0.42, 0.6, 0.22], "bush": [0.4, 0.56, 0.22], "ground_a": [0.6, 0.76, 0.36],
@@ -63,6 +81,11 @@ def world():
             "atmosphere": {"ambient": 1.8, "fog_density": 0.01, "sun_elevation_deg": 48, "exposure": 1.3,
                            "ambient_color": [0.95, 0.96, 0.92], "ambient_sky": 0.4},
             "layers": layers, "rules": []}
+    if season != "summer":
+        w.pop("palette")   # sommarens ljusa gräs hör inte till vinter och höst
+        if season == "winter":   # snön är ljus nog (som vinterballongerna)
+            w["atmosphere"] = {"ambient": 1.1, "fog_density": 0.008, "sun_elevation_deg": 30, "exposure": 0.9}
+    return w
 
 
 def entity_ids(k):
@@ -79,12 +102,12 @@ def entity_ids(k):
     return out
 
 
-def demo():
+def demo(dist=DIST_M, shots=5):
     views = []
     stations = []
     for k, (_h, _side) in enumerate(STATIONS):
         x = X0 + SPACING * k
-        views.append({"name": "Station %d" % (k + 1), "screen": [x, TABLE_Z + DIST_M - WALL_M], "toward": [x, TABLE_Z]})
+        views.append({"name": "Station %d" % (k + 1), "screen": [x, TABLE_Z + dist - WALL_M], "toward": [x, TABLE_Z]})
         stations.append({"view": k, "targets": entity_ids(k)})
     return {"demo": 1, "title": "SKJUTPRYLAR",
             "summary": "Två spelare, fem skott var mot sju prylar på ett bord 20 meter bort: burkar som bucklas och flyger, "
@@ -96,7 +119,7 @@ def demo():
             "range": {"wall_distance_m": WALL_M, "screen_w_cm": 90, "screen_h_cm": 70, "screen_bottom_cm": 105, "eye_cm": 165,
                       "scale": 1.0, "_note": "skjutbanans mått och skala 1: skyttens riktiga vinklar, målen i verklig storlek 20 m bort"},
             "views": views, "game": "res://content/games/skjutprylar/game.gd",
-            "game_data": {"distance_m": DIST_M, "shots": 5, "stations": stations,
+            "game_data": {"distance_m": dist, "shots": shots, "stations": stations,
                           "targets": [{"name": n, "say": SAY.get(n, ""), "sub": s, "points": p} for n, s, p, _k, _l in TARGETS]}}
 
 
