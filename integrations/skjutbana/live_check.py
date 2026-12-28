@@ -57,13 +57,22 @@ def main() -> int:
         print("startGame", send_command("startGame", {"id": a.game}), flush=True)
         t0 = time.time()
         ready = False
+        seen = []
         while time.time() - t0 < 90 and not ready:
-            ready = any("[WS] PLAYABLE" in ln for ln in new_log())
+            lines = new_log()
+            seen += lines
+            ready = any("[WS] PLAYABLE" in ln for ln in lines)
             time.sleep(0.5)
         if not ready:
             print("WorldScript blev inte spelbart på 90 s (se loggen)", flush=True)
             return 2
         time.sleep(2.0)
+        seen += new_log()
+        # fönstret: ligger WorldScripts bild exakt på spelytan (fönsterhanteraren kan flytta eller förstora det)?
+        win = next((ln.strip() for ln in reversed(seen) if "[WS] WINDOW " in ln and "sätts om" not in ln), "")
+        print("fönster:", win or "ingen [WS] WINDOW-rad än (äldre WorldScript?)", flush=True)
+        if "FEL" in win:
+            print("VARNING: WorldScript-fönstret ligger inte där skjutbanan bad om: träffarna hamnar fel", flush=True)
     send_command("testShotResults", {})   # töm gamla resultat
     pts = [(fx * w, fy * h) for fy in (0.3, 0.55, 0.8) for fx in (0.2, 0.5, 0.8)][: a.n]
     rows = []
