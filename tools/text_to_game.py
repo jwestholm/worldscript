@@ -3,6 +3,7 @@
 
     python3 tools/text_to_game.py "Jag vill ha två fiender som rycker fram i en skitig stadsmiljö, vi ska bekämpa dem innan de hinner skjuta oss"
     python3 tools/text_to_game.py --name tva_fiender "..."      mappens namn (annars ett kort namn ur meningen)
+    python3 tools/text_to_game.py --check "..."                 pröva också skjutbanans kamerakrav (range_report)
     python3 tools/text_to_game.py "En stor lägenhet med vardagsrum, kök och sovrum där allt går sönder, gröna väggar"
     python3 tools/text_to_game.py "Ballongspel för två i en snöig park med gröna och gula ballonger, 15 var, snabba"
     python3 tools/text_to_game.py "Skjuta burkar på ett bord 30 meter bort, tre skott var, på vintern"
@@ -320,7 +321,22 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("text")
     ap.add_argument("--name", default="")
+    ap.add_argument("--check", action="store_true",
+                    help="pröva skjutbanans kamerakrav direkt (tools/range_report.py, färglager mild): slutkod 1 om en vy är för mörk")
     a = ap.parse_args()
+    rel = generate(a)
+    if a.check:
+        import subprocess
+        print("kollar kameran (tools/range_report.py) ...", flush=True)
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "range_report.py"), "res://%s/demo.json" % rel,
+                            "--colorsafe", "mild"], capture_output=True, text=True)
+        lines = [ln for ln in r.stdout.splitlines() if "%" in ln or ln.startswith(("RANGE_REPORT", "värld"))]
+        print("\n".join(lines[-12:]))
+        sys.exit(r.returncode)
+
+
+def generate(a):
+    """Meningen -> demot på disk; ger mappen (relativt repot)."""
     want, notes = understand(a.text)
     name = a.name or "spel_" + hashlib.sha1(a.text.strip().encode()).hexdigest()[:6]
     out = os.path.join(ROOT, "demos", "genererat", name)
@@ -339,7 +355,7 @@ def main():
             print("  -", n)
         print("skrev %s/demo.json" % rel)
         print("kör:  godot4 --audio-driver Dummy --path . -- --demo res://%s/demo.json" % rel)
-        return
+        return rel
     if want["template"] in ("skjutprylar", "pryljakt"):
         demo = build_cans(a.text, want, name, out)
         with open(os.path.join(out, "demo.json"), "w") as f:
@@ -355,7 +371,7 @@ def main():
             print("  -", n)
         print("skrev %s/demo.json" % rel)
         print("kör:  godot4 --audio-driver Dummy --path . -- --demo res://%s/demo.json" % rel)
-        return
+        return rel
     if want["template"] == "pang":
         demo = build_pang(a.text, want, name, out)
         with open(os.path.join(out, "demo.json"), "w") as f:
@@ -367,7 +383,7 @@ def main():
             print("  -", n)
         print("skrev %s/demo.json" % rel)
         print("kör:  godot4 --audio-driver Dummy --path . -- --demo res://%s/demo.json" % rel)
-        return
+        return rel
     demo, world = build(a.text, want)
     with open(os.path.join(out, "demo.json"), "w") as f:
         json.dump(demo, f, ensure_ascii=False, indent=1)
@@ -381,6 +397,7 @@ def main():
         print("  -", n)
     print("skrev %s/demo.json" % rel)
     print("kör:  godot4 --audio-driver Dummy --path . -- --demo res://%s/demo.json" % rel)
+    return rel
 
 
 if __name__ == "__main__":

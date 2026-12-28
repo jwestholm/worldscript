@@ -229,6 +229,8 @@ WorldScript gör redan världar ur text (dokument -> generatorer -> värld). Det
    "Ballongspel för två i en snöig park med gröna och gula ballonger, 15 var, snabba, fem missar"; 90 % bra för
    kameran). Miljön ("skitig stadsmiljö") väljer värld och åldring (smuts, grafitti finns redan).
 3. **Färgregeln och skjutbanans krav i varje genererad värld** (banlib-regeln flyttas in i världsbyggaren som en kontroll).
+   Första steget klart: `tools/text_to_game.py --check` kör ljusrapporten på det nya demot och ger slutkod 1 om en vy
+   är för mörk för kameran. Alla genererade demon klarar den nu.
 4. **Tal**: skjutbanan har redan röststyrning (kb-whisper); den skickar texten till WorldScript, som bygger demot;
    adaptern startar det.
 
