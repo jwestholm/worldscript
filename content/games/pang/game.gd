@@ -8,6 +8,7 @@ extends CanvasLayer
 ##   "rooms": [{"name": "Vardagsrummet", "view": 0, "wall": "Tapet"}, ...]}
 ## Priser och namn kommer från kindernas "break": value_sek(_by_variant), name(_by_variant).
 
+const RangeView = preload("res://engine/player/range_view.gd")
 const REPAIR_SHARE := 0.2   # det som skadas men inte går sönder: lagas för en del av priset
 const FALL_SHARE := 0.35    # något som ramlar ner skadas (om det inte går sönder helt)
 const NO_REPAIR := ["glass", "mirror", "bulb", "porcelain", "ceramic", "screen", "stone"]
@@ -480,7 +481,8 @@ func _warm_tracer() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	var c := cam.project_position(get_viewport().get_visible_rect().size * 0.5, cam.near + 0.5)
+	var vs := get_viewport().get_visible_rect().size
+	var c := RangeView.point(cam, vs * 0.5, vs, cam.near + 0.5) # mitt i bilden även med skjutbanevyns förskjutning
 	_tracer(c, c + cam.global_transform.basis.x * 0.0005 + cam.global_transform.basis.x * 0.02)
 
 

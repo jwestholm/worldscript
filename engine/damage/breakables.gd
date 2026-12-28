@@ -13,6 +13,7 @@ const F = preload("res://engine/damage/fracture.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 const Rng = preload("res://engine/core/rng.gd")
 const DebrisBody = preload("res://engine/damage/debris_body.gd")
+const RangeView = preload("res://engine/player/range_view.gd")
 const MARK_SHADER = preload("res://engine/presentation/shaders/impact_mark.gdshader")
 const PARTICLE_SHADER = preload("res://engine/presentation/shaders/debris_particle.gdshader")
 
@@ -202,8 +203,8 @@ func _note_materials(n: Node3D) -> void:
 ## En punkt mitt i bilden strax bortom kamerans närplan: det som förvärms måste ritas på riktigt (i
 ## skjutbanevyn klipps allt närmare än duken, 6 m bort, och då kompilerades ingenting i förväg).
 func _warm_point(cam: Camera3D, extra: float) -> Vector3:
-	var c := get_viewport().get_visible_rect().size * 0.5
-	return cam.project_position(c, cam.near + 0.4 + extra)
+	var vs := get_viewport().get_visible_rect().size
+	return RangeView.point(cam, vs * 0.5, vs, cam.near + 0.4 + extra)
 
 
 func _warm_some() -> void:
