@@ -83,13 +83,13 @@ finns också där. Det som återstår är provet med projektor, kamera och rikti
   - Utan objektläget söker skjutbanan hålet med täthetsmetoden över hela spelytan. Enligt koden ger den ofta inget
     svar, och då räknas skottet inte alls.
   - Självtest mot skjutbanans riktiga register: 22 kontroller, 0 fel. En andra granskning har gått igenom
-    objektläget och fönstret, och allt den hittade är rättat. Skjutbanan `bd0bce4e`, `861a0109`.
+    objektläget och fönstret, och allt den hittade är rättat. Skjutbanan `bd0bce4e`, `861a0109`, `66326211`.
 - **Todo:** spegeln kan visa personen framför duken (Xbox Kinect), valfritt per demo eller spegel.
 
 **Commits och grenar:**
 
 - Skjutbanan `dev`, bland annat 12a25c2b, c511000b, 290609b6, 223be660 (pop3d), 96a3a881 (skjutprylar3d) och
-  bd0bce4e och 861a0109 (objektläget i adaptern). Ändringarna gäller bara menyn, `assets/games/*` och
+  bd0bce4e, 861a0109 och 66326211 (objektläget i adaptern). Ändringarna gäller bara menyn, `assets/games/*` och
   `content/games/worldscript_game.py`. Andras ändringar i arbetskatalogen är orörda, och inget är pushat.
 - WorldScript `dev`: adaptern pekar på `/home/jw/worldscript`, alltså `dev`. `main` är inte pushad.
 
