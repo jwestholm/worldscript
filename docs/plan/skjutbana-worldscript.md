@@ -126,6 +126,13 @@ skjutprylar3d, pryljakt3d och framryckning igenom torrkörningen (`day_test.py -
   **Beslut behövs:** röststyrningen tar i dag ingen fritext, med flit. Se "Tal" under "Text/tal -> nytt spel".
 - **Todo:** spegeln kan visa personen framför duken (Xbox Kinect), valfritt per demo eller spegel.
 
+**Frågor till dig:**
+
+1. KRIGSSTIGEN i skjutbanans meny? Demot är färdigt och godkänt av färgkontrollen, men jag har låtit menyn vara
+   som den var inför provet.
+2. Fritext i röststyrningen (en mening -> ett spel)? Skjutbanans röstpolicy säger nej till fritext i dag.
+3. Ska `dev` till `main` (och HTC)? Inget är pushat.
+
 **Commits och grenar:**
 
 - Skjutbanan `dev`, bland annat:
