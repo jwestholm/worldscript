@@ -13,6 +13,7 @@
 Färgregeln (skjutbanans uppmätta kameramodell, skjutbana/docs/COLOR_GUIDE.md): kameran ser nästan bara grönt,
 nivå = 16 R^2.2 + 115 G^2.2 + 35 B^2.2 + 37. Väggar, golv, tak och stora tygytor ska ligga på minst SURFACE_MIN;
 alla färger som anges i data minst ITEM_MIN (inget svart, mörkrött, rent rött, blått, lila, mörkt trä).
+Inga människor: tavlor bara med motiv ur PEOPLE_FREE, inga figurer (PANG2! är prylar och pengar).
 save() vägrar skriva en bana som bryter mot regeln.
 """
 from __future__ import annotations
@@ -26,6 +27,8 @@ WORLDS = os.path.join(ROOT, "demos", "pang", "worlds")
 
 SURFACE_MIN = 112.0   # väggar, golv, tak, soffor, sängar, mattor, köksluckor (där skott landar)
 ITEM_MIN = 85.0       # övriga färger i data (kuddar, vaser, skärmar)
+# tavlornas motiv utan människor (picture.subject): landskap, huset 1912, abstrakt och botanisk affisch
+PEOPLE_FREE = {0, 3, 10, 11}
 
 # ljusa ytor som kameran ser
 WHITE = [0.94, 0.94, 0.92]
@@ -71,6 +74,10 @@ def color_problems(schemes: dict, by_room: dict) -> list:
             d = e.get("data", {})
             if k in ("table", "chair"):
                 out.append(f"{rid}: {k} är mörka lådmöbler, använd home_table/home_chair")
+            if k == "picture" and int(d.get("subject", -1)) not in PEOPLE_FREE:
+                out.append(f"{rid}: tavla med motiv {d.get('subject', -1)} (PANG2!: inga människor, använd {sorted(PEOPLE_FREE)})")
+            if k in ("hunter", "soldier", "shadow_figure"):
+                out.append(f"{rid}: {k} (PANG2!: inga människor eller figurer)")
             if k == "rug" and e.get("variant", 0) in (0, 3, 4):
                 out.append(f"{rid}: rug variant {e.get('variant', 0)} har mörka mönster (använd 1 eller 2 med ljus färg)")
             if k == "kitchen_unit":

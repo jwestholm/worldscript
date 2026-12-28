@@ -916,6 +916,12 @@ func _setup_nodes() -> void:
 	if float(demo.get("player", {}).get("dust", 0.0)) > 0.0:
 		dust = _make_dust(float(demo["player"]["dust"]))
 		cam.add_child(dust)
+	var ll: Dictionary = demo.get("player", {}).get("light_life", {})
+	if not ll.is_empty() and DisplayServer.get_name() != "headless":
+		var lln: CanvasLayer = load("res://engine/presentation/light_life.gd").new()
+		lln.name = "LightLife"
+		add_child(lln)
+		lln.call("setup", self, ll)
 	painter = Painter.new()
 	painter.name = "Painter"
 	add_child(painter)

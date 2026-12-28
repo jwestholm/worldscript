@@ -687,7 +687,7 @@
         0.5909
        ],
        "rot_deg": 90,
-       "variant": 2,
+       "variant": 9,
        "data": {
         "hang_y": 1.45,
         "dust": 0.0,
@@ -705,7 +705,7 @@
         0.9977
        ],
        "rot_deg": 180,
-       "variant": 2,
+       "variant": 8,
        "data": {
         "hang_y": 1.6,
         "dust": 0.0,

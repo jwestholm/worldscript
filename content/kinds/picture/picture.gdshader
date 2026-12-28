@@ -13,6 +13,7 @@ instance uniform float wipe = 0.0;
 instance uniform float wipe_y = 0.5;
 instance uniform float wipe_dir = 1.0;
 instance uniform float glass = 0.0;
+instance uniform float aged = 1.0; // 0 = nytryckt (de nya smala ramarna): ingen gulnad fernissa, inga sprickor, ingen fukt
 
 varying vec3 lpos;
 varying vec3 cam_l;  // kamerans läge i tavlans eget rum (för ögonen som följer en)
@@ -327,6 +328,51 @@ vec3 devotional(vec2 uv, bool mary) {
 	return c;
 }
 
+// 10: abstrakt affisch i ljusa nordiska färger (cirkel, båge, linje på gräddvitt papper), olika för varje frö
+vec3 abstract_print(vec2 uv) {
+	vec3 c = vec3(0.93, 0.9, 0.84);
+	float s = seed * 7.13;
+	vec2 cc = vec2(0.35 + 0.3 * fract(s), 0.55 + 0.2 * fract(s * 3.1));
+	float r = 0.18 + 0.08 * fract(s * 5.7);
+	c = mix(c, vec3(0.88, 0.62, 0.5), step(length((uv - cc) * vec2(aspect, 1.0)), r));
+	vec2 ac = vec2(0.62 - 0.25 * fract(s * 2.3), 0.0);
+	float ar = length((uv - ac) * vec2(aspect, 1.0));
+	c = mix(c, vec3(0.64, 0.72, 0.62), step(ar, 0.42) * step(0.27, ar));
+	c = mix(c, vec3(0.9, 0.76, 0.42), step(abs(uv.y - 0.22 - 0.5 * fract(s * 1.9)), 0.012) * step(0.1, uv.x) * step(uv.x, 0.9));
+	c *= 0.97 + 0.03 * gnoise(uv * 200.0);
+	return c;
+}
+
+// 11: botanisk affisch: en kvist med blad (och en blomma ibland) på gräddvitt papper
+vec3 botanical(vec2 uv) {
+	vec3 c = vec3(0.94, 0.92, 0.86);
+	float s = seed * 3.77;
+	float bend = 0.08 * sin(s * 6.0);
+	float sx = 0.5 + bend * (uv.y - 0.5) * 2.0;
+	float stem = step(abs(uv.x - sx), 0.006) * step(0.12, uv.y) * step(uv.y, 0.82);
+	vec3 leaf = vec3(0.46, 0.6, 0.42);
+	for (int i = 0; i < 7; i++) {
+		float fi = float(i);
+		float y = 0.2 + fi * 0.09;
+		float side = mod(fi, 2.0) * 2.0 - 1.0;
+		vec2 lc = vec2(0.5 + bend * (y - 0.5) * 2.0 + side * 0.085, y + 0.03);
+		vec2 d = uv - lc;
+		float a = side * 0.6;
+		vec2 rd = vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a));
+		float l = step(length(rd * vec2(aspect, 1.0) / vec2(0.1, 0.035)), 1.0);
+		c = mix(c, leaf * (0.9 + 0.15 * step(0.0, rd.y)), l);
+	}
+	c = mix(c, vec3(0.38, 0.5, 0.36), stem);
+	if (fract(s) > 0.5) {
+		vec2 fc = vec2(0.5 + bend * 0.64, 0.84);
+		float fl = step(length((uv - fc) * vec2(aspect, 1.0)), 0.06);
+		c = mix(c, vec3(0.93, 0.68, 0.66), fl);
+		c = mix(c, vec3(0.95, 0.85, 0.5), step(length((uv - fc) * vec2(aspect, 1.0)), 0.02));
+	}
+	c *= 0.97 + 0.03 * gnoise(uv * 200.0);
+	return c;
+}
+
 void fragment() {
 	vec2 uv = UV;
 	uv.y = 1.0 - uv.y;
@@ -335,7 +381,7 @@ void fragment() {
 	int sj = int(subject + 0.5);
 	float silver = 0.0;
 	// målat: kanterna är penseldrag, inte linjer (förskjut bildkoordinaterna med brus)
-	if (sj != 2 && sj != 4 && sj != 7) {
+	if (sj != 2 && sj != 4 && sj != 7 && sj < 10) {
 		uv += vec2(gnoise(p * 38.0) - 0.5, gnoise(p * 38.0 + 7.0) - 0.5) * 0.006;
 	}
 	if (sj == 0) c = landscape(uv, p);
@@ -346,6 +392,8 @@ void fragment() {
 	else if (sj == 6) c = reclining(uv, p);
 	else if (sj == 7) c = cross_collection(uv, p, silver);
 	else if (sj == 8 || sj == 9) c = devotional(uv, sj == 8);
+	else if (sj == 10) c = abstract_print(uv);
+	else if (sj == 11) c = botanical(uv);
 	else {
 		// 4: porträttfoto (journalfoto): samma gestalt, sepia, korn och vinjett; ansiktet repat
 		vec3 pc = portrait(uv, p);
@@ -354,12 +402,13 @@ void fragment() {
 		l += (gnoise(p * 240.0) - 0.5) * 0.08;
 		c = mix(vec3(0.1, 0.065, 0.035), vec3(0.82, 0.72, 0.55), clamp(l, 0.0, 1.0));
 	}
-	float painted = (sj == 2 || sj == 4 || sj == 7) ? 0.0 : 1.0;
+	float painted = (sj == 2 || sj == 4 || sj == 7 || sj >= 10) ? 0.0 : 1.0;
+	float age = sat(aged);
 	// penselstruktur och fernissan som gulnat och mörknat, mest där den lagts tjockt
 	float br = strokes(p * 4.0, 60.0);
 	c *= 1.0 + (br - 0.5) * 0.12 * painted;
 	vec3 varnish = vec3(0.92, 0.78, 0.5);
-	c = mix(c, c * varnish * 0.85, painted * (0.5 + 0.3 * fbm2(p * 3.0)));
+	c = mix(c, c * varnish * 0.85, painted * (0.15 + age * (0.35 + 0.3 * fbm2(p * 3.0))));
 	// krakelyr: oljefärgen spricker i oregelbundna celler (avstånd till närmaste cellkant), fint och svagt
 	vec2 cg = p * 55.0;
 	vec2 ci = floor(cg);
@@ -377,16 +426,16 @@ void fragment() {
 	float edge = sqrt(d2) - sqrt(d1);
 	float crack = smoothstep(0.06, 0.0, edge) * painted * smoothstep(0.35, 0.65, fbm2(p * 2.0 + 3.0));
 	crack *= smoothstep(0.6, 0.15, fwidth(cg.x)); // på håll smälter sprickorna ihop till en ton, inte prickar
-	c *= 1.0 - crack * 0.22;
+	c *= 1.0 - crack * 0.22 * age;
 	// fukt: rand efter vatten som runnit in uppifrån, mögelprickar
 	float wet = fbm4(vec2(p.x * 2.0, p.y * 0.8) + seed * 3.0) + (uv.y - 0.6) * 0.6;
-	float tide = smoothstep(0.6, 0.62, wet) - smoothstep(0.62, 0.66, wet);
-	c = mix(c, c * vec3(0.7, 0.55, 0.35), sat(smoothstep(0.62, 0.8, wet)) * 0.5);
+	float tide = (smoothstep(0.6, 0.62, wet) - smoothstep(0.62, 0.66, wet)) * age;
+	c = mix(c, c * vec3(0.7, 0.55, 0.35), sat(smoothstep(0.62, 0.8, wet)) * 0.5 * age);
 	c *= 1.0 - tide * 0.35;
 	// mögel: mjuka fläckar i klungor där fukten varit, tätare prickar bara nära
 	float mold = smoothstep(0.62, 0.82, fbm4(p * 3.0 + 11.0)) * smoothstep(0.45, 0.75, wet);
 	float mdots = smoothstep(0.7, 0.8, gnoise(p * 60.0)) * smoothstep(0.4, 0.1, fwidth(p.x * 60.0));
-	c = mix(c, vec3(0.3, 0.3, 0.22), mold * (0.35 + 0.35 * mdots));
+	c = mix(c, vec3(0.3, 0.3, 0.22), mold * (0.35 + 0.35 * mdots) * age);
 	// dammet: grått och luddigt, tjockast upptill och i kanterna; där handen dragit (wipe) är det borta
 	float d = dust * 1.2 * (0.75 + 0.25 * smoothstep(0.3, 1.0, uv.y)) * (0.85 + 0.3 * fbm4(p * 10.0));
 	d = min(1.0, d + 0.25 * smoothstep(0.38, 0.5, max(abs(uv.x - 0.5), abs(uv.y - 0.5))));

@@ -18,7 +18,12 @@
    "penetration": 24,
    "sound": "gunshot",
    "db": -4
-  }
+  },
+  "light_life": {
+   "clouds": 0.12,
+   "flare": 0.5
+  },
+  "dust": 0.35
  },
  "views": [
   {

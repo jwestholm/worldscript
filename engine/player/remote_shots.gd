@@ -71,8 +71,9 @@ func setup(main_node: Node) -> void:
 	_dot_ctl.draw.connect(_draw_dots)
 	dl.add_child(_dot_ctl)
 	add_child(dl)
-	# en kamera som letar hål ser all rörelse som nya hål: inga ständiga animationer (tv-bilden, porträttens ögon)
-	RenderingServer.global_shader_parameter_set("ws_still", 1.0)
+	# --still: inga ständiga animationer (tv-bilden, ögon, flytande text) för en värd vars kamera ser rörelse som hål.
+	# Standard är levande bild: frysningen med bakåtspolning gör att kameran ser samma bild före och efter skottet.
+	RenderingServer.global_shader_parameter_set("ws_still", 1.0 if "--still" in OS.get_cmdline_user_args() else 0.0)
 	_thread = Thread.new()
 	_thread.start(_read_loop)
 	print("[WS] READY")

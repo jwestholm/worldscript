@@ -50,6 +50,7 @@ def pa(r, wall, along, ut, kind, variant, y, rot_extra=0, **data):
 
 
 def tavla(r, wall, along, sub=0, y=1.55, w=0.6, h=0.45, v=0, **kw):
+    v = 8 if v == 0 else 9   # smala nya ramar (vit, ljus ek), inte de gamla förgyllda
     x, z = mot(r, wall, along, 0.01)
     return r.put("picture", x, z, ROT[wall], v, hang_y=y, dust=0.0, pane=True, subject=sub, width_m=w, height_m=h, **kw)
 
@@ -84,7 +85,7 @@ def hotell() -> dict:
         pa(r, "w", z + (0.13 if z < 3 else -0.13), 0.42, "home_vessel", 3, 0.55)
     tavla(r, "w", 3.3, sub=0, y=1.6, w=1.1, h=0.6, v=0)
     tavla(r, "w", 2.0, sub=3, y=1.6, w=0.3, h=0.4, v=0)
-    tavla(r, "w", 4.6, sub=4, y=1.6, w=0.3, h=0.4, v=0)
+    tavla(r, "w", 4.6, sub=11, y=1.6, w=0.3, h=0.4, v=0)
     r.put("home_lamp", 0.4, 0.95, 0, 0, color=SHADE_WHITE)        # golvlampa i hörnet vid fönstret
     # --- kafébord vid västra fönstret med två skalstolar
     r.put("home_table", 1.2, 1.15, 0, 3)
@@ -284,7 +285,7 @@ def fest() -> dict:
         pa(m, "s", along, ut, "home_vessel", kv, 0.48)
     tavla(m, "s", 4.15, sub=3, y=1.55, w=0.6, h=0.45, v=0)
     m.put("home_vessel", 1.1, 5.55, 0, 10, size=1.7)
-    tavla(m, "e", 3.5, sub=4, y=1.6, w=0.45, h=0.6, v=0)
+    tavla(m, "e", 3.5, sub=10, y=1.6, w=0.45, h=0.6, v=0)
     klocka(m, "n", 0.95, y=1.95, rim="white", time="20:45")
     fonster(m, curtain=LINEN)
 
@@ -390,8 +391,8 @@ def butik() -> dict:
         r.counter_item("e", along, kind, kv, depth=depth, **extra)
     r.put("home_lamp", 6.55, 5.1, 0, 0, color=SHADE_YELLOW)       # golvlampa till salu vid disken
     r.put("home_vessel", 6.6, 2.4, 0, 10, size=1.4)
-    for along, y, sub, w, h in ((0.95, 1.45, 0, 0.4, 0.3), (1.55, 1.7, 3, 0.6, 0.45), (2.15, 1.4, 4, 0.3, 0.4),
-                                (3.1, 1.75, 0, 0.5, 0.35), (4.3, 1.75, 2, 0.5, 0.35)):
+    for along, y, sub, w, h in ((0.95, 1.45, 0, 0.4, 0.3), (1.55, 1.7, 3, 0.6, 0.45), (2.15, 1.4, 11, 0.3, 0.4),
+                                (3.1, 1.75, 0, 0.5, 0.35), (4.3, 1.75, 10, 0.5, 0.35)):
         tavla(r, "e", along, sub=sub, y=y, w=w, h=h, v=0)
     klocka(r, "e", 2.15, y=2.05, rim="white", time="11:05")
     klocka(r, "e", 3.7, y=1.8, rim="oak", time="04:40")
@@ -416,7 +417,7 @@ def butik() -> dict:
     pa(r, "w", 4.4, 0.42, "home_decor", 6, 0.52)
     r.put("home_lamp", 0.4, 5.05, 0, 0, color=SHADE_YELLOW)
     for along, y, sub, w, h, fv in ((0.55, 1.5, 0, 0.35, 0.45, 0), (1.05, 1.65, 3, 0.55, 0.4, 1),
-                                    (1.5, 1.4, 4, 0.25, 0.35, 0), (2.1, 1.35, 0, 0.45, 0.3, 1), (2.45, 1.85, 2, 0.5, 0.35, 0),
+                                    (1.5, 1.4, 11, 0.25, 0.35, 0), (2.1, 1.35, 0, 0.45, 0.3, 1), (2.45, 1.85, 10, 0.5, 0.35, 0),
                                     (3.0, 1.45, 0, 0.6, 0.45, 0), (3.7, 1.5, 3, 0.35, 0.3, 1), (4.3, 1.45, 0, 0.3, 0.4, 0)):
         tavla(r, "w", along, sub=sub, y=y, w=w, h=h, v=0 if fv == 0 or along > 3 else 1)
     klocka(r, "w", 1.65, y=2.0, rim="oak", time="02:50")

@@ -82,3 +82,13 @@ gardiner. Smala rum med liten skala kan lyfta duken med `screen_bottom_m` (arbet
 fönstret syns). En vy: `{"name": "Köket", "screen": [15.75, 11.45], "toward": [19.4, 11.45], "scale": 2.7}`;
 golvhöjden mäts på några ställen in i rummet. Testet `skjutbanevy` kontrollerar skalan och att skottet går
 dit man siktar (Camera3D.project_ray_normal tar inte med frustum_offset, därför RangeView.ray).
+
+## Liv i bilden, inga människor
+
+- `player.light_life` (`engine/presentation/light_life.gd`): moln som drar förbi (solen och fönsterljuset varierar
+  några procent över en halv minut) och mjuka linsreflexer från lampor och fönster i bild, som skyms när något står
+  framför. Tv:n visar sjön, väderkartan och havet med en segelbåt, och byter kanal ungefär var 24:e sekund.
+- Med värdens `--still` står allt still (om kameran skulle se rörelse som hål).
+- Inga människor, inte ens i tavlorna: motiven är landskap, huset 1912, abstrakt och botanisk affisch
+  (`banlib.PEOPLE_FREE`), i smala nya ramar (picture-varianterna 8 och 9). `banlib` vägrar spara en bana med
+  tavlor med människor eller figurer, och testet `PANG2!: inga människor` kontrollerar alla tio banor.

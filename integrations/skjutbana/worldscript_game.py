@@ -111,6 +111,8 @@ class WorldScriptGame:
         extra = os.environ.get("WORLDSCRIPT_GODOT_ARGS", "").split()   # t.ex. "--audio-driver Dummy" i tester
         args = [godot, *extra, "--path", str(ws), "--", "--demo", demo, "--window", window, "--stdin-shots",
                 "--colorsafe", colorsafe]
+        if str(self._opt("still", "false")).lower() in ("1", "true", "yes", "ja"):
+            args.append("--still")   # inga ständiga animationer, om kameran ser rörelse som hål
         log_dir = Path("/data/skjutbana")
         if not log_dir.is_dir() or not os.access(log_dir, os.W_OK):
             log_dir = Path(tempfile.gettempdir())

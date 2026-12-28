@@ -643,7 +643,7 @@
         0.7826
        ],
        "rot_deg": 90,
-       "variant": 0,
+       "variant": 9,
        "data": {
         "hang_y": 1.55,
         "dust": 0.0,
@@ -1102,7 +1102,7 @@
         0.5435
        ],
        "rot_deg": -90,
-       "variant": 0,
+       "variant": 8,
        "data": {
         "hang_y": 1.6,
         "dust": 0.0,
@@ -1284,7 +1284,7 @@
         0.9978
        ],
        "rot_deg": 180,
-       "variant": 0,
+       "variant": 9,
        "data": {
         "hang_y": 1.55,
         "dust": 0.0,
@@ -1302,7 +1302,7 @@
         0.9978
        ],
        "rot_deg": 180,
-       "variant": 0,
+       "variant": 8,
        "data": {
         "hang_y": 1.55,
         "dust": 0.0,
@@ -1344,12 +1344,12 @@
         0.413
        ],
        "rot_deg": 90,
-       "variant": 0,
+       "variant": 9,
        "data": {
         "hang_y": 1.6,
         "dust": 0.0,
         "pane": true,
-        "subject": 2,
+        "subject": 11,
         "width_m": 0.6,
         "height_m": 0.45,
         "tilt_deg": -0.3
@@ -1382,7 +1382,7 @@
         0.0022
        ],
        "rot_deg": 0,
-       "variant": 0,
+       "variant": 8,
        "data": {
         "hang_y": 1.7,
         "dust": 0.0,

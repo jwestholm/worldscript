@@ -1842,6 +1842,7 @@ func _interior_light(root: Node3D, spec: Dictionary, O: Vector3, style: Object, 
 		l.spot_attenuation = 1.3
 		l.shadow_enabled = false
 		l.light_volumetric_fog_energy = 2.0
+		l.add_to_group("ws_window_light") # (engine/presentation/light_life.gd: moln som drar förbi, bländning)
 		var pos := Vector3(c2.x, float(w["y1"]) - 0.15, c2.y) + inward * (float(w["t"]) * 0.5 + 0.05) - O
 		l.position = pos
 		root.add_child(l)

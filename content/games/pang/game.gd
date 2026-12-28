@@ -803,9 +803,9 @@ func _pop(at: Vector3, text: String, note: String) -> void:
 	tw.tween_callback(l.queue_free)
 
 
-## Styrs spelet av en skjutbana (värdprotokollet)? Då ska det röra sig så lite som möjligt utöver det skotten gör.
+## Stillbild (värdens --still): det ska röra sig så lite som möjligt utöver det skotten gör.
 func _calm() -> bool:
-	return main != null and main.has_node("RemoteShots")
+	return main != null and main.has_node("RemoteShots") and "--still" in OS.get_cmdline_user_args()
 
 
 func _pop_center(title: String, sub: String) -> void:

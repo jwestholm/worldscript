@@ -1141,6 +1141,32 @@ func _test_pang_banor() -> void:
 			if int(r.get("view", -1)) < 0 or int(r.get("view", -1)) >= nv:
 				bad.append("%s: rummet %s saknar vy" % [w, String(r.get("name", ""))])
 	_ok(banor.size() == 10 and bad.is_empty(), "PANG2!: tio banor med världar och en vy per rum %s" % [bad])
+	# inga människor i PANG2!: tavlorna bara med motiv utan människor, inga figurer
+	var people: Array[String] = []
+	for b: Dictionary in banor:
+		var wtxt := FileAccess.get_file_as_string("res://demos/pang/worlds/" + String(b.get("world", "")))
+		var wd: Dictionary = JSON.parse_string(wtxt)
+		for layer: Dictionary in wd.get("layers", []):
+			var br: Dictionary = (layer.get("params", {}) as Dictionary).get("by_room", {})
+			for rid: String in br:
+				for e: Dictionary in br[rid]:
+					var kd := String(e.get("kind", ""))
+					if kd == "picture" and not (int((e.get("data", {}) as Dictionary).get("subject", -1)) in [0, 3, 10, 11]):
+						people.append("%s/%s tavla %s" % [b["world"], rid, str((e.get("data", {}) as Dictionary).get("subject", -1))])
+					if kd in ["hunter", "soldier", "shadow_figure"]:
+						people.append("%s/%s %s" % [b["world"], rid, kd])
+	_ok(people.is_empty(), "PANG2!: inga människor, inte ens i tavlorna %s" % [people])
+	var LL := preload("res://engine/presentation/light_life.gd")
+	var ll: Object = LL.new()
+	ll.set("clouds", 0.12)
+	var lo := 1.0
+	var hi := 0.0
+	for k: int in 600:
+		var f: float = ll.call("cloud_factor", float(k) * 0.5)
+		lo = minf(lo, f)
+		hi = maxf(hi, f)
+	_ok(lo >= 0.879 and hi <= 1.0 and hi - lo > 0.08, "molnen: ljuset varierar mjukt mellan %.2f och %.2f" % [lo, hi])
+	(ll as Node).free()
 
 
 ## FRAMRYCKNING: fienderna (soldier-kinden) har kroppen som kapslar, strålen träffar dem rätt, kläderna syns för

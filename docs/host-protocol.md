@@ -14,6 +14,7 @@ processen över stdin/stdout. Inget nätverk används (kontraktet: inget nätver
 |---|---|
 | `--window X,Y,B,H` | ramlöst fönster med klientytan exakt där (skrivbordets bildpunkter), t.ex. värdens kalibrerade spelyta; med `--stdin-shots` även alltid överst (ett klick i värdens fönster under döljer inte spelet) |
 | `--stdin-shots` | läser skott och kommandon på stdin (`engine/player/remote_shots.gd`) |
+| `--still` | stillbild: inga ständiga animationer (om värdens kamera ser rörelse som hål) |
 | `--colorsafe <val>` | färglager över hela bilden så att en kamera ser kulhål (`engine/presentation/colorsafe.gd`), samma formel som skjutbanans colorsafe |
 | `--debug` | visar debugtexten (annars dold i demon med `player.hud = false`) |
 | `--bana N` | PANG2!: börja på bana N (1 = första) |
@@ -66,9 +67,11 @@ hål. Därför sparar WorldScript de visade bilderna de senaste 0,9 sekunderna (
 grafikkortet, kopierade där utan tillbakaläsning: ingen väntan i bildrutan) och visar under frysningen den bild som syntes `REWIND` före skottet: samma
 bild som kamerans bilder före skottet såg (mätt: den frysta bilden är bildpunkt för bildpunkt lika den levande).
 Skjutbanans skyttegrav gör likadant (assets/games/infinite_trench/3d/skjutbana_bridge.py). `WS_REWIND_PNG=fil` sparar den
-frysta bilden för felsökning. Med `--stdin-shots` sätts den globala shaderparametern `ws_still` = 1: inga ständiga
-animationer (tv-bilden står still, porträtten blinkar inte). Mätt i PANG2!: ingen bildpunkt ändras mellan två bilder
-när ingen skjuter (förut glittret i tv-bilden, 165 bildpunkter). Efter en träff (mätt i PANG2!): stilla efter 1 s
+frysta bilden för felsökning. Bilden lever som vanligt (tv-program, moln, linsreflexer): frysningen med bakåtspolning
+gör att kameran ser samma bild före och efter skottet. Om provet visar falska hål där något rör sig: `--still`
+(adaptern: `"still": true` i worldscript.json) sätter den globala shaderparametern `ws_still` = 1 och stänger av de
+ständiga animationerna (tv:n står på sjön, inga moln, beloppen står still). Mätt i PANG2! med `--still`: ingen
+bildpunkt ändras mellan två bilder när ingen skjuter. Efter en träff (mätt i PANG2!): stilla efter 1 s
 (tv:n) till 2 s (väggen: puts och damm faller); spelet låter kronbeloppen stå still i värdläge (rörlig text med
 mörk kontur liknar hål). Hur väl det fungerar med riktiga skott och kamerans fördröjning ska provas på banan.
 

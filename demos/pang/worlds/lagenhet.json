@@ -1973,7 +1973,7 @@
         "hang_y": 1.5,
         "dust": 0.0,
         "pane": true,
-        "subject": 1,
+        "subject": 10,
         "width_m": 0.4,
         "height_m": 0.5,
         "tilt_deg": -0.8

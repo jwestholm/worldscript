@@ -365,7 +365,7 @@ static func _ray_capsule(o: Vector3, d: Vector3, a: Vector3, b: Vector3, r: floa
 # --- bild ---
 
 func _calm() -> bool:
-	return main != null and main.has_node("RemoteShots")
+	return main != null and main.has_node("RemoteShots") and "--still" in OS.get_cmdline_user_args()
 
 
 func _build_ui() -> void:

@@ -357,6 +357,7 @@ static func light(pos: Vector3, energy: float, rng: float, on: bool) -> OmniLigh
 	lt.shadow_enabled = false
 	lt.position = pos
 	lt.visible = on
+	lt.add_to_group("ws_lamp_light") # (engine/presentation/light_life.gd: linsreflexer)
 	return lt
 
 

@@ -193,6 +193,10 @@ for _e in items['sovrum']:
 _n = 0
 for room, lst in items.items():
     for _e in lst:
+        if _e.get('kind') == 'picture' and int(_e.setdefault('data', {}).get('subject', -1)) not in (0, 3, 10, 11):
+            _e['data']['subject'] = [10, 11, 0][_n % 3]   # PANG2!: inga människor, inte ens i tavlor
+        if _e.get('kind') == 'picture':
+            _e['variant'] = 8 if _e.get('variant', 0) != 2 else 2   # nya smala ramar (svart, vit), inga förgyllda
         if _e.get('kind') == 'picture' and 'tilt_deg' not in _e.setdefault('data', {}):
             _n += 1
             _e['data']['tilt_deg'] = [0.6, -0.8, 0.4, -0.5, 0.9, -0.3][_n % 6]

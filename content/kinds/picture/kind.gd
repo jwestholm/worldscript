@@ -9,7 +9,7 @@ const Wear = preload("res://engine/presentation/wear.gd")
 const PictureNode = preload("res://content/kinds/picture/picture_node.gd")
 const SHADER = preload("res://content/kinds/picture/picture.gdshader")
 
-## variant: [bredd, höjd, ramens bredd, ramens djup, material, färg, motiv, glas]
+## variant: [bredd, höjd, ramens bredd, ramens djup, material, färg, motiv, glas, (slitage, standard 0,85)]
 const VARIANTS := [
 	[0.74, 0.54, 0.075, 0.05, "brass", [0.52, 0.42, 0.22], 0, 0.0],
 	[0.44, 0.58, 0.085, 0.055, "wood", [0.22, 0.14, 0.09], 1, 0.0],
@@ -19,6 +19,8 @@ const VARIANTS := [
 	[0.86, 0.41, 0.065, 0.05, "wood", [0.17, 0.105, 0.065], 6, 0.0], # mörk bred oljeram
 	[0.70, 0.75, 0.083, 0.06, "brass", [0.66, 0.49, 0.22], 7, 0.0], # förgylld samlarram
 	[0.24, 0.31, 0.025, 0.027, "wood", [0.15, 0.095, 0.061], 4, 1.0], # litet porträttfoto
+	[0.50, 0.70, 0.022, 0.025, "paint", [0.93, 0.93, 0.91], 10, 1.0, 0.05], # smal vit ram, ny (affisch)
+	[0.50, 0.70, 0.024, 0.028, "wood", [0.78, 0.64, 0.46], 11, 1.0, 0.05], # smal ljus ekram, ny (affisch)
 ]
 
 
@@ -51,7 +53,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 			_frame_beads(st, w, h, fw, fd)
 		var m := ArrayMesh.new()
 		# ytnamnet är brottmaterialet (docs/breakable-kinds.md)
-		Geo.commit(st, m, Wear.material(style, spec[4], spec[5], 0.85), "gilt" if spec[4] == "brass" else "wood")
+		Geo.commit(st, m, Wear.material(style, spec[4], spec[5], float(spec[8]) if spec.size() > 8 else 0.85), "gilt" if spec[4] == "brass" else "wood")
 		return m)
 	var fmi := MeshInstance3D.new()
 	fmi.mesh = fm
@@ -113,6 +115,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	cmi.set_instance_shader_parameter("aspect", w / h)
 	cmi.set_instance_shader_parameter("dust", float(p.get("dust", 0.7)) * rs.rng(0.8, 1.1))
 	cmi.set_instance_shader_parameter("glass", float(spec[7]))
+	cmi.set_instance_shader_parameter("aged", 0.0 if spec.size() > 8 else 1.0) # de nya ramarna har nya tryck
 	hang.add_child(cmi)
 	# pane: en riktig glasruta framför bilden (kan krossas); bara när världen ber om den
 	if bool(p.get("pane", false)):
