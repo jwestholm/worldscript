@@ -81,8 +81,15 @@ def world(dist=DIST_M, season="summer", seed="0x5c4a", world_id="skjutprylar"):
             "atmosphere": {"ambient": 1.8, "fog_density": 0.01, "sun_elevation_deg": 48, "exposure": 1.3,
                            "ambient_color": [0.95, 0.96, 0.92], "ambient_sky": 0.4},
             "layers": layers, "rules": []}
-    if season != "summer":
-        w.pop("palette")   # sommarens ljusa gräs hör inte till vinter och höst
+    if season == "autumn":
+        # höstens egna färger (mörkt brunorange) är för mörka för skjutbanans kamera: ljust halmgult gräs och gula löv
+        w["palette"].update({"ground_a": [0.9, 0.86, 0.64], "ground_b": [0.94, 0.9, 0.7], "grass": [0.9, 0.86, 0.64],
+                             "grass_dry": [0.94, 0.88, 0.68], "moss_ground": [0.86, 0.84, 0.62],
+                             "leaf_a": [0.94, 0.7, 0.26], "leaf_b": [0.9, 0.6, 0.2], "broadleaf_a": [0.92, 0.66, 0.24],
+                             "broadleaf_b": [0.86, 0.56, 0.18], "bush": [0.76, 0.6, 0.26]})
+        w["atmosphere"].update({"ambient": 2.0, "exposure": 1.4})
+    elif season != "summer":
+        w.pop("palette")   # sommarens ljusa gräs hör inte till vinter och vår
         if season == "winter":   # snön är ljus nog (som vinterballongerna)
             w["atmosphere"] = {"ambient": 1.1, "fog_density": 0.008, "sun_elevation_deg": 30, "exposure": 0.9}
     return w

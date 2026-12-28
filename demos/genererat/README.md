@@ -39,3 +39,12 @@ Skjutprylar för två (game.skjutprylar, skjutbanans Skjutprylar) när meningen 
 Meningen kan ange avstånd ("30 meter", 10-45 m), "N skott" och årstid. Stationerna kommer ur
 `demos/skjutprylar/tools/mk_skjutprylar.py`. Bordshöjd och sidled anpassas efter vad duken visar på avståndet, så att
 marken syns under bordet och poängraden inte täcker prylarna. Vintern: 85-91 % bra för kameran, högst 7 % mörkt.
+
+Mål som dyker upp (game.pryljakt, PRYLJAKT) när meningen säger "dyker upp", "pekas ut", "pil", "reaktion", "på tid"
+eller "pryljakt":
+
+    python3 tools/text_to_game.py --name burkjakt "Prylar som dyker upp en i taget på ett bord 25 meter bort, fem sekunder, på hösten"
+
+Meningen kan ange avstånd, antal ("tio prylar", "5 mål"), sekunder för den första prylen ("fem sekunder", "2,5 sek",
+1,5-15 s; "snabbt" ger 3,5 s) och årstid. Samma bord och prylar som Skjutprylar. Hösten har ljust halmgult gräs:
+höstens egna bruna färger var för mörka för kameran (16 % bra), nu 38-86 % bra och högst 3 % mörkt.

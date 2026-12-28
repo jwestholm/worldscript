@@ -192,13 +192,14 @@ func shot(hit: Dictionary) -> void:
 func _finish_player() -> void:
 	active = ""
 	_point_at("")
-	var all := int(hits[player]) >= _calls_max()
+	# alla: varje utpekning träffad, eller alla prylar på bordet (fler utpekningar än prylar)
+	var all := int(hits[player]) >= mini(_calls_max(), (_station(player).get("targets", []) as Array).size())
 	if all:
 		score[player] = int(score[player]) + ALL_BONUS
 	var h := int(hits[player])
 	var avg := " • snitt %s s" % _sek(float(react[player]) / h) if h > 0 else ""
 	_phase("player_result", PLAYER_RESULT_S, "SPELARE %d: %d P" % [player, int(score[player])],
-		"%d/%d träffar%s%s" % [h, _calls_max(), avg, " • alla! +%d" % ALL_BONUS if all else ""], _pcol(player))
+		"%d/%d träffar%s%s" % [h, int(calls[player]), avg, " • alla! +%d" % ALL_BONUS if all else ""], _pcol(player))
 
 
 # ------------------------------------------------------------------ bild
@@ -235,6 +236,14 @@ func _make_arrow() -> Node3D:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = ARROW_COL
+	# mörk kontur (baksidan, lite större): pilen syns mot gräs, snö och höstlöv
+	var edge := StandardMaterial3D.new()
+	edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	edge.albedo_color = Color(0.12, 0.08, 0.05)
+	edge.cull_mode = BaseMaterial3D.CULL_FRONT
+	edge.grow = true
+	edge.grow_amount = 0.008
+	mat.next_pass = edge
 	var tip := CylinderMesh.new() # spetsen nedåt
 	tip.top_radius = 0.055
 	tip.bottom_radius = 0.0

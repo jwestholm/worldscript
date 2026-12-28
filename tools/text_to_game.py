@@ -6,9 +6,11 @@
     python3 tools/text_to_game.py "En stor lägenhet med vardagsrum, kök och sovrum där allt går sönder, gröna väggar"
     python3 tools/text_to_game.py "Ballongspel för två i en snöig park med gröna och gula ballonger, 15 var, snabba"
     python3 tools/text_to_game.py "Skjuta burkar på ett bord 30 meter bort, tre skott var, på vintern"
+    python3 tools/text_to_game.py "Prylar som dyker upp en i taget, tio prylar var, fyra sekunder, på hösten"
 
-Fyra spel ur katalogen: ballonger för två (game.ballonger: antal, färger, tid, missar, fart, storlek, årstid i
-parken), burkar och prylar på ett bord för två (game.skjutprylar: avstånd, skott, årstid), fiender (game.framryckning, bakgatan) eller allt-går-sönder (game.pang: rummen ur
+Fem spel ur katalogen: ballonger för två (game.ballonger: antal, färger, tid, missar, fart, storlek, årstid i
+parken), burkar och prylar på ett bord för två (game.skjutprylar: avstånd, skott, årstid), prylar som pekas ut en i
+taget på tid (game.pryljakt: "mål dyker upp", avstånd, antal, sekunder, årstid), fiender (game.framryckning, bakgatan) eller allt-går-sönder (game.pang: rummen ur
 demos/pang/tools/rumsmallar.py: vardagsrum, kök, sovrum, arbetsrum; storlek, väggfärg, köksluckor, tv, bokhyllor,
 lampor, växter). Skriver demos/genererat/<namn>/demo.json och worlds/ och säger hur man kör det. Deterministisk: samma
 mening ger samma demo. Tolkningen är enkla nyckelord. Den visar kedjan som en AI senare gör med katalogen som kontrakt
@@ -32,11 +34,15 @@ import banlib  # noqa: E402  (PANG2!:s banor: färgregeln, inga människor)
 import rumsmallar  # noqa: E402  (rum i valfri bredd)
 sys.path.insert(0, os.path.join(ROOT, "demos", "skjutprylar", "tools"))
 import mk_skjutprylar  # noqa: E402  (stationerna med bord och prylar)
+sys.path.insert(0, os.path.join(ROOT, "demos", "pryljakt", "tools"))
+import mk_pryljakt  # noqa: E402  (samma bord, en pryl i taget pekas ut)
 
 NUM = {"en": 1, "ett": 1, "två": 2, "tre": 3, "fyra": 4, "fem": 5, "sex": 6, "sju": 7, "åtta": 8, "nio": 9, "tio": 10,
        "ensam": 1, "par": 2, "några": 3, "många": 6}
 NUM_RE = r"(\d+|en|ett|två|tre|fyra|fem|sex|sju|åtta|nio|tio|några|många)"
 ENEMY = r"(fiende|fiender|fienden|soldat|soldater|motståndare|terrorist|terrorister|anfallare|banditer|bandit)"
+# mål dyker upp (PRYLJAKT): en pryl i taget, på tid ("hinner skjuta" hör till fiendemeningen och räknas inte)
+POPUP = r"dyker upp|pekas ut|pekar ut|\bpilen?\b|reaktion|reflex|snabbhet|innan tiden|på tid\b|tidsgräns"
 
 
 def number(word):
@@ -54,11 +60,13 @@ def understand(text):
         want.update(understand_balloons(t, notes))
         return want, notes
     rooms = re.search(r"lägenhet|vardagsrum|sovrum|kök|arbetsrum|kontor|villa|\brum\b|rummet", t)
-    if (re.search(r"burk|skjutpryl|nallebjörn", t) or
+    popup = bool(re.search(POPUP, t)) and not rooms
+    if (popup or re.search(r"burk|skjutpryl|nallebjörn|pryljakt", t) or
             (not rooms and re.search(r"(?:flask|pryl|grej|sak|nalle)\w*\b.{0,30}\b(?:bord|hylla|planka)", t))) \
             and not re.search(ENEMY, t):
-        want["template"] = "skjutprylar"
-        want.update(understand_cans(t, notes))
+        popup = popup or "pryljakt" in t
+        want["template"] = "pryljakt" if popup else "skjutprylar"
+        want.update(understand_cans(t, notes, popup))
         return want, notes
     if re.search(r"sönder|förstör|krossa|pang|vandalis", t) and not re.search(ENEMY, t):
         want["template"] = "pang"
@@ -143,9 +151,22 @@ def understand_balloons(t, notes):
     return out
 
 
-def understand_cans(t, notes):
-    """Skjutprylar: avstånd, skott per spelare, årstid (bordet står på en gräsmatta i parken)."""
+def understand_cans(t, notes, popup=False):
+    """Skjutprylar: avstånd, skott per spelare, årstid (bordet står på en gräsmatta i parken). PRYLJAKT (popup):
+    utpekningar per spelare och tiden för första prylen i stället för skott."""
     out = {}
+    if popup:
+        m = re.search(NUM_RE + r"\s+(?:\w+\s+)?(?:prylar|mål|utpekningar|gånger|burkar)", t)
+        out["calls"] = max(1, min(30, number(m.group(1)))) if m else 7
+        m = re.search(r"(\d+(?:[.,]\d+)?|" + NUM_RE[1:-1] + r")\s*(?:s\b|sek)", t)
+        ts = (float(m.group(1).replace(",", ".")) if m and m.group(1)[0].isdigit() else float(number(m.group(1)))) if m else 5.0
+        if m and not 1.5 <= ts <= 15.0:
+            notes.append("%s s går inte: mellan 1,5 och 15 s" % m.group(1))
+        out["time_s"] = max(1.5, min(15.0, ts))
+        if re.search(r"snabb|svår|stress", t) and not m:
+            out["time_s"] = 3.5
+        if out["calls"] > 7:
+            notes.append("sju prylar står på bordet: de som missas kan pekas ut igen")
     m = re.search(r"(\d+)\s*(?:m\b|meter)", t)
     d = int(m.group(1)) if m else 20
     if not m:
@@ -168,10 +189,16 @@ def build_cans(text, want, name, out):
     """Skjutprylar: stationerna ur demos/skjutprylar på valt avstånd och i vald årstid, game_data ur meningen."""
     seed = "0x" + hashlib.sha1(text.strip().encode()).hexdigest()[:6]
     world = mk_skjutprylar.world(want["dist"], want["season"], seed, re.sub(r"[^a-z0-9_]", "_", name.lower()))
+    if want["template"] == "pryljakt":
+        world["title"] = "Pryljakt"
     with open(os.path.join(out, "worlds", "garden.json"), "w") as f:
         json.dump(world, f, ensure_ascii=False, indent=1)
         f.write("\n")
-    demo = mk_skjutprylar.demo(want["dist"], want["shots"])
+    if want["template"] == "pryljakt":
+        demo = mk_pryljakt.demo(want["dist"], want["calls"], want["time_s"])
+        demo["game_data"]["time_min_s"] = min(3.0, want["time_s"])
+    else:
+        demo = mk_skjutprylar.demo(want["dist"], want["shots"])
     demo["summary"] = text
     return demo
 
@@ -313,13 +340,17 @@ def main():
         print("skrev %s/demo.json" % rel)
         print("kör:  godot4 --audio-driver Dummy --path . -- --demo res://%s/demo.json" % rel)
         return
-    if want["template"] == "skjutprylar":
+    if want["template"] in ("skjutprylar", "pryljakt"):
         demo = build_cans(a.text, want, name, out)
         with open(os.path.join(out, "demo.json"), "w") as f:
             json.dump(demo, f, ensure_ascii=False, indent=1)
             f.write("\n")
-        print("förstod: spel game.skjutprylar (två spelare), %d skott var, sju prylar på bord %.0f m bort, parken (%s)" % (
-            want["shots"], want["dist"], want["season"]))
+        if want["template"] == "pryljakt":
+            print("förstod: spel game.pryljakt (två spelare, mål dyker upp), %d prylar var, %s s för den första, bord %.0f m "
+                  "bort, parken (%s)" % (want["calls"], ("%.1f" % want["time_s"]).replace(".", ","), want["dist"], want["season"]))
+        else:
+            print("förstod: spel game.skjutprylar (två spelare), %d skott var, sju prylar på bord %.0f m bort, parken (%s)" % (
+                want["shots"], want["dist"], want["season"]))
         for n in notes:
             print("  -", n)
         print("skrev %s/demo.json" % rel)

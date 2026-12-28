@@ -1,0 +1,230 @@
+{
+ "demo": 1,
+ "title": "PRYLJAKT",
+ "summary": "Prylar som dyker upp en i taget på ett bord 25 meter bort, fem sekunder, på hösten",
+ "worlds_dir": "worlds",
+ "start_world": "garden.json",
+ "player": {
+  "eye_m": 1.65,
+  "walk_mps": 1.6,
+  "fly_mps": 4.0,
+  "radius_m": 0.3,
+  "quality": "High",
+  "hud": false,
+  "shoot": {
+   "_note": "luftgevär 4,5 mm (0,5 g, ca 175 m/s): ca 8 J, 0,09 Ns",
+   "energy_j": 8,
+   "impulse_ns": 0.09,
+   "penetration": 1,
+   "sound": "gunshot",
+   "db": -10
+  }
+ },
+ "range": {
+  "wall_distance_m": 6.3,
+  "screen_w_cm": 90,
+  "screen_h_cm": 70,
+  "screen_bottom_cm": 105,
+  "eye_cm": 165,
+  "scale": 1.0,
+  "_note": "skjutbanans mått och skala 1: skyttens riktiga vinklar, målen i verklig storlek 20 m bort"
+ },
+ "views": [
+  {
+   "name": "Station 1",
+   "screen": [
+    10.0,
+    30.7
+   ],
+   "toward": [
+    10.0,
+    12.0
+   ]
+  },
+  {
+   "name": "Station 2",
+   "screen": [
+    18.0,
+    30.7
+   ],
+   "toward": [
+    18.0,
+    12.0
+   ]
+  },
+  {
+   "name": "Station 3",
+   "screen": [
+    26.0,
+    30.7
+   ],
+   "toward": [
+    26.0,
+    12.0
+   ]
+  },
+  {
+   "name": "Station 4",
+   "screen": [
+    34.0,
+    30.7
+   ],
+   "toward": [
+    34.0,
+    12.0
+   ]
+  },
+  {
+   "name": "Station 5",
+   "screen": [
+    42.0,
+    30.7
+   ],
+   "toward": [
+    42.0,
+    12.0
+   ]
+  },
+  {
+   "name": "Station 6",
+   "screen": [
+    50.0,
+    30.7
+   ],
+   "toward": [
+    50.0,
+    12.0
+   ]
+  }
+ ],
+ "game": "res://content/games/pryljakt/game.gd",
+ "game_data": {
+  "distance_m": 25.0,
+  "stations": [
+   {
+    "view": 0,
+    "targets": [
+     "st0_mal0/at0",
+     "st0_mal0/at1",
+     "st0_mal1/at0",
+     "st0_mal0/at2",
+     "st0_mal2/at0",
+     "st0_mal0/at3",
+     "st0_mal0/at4"
+    ]
+   },
+   {
+    "view": 1,
+    "targets": [
+     "st1_mal0/at0",
+     "st1_mal0/at1",
+     "st1_mal1/at0",
+     "st1_mal0/at2",
+     "st1_mal2/at0",
+     "st1_mal0/at3",
+     "st1_mal0/at4"
+    ]
+   },
+   {
+    "view": 2,
+    "targets": [
+     "st2_mal0/at0",
+     "st2_mal0/at1",
+     "st2_mal1/at0",
+     "st2_mal0/at2",
+     "st2_mal2/at0",
+     "st2_mal0/at3",
+     "st2_mal0/at4"
+    ]
+   },
+   {
+    "view": 3,
+    "targets": [
+     "st3_mal0/at0",
+     "st3_mal0/at1",
+     "st3_mal1/at0",
+     "st3_mal0/at2",
+     "st3_mal2/at0",
+     "st3_mal0/at3",
+     "st3_mal0/at4"
+    ]
+   },
+   {
+    "view": 4,
+    "targets": [
+     "st4_mal0/at0",
+     "st4_mal0/at1",
+     "st4_mal1/at0",
+     "st4_mal0/at2",
+     "st4_mal2/at0",
+     "st4_mal0/at3",
+     "st4_mal0/at4"
+    ]
+   },
+   {
+    "view": 5,
+    "targets": [
+     "st5_mal0/at0",
+     "st5_mal0/at1",
+     "st5_mal1/at0",
+     "st5_mal0/at2",
+     "st5_mal2/at0",
+     "st5_mal0/at3",
+     "st5_mal0/at4"
+    ]
+   }
+  ],
+  "targets": [
+   {
+    "name": "MINIBURK",
+    "say": "",
+    "sub": "Liten men dryg",
+    "points": 225
+   },
+   {
+    "name": "LÄSKBURK",
+    "say": "",
+    "sub": "Klassikern",
+    "points": 125
+   },
+   {
+    "name": "GLASFLASKA",
+    "say": "GLASKROSS!",
+    "sub": "Krossbart glas",
+    "points": 175
+   },
+   {
+    "name": "GULDBURK",
+    "say": "GULD!",
+    "sub": "Helt onödigt blank",
+    "points": 300
+   },
+   {
+    "name": "NALLEBJÖRN",
+    "say": "NALLETRÄFF!",
+    "sub": "Lösa armar, mjuk landning",
+    "points": 250
+   },
+   {
+    "name": "BÖNBURK XXL",
+    "say": "",
+    "sub": "Stor. Inte smart.",
+    "points": 100
+   },
+   {
+    "name": "SARDINER",
+    "say": "",
+    "sub": "Låg profil",
+    "points": 275
+   }
+  ],
+  "calls": 7,
+  "time_s": 5.0,
+  "time_min_s": 3.0,
+  "time_step_s": 0.3,
+  "wait_s": [
+   1.0,
+   2.0
+  ]
+ }
+}
