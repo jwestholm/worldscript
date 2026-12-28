@@ -26,7 +26,8 @@ Ballongspel för två (game.ballonger, skjutbanans Pop the Balloon) när meninge
 
 Antal per spelare ("15 var", "20 ballonger"), färgerna i den ordning de nämns (ljusa nyanser kameran ser; röd blir
 korallrosa), powerups i en färg som skiljer sig, "N sekunder", "N missar", "N nivåer", snabba/lugna, stora/små,
-årstiden i parken (vinter/snö, höst, vår, annars sommar). Vinterparken: 90 % bra för kameran, 5 % mörkt.
+årstiden i parken (vinter/snö, höst, vår, annars sommar). Vinterparken: 90 % bra för kameran, 5 % mörkt. Höst och
+vår har ljusa färger (`season_look` i mk_skjutprylar.py): höstparken 68 % bra, vårparken 77 % (förut 27 och 41 %).
 
 `tva_fiender` är användarens exempelmening; testerna kontrollerar att dess game_data följer manifestet.
 På skjutbanan: en mapp med `worldscript.json` som pekar på demot (se `integrations/skjutbana/`).

@@ -212,10 +212,8 @@ def build_balloons(text, want, name, out):
     world["world_id"] = re.sub(r"[^a-z0-9_]", "_", name.lower())
     world["seed"] = "0x" + hashlib.sha1(text.strip().encode()).hexdigest()[:6]
     world["season"] = want["season"]
-    if want["season"] != "summer":
-        world.pop("palette", None)   # sommarens ljusa löv hör inte till vinter och höst
-        if want["season"] == "winter":   # snön är ljus nog: utan extra exponering bränns den och ballongerna ut
-            world["atmosphere"] = {"ambient": 1.1, "fog_density": 0.008, "sun_elevation_deg": 30, "exposure": 0.9}
+    # (vintern: snön är ljus nog, utan extra exponering bränns den och ballongerna ut)
+    mk_skjutprylar.season_look(world, want["season"])
     with open(os.path.join(out, "worlds", "parken.json"), "w") as f:
         json.dump(world, f, ensure_ascii=False, indent=1)
         f.write("\n")
