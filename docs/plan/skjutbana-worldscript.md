@@ -80,7 +80,8 @@ skjutprylar3d, pryljakt3d och framryckning igenom torrkörningen (`day_test.py -
   - burkar ("Skjuta burkar på ett bord 30 meter bort, tre skott var, på vintern")
   - mål som dyker upp ("Prylar som dyker upp en i taget på ett bord 25 meter bort, fem sekunder, på hösten")
   - fiender vid Säters paviljong ("Tre fiender som gömmer sig och kommer ut ur sjukhuset i Säter")
-  - `--selftest` prövar 18 meningar (exemplen och sådana som gått fel förut) plus antal, tider och hukande; körs i testsviten
+  - `--selftest` prövar 18 meningar (exemplen och sådana som gått fel förut) plus antal, tider och hukande;
+    körs i testsviten
   - Höst och vår var för mörka för kameran (16-27 % bra). Nu har hösten ljust halmgult gräs och våren sommarens ljusa
     gräs, både för burkarna och ballongerna (38-86 % bra, ingen vy markerad).
 - **PANG2!:**
