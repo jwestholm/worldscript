@@ -165,7 +165,7 @@ func _process(delta: float) -> void:
 		var phi := asin(clampf(thigh * sin(a) / maxf(shin, 0.01), -1.0, 1.0))
 		for s: String in ["l", "r"]:
 			_rx(s + "_hip", -a)
-			_rx(s + "_knee", a + phi)
+			_rx(s + "_knee", a + phi - 0.04 * cw) # gångens jämna knäböj (0,04) tas bort i huk
 			_rx(s + "_ankle", -phi)
 		(j["pelvis"] as Node3D).position.y -= (thigh + shin) - (thigh * cos(a) + shin * cos(phi))
 		(j["chest"] as Node3D).rotation.x += 0.3 * cw

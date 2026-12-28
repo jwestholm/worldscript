@@ -18,6 +18,10 @@ PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`)
 
 **När projektorn är på (ca 08:00):**
 
+Allt utan vapen i ett svep (ca 6 minuter, åtta steg, tabell på slutet):
+`cd /home/jw/skjutbana/skjutbana && python3 /home/jw/worldscript/integrations/skjutbana/day_test.py`. Torrkört i
+natt med `--dry`: alla åtta stegen OK. Stegen var för sig:
+
 1. `python3 integrations/skjutbana/live_check.py` (PANG2!). Kontrollera först att `[WS] WINDOW` i loggen visar
    spelytans läge och storlek utan `FEL`. Nio provskott utan vapen: skjutbanans träff mot
    WorldScripts `[WS] HIT`.
@@ -33,7 +37,7 @@ PANG2! (`pang2`), POP THE BALLOON 3D (`pop3d`), SKJUTPRYLAR 3D (`skjutprylar3d`)
 **Torrkört:** `integrations/skjutbana/live_check_dryrun.py` kör samma prov mot en låtsasskjutbana (samma API, kameran
 svarar alltid rätt). Det hittade två fel i `live_check` som hade fällt provet i morse, och båda är rättade: loggen
 skrivs om när ett spel startar (provet väntade förgäves på `PLAYABLE`), och medianen kraschade. Nu går pang2, pop3d,
-skjutprylar3d och pryljakt3d igenom torrkörningen.
+skjutprylar3d, pryljakt3d och framryckning igenom torrkörningen (`day_test.py --dry`: åtta steg, alla OK).
 
 **Nytt i natt:**
 

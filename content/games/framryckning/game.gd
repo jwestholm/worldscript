@@ -94,8 +94,8 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 	var best_e: Dictionary = {}
 	var best_zone := ""
 	for e: Dictionary in enemies:
-		if e["state"] == "down" or not is_instance_valid(e["node"]):
-			continue
+		if e["state"] == "down" or e["state"] == "wait" or not is_instance_valid(e["node"]):
+			continue # en fiende som inte dykt upp än kan inte träffas
 		var rig: Node = e["node"]
 		if not rig.has_method("hit_segments"):
 			continue

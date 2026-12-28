@@ -104,3 +104,6 @@ inte kameran. Kör det innan provet på den riktiga skjutbanan:
     python3 integrations/skjutbana/live_check_dryrun.py --game pryljakt3d --targets --n 7
     python3 integrations/skjutbana/live_check_dryrun.py --game framryckning --targets --n 6
 
+Hela dagens prov utan vapen i ett svep (alla spel, rutnät och mål, tabell på slutet): `day_test.py`, med `--dry`
+mot låtsasskjutbanan och `--only <spel>` för ett spel.
+

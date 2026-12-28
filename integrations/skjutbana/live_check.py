@@ -170,9 +170,13 @@ def main() -> int:
     if a.targets:
         lines = [g for r in rows for g in r.get("game", [])]
         if not any("[PRYL]" in g for g in lines):
-            # spel utan egna rader (FRAMRYCKNING): WorldScripts träffar och bom
-            print(f"spelet: {sum(1 for g in lines if '[WS] HIT' in g)} träffar "
-                  f"({', '.join(sorted(set(g.split()[3] for g in lines if '[WS] HIT' in g and len(g.split()) > 3))) or '-'}), "
+            # spel utan egna rader (FRAMRYCKNING): vad WorldScripts skott träffade, per slag ("-" = ingenting)
+            what = {}
+            for g in lines:
+                parts = g.split()
+                if "[WS] HIT" in g and len(parts) > 3:
+                    what[parts[3]] = what.get(parts[3], 0) + 1
+            print(f"spelet: {', '.join(f'{k} {v}' for k, v in sorted(what.items())) or 'inga träffrader'}, "
                   f"{sum(1 for g in lines if '[WS] MISS' in g)} bom", flush=True)
             return 0 if ok == len(rows) else 1
         hits = sum(1 for g in lines if "träff" in g and "kantträff" not in g)

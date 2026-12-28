@@ -1209,7 +1209,7 @@ func _test_framryckning() -> void:
 	for sg: Array in rig.call("hit_segments"):
 		top_c = maxf(top_c, (sg[1] as Vector3).y)
 	var foot1: float = (rig.get("j")["l_ankle"] as Node3D).global_position.y
-	_ok(top_c < top - 0.5 and absf(foot1 - foot0) < 0.04, "fienden hukar: huvudet %.2f m upp (stående %.2f), foten %.2f -> %.2f m" % [top_c, top, foot0, foot1])
+	_ok(top_c < top - 0.5 and absf(foot1 - foot0) < 0.015, "fienden hukar: huvudet %.2f m upp (stående %.2f), foten %.2f -> %.2f m" % [top_c, top, foot0, foot1])
 	rig.free()
 	var CS := preload("res://engine/presentation/colorsafe.gd")
 	var lv: float = CS.camera_level(Color(0.5, 0.57, 0.62))
