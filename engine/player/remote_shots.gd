@@ -48,6 +48,11 @@ var _blend: Array[TextureRect] = [] # fler sparade bilder ovanpå _still, med an
 var _dots: Array[Vector4] = [] # testhål: x, y, värdens bredd, höjd
 var _dot_r: Array[float] = []
 var _dot_d: Array[float] = [] # hur mörkt (0-1, svart med den andelen över bilden, som värdens); -1 = helmörkt (8, 8, 8)
+var _dot_t: Array[float] = [] # när testhålet kom (klockan)
+## Den frysta bildens äldsta sparade bild (klockan): testhål som fanns då finns redan i den (bildkopian tar hela
+## fönstret, testhålen också) och ritas inte en gång till, annars blir ett halvgenomskinligt hål mörkare vid varje
+## frysning och ser ut som ett nytt hål (NATTRONDEN 2026-12-30: gamla graderade prickar blev kandidater i varje skott)
+var _still_t := -1.0
 var _dot_ctl: Control = null
 var _slots: Array[RID] = [] # texturer på grafikkortet (ringen)
 var _slot_t: Array[float] = []
@@ -204,12 +209,14 @@ func handle(ln: String) -> void:
 				_dots.append(Vector4(float(a[1]), float(a[2]), maxf(float(a[3]), 1.0), maxf(float(a[4]), 1.0)))
 				_dot_r.append(float(a[5]) if a.size() > 5 else 2.4)
 				_dot_d.append(clampf(float(a[6]), 0.0, 1.0) if a.size() > 6 else -1.0)
+				_dot_t.append(_clock)
 				_dot_ctl.queue_redraw()
 				print("[WS] DOTS %d" % _dots.size())
 		"DOTS":
 			_dots.clear()
 			_dot_r.clear()
 			_dot_d.clear()
+			_dot_t.clear()
 			_dot_ctl.queue_redraw()
 			print("[WS] DOTS 0")
 		"QUIT":
@@ -220,6 +227,8 @@ func handle(ln: String) -> void:
 func _draw_dots() -> void:
 	var size := _dot_ctl.size
 	for i: int in _dots.size():
+		if _frozen_until > 0.0 and _still_t > -50.0 and _dot_t[i] < _still_t - 0.05:
+			continue # finns redan i frysbilden
 		var d: Vector4 = _dots[i]
 		var k := size.x / d.z
 		_dot_ctl.draw_circle(Vector2(d.x / d.z * size.x, d.y / d.w * size.y), maxf(_dot_r[i] * k, 1.0), Color8(8, 8, 8) if _dot_d[i] < 0.0 else Color(0, 0, 0, _dot_d[i]))
@@ -255,6 +264,8 @@ func _freeze(t: float, age: float = 0.0) -> void:
 		get_tree().paused = true
 		_freeze_clock = _clock
 		var shown := _rewound(_clock - age - rewind_s)
+		if _dot_ctl != null:
+			_dot_ctl.queue_redraw()
 		print("[WS] FROZEN %.3f at %d rewind %.0f ms (bildkopia %.1f ms)" % [t, Time.get_ticks_msec(), shown * 1000.0, grab_ms])
 	_frozen_until = _clock + freeze_s
 
@@ -278,6 +289,9 @@ func _rewound(at: float) -> float:
 					picks.append(i)
 			if picks.is_empty():
 				picks = [bk]
+		_still_t = 1e9
+		for i: int in picks:
+			_still_t = minf(_still_t, float(_slot_t[i]))
 		var texs: Array = []
 		for i: int in picks:
 			var t := Texture2DRD.new()
@@ -295,6 +309,7 @@ func _rewound(at: float) -> float:
 		if absf(float(r[0]) - at) < absf(float(best[0]) - at):
 			best = r
 	_still.texture = ImageTexture.create_from_image(best[1] as Image)
+	_still_t = float(best[0])
 	if OS.has_environment("WS_REWIND_PNG"): # felsökning: den frysta bilden som fil
 		(best[1] as Image).save_png(OS.get_environment("WS_REWIND_PNG"))
 	_still.visible = true
@@ -406,6 +421,9 @@ func _keep(at: float, img: Image, xf: Variant = null) -> void:
 
 func _thaw() -> void:
 	_frozen_until = -1.0
+	_still_t = -1.0
+	if _dot_ctl != null:
+		_dot_ctl.queue_redraw()
 	get_tree().paused = false
 	_still.visible = false
 	_still.texture = null
