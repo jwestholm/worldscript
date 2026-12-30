@@ -1,0 +1,15 @@
+{
+ "catalog": 1,
+ "id": "mannequin",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Skyltdocka i en klädbutik: slät ansiktslös plast (vit eller grå) i tröja och byxor, på en fot med stång. Huvud och armar lossnar när de träffas. Variant 0 rak, 1 hand på höften, 2 utan huvud, 3 omkullvält på golvet.",
+ "tags": ["shop", "mannequin", "clothes", "mall", "interior", "breakable"],
+ "footprint_m": [0.5, 0.4],
+ "solid": true,
+ "height_m": 1.78,
+ "variants": 4,
+ "params": {"grey": {"type": "bool", "default": false, "doc": "grå plast i stället för vit"}},
+ "break": {"material": "plastic", "anchor": "rest", "loose": ["plastic_head", "plastic_arms"], "mass_kg": 9, "value_sek": 0, "name": "Skyltdocka"}
+}

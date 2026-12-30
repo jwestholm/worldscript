@@ -150,8 +150,10 @@ def lines():
     import mk_skolan
     out = {}
     import mk_kulvert
+    import mk_gallerian
     for seq in ([mk_skolan.steps()] + list(mk_skolan.branches().values()) + [[mk_skolan.demo()["game_data"]["lost"]]]
-                + [mk_kulvert.steps()] + list(mk_kulvert.branches().values())):
+                + [mk_kulvert.steps()] + list(mk_kulvert.branches().values())
+                + [mk_gallerian.steps()] + list(mk_gallerian.branches().values())):
         for st in seq:
             sub = st.get("choose", st)
             if "voice" in sub and "text" in sub:

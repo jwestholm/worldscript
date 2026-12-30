@@ -112,7 +112,7 @@ def furniture():
         "gang3": [bulb("gang3", 37.6, 8), bulb("gang3", 37.6, 14), {"kind": "debris", "at": rel("gang3", 36.8, 11), "variant": 1}],
         "kors": [bulb("kors", 40.6, 19.0), {"kind": "old_cabinet", "at": rel("kors", 41.6, 19.0), "rot_deg": -90, "variant": 1},
                  {"kind": "cardboard_box", "at": rel("kors", 36.6, 23.3), "variant": 2}],
-        "trapp": [bulb("trapp", 44.5, 21), {"kind": "attic_stair", "at": rel("trapp", 46.5, 21), "rot_deg": -90, "params": {"h": FLOOR_H}}],
+        "trapp": [bulb("trapp", 44.5, 21), {"kind": "attic_stair", "at": rel("trapp", 46.5, 21), "rot_deg": -90, "data": {"h": FLOOR_H}}],
     }
     for room, x, z, rot in LOW_PIPES:
         by_room[room].append(low_pipe(room, x, z, rot))

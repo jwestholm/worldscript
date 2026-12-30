@@ -83,7 +83,16 @@ Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspe
   | Arm | armen lossnar, zombien går vidare. Räknas som en kroppsträff. |
 
 - **När zombien når fram:** den greppar dig, bilden blir röd och skakar, och du förlorar ett liv. Sedan raglar den
-  bakåt ett par meter och kommer igen. Du har 3 liv.
+  bakåt ett par meter och kommer igen, först långsamt (man hinner skjuta) och utan att rusa igen på 2,6 s. Du har 3 liv.
+- **Andrum:** efter varje död står rutten still i 2,5 s (`reload_s`), så att man hinner ladda om.
+- **Zombierna lever:** de som står och väntar går omkring några steg där de är. Huvudet vrids mot dig när de ser dig
+  (vakna, eller stående inom 9 m). När de rusar springer de (högst 3 m/s), med långa kliv och utan släpande ben.
+  Ett bakhåll vinglar ut ur bråten i knappt en sekund innan det rusar.
+- **Döden:** zombien viker sig och faller till golvet (på rygg om skottet kom framifrån, annars på magen), ett
+  dödsvrål (`zombie_death`, kort rossel vid huvudskott), en duns. Sedan ligger den helt still, plant på golvet.
+- **Plankdörren rivs:** en zombie bakom en plankdörr (`tear_s`) sliter loss slåarna och plankorna en i taget och
+  grymtar av ansträngning. Man ser den genom glipan och kan skjuta. Sedan slår den igenom resten och rusar.
+- **Huka:** under låga rör och kablar (`ducks`) sjunker kameran och reser sig efteråt.
 - **Förstörbart:** allt går sönder när det skjuts (lådor, glas, porslin, lampor, skyltar, mannekänger), men det ger
   inga poäng.
 - **Skjuta ut ljus:** lampor går sönder och rummet blir mörkare. Det är spännande, men svårare.
@@ -145,7 +154,7 @@ vägvalen, zombierna (Z1, Z2 …), skrämslarna (!) och det förstörbara.
 |---|---|---|---|---|
 | 1 Skolan (lätt) | Entré → kapprum → expedition → **lärarrum / skåpkorridor** → klassrum → korridor → aula → matsal → kök → luckan | lärarrummet (porslin, falsk skrämsel, ingen zombie) eller skåpkorridoren (vaktmästaren) | 6–7 | Uppropet i högtalarna. Genom glipan i köksdörrens plankor skymtar något; när du närmar dig bryter det igenom (bakhåll). Du tittar ned i luckan, slagen i röret, och hoppar. |
 | 2 Kulverten (byggd 30 december) | Schaktet under köket → låg kulvert → pumprummet → **smala gången / runt** → korsningen → trappan upp mot Gallerians lastkaj | smala gången (en krypare under rören, slagen i röret framför) eller runt (en gestalt längst bort som sedan kommer) | 4 | 2,05 m i tak, 1,6 m mellan väggarna, rör överallt. Lamporna bakom slocknar. Bakhåll ur lådorna i pumprummet. |
-| 3 Gallerian (mellan) | Lastkaj → släckt rulltrappa → torget → **klädbutik / upplyst gång** → food court → vaktrum → nödutgång | klädbutiken (mannekänger, en av dem är en zombie) eller gången (en krypare under en bänk) | 5–6 | Rulltrappan startar av sig själv, och en gestalt åker ned mot dig. |
+| 3 Gallerian (byggd 30 december) | Lastkajen → lagret (hyllrader) → servicegången → torget → klädbutikens fönster → vaktrummet | inget ännu | 6 | En kund går omkring längst bort i lagret och vänder sig mot dig. Bakhåll ur kartongerna. "Kära kunder, Gallerian stänger om femton minuter." Två går omkring långt bort på torget och kommer en i taget. I klädbutikens fönster står skyltdockor, och en av dem går rakt genom glaset. Krypare vid bänken, sedan knackar det i vaktrummets dörr. (Plan för senare: rulltrappan, food court, vägval.) |
 | 4 Sjukhuset (svår) | Förbindelsegången → pannrum → **arkivet / vinterträdgården** → sjukhuskorridor → pumprummet → trappan upp | arkivet (trångt, nära och snabba möten) eller vinterträdgården (glas överallt, långa siktlinjer) | 8–10 | Lamporna slocknar en efter en längs kulverten. I pumprummet står den sista i larmcentralens jacka. |
 
 Svårare nivåer: fler möten, kortare tid att skjuta, tunga zombier som tål 3 kroppsträffar, mörkare rum och glas

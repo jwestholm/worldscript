@@ -170,7 +170,7 @@ def furniture():
            {"kind": "picture", "at": rel("matsal", 18.5, 26.05), "variant": 0, "data": {"hang_y": 1.7}},
            {"kind": "kitchen_shelf", "at": rel("matsal", 23.7, 33.5), "rot_deg": -90, "variant": 1}],
         # köket: bänkar längs väggarna, ett högt skåp som går att välta, luckan i golvet vid väggen
-        "kok": [lamp("kok", 18.5, 37.5, 3), {"kind": "plank_door", "at": rel("kok", 20.5, 35.0), "variant": 1, "params": {"w": 0.9}},
+        "kok": [lamp("kok", 18.5, 37.5, 3), {"kind": "plank_door", "at": rel("kok", 20.5, 35.0), "variant": 1, "data": {"w": 0.9}},
                 {"kind": "kitchen_unit", "at": rel("kok", 18.0, 39.7), "rot_deg": 180, "variant": 0},
                 {"kind": "kitchen_sink", "at": rel("kok", 20.5, 39.7), "rot_deg": 180},
                 {"kind": "kitchen_hood", "at": rel("kok", 18.0, 39.8), "rot_deg": 180, "place": "wall"},
@@ -310,6 +310,12 @@ def branches():
     }
 
 
+def _gallerian_level():
+    sys.path.insert(0, HERE)
+    import mk_gallerian
+    return mk_gallerian.level()
+
+
 def _kulvert_level():
     sys.path.insert(0, HERE)
     import mk_kulvert
@@ -336,8 +342,8 @@ def demo():
                       "move_mps": 1.25, "time_s": 8, "body_hits": 2, "peek_m": 0.7, "peek_deg": 7, "grab_m": GRAB_M, "voice_dir": "res://demos/nattronden/audio/",
                       "lost": {"text": "LENA: Hallå? Svara! Hör du mig?", "voice": "lena_tyst"},
                       "steps": st, "branches": branches(),
-                      # banorna i följd: skolan (stegen ovan), sedan kulverten (mk_kulvert.py); liven följer med
-                      "levels": [{"world": "skolan.json"}, _kulvert_level()]},
+                      # banorna i följd: skolan (stegen ovan), kulverten (mk_kulvert.py), Gallerian (mk_gallerian.py); liven följer med
+                      "levels": [{"world": "skolan.json"}, _kulvert_level(), _gallerian_level()]},
     }
 
 
@@ -499,11 +505,12 @@ def check():
     errs = 0
     boxes = furniture_boxes()
     st = steps()
-    choose_i = next(i for i, s_ in enumerate(st) if "choose" in s_)
+    choose_i = next((i for i, s_ in enumerate(st) if "choose" in s_), -1)
     g0 = next(s_ for s_ in st if "go" in s_)
     start = (g0["go"][0][0] - ORIGIN[0], g0["go"][0][1] - ORIGIN[1])
     d0 = (1.0, 0.0)
-    for name, seq in [("väg " + b, st[:choose_i] + br + st[choose_i + 1:]) for b, br in branches().items()]:
+    ways = [("väg " + b, st[:choose_i] + br + st[choose_i + 1:]) for b, br in branches().items()] if choose_i >= 0 else [("vägen", st)]
+    for name, seq in ways:
         frames, meets, _sp, _d = simulate(seq, start, d0)
         seen = set()
         cam_boxes = [(k, c, hx - ZOMBIE_R + 0.08, hz - ZOMBIE_R + 0.08) for k, c, hx, hz in boxes]

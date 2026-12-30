@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "store_shelf",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Butikshylla (gondol) i en livsmedelsbutik eller ett lager: lackerade stolpar, perforerad rygg, fem hyllplan med prislister, varor i rader (kartonger i olika färger, burkar, flaskor). Varje vara är en egen del och flyger av när den träffas. Variant 0 torrvaror, 1 burkar och flaskor, 2 plundrad (glest, varor på golvet framför). Dubbelsidig med params.double.",
+ "tags": ["shop", "shelf", "store", "furniture", "interior", "breakable"],
+ "footprint_m": [1.25, 0.5],
+ "solid": true,
+ "height_m": 1.85,
+ "variants": 3,
+ "params": {
+  "condition": {"type": "num", "min": 0, "max": 1, "default": 0.7, "doc": "slitage (1 = mest slitet)"},
+  "double": {"type": "bool", "default": false, "doc": "dubbelsidig gondol (1 m djup, varor åt båda hållen)"}
+ },
+ "break": {"material": "metal", "anchor": "rest", "mass_kg": 60, "value_sek": 0, "name": "Butikshylla",
+  "loose": ["cardboard_0", "cardboard_1", "cardboard_2", "cardboard_3", "cardboard_4", "cardboard_5", "metal_cans", "glass_bottles", "plastic_label"]}
+}

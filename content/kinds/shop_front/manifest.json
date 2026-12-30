@@ -1,0 +1,20 @@
+{
+ "catalog": 1,
+ "id": "shop_front",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Skyltfönster i en galleria (i en bred dörröppning): aluminiumprofiler delar öppningen i fack med en tvärpost, varje glasruta krossas för sig. Skylt med butikens namn ovanför (kan vara tänd). Variant 0 helt med öppen dörr i mittfacket, 1 krossat (skärvor i ramarna och på golvet), 2 gallret nere.",
+ "tags": ["shop", "window", "glass", "mall", "interior", "breakable"],
+ "footprint_m": [3.0, 0.06],
+ "solid": false,
+ "height_m": 2.9,
+ "variants": 3,
+ "params": {
+  "w": {"type": "num", "min": 1.2, "max": 8, "default": 3.0, "doc": "öppningens bredd (m)"},
+  "sign": {"type": "string", "default": "", "doc": "butikens namn på skylten (tomt: ingen skylt)"},
+  "color": {"type": "array", "default": [0.8, 0.2, 0.15], "doc": "skyltens färg"},
+  "lit": {"type": "bool", "default": false, "doc": "skylten lyser (färgat sken på golvet framför)"}
+ },
+ "break": {"material": "metal", "anchor": "fixed", "loose": ["glass", "glass_shards"], "mass_kg": 80, "value_sek": 0, "name": "Skyltfönster"}
+}

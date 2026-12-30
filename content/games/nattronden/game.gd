@@ -22,7 +22,9 @@ extends CanvasLayer
 ##                                                      zombier, en i taget (nästa när förra är nere); start_at: där den
 ##                                                      står från början om den går dit "at" säger före mötet (figure)
 ##                                                      burst: bakhåll, bryter igenom det som står vid "burst": [x, z]
-##                                                      (en plankdörr, ett skåp) och rusar på en gång, utan förvarning
+##                                                      (en plankdörr, ett skåp) och rusar på en gång, utan förvarning;
+##                                                      "tear_s": sekunder den river plankorna först (grymtar, syns)
+##                                                      "params": till zombiens kind (t.ex. outfit_mesh)
 ##   Zombierna finns i byggnaden från början (de dyker aldrig upp ur tomma luften): de står vända mot "face" (stand),
 ##   hukar (crouch) eller ligger som döda på golvet (crawl) där "at" säger, och vaknar vid sitt möte (eller när de
 ##   blir skjutna). {"scare": "figure", "zombie": id, "to": [x, z], "s": 3.5} låter en sovande zombie gå någon
@@ -107,6 +109,7 @@ var _voice: AudioStreamPlayer = null
 var _black: ColorRect = null
 var _pitch := 0.0      # blicken upp/ned (radianer; turn-stegets "pitch" i grader)
 var _pitch_from := 0.0
+var _down := 0.0       # blicken ned mot en krypare nära fötterna (annars är den under bildens nederkant)
 var _later: Array = [] # [klocka, roll, punkt, db]: ljud som spelas senare (knackningarna)
 var _kicked := {} # entitet -> klockan när den sparkades (sparka inte samma sak varje bildruta)
 var _level := 0        # banan (game_data.levels): skolan, kulverten ...
@@ -335,7 +338,7 @@ func _on_flew(info: Dictionary) -> void:
 ## Höga skåp och hyllor som välter när man skjuter på dem (spelets regel: en kula rubbar inte ett skåp på riktigt,
 ## men här ska det gå): andra träffen i samma skåp, högt nog, knuffar det över ända åt skottets håll. Faller det på
 ## en zombie tar _on_fell hand om resten. Skåpen står mot väggar, så de tippar framåt, ut i rummet.
-const TOPPLE := {"old_cabinet": 1.0, "bookshelf": 0.8, "kitchen_shelf": 0.8, "locker": 0.9, "home_wardrobe": 1.0}
+const TOPPLE := {"old_cabinet": 1.0, "bookshelf": 0.8, "kitchen_shelf": 0.8, "locker": 0.9, "home_wardrobe": 1.0, "store_shelf": 0.7}
 var _topple_hits := {}
 
 
@@ -577,6 +580,7 @@ func _begin() -> void:
 	if _black != null:
 		_black.color.a = 0.0
 	_pitch = 0.0
+	_down = 0.0
 	_hold = 0.0
 	_later = []
 	_topple_hits = {}
@@ -795,8 +799,20 @@ func _place_camera(delta: float) -> void:
 	_duck = move_toward(_duck, want_d, 0.9 * maxf(delta, 0.0)) if delta > 0.0 else want_d
 	var pos := Vector3(base.x, _floor + eye - _duck + bob, base.y) + shake
 	cam.global_position = pos
+	# en krypare (eller en som snubblat) som kommer nära framför: man tittar ned mot den, så att den syns och går
+	# att skjuta; blicken går upp igen när den är nere
+	var want_dn := 0.0
+	for z: Dictionary in zombies:
+		if not _alive(z) or not (String(z["state"]) in ["crawl", "trip", "grab", "reel"] and (bool(z.get("crawling", false)) or String(z["state"]) in ["crawl", "trip"])):
+			continue
+		var zv: Vector2 = (z["pos"] as Vector2) - base
+		var ahead := zv.dot(_dir)
+		if ahead > 0.3:
+			want_dn = maxf(want_dn, clampf((4.0 - ahead) / 2.2, 0.0, 1.0) * 0.42)
+	_down = move_toward(_down, want_dn, 0.7 * maxf(delta, 0.0))
+	var pt := _pitch - _down
 	var look := Vector2(sin(atan2(_dir.x, _dir.y) + yaw_off), cos(atan2(_dir.x, _dir.y) + yaw_off))
-	cam.look_at(pos + Vector3(look.x * cos(_pitch), sin(_pitch), look.y * cos(_pitch)), Vector3.UP)
+	cam.look_at(pos + Vector3(look.x * cos(pt), sin(pt), look.y * cos(pt)), Vector3.UP)
 	if delta > 0.0 and main.has_method("_apply_range") and not rg.is_empty() and Engine.get_process_frames() % 30 == 0:
 		main.call("_apply_range")
 
@@ -1159,7 +1175,9 @@ func _burst(z: Dictionary) -> void:
 	_shake = maxf(_shake, 0.6)
 	z["state"] = "walk"
 	z["charged"] = true
+	z["base_speed"] = float(z["speed"])
 	z["speed"] = minf(float(z["speed"]) * CHARGE_X, RUN_MAX)
+	z["slow_t"] = 0.9 # vinglar ut ur bråten först (man hinner höja vapnet), sedan rusar den
 	z["bump_t"] = 1.6 # bråten den slog igenom flyger framför den: snubbla inte på den direkt
 	z["burst_at"] = _clock
 	z["groan_t"] = 2.5
