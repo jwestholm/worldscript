@@ -689,6 +689,8 @@ class WorldScriptGame:
     REGION_MIN_DARK = 0.02   # 30/12 kväll: ett zombieskott gav 0,023 (näst 0,009, brus 0,008) och missades med 0,025
     REGION_NOISE_K = 1.5     # och minst så många gånger bruset (99,9:e percentilen över hela den belysta ytan)
     REGION_UNIQUE_K = 2.0    # och tydligt mörkare än näst mörkaste fläcken i samma ruta
+    REGION_STRONG = 0.035
+    REGION_STRONG_K = 1.5
 
     def _ref_copy(self, ia):
         ref, crop = ia.ref, ia.ref_crop
@@ -730,6 +732,9 @@ class WorldScriptGame:
             lm[max(0, yy - 20):yy + 20, max(0, xx - 20):xx + 20] = 0.0
             d2 = -float(lm.min())
             ok = d >= max(self.REGION_MIN_DARK, self.REGION_NOISE_K * noise) and d >= self.REGION_UNIQUE_K * max(d2, 1e-6)
+            # en tydlig fläck (≥ 0,035) räcker med 1,5 gånger näst mörkaste: en liggande zombies ruta är bred och har
+            # fler brusfläckar (30/12: 0,031 mot 0,022 i en krypares ruta)
+            ok = ok or (d >= self.REGION_STRONG and d >= self.REGION_STRONG_K * max(d2, 1e-6) and d >= self.REGION_NOISE_K * noise)
             print(f"[WORLDSCRIPT] fiendens yta {rid}: mörkast {d:.3f}, näst {d2:.3f}, brus {noise:.3f} -> {'träff' if ok else 'nej'}", flush=True)
             g = _camera_to_game(xx + crop[0], yy + crop[1]) if ok else None
             if g is not None and (best is None or d > best[0]):

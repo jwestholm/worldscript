@@ -1321,7 +1321,9 @@
           ]
          ],
          "role": "larare",
-         "time_s": 7
+         "time_s": 7,
+         "dark": true,
+         "dark_m": 4.0
         }
        ]
       },

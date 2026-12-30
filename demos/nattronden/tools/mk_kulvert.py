@@ -220,7 +220,9 @@ def branches():
             {"wait": 1.5},
             {"go": P([(30.0, 3.5), (34.5, 3.5)])},
             {"encounter": [{"id": "k_runt", "start_at": W(37.1, 6.0), "at": W(37.1, 10.5), "face": W(37.1, 3.5),
-                            "path": P([(37.1, 5.0), (37.0, 3.6)]), "role": "larare", "time_s": 7}]},
+                            "path": P([(37.1, 5.0), (37.0, 3.6)]), "role": "larare", "time_s": 7,
+                            # skrämseln: mörk i gången (man anar en gestalt), ljuset tänds först 4 m bort med ett skrik
+                            "dark": True, "dark_m": 4.0}]},
             {"go": P([(34.5, 3.5), (37.1, 3.5), (37.1, 8.0), (37.1, 17.0), (37.1, 19.4), (39.0, 21.0)])},
         ],
     }

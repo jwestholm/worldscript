@@ -79,6 +79,13 @@ var _lean := 0.0 # utjämnad, -1..1
 var _room_l := 9.0 # fritt åt vänster och höger om dukens punkt (kika inte in i väggen)
 var _room_r := 9.0
 var _room_t := 0.0
+var _mv_prev := Vector3.ZERO   # rörelsemätning (ryck): förra kamerapos/yaw, fart och vinkelfart
+var _mv_v := 0.0
+var _mv_w := 0.0
+var _mv_yaw := 0.0
+var _mv_stops := 0
+var _mv_still := 0.0
+var _mv_flips := 0
 var _peek := 0.0 # kamerans sidoförskjutning just nu (m), glider mot lutningen
 var _bob := 0.0
 # möten
@@ -115,7 +122,17 @@ var _black: ColorRect = null
 var _pitch := 0.0      # blicken upp/ned (radianer; turn-stegets "pitch" i grader)
 var _pitch_from := 0.0
 var _near := ""        # set_near_target(): värden såg ett hål inne i det målets ruta
+const GO_ACCEL := 0.9     # gången: m/s² (tar fart och bromsar)
+const TURN_W := 1.8       # blickens högsta vridfart i gången (rad/s)
+const TURN_ACC := 4.0     # och hur fort vridfarten ändras (rad/s²)
+const LOW_PAD_M := 0.07  # liggande/krypande: så mycket tjockare träffytor
 const NEAR_M := 0.3     # så nära kroppen räknas en sådan träff
+var _gate := 1.0       # rutten: 1 = går, 0 = står (glider mjukt, inga ryck när den stannar och går igen)
+var _seen_ago := 9.0   # sekunder sedan en vaken zombie senast syntes i bild (hysteres: blicken släpper först efter 1,2 s)
+var _spd := 0.0        # gångfarten just nu (m/s): tar fart och bromsar in före stopp
+var _wv := 0.0         # blickens vridfart just nu (rad/s), mjuk
+var _peek_v := 0.0     # kikandets sidofart (m/s), fjädrande
+var _tw := 0.0         # vridfart mot ett hot utanför bild (rad/s), mjuk
 var _eyes_t := 0.0     # så länge en vaken zombie syns i bild (s); blicken står still då
 var _down := 0.0       # blicken ned mot en krypare nära fötterna (annars är den under bildens nederkant)
 var _later: Array = [] # [klocka, roll, punkt, db]: ljud som spelas senare (knackningarna)
@@ -460,8 +477,10 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 	for z: Dictionary in zombies:
 		if not _alive(z) or not (z["node"] as Node3D).visible:
 			continue
+		# en liggande/krypande kropp är tunn sedd snett uppifrån: kapslarna lite tjockare (LOW_PAD_M)
+		var pad := LOW_PAD_M if _is_low(z) else 0.0
 		for seg: Array in _segs_at(z, age_s):
-			var t := _ray_capsule(o, d, seg[0], seg[1], float(seg[2]))
+			var t := _ray_capsule(o, d, seg[0], seg[1], float(seg[2]) + pad)
 			if t < best_t:
 				best_t = t
 				best_z = z
@@ -603,6 +622,7 @@ func _process(delta: float) -> void:
 				if _alive(z):
 					_zsounds(z, delta)
 					_zlook(z, cam)
+					_dark_step(z)
 					if String(z["state"]) in ["walk", "crawl", "grab"]:
 						near = minf(near, (z["pos"] as Vector2).distance_to(_sp))
 			for i: int in range(_later.size() - 1, -1, -1):
@@ -649,6 +669,12 @@ func _begin() -> void:
 	_pitch = 0.0
 	_down = 0.0
 	_eyes_t = 0.0
+	_gate = 1.0
+	_seen_ago = 9.0
+	_tw = 0.0
+	_spd = 0.0
+	_wv = 0.0
+	_peek_v = 0.0
 	_hold = 0.0
 	_later = []
 	_topple_hits = {}
@@ -731,19 +757,40 @@ func _run_steps(delta: float) -> void:
 			th = {}
 	# en vaken zombie i bild: man står still och blicken vrids inte (den man siktar på får inte glida ur bild,
 	# och den ska kunna komma in från sidan). Står den kvar i bild utan att komma (fast) i 6 s går rutten vidare.
-	_eyes_t = _eyes_t + delta if _enemy_in_view() else 0.0
-	if _eyes_t > 0.0 and _eyes_t < 6.0 and (s.has("go") or s.has("turn")):
-		return
-	if not th.is_empty() and _eyes_t <= 0.0 and (s.has("go") or s.has("turn") or s.has("wait")):
-		# anfaller den utanför bild (bakifrån): man vänder sig bara tills den syns i bildkanten, inte mot den
+	# Hysteres: en zombie som glider ut i bildkanten en stund (den går, man kikar) räknas som kvar i 1,2 s; annars
+	# blev det stopp-gå-stopp och blicken ryckte (30/12).
+	_seen_ago = 0.0 if _enemy_in_view() else _seen_ago + delta
+	var eyes := _seen_ago < 1.2
+	_eyes_t = _eyes_t + delta if eyes else 0.0
+	var moving := s.has("go") or s.has("turn")
+	var stop := moving and eyes and _eyes_t < 6.0
+	if not th.is_empty() and not eyes and (moving or s.has("wait")):
+		# anfaller den utanför bild (bakifrån): man vänder sig bara tills den syns i bildkanten, inte mot den;
+		# vridningen tar fart och bromsar in mjukt
 		var tp: Vector2 = th["pos"]
 		var want := atan2(tp.x - _sp.x, tp.y - _sp.y)
-		var a := _turn(atan2(_dir.x, _dir.y), want, 2.2 * delta)
+		var diff := wrapf(want - atan2(_dir.x, _dir.y), -PI, PI)
+		_tw = move_toward(_tw, signf(diff) * minf(1.8, absf(diff) * 2.5), 4.0 * delta)
+		var a := atan2(_dir.x, _dir.y) + _tw * delta
 		_dir = Vector2(sin(a), cos(a))
+		_gate = move_toward(_gate, 0.0, 2.5 * delta)
 		return
-	if _hold > 0.0 and (s.has("go") or s.has("turn") or s.has("encounter") or s.has("choose")):
+	if absf(_tw) > 0.01:
+		# bromsar vridningen (hotet syns nu i bild)
+		_tw = move_toward(_tw, 0.0, 5.0 * delta)
+		var a2 := atan2(_dir.x, _dir.y) + _tw * delta
+		_dir = Vector2(sin(a2), cos(a2))
+	if _hold > 0.0 and (moving or s.has("encounter") or s.has("choose")):
 		_hold -= delta
-		return
+		stop = stop or moving
+		if not moving:
+			return
+	# rutten saktar in och tar fart (ingen tvärstopp): gång och vridning går med _gate
+	_gate = move_toward(_gate, 0.0 if stop else 1.0, (3.0 if stop else 1.5) * delta)
+	if moving:
+		if _gate <= 0.001:
+			return
+		delta *= _gate
 	var first := _step_t == 0.0
 	_step_t += delta
 	if s.has("end"):
@@ -794,6 +841,11 @@ func _run_steps(delta: float) -> void:
 		_next()
 
 
+func _is_low(z: Dictionary) -> bool:
+	var st := String(z["state"])
+	return st in ["crawl", "trip"] or bool(z.get("crawling", false)) or (st in ["warn", "dormant"] and String(z.get("start", "")) == "crawl")
+
+
 ## Syns en vaken zombie i bild? (mitten av kroppen inom bilden, inte skymd enligt senaste strålen)
 func _enemy_in_view() -> bool:
 	var cam := get_viewport().get_camera_3d()
@@ -841,7 +893,19 @@ func _go(s: Dictionary, delta: float, first: bool) -> bool:
 			if p0.distance_to(_sp) < 0.05:
 				_go_i = 1
 	var mps := float(s.get("mps", data.get("move_mps", 1.2)))
-	var step := mps * delta
+	# mjuk gång: tar fart (ACCEL) och bromsar in före slutet om nästa steg inte är en gång till
+	var rem := 0.0
+	var prev := _sp
+	for k: int in range(_go_i, pts.size()):
+		var q := Vector2(float(pts[k][0]), float(pts[k][1]))
+		rem += prev.distance_to(q)
+		prev = q
+	var nxt: Dictionary = _steps[_si + 1] if _si + 1 < _steps.size() else {}
+	var cap := mps
+	if not nxt.has("go") or s.has("look"):
+		cap = minf(mps, sqrt(2.0 * GO_ACCEL * rem) + 0.12)
+	_spd = move_toward(_spd, cap, GO_ACCEL * delta) if _spd < cap else cap
+	var step := _spd * delta
 	while _go_i < pts.size() and step > 0.0:
 		var tgt := Vector2(float(pts[_go_i][0]), float(pts[_go_i][1]))
 		var to := tgt - _sp
@@ -853,22 +917,29 @@ func _go(s: Dictionary, delta: float, first: bool) -> bool:
 			_sp += to.normalized() * step
 			step = 0.0
 		if to.length() > 0.01:
-			_dir = _turn_dir(_dir, to.normalized(), 2.2 * delta)
+			_dir = _turn_smooth(_dir, to.normalized(), delta)
 			_open_doors(_sp, to.normalized(), delta, 0.45, 6)
 	_bob += delta * mps * 1.9
 	if _go_i >= pts.size():
 		if s.has("look"):
 			var lk: Array = s["look"]
 			var want := (Vector2(float(lk[0]), float(lk[1])) - _sp).normalized()
-			_dir = _turn_dir(_dir, want, 2.5 * delta)
-			return _dir.angle_to(want) < 0.03
+			_dir = _turn_smooth(_dir, want, delta)
+			return absf(_dir.angle_to(want)) < 0.03 and absf(_wv) < 0.15
 		return true
 	return false
 
 
-static func _turn_dir(from: Vector2, to: Vector2, step: float) -> Vector2:
+## Vrider blicken mot "to" med en vridfart som tar fart och bromsar (ingen tvär start i hörnen).
+func _turn_smooth(from: Vector2, to: Vector2, delta: float) -> Vector2:
 	var a := from.angle_to(to)
-	return from.rotated(clampf(a, -step, step))
+	var want := clampf(a * 3.0, -TURN_W, TURN_W)
+	_wv = move_toward(_wv, want, TURN_ACC * delta)
+	var stp := _wv * delta
+	if absf(stp) > absf(a):
+		stp = a
+		_wv = move_toward(_wv, 0.0, TURN_ACC * delta)
+	return from.rotated(stp)
 
 
 func _place_camera(delta: float) -> void:
@@ -885,7 +956,11 @@ func _place_camera(delta: float) -> void:
 	var want := clampf(_lean * float(data.get("peek_m", 0.7)), -_room_l, _room_r) if still else 0.0
 	if _eyes_t > 0.0 and _eyes_t < 6.0:
 		want = _peek # man rör sig när man siktar: kikandet står still medan en zombie syns
-	_peek = move_toward(_peek, want, 1.6 * maxf(delta, 0.0))
+	# fjädrande (kritiskt dämpad): ingen tvär start när man kliver ut eller tillbaka
+	if delta > 0.0:
+		_peek_v += (25.0 * (want - _peek) - 10.0 * _peek_v) * delta
+		_peek_v = clampf(_peek_v, -1.6, 1.6)
+		_peek += _peek_v * delta
 	var peek := _peek
 	var yaw_off := -(_peek / maxf(float(data.get("peek_m", 0.7)), 0.01)) * deg_to_rad(float(data.get("peek_deg", 7.0)))
 	var base := _sp - _dir * dist + right * peek
@@ -922,8 +997,36 @@ func _place_camera(delta: float) -> void:
 	var pt := _pitch - _down
 	var look := Vector2(sin(atan2(_dir.x, _dir.y) + yaw_off), cos(atan2(_dir.x, _dir.y) + yaw_off))
 	cam.look_at(pos + Vector3(look.x * cos(pt), sin(pt), look.y * cos(pt)), Vector3.UP)
+	_measure_motion(pos, atan2(look.x, look.y), delta)
 	if delta > 0.0 and main.has_method("_apply_range") and not rg.is_empty() and Engine.get_process_frames() % 30 == 0:
 		main.call("_apply_range")
+
+
+## Ryckmätning: hard = farten eller vridfarten ändras tvärt mellan två bilder (> 0,5 m/s eller > 1 rad/s),
+## stutter = kameran stod still kortare än 1 s och gick sedan igen (stopp-gå-stopp).
+func _measure_motion(pos: Vector3, yaw: float, delta: float) -> void:
+	if delta <= 0.0 or _state != "play" or _shake > 0.0:
+		_mv_prev = pos
+		_mv_yaw = yaw
+		_mv_v = -1.0
+		return
+	var v := Vector2(pos.x - _mv_prev.x, pos.z - _mv_prev.z).length() / delta
+	var w := wrapf(yaw - _mv_yaw, -PI, PI) / delta
+	if _mv_v >= 0.0 and (absf(v - _mv_v) > 0.5 or absf(w - _mv_w) > 1.0):
+		_mv_stops += 1
+		if OS.has_environment("NR_MOTION_LOG"):
+			var sk: Dictionary = _steps[_si] if _si < _steps.size() else {}
+			_log("HARD v %.2f->%.2f w %.2f->%.2f step %s gate %.2f eyes %.1f tw %.2f" % [_mv_v, v, _mv_w, w, str(sk.keys().slice(0, 1)), _gate, _seen_ago, _tw])
+	if v < 0.05 and absf(w) < 0.05:
+		_mv_still += delta
+	else:
+		if _mv_still > 0.05 and _mv_still < 1.0:
+			_mv_flips += 1
+		_mv_still = 0.0
+	_mv_v = v
+	_mv_w = w
+	_mv_prev = pos
+	_mv_yaw = yaw
 
 
 # --- lutning (Kinect, mus, Q/E) ---
@@ -1208,7 +1311,8 @@ func _spawn(zd: Dictionary) -> Dictionary:
 		"hp": int(data.get("body_hits", 2)) + int(zd.get("extra_hits", 0)), "t": 0.0, "speed": 0.0,
 		"target": at, "path": [], "hist": [], "first": true, "grabbed": false, "start": start}
 	rig.call("set_anim", {"crouch": "crouch", "crawl": "lie"}.get(start, "idle"), 0.0)
-	_light(rig)
+	if not bool(zd.get("dark", false)):
+		_light(rig)
 	_placez(z)
 	zombies.append(z)
 	return z
@@ -1374,6 +1478,26 @@ func _wander(z: Dictionary, to: Vector2, dur: float) -> void:
 
 ## Ett svagt ljus framför zombien (som när ficklampan fångar den): på skjutbanan måste kameran se kulhålen i den
 ## (färgguiden), och i mörka rum syns den annars inte.
+## Skrämseln: en mörk zombie ("dark": true i mötet) har inget eget ljus, man ser den knappt i gången. När den är
+## "dark_m" nära (4 m) tänds ljuset på den på en gång, med ett skrik och ett ryck i bilden.
+func _dark_step(z: Dictionary) -> void:
+	var zd: Dictionary = z["zd"]
+	if not bool(zd.get("dark", false)) or bool(z.get("lit", false)) or not String(z["state"]) in ACTIVE:
+		return
+	if (z["pos"] as Vector2).distance_to(_sp) > float(zd.get("dark_m", 4.0)):
+		return
+	z["lit"] = true
+	var rig: Node3D = z["node"]
+	_light(rig)
+	var lt := rig.get_node_or_null("ZombieLight") as OmniLight3D
+	if lt != null:
+		lt.light_energy *= 1.4
+	_sfx("sting", "near", 2.0)
+	_sfx("roar", z["pos"], 2.0, 1.6)
+	_shake = maxf(_shake, 0.25)
+	_log("JUMPSCARE zombie/%d" % zombies.find(z))
+
+
 func _light(rig: Node3D) -> void:
 	var e := float(data.get("zombie_light", 0.9))
 	if e <= 0.0:
@@ -1673,7 +1797,11 @@ func _regions() -> Array:
 		if not vr.grow(40.0).has_point(cam.unproject_position(box.get_center())):
 			continue
 		if i == _vis_turn % zombies.size() or not z.has("seen"):
-			z["seen"] = _seen(cam.global_position, box.get_center())
+			# mitten först; en krypare har mitten nära golvet bakom bråte: syns huvudet eller ryggen räknas den också
+			var segs: Array = (z["node"] as Node).call("hit_segments")
+			var top := box.get_center() + Vector3.UP * box.size.y * 0.4
+			z["seen"] = _seen(cam.global_position, box.get_center()) or _seen(cam.global_position, (segs[0][1] as Vector3)) \
+				or _seen(cam.global_position, top)
 		if not bool(z["seen"]):
 			continue
 		var r := Rect2()
@@ -1723,6 +1851,7 @@ func _finish(won: bool, msg: Dictionary) -> void:
 	if _state == "done" or _state == "over":
 		return
 	_state = "done" if won else "over"
+	_log("MOTION hard %d stutter %d" % [_mv_stops, _mv_flips])
 	_log("END %s killed %d heads %d hits %d shots %d lives %d" % ["won" if won else "lost", killed, heads, hits, shots, lives])
 	_meter.visible = false
 	for z: Dictionary in zombies:
