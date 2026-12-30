@@ -54,7 +54,7 @@
   "lives": 3,
   "kind": "zombie",
   "move_mps": 1.25,
-  "time_s": 12,
+  "time_s": 8,
   "body_hits": 2,
   "peek_m": 0.7,
   "peek_deg": 7,
@@ -222,7 +222,7 @@
       ],
       "role": "larare",
       "start": "crouch",
-      "time_s": 13
+      "time_s": 8
      }
     ]
    },
@@ -284,7 +284,7 @@
       ],
       "role": "personal",
       "start": "crawl",
-      "time_s": 12
+      "time_s": 9
      }
     ]
    },
@@ -351,7 +351,7 @@
       ],
       "role": "personal",
       "start": "crawl",
-      "time_s": 11
+      "time_s": 8
      }
     ]
    },
@@ -389,7 +389,7 @@
        ]
       ],
       "role": "vaktmastare",
-      "time_s": 15,
+      "time_s": 9,
       "tough": true
      }
     ]
@@ -540,7 +540,7 @@
        ],
        "role": "vaktmastare",
        "start": "crouch",
-       "time_s": 14
+       "time_s": 8
       }
      ]
     },

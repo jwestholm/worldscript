@@ -6,10 +6,10 @@ extends RefCounted
 const Rng = preload("res://engine/core/rng.gd")
 
 const SR := 22050
-const VERSION := 11 # höj när ett recept ändras (ogiltigförklarar cachen)
+const VERSION := 12 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
 	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring", "scream", "stinger", "bell", "sob", "baby",
-	"shot", "pop", "shatter", "crack", "rip", "ricochet", "groan"]
+	"shot", "pop", "shatter", "crack", "rip", "ricochet", "groan", "roar"]
 
 
 static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloat32Array:
@@ -54,10 +54,11 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		"rip": x = _rip(p, rs)
 		"ricochet": x = _ricochet(p, rs)
 		"groan": x = _groan(p, rs)
+		"roar": x = _roar(p, rs)
 		_:
 			x = PackedFloat32Array()
 			x.resize(SR / 10)
-	var lp: float = p.get("lp_hz", {"wind": 1800.0, "creak": 4500.0, "moan": 3000.0, "groan": 3200.0, "scream": 1100.0, "sob": 2600.0, "baby": 2200.0}.get(recipe, 0.0))
+	var lp: float = p.get("lp_hz", {"wind": 1800.0, "creak": 4500.0, "moan": 3000.0, "groan": 3200.0, "roar": 5000.0, "scream": 1100.0, "sob": 2600.0, "baby": 2200.0}.get(recipe, 0.0))
 	if lp > 0.0:
 		_lowpass(x, lp)
 	if p.get("loop", false):
@@ -598,6 +599,49 @@ static func _groan(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 			var j := int((a0 + t) * SR)
 			if j < x.size():
 				x[j] += tanh(y * 3.0) * env
+	return x
+
+
+## Ett vrål (anfallet): två röster, en grov och en en oktav under (djupt, omänskligt), med kraftigt darr och
+## period-dubblering (knarr), brusig källa genom formanterna för ett öppet "a" som glider mot "ä", hårt mättat
+## (som ett skrik som spricker); tonhöjden kastas upp, håller, och bryts ned i ett rossel på slutet.
+## Parametrar: hz (grundton), seconds, growl (0-1, hur mycket den undre rösten och knarret tar).
+static func _roar(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = float(p.get("seconds", 1.5)) * rs.rng(0.8, 1.2)
+	var x := _buf(dur + 0.2)
+	var f0: float = float(p.get("hz", 150.0)) * rs.rng(0.85, 1.15)
+	var growl: float = float(p.get("growl", 0.7))
+	var bank := [PackedFloat32Array([0.0, 0.0, 0.0]), PackedFloat32Array([0.0, 0.0, 0.0]), PackedFloat32Array([0.0, 0.0, 0.0]),
+		PackedFloat32Array([0.0, 0.0, 0.0])]
+	var ph := 0.0
+	var ph2 := 0.0
+	var jit := 0.0
+	var odd := false
+	var brk := rs.rng(0.55, 0.75)
+	for i in int(dur * SR):
+		var t := float(i) / SR
+		var u := t / dur
+		var pitch := f0 * (0.6 + 0.4 * minf(1.0, u / 0.1)) * (1.0 + 0.05 * sin(TAU * 7.0 * t))
+		if u > brk:
+			pitch *= 1.0 - 0.5 * (u - brk) / (1.0 - brk)
+		var prev := ph
+		ph += pitch * (1.0 + jit) / SR
+		ph2 += pitch * 0.5 * (1.0 - jit) / SR
+		if floor(ph) != floor(prev):
+			jit = rs.rng(-0.15, 0.15)
+			odd = not odd
+		var p1 := (fmod(ph, 1.0) * 2.0 - 1.0) * (1.0 - growl * 0.5 * float(odd))
+		var p2 := exp(-fmod(ph2, 1.0) * 6.0) * 2.0 - 0.4
+		var src := p1 * 0.6 + p2 * 0.5 * growl + rs.rng(-1.0, 1.0) * (0.35 + 0.4 * maxf(0.0, u - brk))
+		var vow := clampf(u * 1.5, 0.0, 1.0)
+		var fs := [lerpf(780.0, 650.0, vow), lerpf(1250.0, 1700.0, vow), 2600.0, 320.0]
+		var gs := [1.0, 0.7, 0.3, 0.8 * growl]
+		var y := 0.0
+		for k in 4:
+			_svf_step(bank[k], src, _fc(fs[k]), 0.2)
+			y += bank[k][1] * gs[k]
+		var env := minf(1.0, t / 0.04) * minf(1.0, (dur - t) / 0.3)
+		x[i] = tanh(y * 5.0) * env
 	return x
 
 

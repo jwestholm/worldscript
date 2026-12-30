@@ -32,6 +32,9 @@ extends CanvasLayer
 
 const RangeView = preload("res://engine/player/range_view.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
+const CHARGE_M := 3.8 # så nära rusar zombien sista biten (vrål, dubbel fart): zombiefilm, inte stapplande docka
+const CHARGE_X := 2.4
+const ACTIVE := ["warn", "rise", "walk", "crawl", "grab", "reel", "trip"]
 const KICK_MAX_M := 0.75 # småsaker (fotavtryck högst så stort) sparkas undan när man går
 const HIST_S := 1.0
 const WARN_S := 2.0 # förvarning (ljuset fladdrar) innan zombien syns
@@ -91,10 +94,11 @@ var _kick_t := 0.0
 var _vis_turn := 0
 var _heart_t := 0.0
 ## Spelets ljud per roll (game_data.sounds byter ut): zombiernas läten och steg, förvarningen, skrämslarna.
-const SND := {"groan": "zombie_groan", "drag": "step_debris", "warn": "floor_creak", "sting": "stinger",
+const SND := {"roar": "zombie_roar", "groan": "zombie_groan", "drag": "step_debris", "warn": "floor_creak", "sting": "stinger",
 	"heart": "heartbeat", "hit": "soft_splat", "fall": "thud", "grab": "breath", "flicker": "light_hum",
 	"out": "bulb_pop", "figure": "far_steps"}
 var _voice: AudioStreamPlayer = null
+var _black: ColorRect = null
 var _kicked := {} # entitet -> klockan när den sparkades (sparka inte samma sak varje bildruta)
 
 
@@ -332,8 +336,10 @@ func _hit(z: Dictionary, zone: String, at: Vector3, d: Vector3) -> void:
 	if String(z["state"]) in ["dormant", "wander"]:
 		if _queue.has(z) or _step_has(z):
 			_wake(z) # skjuten i sömnen vid sitt möte: vaknar och kommer
+		elif _clear(z["pos"], _sp):
+			_wake(z, true) # före sitt möte men med fri väg: vaknar och går rakt på skytten
 		else:
-			_alert(z) # före sitt möte: reser sig och vänder sig mot skytten, men går inte genom väggar
+			_alert(z) # före sitt möte, vägg emellan: reser sig och vänder sig mot skytten
 	if zone == "head":
 		heads += 1
 		z["hp"] = 0
@@ -364,7 +370,7 @@ func _start_crawl(z: Dictionary, slow: bool = true) -> void:
 
 func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
 	var rig: Node3D = z["node"]
-	var was_crawl := String(z["state"]) == "crawl"
+	var was_crawl := String(z["state"]) in ["crawl", "trip"]
 	z["state"] = "down"
 	killed += 1
 	_sfx("fall", z["pos"], -4.0, 0.1)
@@ -420,6 +426,8 @@ func _begin() -> void:
 		_sp = Vector2(float(v[0]), float(v[1]))
 	_floor = float(main.call("_floor_at", _sp.x, _sp.y)) if main.has_method("_floor_at") else 0.0
 	_clear_zombies()
+	if _black != null:
+		_black.color.a = 0.0
 	_root = Node3D.new()
 	_root.name = "Zombier"
 	main.add_child(_root)
@@ -483,6 +491,14 @@ func _run_steps(delta: float) -> void:
 		_finish(true, {})
 		return
 	var s: Dictionary = _steps[_si]
+	# en zombie anfaller (utanför sitt möte, t.ex. väckt av ett skott): man stannar och vänder sig mot den
+	var th := _threat()
+	if not th.is_empty() and (s.has("go") or s.has("turn") or s.has("wait")):
+		var tp: Vector2 = th["pos"]
+		var want := atan2(tp.x - _sp.x, tp.y - _sp.y)
+		var a := _turn(atan2(_dir.x, _dir.y), want, 2.2 * delta)
+		_dir = Vector2(sin(a), cos(a))
+		return
 	var first := _step_t == 0.0
 	_step_t += delta
 	if s.has("go"):
@@ -527,6 +543,16 @@ func _run_steps(delta: float) -> void:
 		_finish(true, s)
 	else:
 		_next()
+
+
+## Närmaste zombie som anfaller men inte hör till stegets möte (den som stegets möte väntar på tar mötet hand om).
+func _threat() -> Dictionary:
+	var best := {}
+	for z: Dictionary in zombies:
+		if _alive(z) and bool(z.get("chase", false)) and String(z["state"]) in ACTIVE:
+			if best.is_empty() or (z["pos"] as Vector2).distance_to(_sp) < (best["pos"] as Vector2).distance_to(_sp):
+				best = z
+	return best
 
 
 func _next(advance: bool = true) -> void:
@@ -846,12 +872,15 @@ func _spawn(zd: Dictionary) -> Dictionary:
 
 
 ## Mötet: zombien vaknar (ljuset fladdrar) och går mot skytten där den står nu.
-func _wake(z: Dictionary) -> void:
+func _wake(z: Dictionary, chase: bool = false) -> void:
 	var zd: Dictionary = z["zd"]
 	var at: Vector2 = z["pos"]
 	var target := _sp + _dir * float(data.get("grab_m", 0.9))
 	var path: Array = []
-	if (at - _v2(zd.get("at", [at.x, at.y]))).length() < 0.3:
+	z["chase"] = chase
+	if chase:
+		target = _sp + (at - _sp).normalized() * float(data.get("grab_m", 0.9))
+	elif (at - _v2(zd.get("at", [at.x, at.y]))).length() < 0.3:
 		for p: Variant in zd.get("path", []):
 			path.append(_v2(p))
 	path.append(target)
@@ -871,6 +900,14 @@ func _wake(z: Dictionary) -> void:
 		_flicker(at, WARN_S * 0.6, false)
 		_sfx("warn", at, -3.0, 0.1)
 	z["groan_t"] = WARN_S * 0.6 + 0.4
+
+
+## Fri väg på golvet mellan två punkter (inga väggar eller höga möbler i knä- till brösthöjd).
+func _clear(a: Vector2, b: Vector2) -> bool:
+	var ctx: Object = main.get("ctx") if main != null else null
+	if ctx == null or ctx.get("structure") == null:
+		return true
+	return not bool(ctx.structure.call("blocked_line", a, b, _floor + 0.9, 0.8))
 
 
 func _step_has(z: Dictionary) -> bool:
@@ -955,12 +992,30 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				z["state"] = "walk"
 				rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
 		"walk", "crawl":
+			if bool(z.get("chase", false)):
+				# jagar: målet följer skytten (som står still och vänder sig mot den)
+				z["target"] = _sp + ((z["pos"] as Vector2) - _sp).normalized() * float(data.get("grab_m", 0.9))
+				z["path"] = [z["target"]]
+			var left := _left(z)
+			if String(z["state"]) == "walk" and not bool(z.get("charged", false)) and left < CHARGE_M:
+				z["charged"] = true
+				z["speed"] = float(z["speed"]) * CHARGE_X
+				rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
+				rig.set("rage", 1.0)
+				_sfx("roar", z["pos"], 2.0, 1.6)
+				z["groan_t"] = 2.5
+			if String(z["state"]) == "walk":
+				_zbump(z, delta)
+				if String(z["state"]) != "walk":
+					_placez(z)
+					return
 			var path: Array = z["path"]
 			var target: Vector2 = path[0] if not path.is_empty() else z["target"]
 			var pos: Vector2 = z["pos"]
 			var to := target - pos
 			var gs := float(rig.call("gait_speed")) if rig.has_method("gait_speed") and String(z["state"]) == "walk" else 1.0
-			var step := float(z["speed"]) * delta * gs
+			z["slow_t"] = maxf(0.0, float(z.get("slow_t", 0.0)) - delta)
+			var step := float(z["speed"]) * delta * gs * (0.45 if float(z["slow_t"]) > 0.0 else 1.0)
 			if to.length() <= step:
 				z["pos"] = target
 				if path.size() > 1:
@@ -970,6 +1025,17 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			else:
 				z["pos"] = pos + to.normalized() * step
 				z["yaw"] = _turn(float(z["yaw"]), atan2(to.x, to.y), 4.0 * delta)
+		"trip":
+			# ramlade över något: ligger, tar sig upp på knä och reser sig, rusar vidare
+			z["t"] = float(z["t"]) - delta
+			if float(z["t"]) <= 0.55 and not bool(z.get("kneel", false)):
+				z["kneel"] = true
+				rig.call("set_anim", "crouch", 0.0)
+			if float(z["t"]) <= 0.0:
+				z["kneel"] = false
+				z["state"] = "walk"
+				rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
+				_sfx("roar", z["pos"], 0.0, 1.4)
 		"grab":
 			z["t"] = float(z["t"]) - delta
 			if float(z["t"]) <= 0.0:
@@ -983,14 +1049,68 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			z["t"] = float(z["t"]) - delta
 			if float(z["t"]) <= 0.0:
 				z["path"] = [z["target"]]
+				if bool(z.get("charged", false)):
+					z["charged"] = false
+					z["speed"] = float(z["speed"]) / CHARGE_X
 				z["state"] = "crawl" if bool(z.get("crawling", false)) else "walk"
 				rig.call("set_anim", "crawl" if z["state"] == "crawl" else "shamble", float(z["speed"]) * 1.6)
 	# knuffar (kroppsträff, greppet släpper): en fart som avtar, så att zombien glider bakåt i stället för att hoppa
 	var pv: Vector2 = z.get("push", Vector2.ZERO)
 	if pv.length() > 0.01:
-		z["pos"] = (z["pos"] as Vector2) + pv * delta
-		z["push"] = pv * exp(-3.0 * delta)
+		var np: Vector2 = (z["pos"] as Vector2) + pv * delta
+		if _clear(z["pos"], np + pv.normalized() * 0.25):
+			z["pos"] = np
+			z["push"] = pv * exp(-3.0 * delta)
+		else:
+			z["push"] = Vector2.ZERO # mot väggen: stannar där, går inte in i den
 	_placez(z)
+
+
+## Hur långt zombien har kvar längs sin väg.
+func _left(z: Dictionary) -> float:
+	var d := 0.0
+	var prev: Vector2 = z["pos"]
+	for p: Vector2 in z["path"]:
+		d += prev.distance_to(p)
+		prev = p
+	return d
+
+
+## Zombien går rakt på småmöbler och skräp (stolar, lådor, bråte): knuffar undan dem och tappar farten en stund;
+## i full rusning kan den ramla över dem (trip) och resa sig igen.
+func _zbump(z: Dictionary, delta: float) -> void:
+	z["bump_t"] = float(z.get("bump_t", 0.0)) - delta
+	if float(z["bump_t"]) > 0.0 or brk == null or not brk.has_method("entity_at"):
+		return
+	z["bump_t"] = 0.12
+	var p: Vector2 = z["pos"]
+	var yaw := float(z["yaw"])
+	var d3 := Vector3(sin(yaw), 0.0, cos(yaw))
+	var bumped: Dictionary = z.get("bumped", {})
+	for h: float in [0.15, 0.5]:
+		var hit: Dictionary = brk.call("entity_at", Vector3(p.x, _floor + h, p.y), d3, 0.45)
+		var id := String(hit.get("entity", ""))
+		if id == "" or bumped.has(id) or not _kickable(String(hit.get("kind", ""))):
+			continue
+		bumped[id] = true
+		z["bumped"] = bumped
+		var fast := bool(z.get("charged", false))
+		brk.call("impact", hit["pos"] as Vector3, (d3 + Vector3.UP * 0.2).normalized(), 60.0 if fast else 35.0, 9.0 if fast else 6.0, "kick")
+		var rig: Node3D = z["node"]
+		var zi := zombies.find(z)
+		if fast and _roll(zi, bumped.size(), 17) < 0.45:
+			z["state"] = "trip"
+			z["t"] = 1.5
+			z["push"] = Vector2(d3.x, d3.z) * 1.6
+			rig.call("set_anim", "lie", 0.0)
+			_sfx("fall", p, -2.0, 0.1)
+			_log("TRIP zombie/%d over %s" % [zi, id])
+		else:
+			z["slow_t"] = 0.5
+			if rig.has_method("stagger"):
+				rig.call("stagger")
+			_log("BUMP zombie/%d %s" % [zi, id])
+		return
 
 
 func _grab(z: Dictionary) -> void:
@@ -1115,8 +1235,13 @@ func _finish(won: bool, msg: Dictionary) -> void:
 	for z: Dictionary in zombies:
 		if _alive(z):
 			(z["node"] as Node).call("set_anim", "idle", 0.0)
+	var said := 0.0
 	if msg.has("text"):
-		var _said := _radio(msg)
+		said = _radio(msg)
+	# slutet syns: bilden tonar ned i svart när repliken är sagd (skjut eller klicka för att börja om)
+	var tw := _black.create_tween()
+	tw.tween_interval(said + 0.6)
+	tw.tween_property(_black, "color:a", 1.0, 2.5)
 
 
 func _clear_zombies() -> void:
@@ -1180,6 +1305,11 @@ func _build_ui() -> void:
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash.color = Color(0.7, 0.0, 0.0, 0.0)
 	add_child(_flash)
+	_black = ColorRect.new()
+	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_black.color = Color(0, 0, 0, 0)
+	add_child(_black)
 	_meter = Control.new()
 	_meter.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE

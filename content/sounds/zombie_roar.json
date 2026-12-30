@@ -1,0 +1,22 @@
+{
+ "catalog": 1,
+ "id": "sound.zombie_roar",
+ "type": "sound",
+ "summary": "Vrålet när en zombie går till anfall: grovt, sprucket skrik med en djup röst under, rossel på slutet.",
+ "tags": [
+  "roar",
+  "zombie",
+  "voice",
+  "horror",
+  "scream"
+ ],
+ "recipe": "roar",
+ "synth": {
+  "hz": 150,
+  "seconds": 1.5,
+  "growl": 0.75
+ },
+ "variants": 4,
+ "gain_db": 0,
+ "unit_m": 5.0
+}

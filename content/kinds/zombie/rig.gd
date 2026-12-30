@@ -18,6 +18,13 @@ var _hitk := 0.0
 var _lost := {}
 var _sway := 0.0
 var _body := {}
+## Raseri 0-1 (spelet sätter 1 när zombien rusar): bålen framåt, huvudet upp mot offret, armarna högre och klösande,
+## tätare ryck i huvudet. Rycken (twitch) finns alltid: snabba, korta knyckar i nacken med ojämna mellanrum.
+var rage := 0.0
+var _rage_w := 0.0
+var _tw := Vector2.ZERO
+var _tw_t := 1.0
+var _tw_n := 0
 var _skel: Skeleton3D = null
 
 
@@ -226,6 +233,24 @@ func _process(delta: float) -> void:
 		el.rotation.x = lerpf(el.rotation.x, -0.25 + 0.15 * gw, aw)
 	(j["chest"] as Node3D).rotation.x += 0.3 * gw
 	(j["head"] as Node3D).rotation.x += 0.15 * gw
+	# raseri och ryck
+	_rage_w = lerpf(_rage_w, rage, 1.0 - exp(-6.0 * delta))
+	var up := (1.0 - cw) * _rage_w
+	(j["chest"] as Node3D).rotation.x += 0.38 * up
+	(j["head"] as Node3D).rotation.x -= 0.5 * up
+	for side: String in ["l", "r"]:
+		var sg := 1.0 if side == "l" else -1.0
+		(j[side + "_shoulder"] as Node3D).rotation.x -= 0.4 * up * aw
+		(j[side + "_elbow"] as Node3D).rotation.x += 0.4 * sin(tt * 11.0 + sg * 1.7) * up * aw
+	_tw_t -= delta
+	if _tw_t <= 0.0:
+		_tw_n += 1
+		var h := absi(hash(str(_sway) + ":" + str(_tw_n)))
+		_tw = Vector2(float(h % 1000) / 500.0 - 1.0, float((h >> 10) % 1000) / 500.0 - 1.0) * Vector2(0.5, 0.4) * (0.6 + 0.6 * _rage_w)
+		_tw_t = lerpf(2.2, 0.45, _rage_w) + float((h >> 20) % 9) * 0.12
+	_tw *= exp(-10.0 * delta)
+	(j["head"] as Node3D).rotation.z += _tw.x * (1.0 - float(zw["lie"]))
+	(j["head"] as Node3D).rotation.y += _tw.y * (1.0 - float(zw["lie"]))
 	# på magen: höften ned, kroppen framåt, armarna drar, huvudet upp mot skytten
 	if cw > 0.01:
 		var pel: Node3D = j["pelvis"]
