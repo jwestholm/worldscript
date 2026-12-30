@@ -1,5 +1,23 @@
 # Todo
 
+## NATTRONDEN: prata med Lena över radion (tvåvägs), senare
+- Beslut 30 december: radion är envägs tills vidare (Lenas repliker med brus, ADR 0009).
+- Önskemålet: spelaren frågar via radion och en "faktisk person" svarar med brus. Exempelfrågor: hur många är det,
+  var är fienden, vad letar jag efter, var är jag, hur kommer jag ut.
+- Förslag:
+  - **Taligenkänning:** KB-Whisper (finns lokalt, under 1 s per fråga på GTX 1070) körs i en hjälpprocess bredvid
+    spelaren, som skjutbanan gör med Kinecten. Hjälpprocessen skickar bara `RADIO <avsikt>` till spelet via
+    värdprotokollet, så spelaren förblir utan AI och nät.
+  - **Mikrofon:** Kinectens mikrofon, eller en annan. Startord: "Lena" eller "radio".
+  - **Svaren:** byggs av spelets läge (antal kvar, zombiens rum, nästa mål) och sätts ihop av bitar som spelats in i
+    förväg i Lenas röst (siffror, rumsnamn, fraser). Då svarar hon direkt. Chatterbox live tar 4–6 s per svar,
+    vilket är för segt.
+  - **Fyllnad:** "Vänta... jag kollar" och "Va? Upprepa, det brusar" när hon inte förstår.
+  - Fria AI-svar (språkmodell) kräver ett eget beslut, eftersom kontraktet förbjuder AI i spelaren.
+- Kräver en ADR: mikrofon, integritet (ljudet sparas aldrig), avsikter, protokoll.
+- Före det: gå igenom radiotexterna. "Sektion B" ska bli en plats man känner igen utan karta, t.ex. köket vid
+  matsalen.
+
 ## Speglar som visar den som står framför (Xbox Kinect), när vi vill
 - Generellt, inte bara Säter: en spegel i en värld (wall_mirror, home_decor-skrinets spegel, badrumsspeglar ...)
   kan visa en levande bild av personen framför duken/skärmen, tagen med en Xbox Kinect (färg + djup).
