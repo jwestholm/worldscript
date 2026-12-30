@@ -23,6 +23,7 @@ Miljövariabler (alla frivilliga):
     WORLDSCRIPT_GODOT_ARGS extra flaggor till godot före --path (t.ex. "--audio-driver Dummy" för tysta tester)
     WORLDSCRIPT_VOICE_TEXT      sätts av skjutbanans röststyrning ("skapa spel <mening>" i menyn, bekräftad med ja)
                            tillsammans med WORLDSCRIPT_VOICE_TEXT_TS; läses en gång och bara om den är färsk.
+    WORLDSCRIPT_REWIND_BLEND_S  frysbilden som medelvärdet av bilderna inom +-s/2 kring REWIND (standard 0 = en bild)
     WORLDSCRIPT_MOTION_REGIONS  1: rita målens konturer under fönstret (skjutbanans rörelsespärr; av som standard);
                            WORLDSCRIPT_MOTION_DELAY_S fördröjningen (0.11)
     WORLDSCRIPT_OBJECT_REGIONS  1: objektläge för spel med mål (SKJUTPRYLAR): WorldScripts mål ("[WS] REGIONS")
@@ -189,6 +190,8 @@ class WorldScriptGame:
         os.set_blocking(self.process.stdin.fileno(), False)
         self._send("FREEZE %s\n" % self._opt("freeze_s", "1.4"))
         self._send("REWIND %s\n" % self._opt("rewind_s", "0.38"))
+        # frysbilden som medelvärdet av bilderna inom +-blend/2: skjutbanans PRE är 3 bilder över ca 80 ms
+        self._send("BLEND %s\n" % self._opt("rewind_blend_s", "0"))
         print(f"[WORLDSCRIPT] startad i {window}: {demo} ({'worldscript.json' if self.cfg else 'standard'}); logg {self.log_path}", flush=True)
 
     def on_exit(self):

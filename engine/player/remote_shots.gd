@@ -8,6 +8,10 @@ extends Node
 ##                                  läggs i kö medan bilden är fryst och skjuts när den släpper
 ##   FREEZE <s>                     sätter frysningens längd
 ##   REWIND <s>                     hur långt före skottet den frysta bilden är tagen (0 = bilden när skottet kom fram)
+##   BLEND <s>                      frysbilden som medelvärdet av bilderna inom +-s/2 kring REWIND (0 = en bild):
+##                                  värdens kamera jämför med flera bilder före skottet (skjutbanan: 3 bilder över
+##                                  ca 80 ms); ett medelvärde ligger alltid mellan dem, så en fiende som gick blir
+##                                  inget mörkt "hål" i jämförelsen
 ##   KEY <namn>                     en tangent från värden (LEFT, RIGHT, UP, DOWN, ENTER, SPACE, R, ...), när
 ##                                  värdens fönster har tangentbordet och WorldScripts fönster bara visar bilden
 ##   DOT <x> <y> <w> <h> [r] [d]    ett mörkt testhål (värdens projicerade provskott) som ligger kvar överst, över
@@ -39,6 +43,8 @@ var _ring: Array = [] # [klocka, Image]
 var _last_grab := -1.0
 var _layer: CanvasLayer = null
 var _still: TextureRect = null
+var blend_s := 0.0
+var _blend: Array[TextureRect] = [] # fler sparade bilder ovanpå _still, med andel 1/(i+1): tillsammans medelvärdet
 var _dots: Array[Vector4] = [] # testhål: x, y, värdens bredd, höjd
 var _dot_r: Array[float] = []
 var _dot_d: Array[float] = [] # hur mörkt (0-1, svart med den andelen över bilden, som värdens); -1 = helmörkt (8, 8, 8)
@@ -172,6 +178,9 @@ func handle(ln: String) -> void:
 		"FREEZE":
 			if a.size() > 1:
 				freeze_s = clampf(float(a[1]), 0.0, 5.0)
+		"BLEND":
+			if a.size() > 1:
+				blend_s = clampf(float(a[1]), 0.0, 0.3)
 		"REWIND":
 			if a.size() > 1:
 				rewind_s = clampf(float(a[1]), 0.0, RING_S - 0.05)
@@ -248,10 +257,20 @@ func _rewound(at: float) -> float:
 				bk = i
 		if bk < 0:
 			return 0.0
-		var tex := Texture2DRD.new()
-		tex.texture_rd_rid = _slots[bk]
-		_still.texture = tex
-		_still.visible = true
+		var picks: Array = [bk]
+		if blend_s > 0.0:
+			picks.clear()
+			for i: int in _slots.size():
+				if float(_slot_t[i]) > -50.0 and absf(float(_slot_t[i]) - at) <= blend_s * 0.5 + 0.001:
+					picks.append(i)
+			if picks.is_empty():
+				picks = [bk]
+		var texs: Array = []
+		for i: int in picks:
+			var t := Texture2DRD.new()
+			t.texture_rd_rid = _slots[i]
+			texs.append(t)
+		_show(texs)
 		if OS.has_environment("WS_REWIND_PNG"): # felsökning: den frysta bilden som fil (väntar in kortet)
 			var data := RenderingServer.get_rendering_device().texture_get_data(_slots[bk] as RID, 0)
 			Image.create_from_data(_slot_w, _slot_h, false, Image.FORMAT_RGBA8, data).save_png(OS.get_environment("WS_REWIND_PNG"))
@@ -267,6 +286,24 @@ func _rewound(at: float) -> float:
 		(best[1] as Image).save_png(OS.get_environment("WS_REWIND_PNG"))
 	_still.visible = true
 	return _clock - float(best[0])
+
+
+## Visar bilderna ovanpå varandra: den första hel, nummer i (från 0) med andelen 1/(i+1), vilket ger medelvärdet.
+func _show(texs: Array) -> void:
+	_still.texture = texs[0]
+	_still.visible = true
+	while _blend.size() < texs.size() - 1:
+		var tr := TextureRect.new()
+		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tr.stretch_mode = TextureRect.STRETCH_SCALE
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_still.add_child(tr)
+		_blend.append(tr)
+	for i: int in _blend.size():
+		var on := i + 1 < texs.size()
+		_blend[i].visible = on
+		_blend[i].texture = texs[i + 1] if on else null
+		_blend[i].modulate = Color(1, 1, 1, 1.0 / float(i + 2))
 
 
 ## Kopierar den visade bilden till ringen (var 30:e ms, 0,9 s bakåt) helt på grafikkortet: en ring av texturer,
@@ -336,6 +373,9 @@ func _thaw() -> void:
 	get_tree().paused = false
 	_still.visible = false
 	_still.texture = null
+	for tr: TextureRect in _blend:
+		tr.visible = false
+		tr.texture = null
 	_ring.clear() # bilderna före frysningen hör inte till nästa skott
 	for i: int in _slot_t.size():
 		_slot_t[i] = -100.0

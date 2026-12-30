@@ -27,6 +27,7 @@ processen över stdin/stdout. Inget nätverk används (kontraktet: inget nätver
 | `HIT <x> <y> <b> <h> [id] [sim]` | träff i punkten (x, y) på en yta b × h (värdens spelyta, t.ex. 760 × 580). Läggs i kö medan bilden är fryst eller banan laddar, och skjuts sedan genom samma punkt i bilden. `sim` = 1 för simulerade träffar. Inget skottljud spelas (det har redan smällt på riktigt). |
 | `FREEZE <s>` | frysningens längd i sekunder (standard 1,4; 0 = ingen frysning) |
 | `REWIND <s>` | hur långt före skottet den frysta bilden är (standard 0,28 som skjutbanans skyttegrav; 0 = bilden när skottet kom fram) |
+| `BLEND <s>` | frysbilden som medelvärdet av de sparade bilderna inom ±s/2 kring REWIND (0 = en bild). Värdens kamera jämför med flera bilder före skottet; ett medelvärde ligger alltid mellan dem, så rörelse blir inget mörkt "hål" |
 | `KEY <namn>` | en tangent från värdens fönster (LEFT, RIGHT, UP, DOWN, ENTER, SPACE, ...) |
 | `DOT <x> <y> <b> <h> [r] [d]` | ett mörkt testhål (värdens projicerade provskott) överst i bilden, över frysbilden, som ett hål i duken; d = hur mörkt (0–1, andel svart över bilden), utan d helmörkt |
 | `DOTS CLEAR` | tar bort testhålen |

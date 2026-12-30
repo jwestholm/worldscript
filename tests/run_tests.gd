@@ -1548,6 +1548,8 @@ func _test_host_protocol() -> void:
 	rs.call("handle", "DOT 20 20 760 580")
 	var dd: Array = rs.get("_dot_d")
 	_ok(dd.size() == 2 and is_equal_approx(float(dd[0]), 0.25) and float(dd[1]) < 0.0, "DOT: mörkheten följer med (0,25), utan den helmörkt")
+	rs.call("handle", "BLEND 0.08")
+	_ok(is_equal_approx(float(rs.get("blend_s")), 0.08), "BLEND sätter frysbildens medelvärdesspann (0,08 s)")
 	rs.call("handle", "DOTS CLEAR")
 	_ok((rs.get("_dot_d") as Array).is_empty() and (rs.get("_dots") as Array).is_empty(), "DOTS CLEAR tömmer hål och mörkhet")
 	rs.set("_dot_ctl", null)
