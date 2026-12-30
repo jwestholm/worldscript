@@ -140,14 +140,18 @@ class WorldScriptGame:
             self.illum_settle_s = float(self._opt("scan_settle_s", "0.6"))
             self.illum_ignore_scanner_events = True
             self.illum_diagnostics = False
-            self.illum_scan_s = float(self._opt("scan_s", "0.65"))
+            # långsammare svep och större marginal vid randens kant än PANG: fler belysta bilder per punkt och färre
+            # falska rader i randens kant (NATTRONDEN 2026-12-30: rader av 0,07-blobbar i samma höjd trängde undan hålet)
+            self.illum_scan_s = float(self._opt("scan_s", "1.0"))
             self.illum_scan_band = float(self._opt("scan_band", "0.85"))
             self.illum_level = int(self._opt("scan_level", "200"))
-            self.illum_select_margin = float(self._opt("scan_margin", "0.045"))
+            self.illum_select_margin = float(self._opt("scan_margin", "0.08"))
+            self.scan_min_dark = float(self._opt("scan_min_dark", "0.09"))
             self.illum_edge_margin_px = 6
 
-    # skanningens krav på ett hål (som skjutbanans PANG: ett riktigt hål är nästan svart under randen)
-    SCAN_MIN_DARKENING = 0.15
+    # skanningens krav på ett hål. PANG kräver 0,15, men NATTRONDENs riktiga hål (luftgevär) var 0,11-0,12 mörkare
+    # under randen (2026-12-30, hålet bekräftat med en grå bild); brus och randkantsrader 0,065-0,078
+    SCAN_MIN_DARKENING = 0.09
     SCAN_MAX_MASS = 30.0
 
     def illum_wants_measure(self, peak_ts):
@@ -590,8 +594,11 @@ class WorldScriptGame:
         if found is None:
             return
         valid = bool(found.get("valid") and not found.get("error"))
-        cands = [h for h in (found.get("holes") or []) if h.get("game_xy") and valid
-                 and float(h.get("peak") or 0.0) >= self.SCAN_MIN_DARKENING and float(h.get("mass") or 0.0) <= self.SCAN_MAX_MASS
+        allh = [h for h in (found.get("holes") or []) if h.get("game_xy")]
+        # en rad av fläckar i samma höjd är randens kant (en bildruta där randen låg fel), inte hål
+        row = lambda h: sum(1 for o in allh if o is not h and abs(o["game_xy"][1] - h["game_xy"][1]) <= 4.0) >= 2
+        cands = [h for h in allh if valid and not row(h)
+                 and float(h.get("peak") or 0.0) >= getattr(self, "scan_min_dark", self.SCAN_MIN_DARKENING) and float(h.get("mass") or 0.0) <= self.SCAN_MAX_MASS
                  and all((h["game_xy"][0] - a) ** 2 + (h["game_xy"][1] - b) ** 2 > 36 for a, b in self._scan_known)]
         cands.sort(key=lambda h: -float(h.get("peak") or 0.0))
         print(f"[WORLDSCRIPT] skanningen: giltig {valid}, hål {[(round(h['game_xy'][0]), round(h['game_xy'][1]), round(float(h.get('peak') or 0), 2)) for h in cands[:3]]}"

@@ -82,7 +82,8 @@ var lean_at := -100.0
 var _slot_cam: Array = []
 var _freeze_clock := 0.0
 # skanningens utseende (SCAN): VHS-lagret, paussymbolen och knastret
-const SCAN_TINTS := [Vector3(0.55, 1.2, 0.6), Vector3(0.5, 1.15, 0.75), Vector3(0.75, 1.1, 0.55), Vector3(0.85, 0.95, 1.1), Vector3(0.45, 1.25, 0.5)]
+## inget grönt sken (Jimmy 2026-12-30: "räcker med vhs blur och pause"): nästan neutrala toner, lite olika varje gång
+const SCAN_TINTS := [Vector3(1.0, 1.0, 1.0), Vector3(0.97, 0.99, 1.04), Vector3(1.04, 1.0, 0.95), Vector3(0.95, 0.95, 0.95)]
 var _scan_on := false
 var _scan_until := -1.0
 var _scan_rng := RandomNumberGenerator.new()

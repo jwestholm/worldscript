@@ -1,11 +1,11 @@
 shader_type canvas_item;
-// Skanningen efter ett skott (engine/player/remote_shots.gd): den frysta bilden som ett pausat VHS-band - grönstick,
-// ränder som hoppar i sidled, linjer och lite oskärpa, olika varje gång (seed). Bara kosmetik: värdens mätning
+// Skanningen efter ett skott (engine/player/remote_shots.gd): den frysta bilden som ett pausat VHS-band - ränder som
+// hoppar i sidled, linjer och lite oskärpa (inget grönstick), olika varje gång (seed). Bara kosmetik: värdens mätning
 // använder bara den gråa randens kärna, som ritas helt täckande ovanpå det här lagret.
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float on = 0.0;          // 0..1
 uniform float seed = 0.0;
-uniform vec3 tint = vec3(0.55, 1.2, 0.6);
+uniform vec3 tint = vec3(1.0);
 uniform float stripes = 0.2;     // andel rader som hoppar
 uniform float shift = 0.03;      // hur långt de hoppar
 uniform float blur = 1.5;        // mip-nivå
@@ -29,9 +29,9 @@ void fragment() {
 	c.b = textureLod(screen_tex, uv - vec2(ca, 0.0), blur * on).b;
 	float lum = dot(c, vec3(0.3, 0.59, 0.11));
 	vec3 mono = vec3(lum) * tint;
-	vec3 o = mix(c, mono, 0.75 * on);
+	vec3 o = mix(c, mono, 0.5 * on);
 	if (hop > 0.0) {
-		o = mix(o, o * vec3(0.6, 1.3, 0.65) + vec3(0.0, 0.06, 0.02), 0.6);
+		o = mix(o, o * 1.15 + vec3(0.04), 0.5);
 	}
 	float sl = 0.5 + 0.5 * sin(FRAGCOORD.y * 3.14159 * 0.66);
 	o *= 1.0 - lines * on * sl;
