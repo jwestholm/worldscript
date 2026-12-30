@@ -24,6 +24,9 @@ använder, så skjutbanans kalibrering, kamera och detektor är orörda.
   Med vinden 0,1 och utan svalor blev det 9/9. FRAMRYCKNINGS gata har fått samma svaga vind.
   **Regel för skjutbanans banor:** inga små rörelser över hela bilden (vind högst cirka 0,15, inga fåglar framför
   målen).
+- **Kvar: provskott på rörliga fiender.** Efter rättelserna träffar FRAMRYCKNING 5/6 och KRIGSSTIGEN 4/6. Missarna har
+  en svag topp (17–18 mot 24–27): hålet hamnar på en soldat som rör sig. Utan tillbakaspolning (rewind_s 0) blev det
+  sämre (1/5 två gånger), så 0,28 s behålls. Det som återstår sitter i skjutbanans skottsökning för rörligt innehåll.
 
 ## Förmiddagen 28 december
 
