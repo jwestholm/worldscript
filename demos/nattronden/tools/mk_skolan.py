@@ -269,7 +269,7 @@ def steps():
         {"encounter": [{"at": W(27.5, 30.8), "role": "personal", "start": "crawl", "time_s": 8}]},
         {"turn": W(26, 37.5), "s": 1.0},
         {"encounter": [{"id": "vakt_aula", "start_at": W(24.65, 29.2), "face": W(23.5, 29.2), "at": W(24.7, 38.3),
-                        "path": P([(33.6, 38.5), (35.0, 33.4)]), "role": "vaktmastare", "time_s": 9, "tough": True}]},
+                        "path": P([(33.6, 38.5), (35.0, 33.4)]), "role": "vaktmastare", "time_s": 9}]},
         # matsalen: dörren bredvid scenen
         {"go": P([(33.5, 32.2), (28.6, 32.2), (26.4, 28.6), (25.6, 27.3)]), "look": W(20, 27.3)},
         {"go": P([(25.6, 27.3), (22.6, 27.3), (20.5, 28.4)]), "look": W(16, 31)},

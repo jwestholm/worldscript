@@ -14,7 +14,8 @@ const D := 0.25
 const H := 1.85
 const LEVELS := [0.12, 0.5, 0.88, 1.26, 1.62]
 ## varornas färger (kartongernas tryck), en yta per färg
-const GOODS := [[0.62, 0.12, 0.1], [0.85, 0.66, 0.15], [0.16, 0.3, 0.6], [0.2, 0.45, 0.22], [0.85, 0.82, 0.76], [0.5, 0.18, 0.42]]
+## förpackningarnas färger: dova, blekta av ljus och damm (inte leksaksfärger), plus vanlig kartong
+const GOODS := [[0.46, 0.2, 0.16], [0.66, 0.56, 0.32], [0.24, 0.31, 0.42], [0.3, 0.38, 0.27], [0.74, 0.71, 0.64], [0.5, 0.4, 0.28]]
 
 
 func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
@@ -117,7 +118,7 @@ static func _build(v: int, dbl: bool, cond: float, seed_v: int, style: Object) -
 	var mesh := ArrayMesh.new()
 	Geo.commit(frame, mesh, Wear.material(style, "paint", [0.78, 0.78, 0.75], cond, Vector3(0, 0, z1)), "metal_frame")
 	Geo.commit(back, mesh, Wear.material(style, "paint", [0.7, 0.7, 0.67], cond), "metal_back")
-	Geo.commit(label, mesh, Wear.material(style, "plastic", [0.82, 0.8, 0.3], cond), "plastic_label")
+	Geo.commit(label, mesh, Wear.material(style, "plastic", [0.66, 0.62, 0.36], cond), "plastic_label")
 	for k in GOODS.size():
 		Geo.commit(goods[k], mesh, Wear.material(style, "paint", GOODS[k], minf(1.0, cond * 0.6)), "cardboard_%d" % k)
 	Geo.commit(cans, mesh, Wear.material(style, "chrome", [0.6, 0.6, 0.58], cond * 0.6), "metal_cans")

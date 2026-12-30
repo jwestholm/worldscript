@@ -394,11 +394,12 @@ func _process(delta: float) -> void:
 			(j[side + "_shoulder"] as Node3D).rotation.x = lerpf((j[side + "_shoulder"] as Node3D).rotation.x, sx, cw)
 			(j[side + "_shoulder"] as Node3D).rotation.z = lerpf((j[side + "_shoulder"] as Node3D).rotation.z, sg * (0.3 + 0.06 * lift * still), cw)
 			(j[side + "_elbow"] as Node3D).rotation.x = lerpf((j[side + "_elbow"] as Node3D).rotation.x, ex, cw)
-			var kick := maxf(0.0, sin(phase * 0.5 + sg)) * 0.25 * still if side == "r" else 0.0
-			(j[side + "_hip"] as Node3D).rotation.x = lerpf((j[side + "_hip"] as Node3D).rotation.x, -0.05 - kick, cw)
+			# benen släpar raka och slappa efter (ena foten skrapar lite mot golvet), fötterna utåt längs golvet
+			var kick := maxf(0.0, sin(phase * 0.5 + sg)) * 0.1 * still if side == "r" else 0.0
+			(j[side + "_hip"] as Node3D).rotation.x = lerpf((j[side + "_hip"] as Node3D).rotation.x, 0.02 - kick, cw)
 			(j[side + "_hip"] as Node3D).rotation.z = lerpf((j[side + "_hip"] as Node3D).rotation.z, sg * 0.12, cw)
-			(j[side + "_knee"] as Node3D).rotation.x = lerpf((j[side + "_knee"] as Node3D).rotation.x, 0.2 + kick * 1.6, cw)
-			(j[side + "_ankle"] as Node3D).rotation.x = lerpf((j[side + "_ankle"] as Node3D).rotation.x, 1.1, cw)
+			(j[side + "_knee"] as Node3D).rotation.x = lerpf((j[side + "_knee"] as Node3D).rotation.x, 0.08 + kick * 0.8, cw)
+			(j[side + "_ankle"] as Node3D).rotation.x = lerpf((j[side + "_ankle"] as Node3D).rotation.x, 0.7, cw)
 		(j["chest"] as Node3D).rotation.z += roll * cw
 		(j["pelvis"] as Node3D).rotation.z += -roll * 0.4 * cw
 		(j["head"] as Node3D).rotation.z += -roll * 0.6 * cw

@@ -189,9 +189,11 @@ def steps():
                     "default": "right", "s": 9, "voice": "lena_kval",
                     "text": "LENA: Den smala gången går rakt fram. Den andra går runt. Du väljer."}},
         # korsningen före trappan
-        {"turn": W(43, 21), "s": 1.0},
-        {"encounter": [{"at": W(46.3, 23.3), "face": W(42, 21), "path": P([(43.4, 23.2), (42.6, 21.6), (42.3, 21.0)]), "role": "kund", "start": "crawl",
-                        "time_s": 7}]},
+        {"turn": W(42.2, 22.6), "s": 1.0},
+        # kryparen ligger i korsningens hörn (syns snett framför, tre meter bort) och släpar sig fram
+        {"encounter": [{"at": W(41.7, 22.9), "face": W(39, 21), "path": P([(40.6, 21.8)]), "role": "kund", "start": "crawl",
+                        "time_s": 13}]},
+        {"wait": 3.5},
         {"go": P([(39.0, 21.0), (42.4, 21.0), (42.6, 21.6)]), "look": W(46.5, 21.6)},
         {"text": "LENA: Luften är bättre uppe vid lastkajen. Fortsätt uppför trappan.", "s": 3.0, "hold": 1.0,
          "voice": "lena_k2"},

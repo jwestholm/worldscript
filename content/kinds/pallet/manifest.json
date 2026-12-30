@@ -1,0 +1,15 @@
+{
+ "catalog": 1,
+ "id": "pallet",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Lastpall (EUR-pall 1,2 x 0,8 m) i grå, rå furu på en lastkaj eller i ett lager. Variant 0 tom pall, 1 tre pallar i stapel, 2 pall med kartonger i krympplast, 3 pall med några lösa kartonger kvar. Kartongerna och plasten går sönder när de träffas.",
+ "tags": ["pallet", "warehouse", "loading_dock", "mall", "industrial", "breakable"],
+ "footprint_m": [1.2, 0.8],
+ "solid": true,
+ "height_m": 0.144,
+ "variants": 4,
+ "params": {},
+ "break": {"material": "wood", "anchor": "rest", "loose": ["cardboard_boxes", "plastic_film"], "mass_kg": 25, "value_sek": 0, "name": "Lastpall"}
+}

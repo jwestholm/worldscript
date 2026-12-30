@@ -20,6 +20,7 @@ Miljövariabler (alla frivilliga):
     WORLDSCRIPT_FREEZE_S   hur länge bilden står still efter skottljudet (standard 1.4, som hit_freeze)
     WORLDSCRIPT_REWIND_S   hur långt före skottet den frysta bilden är (standard 0.35: skjutbanans PRE-bilder, 0,12-0,20 s
                            före smällen, visar det Godot ritade ca 0,35 s före; prov och bildmatchning 30/12)
+    WORLDSCRIPT_WEAPON_PROFILE vapnet (airgun_4_5mm, co2_ar15, co2_pistol); tomt = skjutbanans standard och ljudet
     WORLDSCRIPT_GODOT_ARGS extra flaggor till godot före --path (t.ex. "--audio-driver Dummy" för tysta tester)
     WORLDSCRIPT_VOICE_TEXT      sätts av skjutbanans röststyrning ("skapa spel <mening>" i menyn, bekräftad med ja)
                            tillsammans med WORLDSCRIPT_VOICE_TEXT_TS; läses en gång och bara om den är färsk.
@@ -117,6 +118,12 @@ class WorldScriptGame:
         self._size_warned = False
         self._kinect = None
         self._lean_sent = 0.0
+        # vapnet som skjuter (weapon_profile: airgun_4_5mm, co2_ar15, co2_pistol): skjutbanan läser det som spelets
+        # uttryckliga val (källa "game"), så att ljudmodellen inte byter vapen mitt i passet (NATTRONDEN 2026-12-30:
+        # luftgevär klassat som CO2 med spelets ljud på högt). Tomt = skjutbanans standard + ljudet avgör.
+        wp = str(self._opt("weapon_profile", "")).strip().lower()
+        if wp:
+            self.weapon_profile = wp
 
     # ---------------------------------------------------------------- livscykel
     def on_enter(self):

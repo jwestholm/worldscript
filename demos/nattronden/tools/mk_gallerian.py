@@ -87,6 +87,10 @@ def front(room, x, z, rot, w, v, sign="", color=None, lit=False):
     return {"kind": "shop_front", "at": rel(room, x, z), "rot_deg": rot, "variant": v, "data": p}
 
 
+def pallet(room, x, z, v, rot=0):
+    return {"kind": "pallet", "at": rel(room, x, z), "variant": v, "rot_deg": rot}
+
+
 def box(room, x, z, v, rot=0):
     return {"kind": "cardboard_box", "at": rel(room, x, z), "variant": v, "rot_deg": rot}
 
@@ -129,9 +133,12 @@ def furniture():
               shelf("klader", 56.5, -4.6, 2, 0, False), shelf("klader", 56.5, 3.6, 2, 180, False)]
     apotek = [lamp("apotek", 54, 9.5, 1), shelf("apotek", 54.5, 12.6, 1, 180, False), shelf("apotek", 55.75, 12.6, 1, 180, False),
               shelf("apotek", 54.5, 6.4, 2, 0, False), {"kind": "debris", "at": rel("apotek", 52, 8), "variant": 2}]
+    # lastkajen: pallar längs väggarna (en stapel tomma, en inplastad leverans som aldrig packades upp, en halvtömd)
     kaj = [lamp("kaj", 3, 4, 2), lamp("kaj", 8, 4, 2), box("kaj", 2.0, 7.3, 0, 5), box("kaj", 2.7, 7.4, 2, -10),
-           box("kaj", 6.5, 0.7, 3, 40), {"kind": "fuse_box", "at": rel("kaj", 0.05, 6.0), "rot_deg": 90},
-           {"kind": "debris", "at": rel("kaj", 5, 6.5), "variant": 0}]
+           {"kind": "fuse_box", "at": rel("kaj", 0.05, 6.0), "rot_deg": 90},
+           pallet("kaj", 1.3, 0.75, 1, 0), pallet("kaj", 3.2, 0.75, 2, 4), pallet("kaj", 6.8, 0.8, 3, -6),
+           pallet("kaj", 8.9, 6.9, 2, 90), pallet("kaj", 5.0, 7.1, 0, 12),
+           {"kind": "debris", "at": rel("kaj", 6.2, 6.6), "variant": 0}]
     gang = [lamp("gang", 24, 4, 1), lamp("gang", 30, 4, 1), {"kind": "ceiling_wires", "at": rel("gang", 27.0, 4.0), "place": "ceiling"},
             {"kind": "wall_phone", "at": rel("gang", 25.0, 3.0), "place": "wall"},
             {"kind": "fuse_box", "at": rel("gang", 29.5, 4.95), "rot_deg": 180}]

@@ -19,7 +19,7 @@ extends CanvasLayer
 ##                                                      horde: stön och vrål från många ("points", "n", "db")
 ##   {"end": true, "text": ..., "voice": ..., "drop": true}  slutet; drop: hoppet ner (svart på en gång och en duns)
 ##   {"encounter": [{"at": [x, z], "path": [[x, z], ...], "role": "larare", "time_s": 12, "start": "stand" | "crouch" | "crawl" | "burst",
-##                   "tough": false, "delay": 0, "id": "vakt", "face": [x, z], "start_at": [x, z]}]}
+##                   "extra_hits": 0, "delay": 0, "id": "vakt", "face": [x, z], "start_at": [x, z]}]}
 ##                                                      zombier, en i taget (nästa när förra är nere); start_at: där den
 ##                                                      står från början om den går dit "at" säger före mötet (figure)
 ##                                                      burst: bakhåll, bryter igenom det som står vid "burst": [x, z]
@@ -831,7 +831,10 @@ func _place_camera(delta: float) -> void:
 	# att skjuta; blicken går upp igen när den är nere
 	var want_dn := 0.0
 	for z: Dictionary in zombies:
-		if not _alive(z) or not (String(z["state"]) in ["crawl", "trip", "grab", "reel"] and (bool(z.get("crawling", false)) or String(z["state"]) in ["crawl", "trip"])):
+		var zst := String(z["state"])
+		var low := zst in ["crawl", "trip"] or (zst in ["grab", "reel"] and bool(z.get("crawling", false))) \
+			or (zst == "warn" and String(z.get("start", "")) == "crawl") # ligger och väntar: syns redan innan den rör sig
+		if not _alive(z) or not low:
 			continue
 		var zv: Vector2 = (z["pos"] as Vector2) - base
 		var ahead := zv.dot(_dir)
@@ -1104,7 +1107,7 @@ func _spawn(zd: Dictionary) -> Dictionary:
 	var face := _v2(zd["face"]) if zd.has("face") else at + Vector2(sin(float(hash(str(zd)) % 628) * 0.01), cos(float(hash(str(zd)) % 628) * 0.01))
 	var start := String(zd.get("start", "stand"))
 	var z := {"node": rig, "pos": at, "yaw": atan2(face.x - at.x, face.y - at.y), "state": "dormant", "zd": zd,
-		"hp": int(data.get("body_hits", 2)) + (1 if bool(zd.get("tough", false)) else 0), "t": 0.0, "speed": 0.0,
+		"hp": int(data.get("body_hits", 2)) + int(zd.get("extra_hits", 0)), "t": 0.0, "speed": 0.0,
 		"target": at, "path": [], "hist": [], "first": true, "grabbed": false, "start": start}
 	rig.call("set_anim", {"crouch": "crouch", "crawl": "lie"}.get(start, "idle"), 0.0)
 	_light(rig)
