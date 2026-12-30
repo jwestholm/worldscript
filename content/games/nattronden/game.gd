@@ -108,12 +108,37 @@ var _pitch := 0.0      # blicken upp/ned (radianer; turn-stegets "pitch" i grade
 var _pitch_from := 0.0
 var _later: Array = [] # [klocka, roll, punkt, db]: ljud som spelas senare (knackningarna)
 var _kicked := {} # entitet -> klockan när den sparkades (sparka inte samma sak varje bildruta)
+var _level := 0        # banan (game_data.levels): skolan, kulverten ...
+var _carry := -1       # liven som följer med till nästa bana (-1: ny omgång)
+var _base: Dictionary = {} # game_data som den kom (data = grunden med banans nycklar)
 
 
 func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 	main = main_node
 	brk = breakables
 	data = game_data
+	_base = game_data
+	# flera banor i följd (game_data.levels: [{world, steps, branches, ...}]): banans nycklar läggs över grunden;
+	# fel värld laddad: byt, setup() kommer igen när den står klar
+	var levels: Array = game_data.get("levels", [])
+	if not levels.is_empty():
+		var wf := String(main.call("world_file")) if main.has_method("world_file") else ""
+		var ua := OS.get_cmdline_user_args()
+		var li := ua.find("--nr-level")
+		if li >= 0 and li + 1 < ua.size() and _carry < 0 and not has_meta("nr_level_done"):
+			set_meta("nr_level_done", true)
+			_level = clampi(int(ua[li + 1]) - 1, 0, levels.size() - 1)
+		else:
+			for k: int in levels.size():
+				if String((levels[k] as Dictionary).get("world", "")) == wf:
+					_level = k
+		var lv: Dictionary = levels[_level]
+		if String(lv.get("world", "")) != wf and main.has_method("load_world"):
+			_state = "wait"
+			main.call("load_world", String(lv["world"]))
+			return
+		data = game_data.duplicate()
+		data.merge(lv, true)
 	if brk != null:
 		brk.set("deflect", Callable(self, "_deflect"))
 		if brk.has_signal("flew") and not brk.is_connected("flew", _on_flew):
@@ -127,11 +152,13 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 
 
 func _new_game() -> void:
-	lives = int(data.get("lives", 3))
+	lives = _carry if _carry > 0 else int(data.get("lives", 3))
+	_carry = -1
 	shots = 0
 	hits = 0
 	heads = 0
 	killed = 0
+	_assign_ids()
 	_steps = (data.get("steps", []) as Array).duplicate(true)
 	_si = 0
 	_step_t = 0.0
@@ -505,7 +532,8 @@ func _begin() -> void:
 	_state = "play"
 	var ua := OS.get_cmdline_user_args()
 	var fi := ua.find("--nr-from")
-	if fi >= 0 and fi + 1 < ua.size():
+	if fi >= 0 and fi + 1 < ua.size() and not has_meta("nr_from_done"):
+		set_meta("nr_from_done", true) # bara första banan (nästa bana börjar från början)
 		_skip_to(int(ua[fi + 1]))
 	_place_camera(0.0)
 
@@ -562,7 +590,10 @@ func _run_steps(delta: float) -> void:
 		return
 	var first := _step_t == 0.0
 	_step_t += delta
-	if s.has("go"):
+	if s.has("end"):
+		# före "text": slutsteget har sin replik, som _finish säger
+		_finish(true, s)
+	elif s.has("go"):
 		_pitch = move_toward(_pitch, 0.0, 0.8 * delta)
 		if _go(s, delta, first):
 			_next()
@@ -603,8 +634,6 @@ func _run_steps(delta: float) -> void:
 	elif s.has("choose"):
 		if _choose(s["choose"] as Dictionary, delta, first):
 			_next(false)
-	elif s.has("end"):
-		_finish(true, s)
 	else:
 		_next()
 
@@ -904,6 +933,20 @@ func _encounter_step() -> bool:
 			_wake(z)
 			return false
 	return true
+
+
+## Mötenas zombier får id (z0, z1 ...) i banans steg innan stegen kopieras: mötet hittar sin zombie via id.
+func _assign_ids() -> void:
+	var lists: Array = [data.get("steps", [])]
+	for b: Variant in (data.get("branches", {}) as Dictionary).values():
+		lists.append(b)
+	var n := 0
+	for lst: Array in lists:
+		for st: Dictionary in lst:
+			for zd: Dictionary in st.get("encounter", []):
+				if String(zd.get("id", "")) == "":
+					zd["id"] = "z%d" % n
+				n += 1
 
 
 ## Alla mötenas zombier ställs ut när banan börjar (även grenarnas): de sover där de står tills mötet kommer.
@@ -1360,6 +1403,18 @@ func _finish(won: bool, msg: Dictionary) -> void:
 		tw.tween_callback(func() -> void: _sfx("drop", "near", 0.0))
 	else:
 		tw.tween_property(_black, "color:a", 1.0, 2.5)
+	var levels: Array = _base.get("levels", [])
+	if won and bool(msg.get("next", false)) and _level + 1 < levels.size() and main.has_method("load_world"):
+		# nästa bana: samma liv, världen byggs medan bilden är svart
+		tw.tween_interval(1.2)
+		_log("NEXT bana %d om %.1f s" % [_level + 2, said + 2.2])
+		tw.tween_callback(func() -> void:
+			_log("LEVEL %d %s" % [_level + 2, String((levels[_level + 1] as Dictionary).get("world", ""))])
+			_carry = lives
+			_level += 1
+			_state = "wait"
+			_clear_zombies()
+			main.call("load_world", String((levels[_level] as Dictionary).get("world", ""))))
 
 
 func _clear_zombies() -> void:

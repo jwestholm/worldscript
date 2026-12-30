@@ -1638,9 +1638,10 @@ func _register(mesh: Mesh, arrays: Array, fmts: Array, names: Array) -> Dictiona
 
 ## Träffyta för ett mesh ur vår egen data (utan att fråga RenderingServer).
 func _trimesh_from(mesh: Mesh, d: Dictionary) -> void:
+	# en mesh utan trianglar (tom yta) får ingen TriangleMesh: null, så att den inte prövas igen
+	var faces: PackedVector3Array = F.faces(d["arrays"] as Array)
 	var tm := TriangleMesh.new()
-	if tm.create_from_faces(F.faces(d["arrays"] as Array)):
-		_tri[mesh.get_instance_id()] = tm
+	_tri[mesh.get_instance_id()] = tm if faces.size() >= 3 and faces.size() % 3 == 0 and tm.create_from_faces(faces) else null
 
 
 func _surface_of(mesh: Mesh, face: int) -> int:

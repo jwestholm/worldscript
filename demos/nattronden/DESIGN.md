@@ -138,8 +138,9 @@ vägvalen, zombierna (Z1, Z2 …), skrämslarna (!) och det förstörbara.
 | Bana | Rum i ordning | Vägval | Zombier | Minnesvärt |
 |---|---|---|---|---|
 | 1 Skolan (lätt) | Entré → kapprum → expedition → **lärarrum / skåpkorridor** → klassrum → korridor → aula → matsal → kök → luckan | lärarrummet (porslin, falsk skrämsel, ingen zombie) eller skåpkorridoren (vaktmästaren) | 6–7 | Uppropet i högtalarna. Genom glipan i köksdörrens plankor skymtar något; när du närmar dig bryter det igenom (bakhåll). Du tittar ned i luckan, slagen i röret, och hoppar. |
-| 2 Gallerian (mellan) | Lastkaj → släckt rulltrappa → torget → **klädbutik / upplyst gång** → food court → vaktrum → nödutgång | klädbutiken (mannekänger, en av dem är en zombie) eller gången (en krypare under en bänk) | 5–6 | Rulltrappan startar av sig själv, och en gestalt åker ned mot dig. |
-| 3 Kulverten (svår) | Kulvertlucka → kulvert → pannrum → **arkivet / vinterträdgården** → sjukhuskorridor → pumprummet → trappan upp | arkivet (trångt, nära och snabba möten) eller vinterträdgården (glas överallt, långa siktlinjer) | 8–10 | Lamporna slocknar en efter en längs kulverten. I pumprummet står den sista i larmcentralens jacka. |
+| 2 Kulverten (byggd 30 december) | Schaktet under köket → låg kulvert → pumprummet → **smala gången / runt** → korsningen → trappan upp mot Gallerians lastkaj | smala gången (en krypare under rören, slagen i röret framför) eller runt (en gestalt längst bort som sedan kommer) | 4 | 2,05 m i tak, 1,6 m mellan väggarna, rör överallt. Lamporna bakom slocknar. Bakhåll ur lådorna i pumprummet. |
+| 3 Gallerian (mellan) | Lastkaj → släckt rulltrappa → torget → **klädbutik / upplyst gång** → food court → vaktrum → nödutgång | klädbutiken (mannekänger, en av dem är en zombie) eller gången (en krypare under en bänk) | 5–6 | Rulltrappan startar av sig själv, och en gestalt åker ned mot dig. |
+| 4 Sjukhuset (svår) | Förbindelsegången → pannrum → **arkivet / vinterträdgården** → sjukhuskorridor → pumprummet → trappan upp | arkivet (trångt, nära och snabba möten) eller vinterträdgården (glas överallt, långa siktlinjer) | 8–10 | Lamporna slocknar en efter en längs kulverten. I pumprummet står den sista i larmcentralens jacka. |
 
 Svårare nivåer: fler möten, kortare tid att skjuta, tunga zombier som tål 3 kroppsträffar, mörkare rum och glas
 som skymmer.

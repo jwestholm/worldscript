@@ -43,6 +43,8 @@ def main():
         cmd += ["--colorsafe", a.colorsafe]
     if a.from_step:
         cmd += ["--nr-from", a.from_step]
+    if os.environ.get("NR_LEVEL"):
+        cmd += ["--nr-level", os.environ["NR_LEVEL"]]  # börja på bana N (game_data.levels)
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
     lines = queue.Queue()
     threading.Thread(target=lambda: [lines.put(ln) for ln in p.stdout], daemon=True).start()
@@ -65,6 +67,7 @@ def main():
     lean_v = {"left": -0.9, "right": 0.9}.get(a.lean, 0.0)
     result = None
     errors = []
+    ends = 0
     while time.time() - t0 < a.timeout:
         try:
             ln = lines.get(timeout=0.05).rstrip()
@@ -78,6 +81,10 @@ def main():
                     choosing_until = now + 3.0
                 if " END " in ln:
                     result = ln
+                    # NR_CHAIN=1: en vunnen bana går vidare till nästa (game_data.levels); vänta på nästa END
+                    if os.environ.get("NR_CHAIN") and " END won" in ln and ends < int(os.environ.get("NR_CHAIN")):
+                        ends += 1
+                        continue
                     break
             elif ln.startswith("[WS] REGIONS"):
                 f = ln.split()

@@ -283,7 +283,7 @@ def steps():
         {"turn": W(15.5, 38.75), "pitch": -48, "s": 1.6},
         {"scare": "knock", "at": W(15.4, 38.7), "y": -1.5},
         {"wait": 3.6},
-        {"end": True, "drop": True, "text": "LENA: Om ni hör mig, lämna radion på.", "voice": "lena_lamna"},
+        {"end": True, "drop": True, "next": True, "text": "LENA: Om ni hör mig, lämna radion på.", "voice": "lena_lamna"},
     ]
 
 
@@ -308,6 +308,12 @@ def branches():
     }
 
 
+def _kulvert_level():
+    sys.path.insert(0, HERE)
+    import mk_kulvert
+    return mk_kulvert.level()
+
+
 def demo():
     st = steps()
     return {
@@ -327,7 +333,9 @@ def demo():
         "game_data": {"title": "NATTRONDEN", "subtitle": "Bana 1: Norrbacka skola", "lives": 3, "kind": "zombie",
                       "move_mps": 1.25, "time_s": 8, "body_hits": 2, "peek_m": 0.7, "peek_deg": 7, "grab_m": GRAB_M, "voice_dir": "res://demos/nattronden/audio/",
                       "lost": {"text": "LENA: Hallå? Svara! Hör du mig?", "voice": "lena_tyst"},
-                      "steps": st, "branches": branches()},
+                      "steps": st, "branches": branches(),
+                      # banorna i följd: skolan (stegen ovan), sedan kulverten (mk_kulvert.py); liven följer med
+                      "levels": [{"world": "skolan.json"}, _kulvert_level()]},
     }
 
 
@@ -490,7 +498,8 @@ def check():
     boxes = furniture_boxes()
     st = steps()
     choose_i = next(i for i, s_ in enumerate(st) if "choose" in s_)
-    start = (st[0]["go"][0][0] - ORIGIN[0], st[0]["go"][0][1] - ORIGIN[1])
+    g0 = next(s_ for s_ in st if "go" in s_)
+    start = (g0["go"][0][0] - ORIGIN[0], g0["go"][0][1] - ORIGIN[1])
     d0 = (1.0, 0.0)
     for name, seq in [("väg " + b, st[:choose_i] + br + st[choose_i + 1:]) for b, br in branches().items()]:
         frames, meets, _sp, _d = simulate(seq, start, d0)
@@ -521,6 +530,9 @@ def check():
                     print(f"FEL {name}, steg {si}: zombien ({z['role']}) går genom väggen {wall} vid {pt}")
                     errs += 1
                 for kind, c in furniture_hits(p, q, boxes):
+                    bp = z.get("burst")
+                    if bp and abs(c[0] - (bp[0] - ORIGIN[0])) < 1.0 and abs(c[1] - (bp[1] - ORIGIN[1])) < 1.0:
+                        continue  # bakhållet: zombien bryter igenom det som står där (lådorna flyger)
                     print(f"FEL {name}, steg {si}: zombien ({z['role']}) går genom {kind} vid {c}")
                     errs += 1
     print(f"{errs} fel")

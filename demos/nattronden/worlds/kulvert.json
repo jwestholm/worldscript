@@ -1,0 +1,799 @@
+{
+ "schema_version": 3,
+ "world_id": "nattronden_kulvert",
+ "title": "NATTRONDEN: Kulverten",
+ "seed": "0xc1e7",
+ "size_m": 90,
+ "margin_m": 20,
+ "environment": "park",
+ "season": "autumn",
+ "time_of_day": "night",
+ "soundscape": "abandoned_school",
+ "layers": [
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 0.0,
+    "detail_m": 0.0,
+    "edge_rise_m": 0
+   }
+  },
+  {
+   "use": "building.plan",
+   "id": "kulvert",
+   "params": {
+    "origin": [
+     20.0,
+     20.0
+    ],
+    "plinth_m": 0.0,
+    "floors": [
+     {
+      "id": "k",
+      "y": 0,
+      "h": 2.05
+     }
+    ],
+    "wall_t": 0.2,
+    "ext_t": 0.45,
+    "rooms": [
+     {
+      "id": "schakt",
+      "floor": "k",
+      "rect": [
+       0,
+       0,
+       3,
+       3
+      ],
+      "type": "corridor",
+      "scheme": "kulvert",
+      "decay": 0.8,
+      "name": "Schaktet under köket",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "gang1",
+      "floor": "k",
+      "rect": [
+       3,
+       0.6,
+       19,
+       2.4
+      ],
+      "type": "corridor",
+      "scheme": "kulvert",
+      "decay": 0.8,
+      "name": "Kulverten",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "pump",
+      "floor": "k",
+      "rect": [
+       19,
+       0,
+       26,
+       7
+      ],
+      "type": "corridor",
+      "scheme": "pump",
+      "decay": 0.8,
+      "name": "Pumprummet",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "smal",
+      "floor": "k",
+      "rect": [
+       21.8,
+       7,
+       23.6,
+       19.2
+      ],
+      "type": "corridor",
+      "scheme": "kulvert",
+      "decay": 0.8,
+      "name": "Smala gången",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "tvar",
+      "floor": "k",
+      "rect": [
+       21.8,
+       19.2,
+       36,
+       21
+      ],
+      "type": "corridor",
+      "scheme": "kulvert",
+      "decay": 0.8,
+      "name": "Tvärgången",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "gang2",
+      "floor": "k",
+      "rect": [
+       26,
+       2.6,
+       38,
+       4.4
+      ],
+      "type": "corridor",
+      "scheme": "kulvert",
+      "decay": 0.8,
+      "name": "Kulverten mot Gallerian",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "gang3",
+      "floor": "k",
+      "rect": [
+       36.2,
+       4.4,
+       38,
+       18
+      ],
+      "type": "corridor",
+      "scheme": "kulvert",
+      "decay": 0.8,
+      "name": "Kulverten mot Gallerian",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "kors",
+      "floor": "k",
+      "rect": [
+       36,
+       18,
+       42,
+       24
+      ],
+      "type": "corridor",
+      "scheme": "pump",
+      "decay": 0.8,
+      "name": "Korsningen",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "trapp",
+      "floor": "k",
+      "rect": [
+       42,
+       18,
+       47,
+       24
+      ],
+      "type": "corridor",
+      "scheme": "kulvert",
+      "decay": 0.8,
+      "name": "Trappan upp",
+      "windows": "none",
+      "ceiling": "flat"
+     }
+    ],
+    "doors": [
+     {
+      "floor": "k",
+      "at": [
+       3,
+       1.5
+      ],
+      "w": 1.2,
+      "type": "plain",
+      "state": "gone"
+     },
+     {
+      "floor": "k",
+      "at": [
+       19,
+       1.5
+      ],
+      "w": 1.2,
+      "type": "plain",
+      "state": "gone"
+     },
+     {
+      "floor": "k",
+      "at": [
+       22.7,
+       7
+      ],
+      "w": 1.0,
+      "type": "plain",
+      "state": "gone"
+     },
+     {
+      "floor": "k",
+      "at": [
+       22.7,
+       19.2
+      ],
+      "w": 1.2,
+      "type": "plain",
+      "state": "gone"
+     },
+     {
+      "floor": "k",
+      "at": [
+       26,
+       3.5
+      ],
+      "w": 1.2,
+      "type": "plain",
+      "state": "gone"
+     },
+     {
+      "floor": "k",
+      "at": [
+       37.1,
+       4.4
+      ],
+      "w": 1.2,
+      "type": "plain",
+      "state": "gone"
+     },
+     {
+      "floor": "k",
+      "at": [
+       37.1,
+       18
+      ],
+      "w": 1.2,
+      "type": "plain",
+      "state": "gone"
+     },
+     {
+      "floor": "k",
+      "at": [
+       36,
+       20.1
+      ],
+      "w": 1.2,
+      "type": "plain",
+      "state": "gone"
+     },
+     {
+      "floor": "k",
+      "at": [
+       42,
+       21
+      ],
+      "w": 1.2,
+      "type": "plain",
+      "state": "gone"
+     }
+    ],
+    "wall_mat": {
+     "exterior": "concrete",
+     "interior": "concrete"
+    },
+    "door_wear": {
+     "fallen": 0.0,
+     "hanging": 0.0,
+     "gone": 0.0
+    },
+    "door_wear_scale": 0.6,
+    "style": {
+     "interior_ambient": 0.16,
+     "room_ambient": 0.3,
+     "window_fill": 0.0,
+     "broken_glass": 0.0,
+     "facade_decay": 0.8,
+     "interior_ambient_color": [
+      0.6,
+      0.58,
+      0.52
+     ]
+    },
+    "shell_data": {
+     "schemes": {
+      "exterior": {
+       "lower": [
+        0.45,
+        0.45,
+        0.43
+       ],
+       "upper": [
+        0.5,
+        0.5,
+        0.48
+       ],
+       "dado": 0,
+       "mode": "paint",
+       "floor": "concrete",
+       "floor_color": [
+        0.4,
+        0.4,
+        0.4
+       ],
+       "ceiling": [
+        0.5,
+        0.5,
+        0.48
+       ]
+      },
+      "kulvert": {
+       "mode": "paint",
+       "lower": [
+        0.36,
+        0.36,
+        0.34
+       ],
+       "upper": [
+        0.46,
+        0.45,
+        0.42
+       ],
+       "dado": 1.0,
+       "floor": "concrete",
+       "floor_color": [
+        0.3,
+        0.3,
+        0.29
+       ],
+       "ceiling": [
+        0.4,
+        0.4,
+        0.38
+       ]
+      },
+      "room": {
+       "mode": "paint",
+       "lower": [
+        0.36,
+        0.36,
+        0.34
+       ],
+       "upper": [
+        0.46,
+        0.45,
+        0.42
+       ],
+       "dado": 1.0,
+       "floor": "concrete",
+       "floor_color": [
+        0.3,
+        0.3,
+        0.29
+       ],
+       "ceiling": [
+        0.4,
+        0.4,
+        0.38
+       ]
+      },
+      "pump": {
+       "mode": "paint",
+       "lower": [
+        0.34,
+        0.38,
+        0.36
+       ],
+       "upper": [
+        0.5,
+        0.5,
+        0.46
+       ],
+       "dado": 1.2,
+       "floor": "concrete",
+       "floor_color": [
+        0.32,
+        0.31,
+        0.29
+       ],
+       "ceiling": [
+        0.42,
+        0.42,
+        0.4
+       ]
+      }
+     }
+    },
+    "roof": {
+     "blocks": [
+      {
+       "rect": [
+        -0.5,
+        -0.5,
+        47.5,
+        24.5
+       ],
+       "pitch": 0,
+       "ridge": "x"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "use": "decor.pipes",
+   "id": "ror",
+   "params": {
+    "building": "kulvert",
+    "room_types": [
+     "corridor",
+     "boiler",
+     "storage"
+    ],
+    "wall_gap_m": 0.2,
+    "data": {
+     "pipes": [
+      [
+       0.0,
+       -0.18,
+       0.11,
+       true
+      ],
+      [
+       0.3,
+       -0.16,
+       0.08,
+       true
+      ],
+      [
+       0.55,
+       -0.12,
+       0.04,
+       false
+      ],
+      [
+       0.75,
+       -0.1,
+       0.03,
+       false
+      ]
+     ],
+     "condition": 0.85
+    }
+   }
+  },
+  {
+   "use": "interior.furnish",
+   "id": "inredning",
+   "params": {
+    "building": "kulvert",
+    "keep_clear_m": 0,
+    "min_passage_m": 0,
+    "by_type": {},
+    "everywhere": [
+     {
+      "kind": "cobweb",
+      "count": [
+       1,
+       2
+      ],
+      "place": "ceiling_corner",
+      "variants": 6
+     },
+     {
+      "kind": "litter",
+      "chance": 0.3,
+      "place": "floor",
+      "variants": 3
+     }
+    ],
+    "by_room": {
+     "schakt": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.333,
+        0.233
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.733,
+        0.8
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "fuse_box",
+       "at": [
+        0.017,
+        0.667
+       ],
+       "rot_deg": 90
+      }
+     ],
+     "gang1": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.25,
+        0.222
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.625,
+        0.222
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.938,
+        0.222
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.438,
+        0.778
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.781,
+        0.806
+       ],
+       "variant": 3,
+       "rot_deg": 20
+      }
+     ],
+     "pump": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.286,
+        0.357
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.786,
+        0.786
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "boiler",
+       "at": [
+        0.8,
+        0.129
+       ],
+       "rot_deg": 0
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.143,
+        0.9
+       ],
+       "variant": 0,
+       "rot_deg": 10
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.229,
+        0.914
+       ],
+       "variant": 2,
+       "rot_deg": -5
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.086,
+        0.8
+       ],
+       "variant": 0,
+       "rot_deg": 80
+      },
+      {
+       "kind": "fuse_box",
+       "at": [
+        0.993,
+        0.786
+       ],
+       "rot_deg": -90
+      },
+      {
+       "kind": "old_cabinet",
+       "at": [
+        0.943,
+        0.943
+       ],
+       "rot_deg": -90,
+       "variant": 5
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.429,
+        0.643
+       ],
+       "variant": 2
+      }
+     ],
+     "smal": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.722,
+        0.246
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.722,
+        0.738
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.333,
+        0.492
+       ],
+       "variant": 0
+      }
+     ],
+     "tvar": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.366,
+        0.778
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.789,
+        0.778
+       ],
+       "place": "ceiling",
+       "variant": 2
+      }
+     ],
+     "gang2": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.333,
+        0.778
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.75,
+        0.778
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.583,
+        0.222
+       ],
+       "variant": 1
+      }
+     ],
+     "gang3": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.778,
+        0.265
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.778,
+        0.706
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.333,
+        0.485
+       ],
+       "variant": 1
+      }
+     ],
+     "kors": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.767,
+        0.167
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "old_cabinet",
+       "at": [
+        0.933,
+        0.167
+       ],
+       "rot_deg": -90,
+       "variant": 1
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.1,
+        0.883
+       ],
+       "variant": 2
+      }
+     ],
+     "trapp": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.5,
+        0.5
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "attic_stair",
+       "at": [
+        0.9,
+        0.5
+       ],
+       "rot_deg": -90,
+       "params": {
+        "h": 2.05
+       }
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
