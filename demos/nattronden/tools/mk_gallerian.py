@@ -147,7 +147,8 @@ def furniture():
     vakt = [lamp("vakt", 47, 16.5, 1)]
     by_room = {"kaj": kaj, "lager": lager, "gang": gang, "torget": torget, "klader": klader, "apotek": apotek,
                "kiosk": kiosk, "skor": skor, "vakt": vakt}
-    everywhere = [{"kind": "litter", "chance": 0.4, "place": "floor", "variants": 3}]
+    everywhere = [{"kind": "litter", "chance": 0.4, "place": "floor", "variants": 3},
+                  {"kind": "cobweb", "count": [1, 3], "place": "ceiling_corner", "variants": 6, "data": {"scale": 1.6}}]
     return by_room, everywhere
 
 

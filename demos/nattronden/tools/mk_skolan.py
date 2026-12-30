@@ -181,7 +181,7 @@ def furniture():
                 {"kind": "debris", "at": rel("kok", 17.0, 36.5), "variant": 0}],
         "forrad2": [{"kind": "bookshelf", "at": rel("forrad2", 33, 24.3), "variant": 2}],
     }
-    everywhere = [{"kind": "cobweb", "count": [1, 3], "place": "ceiling_corner", "variants": 6},
+    everywhere = [{"kind": "cobweb", "count": [2, 4], "place": "ceiling_corner", "variants": 6, "data": {"scale": 1.7}},
                   {"kind": "ceiling_peel", "count": [0, 2], "place": "ceiling_scatter", "variants": 6},
                   {"kind": "litter", "chance": 0.4, "place": "floor", "variants": 3}]
     return by_room, everywhere
@@ -382,6 +382,11 @@ def demo():
         "game_data": {"title": "NATTRONDEN", "subtitle": "Bana 1: Norrbacka skola", "lives": 3, "kind": "zombie",
                       "move_mps": 1.25, "time_s": 8, "body_hits": 1, "peek_m": 0.7, "peek_deg": 7, "grab_m": GRAB_M, "voice_dir": "res://demos/nattronden/audio/",
                       "lost": {"text": "LENA: Hallå? Svara! Hör du mig?", "voice": "lena_tyst"},
+                      # stämning: damm i luften, och ljuset som glappar då och då (aldrig när en zombie syns)
+                      "dust": 380, "blackout_every": [30, 60],
+                      # zombiernas eget ljus: svagt (skanningen lyser upp duken vid skottet, kameran behöver det inte);
+                      # starkt ljus gjorde väggarna vita runt dem och avslöjade dem på långt håll
+                      "zombie_light": 0.4,
                       "steps": st, "branches": branches(),
                       # banorna i följd: skolan (stegen ovan), kulverten (mk_kulvert.py), Gallerian (mk_gallerian.py); liven följer med
                       "levels": [{"world": "skolan.json", "cues": CUES}, dict(_kulvert_level(), brief=BRIEF[2]), dict(_gallerian_level(), brief=BRIEF[3])]},

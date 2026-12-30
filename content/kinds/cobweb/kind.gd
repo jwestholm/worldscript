@@ -15,6 +15,10 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	mi.mesh = style.cached("cobweb:%d" % v, func() -> ArrayMesh: return _build(v))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = Vector3(0.0, float(p.get("ceiling_h", e.get("data", {}).get("ceiling_h", 3.0))) - 0.01, 0.0)
+	# data.scale: större nät (ett övergivet hus där ingen städat på länge), 1 = vanligt
+	var sc := float(e.get("data", {}).get("scale", p.get("scale", 1.0)))
+	if not is_equal_approx(sc, 1.0):
+		mi.scale = Vector3.ONE * sc
 	root.add_child(mi)
 	return root
 

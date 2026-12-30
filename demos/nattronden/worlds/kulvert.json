@@ -532,11 +532,14 @@
      {
       "kind": "cobweb",
       "count": [
-       1,
-       2
+       2,
+       4
       ],
       "place": "ceiling_corner",
-      "variants": 6
+      "variants": 6,
+      "data": {
+       "scale": 1.5
+      }
      },
      {
       "kind": "litter",

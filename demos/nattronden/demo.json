@@ -64,6 +64,12 @@
    "text": "LENA: Hallå? Svara! Hör du mig?",
    "voice": "lena_tyst"
   },
+  "dust": 380,
+  "blackout_every": [
+   30,
+   60
+  ],
+  "zombie_light": 0.4,
   "steps": [
    {
     "go": [
@@ -1340,6 +1346,10 @@
          23.5
         ]
        ]
+      },
+      {
+       "scare": "blackout",
+       "s": 1.6
       },
       {
        "encounter": [

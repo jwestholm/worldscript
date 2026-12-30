@@ -771,11 +771,14 @@
      {
       "kind": "cobweb",
       "count": [
-       1,
-       3
+       2,
+       4
       ],
       "place": "ceiling_corner",
-      "variants": 6
+      "variants": 6,
+      "data": {
+       "scale": 1.7
+      }
      },
      {
       "kind": "ceiling_peel",

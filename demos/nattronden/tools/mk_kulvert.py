@@ -120,7 +120,7 @@ def furniture():
     }
     for room, x, z, rot in LOW_PIPES:
         by_room[room].append(low_pipe(room, x, z, rot))
-    everywhere = [{"kind": "cobweb", "count": [1, 2], "place": "ceiling_corner", "variants": 6},
+    everywhere = [{"kind": "cobweb", "count": [2, 4], "place": "ceiling_corner", "variants": 6, "data": {"scale": 1.5}},
                   {"kind": "litter", "chance": 0.3, "place": "floor", "variants": 3}]
     return by_room, everywhere
 
@@ -219,6 +219,8 @@ def branches():
             {"scare": "figure", "zombie": "k_runt", "at": W(37.1, 6.0), "to": W(37.1, 10.5), "s": 2.4},
             {"wait": 1.5},
             {"go": P([(30.0, 3.5), (34.5, 3.5)])},
+            # skrämseln: ljuset dör, och när det sprakar igång kommer den springande ur mörkret
+            {"scare": "blackout", "s": 1.6},
             {"encounter": [{"id": "k_runt", "start_at": W(37.1, 6.0), "at": W(37.1, 10.5), "face": W(37.1, 3.5),
                             "path": P([(37.1, 5.0), (37.0, 3.6)]), "role": "larare", "time_s": 7,
                             # skrämseln: mörk i gången (man anar en gestalt), ljuset tänds först 4 m bort med ett skrik

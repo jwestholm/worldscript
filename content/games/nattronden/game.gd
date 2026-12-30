@@ -110,6 +110,11 @@ var _meter_r: Label
 var _meter_fill: ColorRect
 var _shake := 0.0
 var _lights_off: Array = []
+var _bo_t := 0.0         # mörkerglappet: sekunder kvar (alla ljus släckta, ficklampan också)
+var _bo_next := 0.0      # klockan för nästa glapp (game_data.blackout_every: [min, max] s)
+var _bo_lights: Array = [] # ljusen som glappet släckte (tänds igen efteråt)
+var _bo_rng := RandomNumberGenerator.new()
+var _dust: GPUParticles3D = null
 var _first_dir := {} # skott -> första riktningen (en studs har en annan)
 var _kick_t := 0.0
 var _vis_turn := 0
@@ -592,6 +597,9 @@ func _start_crawl(z: Dictionary, slow: bool = true) -> void:
 
 
 func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
+	# skjuten innan den vaknat/syntes: "vad är det där?" och "skjut!" kommer för sent, bara reaktionen efteråt
+	_cue_done["first_seen"] = true
+	_cue_done["first_charge"] = true
 	_cue("first_kill")
 	var rig: Node3D = z["node"]
 	var was_crawl := String(z["state"]) in ["crawl", "trip"]
@@ -647,6 +655,8 @@ func _process(delta: float) -> void:
 				_begin()
 		"play":
 			_lean_step(delta)
+			_blackout_step(delta)
+			_dust_follow()
 			_run_steps(delta)
 			_kick_step(delta)
 			var near := INF
@@ -713,6 +723,11 @@ func _begin() -> void:
 	_gate = 1.0
 	_cue_done = {}
 	_cue_q = []
+	_bo_t = 0.0
+	_bo_next = 0.0
+	_bo_lights = []
+	_bo_rng.seed = 7919 + _level
+	_dust_setup()
 	_seen_ago = 9.0
 	_tw = 0.0
 	_spd = 0.0
@@ -1236,6 +1251,8 @@ func _scare(s: Dictionary) -> void:
 		"flicker":
 			_flicker(at, float(s.get("s", 1.2)), false)
 			_sfx("flicker", at, -8.0, 2.6)
+		"blackout":
+			_blackout(float(s.get("s", 1.2)))
 		"lights_out":
 			_flicker(at, float(s.get("s", 0.8)), true)
 			_sfx("out", at, -3.0, 2.6)
@@ -1263,6 +1280,110 @@ func _scare(s: Dictionary) -> void:
 
 
 ## Lamporna nära punkten fladdrar (och släcks för gott med off); ficklampan fladdrar också.
+## Mörkerglapp: ljuset fladdrar och slocknar helt (taklampor, zombiernas ljus och ficklampan) en kort stund, sedan
+## sprakar det igång igen. Som skrämsel ({"scare": "blackout", "s": 1.2}) eller då och då (game_data.blackout_every
+## [min, max] s, bara när ingen vaken zombie syns: man ska aldrig bli tagen i mörkret).
+func _blackout(dur: float) -> void:
+	if _bo_t > 0.0:
+		return
+	var root: Node = main.get("world_root")
+	_bo_lights = []
+	_bo_t = dur
+	_sfx("flicker", "near", -8.0)
+	if main.has_method("torch_event"):
+		main.call("torch_event", "flicker", 0.35)
+	var tw := create_tween()
+	tw.tween_interval(0.3)
+	tw.tween_callback(func() -> void:
+		if main.has_method("torch_event"):
+			main.call("torch_event", "off", maxf(0.2, dur - 0.3))
+		var lights: Array = root.find_children("*", "Light3D", true, false) if root != null else []
+		if _root != null:
+			lights.append_array(_root.find_children("*", "Light3D", true, false))
+		for l: Node in lights:
+			var lt := l as Light3D
+			if lt != null and lt.visible and lt.name != "Torch":
+				lt.visible = false
+				_bo_lights.append(lt))
+	_log("BLACKOUT %.1f s" % dur)
+
+
+func _blackout_step(delta: float) -> void:
+	if _bo_t > 0.0:
+		_bo_t -= delta
+		if _bo_t <= 0.0:
+			for lt: Variant in _bo_lights:
+				if is_instance_valid(lt):
+					(lt as Light3D).visible = true
+			_bo_lights = []
+			if main.has_method("torch_event"):
+				main.call("torch_event", "flicker", 0.4)
+		return
+	var every: Array = data.get("blackout_every", [])
+	if every.size() < 2:
+		return
+	if _bo_next <= 0.0:
+		_bo_next = _clock + _bo_rng.randf_range(float(every[0]), float(every[1]))
+	if _clock >= _bo_next:
+		_bo_next = 0.0
+		if _seen_ago > 3.0 and _threat().is_empty():
+			_blackout(_bo_rng.randf_range(0.7, 1.6))
+
+
+## Damm i luften: små korn som svävar runt skytten och syns där ljuset faller (ficklampan, taklamporna).
+## game_data.dust: antal korn (0 = inget).
+func _dust_setup() -> void:
+	var n := int(data.get("dust", 0))
+	if _dust != null and is_instance_valid(_dust):
+		_dust.queue_free()
+	_dust = null
+	if n <= 0:
+		return
+	_dust = GPUParticles3D.new()
+	_dust.name = "Damm"
+	_dust.amount = n
+	_dust.lifetime = 9.0
+	_dust.preprocess = 9.0
+	_dust.local_coords = false
+	_dust.use_fixed_seed = true
+	_dust.seed = 1931
+	_dust.visibility_aabb = AABB(Vector3(-4, -3, -6), Vector3(8, 6, 10))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(2.2, 1.1, 2.6)
+	pm.gravity = Vector3(0, -0.004, 0)
+	pm.direction = Vector3(0, 0.2, 0)
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.005
+	pm.initial_velocity_max = 0.04
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.15
+	pm.turbulence_noise_speed = Vector3(0.02, 0.01, 0.02)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.4
+	_dust.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.007, 0.007)
+	var m := StandardMaterial3D.new()
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.8, 0.78, 0.72, 0.4)
+	m.roughness = 1.0
+	q.material = m
+	_dust.draw_pass_1 = q
+	_dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var wr: Node = main.get("world_root")
+	(wr if wr != null else main).add_child(_dust)
+
+
+func _dust_follow() -> void:
+	if _dust == null or not is_instance_valid(_dust):
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		_dust.global_position = cam.global_position - cam.global_transform.basis.z * 2.0
+
+
 func _flicker(at: Vector2, dur: float, off: bool) -> void:
 	if main.has_method("torch_event"):
 		main.call("torch_event", "flicker", minf(dur, 0.6))
