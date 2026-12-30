@@ -186,7 +186,7 @@ def steps():
          "voice": "lena_k2"},
         {"scare": "knock", "at": W(46.5, 21), "y": 1.8, "times": [0.0, 0.4, 0.8]},
         {"wait": 2.0},
-        {"end": True, "text": "LENA: Vaktrummet ligger på andra sidan torget. Jag sitter där.", "voice": "lena_k3"},
+        {"end": True, "next": True, "text": "LENA: Vaktrummet ligger på andra sidan torget. Jag sitter där.", "voice": "lena_k3"},
     ]
 
 

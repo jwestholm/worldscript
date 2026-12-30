@@ -1063,6 +1063,7 @@
      },
      {
       "end": true,
+      "next": true,
       "text": "LENA: Vaktrummet ligger på andra sidan torget. Jag sitter där.",
       "voice": "lena_k3"
      }
