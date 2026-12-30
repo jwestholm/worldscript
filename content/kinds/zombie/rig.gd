@@ -2,6 +2,7 @@ extends "res://content/kinds/hunter/rig.gd"
 ## Zombie: jägarens rigg (leder och kapslar) med zombiens rörelser ovanpå.
 ## Animationer (set_anim): idle (hopsjunken, svajar), shamble (haltar fram med armarna framåt), crawl (ligger på
 ## magen och drar sig fram med armarna), lie (ligger still), grab (kastar sig fram med armarna), crouch (gömd).
+## die(bakåt, snabbt): faller ihop till golvet (på rygg eller på magen) och ligger sedan helt still, plant.
 ## stagger(): knuffas bakåt av en kroppsträff. lose_arm(sida): armen lossnar vid armbågen och faller till golvet.
 ## hit_segments(): som jägarens, utan en arm som lossnat.
 ## Kropp: med "outfit_mesh" (overall | skjorta | randig) en riktig människokropp ur MakeHuman (CC0, ADR 0008,
@@ -26,6 +27,11 @@ var _tw := Vector2.ZERO
 var _tw_t := 1.0
 var _tw_n := 0
 var _skel: Skeleton3D = null
+var _dead := -1.0       # sekunder sedan döden (-1: lever)
+var _dead_dur := 0.6
+var _dead_back := true
+var _dead_from := {}    # lederna när den dog
+var _dead_to := {}      # liggande: lederna på golvet
 
 
 func build(style: Object, p: Dictionary) -> void:
@@ -116,21 +122,23 @@ func _sync_body() -> void:
 ## Hur mycket av farten zombien har just nu i gångcykeln (medel 1): den lunkar fram i ryck med varje steg och
 ## står nästan still när det släpande benet dras fram. Spelet flyttar zombien med farten gånger detta.
 func gait_speed() -> float:
-	return 0.45 + 1.1 * (0.5 - 0.5 * cos(2.0 * phase))
+	return lerpf(0.45 + 1.1 * (0.5 - 0.5 * cos(2.0 * phase)), 1.0, _rage_w) # springer jämnt
 
 
 ## Zombiegången (ersätter jägarens ben): mjuka kurvor utan knyck, vänster ben kliver, höger släpar stelt.
 func _gait(ww: float) -> void:
 	if ww < 0.005:
 		return
+	# i rusningen (raseri) springer den: långa kliv med båda benen, höga knän, inget släpande ben
+	var run := _rage_w
 	for side: String in ["l", "r"]:
 		var off := 0.0 if side == "l" else PI
 		var sn := sin(phase + off)
 		var lift := 0.5 - 0.5 * cos(phase + off) # 0..1, mjukt
-		var drag := side == "r"
-		var hip := (-0.36 if not drag else -0.22) * sn
-		var knee := (0.6 * lift * lift if not drag else 0.14 * lift) + 0.06
-		var ankle := -0.12 * sn + (0.25 * lift if drag else 0.0) # släpfoten: tån mot golvet
+		var drag := side == "r" and run < 0.5
+		var hip := lerpf((-0.36 if not drag else -0.22), -0.8, run) * sn
+		var knee := lerpf((0.6 * lift * lift if not drag else 0.14 * lift) + 0.06, 1.25 * lift + 0.12, run)
+		var ankle := lerpf(-0.12 * sn + (0.25 * lift if drag else 0.0), -0.3 * sn + 0.2 * lift, run) # släpfoten: tån mot golvet
 		var h: Node3D = j[side + "_hip"]
 		var k: Node3D = j[side + "_knee"]
 		var a: Node3D = j[side + "_ankle"]
@@ -142,6 +150,7 @@ func _gait(ww: float) -> void:
 	var sp := sin(phase)
 	# jägarens studs (|sin|, knyck vid varje steg) byts mot en mjuk; höften sjunker mot det släpande benet
 	pel.position.y += (-absf(sp) * 0.035 + 0.03 * (0.5 - 0.5 * cos(2.0 * phase)) - 0.02) * ww
+	pel.position.y += (0.05 * absf(cos(phase)) - 0.07) * run * ww # löpstudsen, lite lägre
 	pel.rotation.z += 0.07 * sin(phase + 0.6) * ww
 	pel.rotation.y += -0.08 * sp * ww + 0.05 * sin(phase) * ww
 	(j["chest"] as Node3D).rotation.z += -0.05 * sin(phase + 0.6) * ww
@@ -161,6 +170,73 @@ func set_anim(name: String, move_speed: float = 0.0) -> void:
 
 func stagger() -> void:
 	_hitk = 1.0
+
+
+## Döden: kroppen viker sig och faller till golvet på 0,45-0,6 s (knäna först, sedan bålen), på rygg om skottet kom
+## framifrån (back) annars på magen. Sedan ligger den helt still: ingen andning, inga ryck, ingen process.
+func die(back: bool = true, fast: bool = false) -> void:
+	if _dead >= 0.0:
+		return
+	_dead = 0.0
+	_dead_dur = 0.45 if fast else 0.62
+	_dead_back = back
+	zanim = "dead"
+	for n: String in j:
+		_dead_from[n] = (j[n] as Node3D).transform
+	_dead_to = _lying_pose(back)
+
+
+## Liggande på golvet (rotationer per led ovanpå viloläget). Höften 0,12 m över golvet (kroppens halva tjocklek),
+## förskjuten så att fötterna stannar ungefär där zombien stod. Huvudet vänt åt sidan (per zombie).
+func _lying_pose(back: bool) -> Dictionary:
+	var side := 1.0 if int(_sway * 37.0) % 2 == 0 else -1.0
+	var rot := {}
+	if back:
+		rot = {"pelvis": Vector3(-PI * 0.5, 0.0, 0.04 * side), "chest": Vector3(0.0, 0.0, -0.05 * side),
+			"neck": Vector3(-0.1, 0.0, 0.0), "head": Vector3(-0.15, 0.85 * side, 0.1 * side), "jaw": Vector3(0.32, 0.0, 0.0),
+			"l_shoulder": Vector3(-0.15, 0.0, 1.15), "r_shoulder": Vector3(-0.3, 0.0, -0.8),
+			"l_elbow": Vector3(-0.06, 0.0, 0.0), "r_elbow": Vector3(-0.12, 0.25, 0.0),
+			"l_hand": Vector3(0.25, 0.0, 0.0), "r_hand": Vector3(0.3, 0.0, 0.0),
+			"l_hip": Vector3(-0.12, 0.0, 0.14), "r_hip": Vector3(-0.3, 0.0, -0.1),
+			"l_knee": Vector3(0.18, 0.0, 0.0), "r_knee": Vector3(0.5, 0.0, 0.0),
+			"l_ankle": Vector3(0.35, 0.0, 0.0), "r_ankle": Vector3(0.3, 0.0, 0.0)}
+	else:
+		rot = {"pelvis": Vector3(PI * 0.5, 0.0, 0.05 * side), "chest": Vector3(0.0, 0.0, 0.04 * side),
+			"neck": Vector3(0.0, 0.0, 0.0), "head": Vector3(-0.05, 1.15 * side, 0.0), "jaw": Vector3(0.25, 0.0, 0.0),
+			"l_shoulder": Vector3(-2.5 if side > 0.0 else 0.08, 0.0, 0.35 if side > 0.0 else 0.18),
+			"r_shoulder": Vector3(-2.5 if side < 0.0 else 0.08, 0.0, -0.35 if side < 0.0 else -0.18),
+			"l_elbow": Vector3(-0.5 if side > 0.0 else -0.1, 0.0, 0.0), "r_elbow": Vector3(-0.5 if side < 0.0 else -0.1, 0.0, 0.0),
+			"l_hip": Vector3(0.04, 0.0, 0.12), "r_hip": Vector3(0.1, 0.0, -0.06),
+			"l_knee": Vector3(0.12, 0.0, 0.0), "r_knee": Vector3(0.35, 0.0, 0.0),
+			"l_ankle": Vector3(0.95, 0.0, 0.0), "r_ankle": Vector3(0.9, 0.0, 0.0)}
+	var out := {}
+	for n: String in j:
+		var r: Transform3D = _rest[n]
+		var e: Vector3 = rot.get(n, Vector3.ZERO)
+		out[n] = Transform3D(r.basis * Basis.from_euler(e), r.origin)
+	var pel: Transform3D = out["pelvis"]
+	# höften ned mot golvet och bakåt (på rygg) eller framåt (på magen) med benens längd
+	var leg := absf((j["l_knee"] as Node3D).position.y) + absf((j["l_ankle"] as Node3D).position.y)
+	pel.origin = Vector3(pel.origin.x, 0.12, pel.origin.z + (-leg * 0.92 if back else leg * 0.92))
+	out["pelvis"] = pel
+	return out
+
+
+func _die_step(delta: float) -> void:
+	_dead += delta
+	var u := clampf(_dead / _dead_dur, 0.0, 1.0)
+	var f := u * u * (3.0 - 2.0 * u)      # lederna viker sig mjukt
+	var fy := u * u                         # höften faller allt fortare
+	for n: String in j:
+		var a: Transform3D = _dead_from[n]
+		var b: Transform3D = _dead_to[n]
+		var x := Transform3D(a.basis.slerp(b.basis, f), a.origin.lerp(b.origin, f))
+		if n == "pelvis":
+			x.origin.y = lerpf(a.origin.y, b.origin.y, fy)
+		(j[n] as Node3D).transform = x
+	_sync_body()
+	if u >= 1.0:
+		set_process(false) # ligger still för gott
 
 
 func lose_arm(side: String) -> void:
@@ -208,6 +284,9 @@ func hit_segments() -> Array:
 
 
 func _process(delta: float) -> void:
+	if _dead >= 0.0:
+		_die_step(delta)
+		return
 	super(delta)
 	var k := 1.0 - exp(-5.0 * delta)
 	# armarna sträcks fram bara i rusningen och greppet (inte som en docka hela tiden); annars hänger de

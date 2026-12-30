@@ -556,6 +556,40 @@
        ],
        "variant": 3,
        "rot_deg": 20
+      },
+      {
+       "kind": "pipe_run",
+       "at": [
+        0.438,
+        0.011
+       ],
+       "place": "ceiling",
+       "rot_deg": -90,
+       "params": {
+        "length_m": 1.8,
+        "pipes": [
+         [
+          0.0,
+          -0.42,
+          0.13,
+          true
+         ],
+         [
+          0.32,
+          -0.38,
+          0.09,
+          true
+         ],
+         [
+          0.55,
+          -0.3,
+          0.05,
+          false
+         ]
+        ],
+        "hanger_m": 0.8,
+        "condition": 0.9
+       }
       }
      ],
      "pump": [
@@ -664,6 +698,40 @@
         0.492
        ],
        "variant": 0
+      },
+      {
+       "kind": "pipe_run",
+       "at": [
+        0.056,
+        0.492
+       ],
+       "place": "ceiling",
+       "rot_deg": 0,
+       "params": {
+        "length_m": 1.8,
+        "pipes": [
+         [
+          0.0,
+          -0.42,
+          0.13,
+          true
+         ],
+         [
+          0.32,
+          -0.38,
+          0.09,
+          true
+         ],
+         [
+          0.55,
+          -0.3,
+          0.05,
+          false
+         ]
+        ],
+        "hanger_m": 0.8,
+        "condition": 0.9
+       }
       }
      ],
      "tvar": [
@@ -712,6 +780,40 @@
         0.222
        ],
        "variant": 1
+      },
+      {
+       "kind": "pipe_run",
+       "at": [
+        0.458,
+        0.056
+       ],
+       "place": "ceiling",
+       "rot_deg": -90,
+       "params": {
+        "length_m": 1.8,
+        "pipes": [
+         [
+          0.0,
+          -0.42,
+          0.13,
+          true
+         ],
+         [
+          0.32,
+          -0.38,
+          0.09,
+          true
+         ],
+         [
+          0.55,
+          -0.3,
+          0.05,
+          false
+         ]
+        ],
+        "hanger_m": 0.8,
+        "condition": 0.9
+       }
       }
      ],
      "gang3": [
@@ -740,6 +842,40 @@
         0.485
        ],
        "variant": 1
+      },
+      {
+       "kind": "pipe_run",
+       "at": [
+        0.056,
+        0.485
+       ],
+       "place": "ceiling",
+       "rot_deg": 0,
+       "params": {
+        "length_m": 1.8,
+        "pipes": [
+         [
+          0.0,
+          -0.42,
+          0.13,
+          true
+         ],
+         [
+          0.32,
+          -0.38,
+          0.09,
+          true
+         ],
+         [
+          0.55,
+          -0.3,
+          0.05,
+          false
+         ]
+        ],
+        "hanger_m": 0.8,
+        "condition": 0.9
+       }
       }
      ],
      "kors": [

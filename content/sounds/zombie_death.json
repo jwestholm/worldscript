@@ -1,0 +1,24 @@
+{
+ "catalog": 1,
+ "id": "sound.zombie_death",
+ "type": "sound",
+ "summary": "Dödsvrålet: ett sprucket skrik som bryts tidigt och sjunker ihop till ett gurglande rossel när zombien faller.",
+ "tags": [
+  "roar",
+  "zombie",
+  "voice",
+  "horror",
+  "death"
+ ],
+ "recipe": "roar",
+ "synth": {
+  "hz": 135,
+  "seconds": 1.9,
+  "growl": 0.9,
+  "break": 0.28,
+  "fall": 0.72
+ },
+ "variants": 4,
+ "gain_db": 0,
+ "unit_m": 5.0
+}

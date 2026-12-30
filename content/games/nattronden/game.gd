@@ -39,7 +39,7 @@ const RangeView = preload("res://engine/player/range_view.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 const CHARGE_M := 3.8 # så nära rusar zombien sista biten (vrål, dubbel fart): zombiefilm, inte stapplande docka
 const CHARGE_X := 2.4
-const ACTIVE := ["warn", "rise", "walk", "crawl", "grab", "reel", "trip"]
+const ACTIVE := ["warn", "rise", "walk", "crawl", "grab", "reel", "trip", "tear"]
 const KICK_MAX_M := 0.75 # småsaker (fotavtryck högst så stort) sparkas undan när man går
 const HIST_S := 1.0
 const WARN_S := 2.0 # förvarning (ljuset fladdrar) innan zombien syns
@@ -101,7 +101,8 @@ var _heart_t := 0.0
 ## Spelets ljud per roll (game_data.sounds byter ut): zombiernas läten och steg, förvarningen, skrämslarna.
 const SND := {"roar": "zombie_roar", "groan": "zombie_groan", "drag": "step_debris", "warn": "floor_creak", "sting": "stinger",
 	"heart": "heartbeat", "hit": "soft_splat", "fall": "thud", "grab": "breath", "flicker": "light_hum",
-	"out": "bulb_pop", "figure": "far_steps", "knock": "pipe_bang", "burst": "wood_crack", "drop": "thud"}
+	"out": "bulb_pop", "figure": "far_steps", "knock": "pipe_bang", "burst": "wood_crack", "drop": "thud",
+	"death": "zombie_death", "strain": "zombie_groan", "tear": "wood_crack"}
 var _voice: AudioStreamPlayer = null
 var _black: ColorRect = null
 var _pitch := 0.0      # blicken upp/ned (radianer; turn-stegets "pitch" i grader)
@@ -110,7 +111,9 @@ var _later: Array = [] # [klocka, roll, punkt, db]: ljud som spelas senare (knac
 var _kicked := {} # entitet -> klockan när den sparkades (sparka inte samma sak varje bildruta)
 var _level := 0        # banan (game_data.levels): skolan, kulverten ...
 var _carry := -1       # liven som följer med till nästa bana (-1: ny omgång)
-var _base: Dictionary = {} # game_data som den kom (data = grunden med banans nycklar)
+var _base: Dictionary = {}
+var _duck := 0.0       # så mycket lägre ögat är just nu (huka under rör: game_data.ducks)
+var _hold := 0.0       # paus efter en död (ladda om): rutten står still så här länge # game_data som den kom (data = grunden med banans nycklar)
 
 
 func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
@@ -502,15 +505,24 @@ func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
 	var was_crawl := String(z["state"]) in ["crawl", "trip"]
 	z["state"] = "down"
 	killed += 1
-	_sfx("fall", z["pos"], -4.0, 0.1)
-	if was_crawl:
-		rig.call("set_anim", "lie", 0.0)
-		return
-	rig.call("set_anim", "idle", 0.0)
+	# andrum: kameran står kvar en stund efter varje död (skytten laddar om, ser den falla)
+	_hold = maxf(_hold, float(data.get("reload_s", 2.5)))
+	z["push"] = Vector2.ZERO
+	rig.set("look_target", null)
+	# dödsvrålet (ett huvudskott tystar den nästan: bara ett kort rossel, lågt), och dunsen när den slår i golvet
+	_sfx("death", z["pos"], -10.0 if zone == "head" else -1.0, 1.5)
 	var tw := rig.create_tween()
-	var fall := -1.5 if (rig.global_transform.basis.z.dot(d) < 0.0) else 1.5
-	tw.tween_interval(0.12 if zone == "head" else 0.25)
-	tw.tween_property(rig, "rotation:x", fall, 0.45 if zone == "head" else 0.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_interval(0.5)
+	tw.tween_callback(func() -> void: _sfx("fall", z["pos"], -4.0, 0.1))
+	# faller på rygg när skottet kom framifrån, på magen om det kom bakifrån; en krypare dör där den ligger (på magen)
+	var back := not was_crawl and rig.global_transform.basis.z.dot(d) < 0.0
+	if rig.has_method("die"):
+		rig.call("die", back, zone == "head" or was_crawl)
+	else:
+		rig.call("set_anim", "lie", 0.0)
+	var lt := rig.get_node_or_null("ZombieLight") as OmniLight3D
+	if lt != null:
+		rig.create_tween().tween_property(lt, "light_energy", lt.light_energy * 0.35, 1.5)
 
 
 # --- spelets gång ---
@@ -529,11 +541,13 @@ func _process(delta: float) -> void:
 			_run_steps(delta)
 			_kick_step(delta)
 			var near := INF
+			var cam := get_viewport().get_camera_3d()
 			for z: Dictionary in zombies:
 				_zstep(z, delta)
 				_remember(z)
 				if _alive(z):
 					_zsounds(z, delta)
+					_zlook(z, cam)
 					if String(z["state"]) in ["walk", "crawl", "grab"]:
 						near = minf(near, (z["pos"] as Vector2).distance_to(_sp))
 			for i: int in range(_later.size() - 1, -1, -1):
@@ -563,6 +577,7 @@ func _begin() -> void:
 	if _black != null:
 		_black.color.a = 0.0
 	_pitch = 0.0
+	_hold = 0.0
 	_later = []
 	_topple_hits = {}
 	_root = Node3D.new()
@@ -636,6 +651,9 @@ func _run_steps(delta: float) -> void:
 		var want := atan2(tp.x - _sp.x, tp.y - _sp.y)
 		var a := _turn(atan2(_dir.x, _dir.y), want, 2.2 * delta)
 		_dir = Vector2(sin(a), cos(a))
+		return
+	if _hold > 0.0 and (s.has("go") or s.has("turn") or s.has("encounter") or s.has("choose")):
+		_hold -= delta
 		return
 	var first := _step_t == 0.0
 	_step_t += delta
@@ -766,7 +784,16 @@ func _place_camera(delta: float) -> void:
 	if s.has("go"):
 		bob = sin(_bob * TAU) * 0.018
 	var shake := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.05 * _shake if _shake > 0.0 and not _calm() else Vector3.ZERO
-	var pos := Vector3(base.x, _floor + eye + bob, base.y) + shake
+	# huka: under låga rör och balkar (ducks: [{at, r, m}]) sjunker ögat mjukt och reser sig efteråt; både duken
+	# och kameran ska under, så avståndet räknas till närmaste av dem
+	var want_d := 0.0
+	for dk: Dictionary in data.get("ducks", []):
+		var dp := _v2(dk["at"])
+		var dd := minf(dp.distance_to(_sp), dp.distance_to(base))
+		var r := float(dk.get("r", 1.2))
+		want_d = maxf(want_d, float(dk.get("m", 0.4)) * clampf((r - dd) / 0.7, 0.0, 1.0))
+	_duck = move_toward(_duck, want_d, 0.9 * maxf(delta, 0.0)) if delta > 0.0 else want_d
+	var pos := Vector3(base.x, _floor + eye - _duck + bob, base.y) + shake
 	cam.global_position = pos
 	var look := Vector2(sin(atan2(_dir.x, _dir.y) + yaw_off), cos(atan2(_dir.x, _dir.y) + yaw_off))
 	cam.look_at(pos + Vector3(look.x * cos(_pitch), sin(_pitch), look.y * cos(_pitch)), Vector3.UP)
@@ -1040,7 +1067,7 @@ func _wake(z: Dictionary, chase: bool = false) -> void:
 	z["chase"] = chase
 	if chase:
 		target = _sp + (at - _sp).normalized() * float(data.get("grab_m", 0.9))
-	elif (at - _v2(zd.get("at", [at.x, at.y]))).length() < 0.3:
+	elif (at - _v2(zd.get("at", [at.x, at.y]))).length() < 1.0: # (den kan ha gått omkring lite där den stod)
 		for p: Variant in zd.get("path", []):
 			path.append(_v2(p))
 	path.append(target)
@@ -1064,16 +1091,66 @@ func _wake(z: Dictionary, chase: bool = false) -> void:
 	z["groan_t"] = WARN_S * 0.6 + 0.4
 
 
+## Huvudet vrids mot skytten: när zombien är vaken, och när den står och väntar och skytten är nära (den har sett
+## dig). En hukande eller liggande (spelar död) tittar inte förrän den vaknar.
+func _zlook(z: Dictionary, cam: Camera3D) -> void:
+	var rig: Node3D = z["node"]
+	if cam == null:
+		return
+	var st := String(z["state"])
+	var near := (z["pos"] as Vector2).distance_to(_sp) < 9.0
+	var stands := String(z["start"]) in ["stand", "burst"]
+	var on := not st in ["dormant", "wander"] or (near and stands)
+	rig.set("look_target", cam.global_position if on else null)
+
+
+## Väntande zombier (stående, utanför sitt möte) går omkring lite där de är: några steg hit och dit, vänder sig,
+## stannar. Aldrig långt (högst 0,8 m från sin plats) och aldrig genom väggar eller möbler.
+func _idle_wander(z: Dictionary, delta: float) -> void:
+	if String(z["start"]) != "stand" or bool((z["zd"] as Dictionary).get("still", false)):
+		return
+	if not z.has("home"):
+		z["home"] = z["pos"]
+		z["idle_t"] = 2.0 + float(absi(hash(str(z["zd"]))) % 50) * 0.1
+	z["idle_t"] = float(z["idle_t"]) - delta
+	if float(z["idle_t"]) > 0.0:
+		return
+	var n := int(z.get("idle_n", 0)) + 1
+	z["idle_n"] = n
+	var h := absi(hash(str(z["zd"].get("id", "")) + ":" + str(n)))
+	z["idle_t"] = 3.5 + float(h % 60) * 0.1
+	var a := float(h % 628) * 0.01
+	var to: Vector2 = (z["home"] as Vector2) + Vector2(sin(a), cos(a)) * (0.3 + float((h >> 8) % 50) * 0.01)
+	if _clear(z["pos"], to):
+		_wander(z, to, 2.2)
+
+
 ## Bakhåll: zombien bryter igenom dörren eller skåpet vid zd.burst (plankorna flyger mot skytten), vrålar och
 ## rusar på en gång. Ingen förvarning (skrämseln är poängen); i en sekund klättrar den inte över bråten.
 func _burst(z: Dictionary) -> void:
 	var zd: Dictionary = z["zd"]
 	var rig: Node3D = z["node"]
+	if float(zd.get("tear_s", 0.0)) > 0.0 and not bool(z.get("torn", false)):
+		# först river den loss plankorna (Romero): står vid dörren, sliter med båda händerna och grymtar av
+		# ansträngning; man ser den genom glipan och kan skjuta. Sedan slår den igenom resten och rusar.
+		var bp0 := _v2(zd.get("burst", [(z["pos"] as Vector2).x, (z["pos"] as Vector2).y]))
+		var dz := ((z["pos"] as Vector2) - bp0)
+		var away := dz.normalized() if dz.length() > 0.05 else -(_sp - bp0).normalized()
+		z["pos"] = bp0 + away * 0.42
+		z["yaw"] = atan2(-away.x, -away.y)
+		z["state"] = "tear"
+		z["t"] = float(zd["tear_s"])
+		z["tear_k"] = 0
+		z["tear_next"] = 0.3
+		rig.call("set_anim", "grab", 0.0)
+		_sfx("strain", z["pos"], 0.0, 1.5)
+		_log("TEAR zombie/%d" % zombies.find(z))
+		return
 	var bp := _v2(zd.get("burst", [(z["pos"] as Vector2).x, (z["pos"] as Vector2).y]))
 	var dir2 := (_sp - bp).normalized()
 	if brk != null and brk.has_method("impact"):
-		for y: float in [0.5, 1.0, 1.45, 1.8]:
-			for sx: float in [-0.25, 0.0, 0.25]:
+		for y: float in [0.42, 1.0, 1.55, 1.8, 0.7]:
+			for sx: float in [-0.3, -0.1, 0.1, 0.3]:
 				var p := bp + Vector2(-dir2.y, dir2.x) * sx - dir2 * 0.1
 				brk.call("impact", Vector3(p.x, _floor + y, p.y), Vector3(dir2.x, 0.12, dir2.y).normalized(), 700.0, 30.0, "scare")
 	_sfx("burst", bp, 2.0, 1.2)
@@ -1082,7 +1159,7 @@ func _burst(z: Dictionary) -> void:
 	_shake = maxf(_shake, 0.6)
 	z["state"] = "walk"
 	z["charged"] = true
-	z["speed"] = float(z["speed"]) * CHARGE_X
+	z["speed"] = minf(float(z["speed"]) * CHARGE_X, RUN_MAX)
 	z["bump_t"] = 1.6 # bråten den slog igenom flyger framför den: snubbla inte på den direkt
 	z["burst_at"] = _clock
 	z["groan_t"] = 2.5
@@ -1150,7 +1227,7 @@ func _zstep(z: Dictionary, delta: float) -> void:
 	var rig: Node3D = z["node"]
 	match String(z["state"]):
 		"dormant":
-			pass
+			_idle_wander(z, delta)
 		"wander":
 			var wto: Vector2 = (z["path"] as Array)[0]
 			var wv := wto - (z["pos"] as Vector2)
@@ -1189,9 +1266,11 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				z["target"] = _sp + ((z["pos"] as Vector2) - _sp).normalized() * float(data.get("grab_m", 0.9))
 				z["path"] = [z["target"]]
 			var left := _left(z)
-			if String(z["state"]) == "walk" and not bool(z.get("charged", false)) and left < CHARGE_M:
+			z["calm_t"] = maxf(0.0, float(z.get("calm_t", 0.0)) - delta)
+			if String(z["state"]) == "walk" and not bool(z.get("charged", false)) and left < CHARGE_M and float(z["calm_t"]) <= 0.0:
 				z["charged"] = true
-				z["speed"] = float(z["speed"]) * CHARGE_X
+				z["base_speed"] = float(z["speed"])
+				z["speed"] = minf(float(z["speed"]) * CHARGE_X, RUN_MAX)
 				rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
 				rig.set("rage", 1.0)
 				_sfx("roar", z["pos"], 2.0, 1.6)
@@ -1217,6 +1296,33 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			else:
 				z["pos"] = pos + to.normalized() * step
 				z["yaw"] = _turn(float(z["yaw"]), atan2(to.x, to.y), 4.0 * delta)
+		"tear":
+			# river plankor: ett ryck i taget, mot sig (bitarna flyger in på dess sida), grymtar mellan rycken
+			z["t"] = float(z["t"]) - delta
+			z["tear_next"] = float(z["tear_next"]) - delta
+			var tzd: Dictionary = z["zd"]
+			var bp := _v2(tzd.get("burst", [(z["pos"] as Vector2).x, (z["pos"] as Vector2).y]))
+			if float(z["tear_next"]) <= 0.0:
+				var k := int(z["tear_k"])
+				z["tear_k"] = k + 1
+				z["tear_next"] = 0.42
+				var across := Vector2(cos(float(z["yaw"])), -sin(float(z["yaw"])))
+				var pull := ((z["pos"] as Vector2) - bp).normalized()
+				# slåarna först (de håller plankorna), sedan plankorna emellan, växelvis åt sidorna
+				var xo := [0.0, -0.25, 0.25, -0.1, 0.15, -0.3, 0.3, 0.05][k % 8] as float
+				var yy := [1.0, 1.55, 0.42, 1.3, 0.7, 1.75, 1.0, 0.42][k % 8] as float
+				var p := bp + across * xo
+				if brk != null and brk.has_method("impact"):
+					brk.call("impact", Vector3(p.x, _floor + yy, p.y) - Vector3(pull.x, 0.0, pull.y) * 0.08,
+						Vector3(pull.x, 0.1, pull.y).normalized(), 500.0, 14.0, "scare")
+				_sfx("tear", p, -3.0, yy)
+				if k % 2 == 1:
+					_sfx("strain", z["pos"], -2.0, 1.5)
+				if rig.has_method("stagger"):
+					rig.call("stagger")
+			if float(z["t"]) <= 0.0:
+				z["torn"] = true
+				_burst(z)
 		"trip":
 			# ramlade över något: ligger, tar sig upp på knä och reser sig, rusar vidare
 			z["t"] = float(z["t"]) - delta
@@ -1246,10 +1352,13 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			z["t"] = float(z["t"]) - delta
 			if float(z["t"]) <= 0.0:
 				z["path"] = [z["target"]]
-				if bool(z.get("charged", false)):
-					z["charged"] = false
-					z["speed"] = float(z["speed"]) / CHARGE_X
+				z["charged"] = false
+				z["calm_t"] = 2.6 # rusar inte igen på en gång
 				z["state"] = "crawl" if bool(z.get("crawling", false)) else "walk"
+				if z.has("base_speed"):
+					z["speed"] = float(z["base_speed"])
+				z["slow_t"] = 1.2 # samlar sig: kommer långsamt först (man hinner skjuta), rusar sedan igen
+				rig.set("rage", 0.0)
 				rig.call("set_anim", "crawl" if z["state"] == "crawl" else "shamble", float(z["speed"]) * 1.6)
 	# knuffar (kroppsträff, greppet släpper): en fart som avtar, så att zombien glider bakåt i stället för att hoppa
 	var pv: Vector2 = z.get("push", Vector2.ZERO)
@@ -1277,6 +1386,7 @@ func _left(z: Dictionary) -> float:
 ## Zombien går rakt på småmöbler och skräp (stolar, lådor, bråte): knuffar undan dem och tappar farten en stund;
 ## i full rusning kan den ramla över dem (trip) och resa sig igen.
 ## Det zombien inte klättrar över (byggnadens väggar, dörrar och karmar: vägen går genom dem ändå).
+const RUN_MAX := 3.0 # m/s: så fort springer en zombie som mest (rusningen och bakhållet)
 const NO_CLIMB := ["", "building_shell", "door", "plank_door", "floor_hatch"]
 
 

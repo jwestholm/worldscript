@@ -73,6 +73,23 @@ def bulb(room, x, z):
     return {"kind": "ceiling_lamp", "at": rel(room, x, z), "place": "ceiling", "variant": 2}
 
 
+# rörknippen tvärs över gången, lågt: man hukar under dem (ducks i banan)
+LOW_PIPES = [("gang1", 10.0, 0.62, -90), ("smal", 21.9, 13.0, 0), ("gang3", 36.3, 11.0, 0), ("gang2", 31.5, 2.7, -90)]
+
+
+def low_pipe(room, x, z, rot):
+    pipes = [[0.0, -0.42, 0.13, True], [0.32, -0.38, 0.09, True], [0.55, -0.3, 0.05, False]]
+    return {"kind": "pipe_run", "at": rel(room, x, z), "place": "ceiling", "rot_deg": rot,
+            "params": {"length_m": 1.8, "pipes": pipes, "hanger_m": 0.8, "condition": 0.9}}
+
+
+def ducks():
+    out = []
+    for _room, x, z, rot in LOW_PIPES:
+        out.append({"at": W(*((x + 0.9, z) if rot == 0 else (x, z + 0.9))), "r": 1.3, "m": 0.42})
+    return out
+
+
 def furniture():
     by_room = {
         "schakt": [bulb("schakt", 1.0, 0.7), {"kind": "debris", "at": rel("schakt", 2.2, 2.4), "variant": 0},
@@ -97,6 +114,8 @@ def furniture():
                  {"kind": "cardboard_box", "at": rel("kors", 36.6, 23.3), "variant": 2}],
         "trapp": [bulb("trapp", 44.5, 21), {"kind": "attic_stair", "at": rel("trapp", 46.5, 21), "rot_deg": -90, "params": {"h": FLOOR_H}}],
     }
+    for room, x, z, rot in LOW_PIPES:
+        by_room[room].append(low_pipe(room, x, z, rot))
     everywhere = [{"kind": "cobweb", "count": [1, 2], "place": "ceiling_corner", "variants": 6},
                   {"kind": "litter", "chance": 0.3, "place": "floor", "variants": 3}]
     return by_room, everywhere
@@ -198,7 +217,7 @@ def level():
     """Banan som den läggs i demo.json (game_data.levels)."""
     st = steps()
     return {"world": "kulvert.json", "subtitle": "Bana 2: Kulverten", "eye_m": 1.62, "time_s": 7,
-            "start": W(1.5, 1.5), "steps": st, "branches": branches()}
+            "start": W(1.5, 1.5), "steps": st, "branches": branches(), "ducks": ducks()}
 
 
 def check():

@@ -272,7 +272,8 @@ def steps():
         {"go": P([(20.5, 28.4), (20.5, 31.0)]), "mps": 0.6},
         {"wait": 1.2},
         {"encounter": [{"id": "kok_bakhall", "start_at": W(22.4, 36.6), "face": W(20.5, 34), "at": W(20.5, 35.8),
-                        "burst": W(20.5, 35.0), "start": "burst", "role": "larare", "time_s": 6.5, "warn": False}]},
+                        "burst": W(20.5, 35.0), "start": "burst", "tear_s": 3.4, "role": "larare", "time_s": 6.5,
+                        "warn": False}]},
         {"go": P([(20.5, 31.0), (20.5, 34.2), (20.5, 36.0)]), "look": W(16, 37.5)},
         # köket: den sista kommer bakom det höga skåpet (skjut skåpet så att det välter över den)
         {"encounter": [{"at": W(14.05, 36.7), "face": W(20, 37.5), "path": P([(14.6, 37.4), (16.6, 37.0)]), "role": "kund",

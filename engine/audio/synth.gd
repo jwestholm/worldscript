@@ -6,7 +6,7 @@ extends RefCounted
 const Rng = preload("res://engine/core/rng.gd")
 
 const SR := 22050
-const VERSION := 12 # höj när ett recept ändras (ogiltigförklarar cachen)
+const VERSION := 13 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
 	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring", "scream", "stinger", "bell", "sob", "baby",
 	"shot", "pop", "shatter", "crack", "rip", "ricochet", "groan", "roar"]
@@ -605,7 +605,8 @@ static func _groan(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 ## Ett vrål (anfallet): två röster, en grov och en en oktav under (djupt, omänskligt), med kraftigt darr och
 ## period-dubblering (knarr), brusig källa genom formanterna för ett öppet "a" som glider mot "ä", hårt mättat
 ## (som ett skrik som spricker); tonhöjden kastas upp, håller, och bryts ned i ett rossel på slutet.
-## Parametrar: hz (grundton), seconds, growl (0-1, hur mycket den undre rösten och knarret tar).
+## Parametrar: hz (grundton), seconds, growl (0-1, hur mycket den undre rösten och knarret tar), break (0-1, när
+## rösten bryts; annars slumpat 0,55-0,75), fall (hur mycket tonhöjden sjunker efter brottet, 0,5).
 static func _roar(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 	var dur: float = float(p.get("seconds", 1.5)) * rs.rng(0.8, 1.2)
 	var x := _buf(dur + 0.2)
@@ -618,12 +619,15 @@ static func _roar(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 	var jit := 0.0
 	var odd := false
 	var brk := rs.rng(0.55, 0.75)
+	if p.has("break"):
+		brk = float(p["break"]) # dödsvrålet: rösten bryts tidigt och glider ned länge
+	var fall: float = float(p.get("fall", 0.5))
 	for i in int(dur * SR):
 		var t := float(i) / SR
 		var u := t / dur
 		var pitch := f0 * (0.6 + 0.4 * minf(1.0, u / 0.1)) * (1.0 + 0.05 * sin(TAU * 7.0 * t))
 		if u > brk:
-			pitch *= 1.0 - 0.5 * (u - brk) / (1.0 - brk)
+			pitch *= 1.0 - fall * (u - brk) / (1.0 - brk)
 		var prev := ph
 		ph += pitch * (1.0 + jit) / SR
 		ph2 += pitch * 0.5 * (1.0 - jit) / SR
