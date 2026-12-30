@@ -10,8 +10,9 @@ extends Node
 ##   REWIND <s>                     hur långt före skottet den frysta bilden är tagen (0 = bilden när skottet kom fram)
 ##   KEY <namn>                     en tangent från värden (LEFT, RIGHT, UP, DOWN, ENTER, SPACE, R, ...), när
 ##                                  värdens fönster har tangentbordet och WorldScripts fönster bara visar bilden
-##   DOT <x> <y> <w> <h> [r]        ett mörkt testhål (värdens projicerade provskott) som ligger kvar överst, över
-##                                  frysbilden, som ett hål i duken; r i värdens bildpunkter (2,4)
+##   DOT <x> <y> <w> <h> [r] [d]    ett mörkt testhål (värdens projicerade provskott) som ligger kvar överst, över
+##                                  frysbilden, som ett hål i duken; r i värdens bildpunkter (2,4), d hur mörkt
+##                                  (0-1: andelen svart över bilden, som värdens graderade provhål; utan d helmörkt)
 ##   DOTS CLEAR                     tar bort testhålen ("lappa tavlan")
 ##   MISS [id]                      ett skott som inte träffade något av spelets mål (värden avgjorde det, t.ex.
 ##                                  skjutbanans objektfråga mot REGIONS): spelet räknar en bom, världen skjuts inte
@@ -40,6 +41,7 @@ var _layer: CanvasLayer = null
 var _still: TextureRect = null
 var _dots: Array[Vector4] = [] # testhål: x, y, värdens bredd, höjd
 var _dot_r: Array[float] = []
+var _dot_d: Array[float] = [] # hur mörkt (0-1, svart med den andelen över bilden, som värdens); -1 = helmörkt (8, 8, 8)
 var _dot_ctl: Control = null
 var _slots: Array[RID] = [] # texturer på grafikkortet (ringen)
 var _slot_t: Array[float] = []
@@ -180,11 +182,13 @@ func handle(ln: String) -> void:
 			if a.size() >= 5:
 				_dots.append(Vector4(float(a[1]), float(a[2]), maxf(float(a[3]), 1.0), maxf(float(a[4]), 1.0)))
 				_dot_r.append(float(a[5]) if a.size() > 5 else 2.4)
+				_dot_d.append(clampf(float(a[6]), 0.0, 1.0) if a.size() > 6 else -1.0)
 				_dot_ctl.queue_redraw()
 				print("[WS] DOTS %d" % _dots.size())
 		"DOTS":
 			_dots.clear()
 			_dot_r.clear()
+			_dot_d.clear()
 			_dot_ctl.queue_redraw()
 			print("[WS] DOTS 0")
 		"QUIT":
@@ -197,7 +201,7 @@ func _draw_dots() -> void:
 	for i: int in _dots.size():
 		var d: Vector4 = _dots[i]
 		var k := size.x / d.z
-		_dot_ctl.draw_circle(Vector2(d.x / d.z * size.x, d.y / d.w * size.y), maxf(_dot_r[i] * k, 1.0), Color8(8, 8, 8))
+		_dot_ctl.draw_circle(Vector2(d.x / d.z * size.x, d.y / d.w * size.y), maxf(_dot_r[i] * k, 1.0), Color8(8, 8, 8) if _dot_d[i] < 0.0 else Color(0, 0, 0, _dot_d[i]))
 
 
 func _key(name: String) -> void:

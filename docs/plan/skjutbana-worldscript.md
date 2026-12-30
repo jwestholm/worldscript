@@ -28,6 +28,34 @@ använder, så skjutbanans kalibrering, kamera och detektor är orörda.
   en svag topp (17–18 mot 24–27): hålet hamnar på en soldat som rör sig. Utan tillbakaspolning (rewind_s 0) blev det
   sämre (1/5 två gånger), så 0,28 s behålls. Det som återstår sitter i skjutbanans skottsökning för rörligt innehåll.
 
+### Frysbildens tidsläge (rewind 0,28 -> 0,38 s), 30 december förmiddag
+
+- Skjutbane-Claudes prov (08:37–08:52): 2 falska träffar på 96 tysta kontroller (POP, FRAMRYCKNING) och 45/48
+  prickar. Skjutbanans egna spel hade 0 falska.
+- **Förklaringen är fördröjningen:**
+  - Kameran jämför bilderna efter skottet med sina PRE-bilder, tagna 0,12–0,20 s före smällen.
+  - Skjutbanans egna spel når kameran på cirka 0,11 s (latencyCheck, november). Därför visar PRE-bilderna det som
+    ritades 0,23–0,31 s före, och 0,28 hamnar mitt i.
+  - Godot-fönstret når kameran först efter cirka 0,22 s: frysbilden syns vid +0,23–0,28 s och SHOT kommer fram efter
+    cirka 0,02 s.
+  - Frysbilden ska därför vara cirka 0,28 + 0,11 ≈ 0,38 s gammal för att stämma med PRE-bilderna.
+- **Jämförelse** med 16 prickar och 32 tysta kontroller per omgång:
+
+  | | Prickar hittade | Falska träffar |
+  |---|---|---|
+  | POP, 0,38 | 16/16 | 0/32 |
+  | POP, 0,28 | 14/16 | 0/32 |
+  | FRAMRYCKNING, 0,38 | 16/16 | 1/32 |
+  | FRAMRYCKNING, 0,28 | 16/16 | 1/32 |
+
+  0,38 gäller nu i alla sex `worldscript.json` och som adapterns standard. Skjutbane-Claudes hela kontroll (`queue.sh`,
+  09:25–09:40) med 0,38 gav 46/48 prickar och 1/96 falska träffar. Med 0,28 i morse blev det 45/48 och 2/96.
+- **Kvar:** FRAMRYCKNINGS falska träff ligger på en fiende som rör sig, i båda lägena. Under de 0,22 s innan
+  frysbilden når kameran är spelet levande, och den rörelsen ser kameran efter skottet. Det som hjälper är en kortare
+  väg från Godot till kameran (bildkö, vsync), eller mindre rörelse kring skottet.
+- **DOT bär nu mörkheten** (`DOT x y b h r d`, svart med andelen d över bilden, som skjutbanans graderade provhål).
+  Graderade känslighetsprov går alltså att göra på WorldScript-spelen.
+
 ## Förmiddagen 28 december
 
 - **KRIGSSTIGEN ligger i skjutbanans meny** (skjutbanan `0cdb77b7`). Provat genom adaptern: spelbart efter ca 16 s

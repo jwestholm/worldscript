@@ -18,7 +18,8 @@ Miljövariabler (alla frivilliga):
     WORLDSCRIPT_COLORSAFE  WorldScripts färglager: off | mild | medium | strong (standard off: banorna har
                            redan färger som kameran ser)
     WORLDSCRIPT_FREEZE_S   hur länge bilden står still efter skottljudet (standard 1.4, som hit_freeze)
-    WORLDSCRIPT_REWIND_S   hur långt före skottet den frysta bilden är (standard 0.28, som skyttegravens REWIND_S)
+    WORLDSCRIPT_REWIND_S   hur långt före skottet den frysta bilden är (standard 0.38: skyttegravens 0,28 plus
+                           Godot-fönstrets längre väg till kameran, ca 0,22 s mot pygames 0,11; provet 30/12)
     WORLDSCRIPT_GODOT_ARGS extra flaggor till godot före --path (t.ex. "--audio-driver Dummy" för tysta tester)
     WORLDSCRIPT_VOICE_TEXT      sätts av skjutbanans röststyrning ("skapa spel <mening>" i menyn, bekräftad med ja)
                            tillsammans med WORLDSCRIPT_VOICE_TEXT_TS; läses en gång och bara om den är färsk.
@@ -178,7 +179,7 @@ class WorldScriptGame:
         self._reader.start()
         os.set_blocking(self.process.stdin.fileno(), False)
         self._send("FREEZE %s\n" % self._opt("freeze_s", "1.4"))
-        self._send("REWIND %s\n" % self._opt("rewind_s", "0.28"))
+        self._send("REWIND %s\n" % self._opt("rewind_s", "0.38"))
         print(f"[WORLDSCRIPT] startad i {window}: {demo} ({'worldscript.json' if self.cfg else 'standard'}); logg {self.log_path}", flush=True)
 
     def on_exit(self):
@@ -425,7 +426,10 @@ class WorldScriptGame:
         while self._dots_sent < len(holes):
             sx, sy = holes[self._dots_sent]
             gx, gy = sx - self.viewport.left, sy - self.viewport.top
-            self._send(f"DOT {gx:.1f} {gy:.1f} {self.viewport.width} {self.viewport.height} {RADIUS}\n")
+            # graderade provhål (testShot darken 0-1) ritas lika mörka i WorldScript; utan darken helmörkt
+            d = getattr(test_shots, "hole_darken", {}).get(self._dots_sent)
+            dark = f" {float(d):.3f}" if d is not None else ""
+            self._send(f"DOT {gx:.1f} {gy:.1f} {self.viewport.width} {self.viewport.height} {RADIUS}{dark}\n")
             self._dots_sent += 1
 
     @staticmethod

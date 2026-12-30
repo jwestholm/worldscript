@@ -1541,6 +1541,17 @@ func _test_host_protocol() -> void:
 	rs.call("_fire", pend[2])
 	_ok(int((sp.get("shots") as Dictionary)[1]) == 1 and int(fm.get("fired")) == 0 and String(sp.get("phase")) == "result",
 		"värdprotokollet: MISS räknar ett skott som bom utan att världen skjuts")
+	# DOT bär värdens mörkhet (graderade provhål, testShot darken); utan den helmörkt som förut
+	var dctl := Control.new()
+	rs.set("_dot_ctl", dctl)
+	rs.call("handle", "DOT 10 10 760 580 2.4 0.25")
+	rs.call("handle", "DOT 20 20 760 580")
+	var dd: Array = rs.get("_dot_d")
+	_ok(dd.size() == 2 and is_equal_approx(float(dd[0]), 0.25) and float(dd[1]) < 0.0, "DOT: mörkheten följer med (0,25), utan den helmörkt")
+	rs.call("handle", "DOTS CLEAR")
+	_ok((rs.get("_dot_d") as Array).is_empty() and (rs.get("_dots") as Array).is_empty(), "DOTS CLEAR tömmer hål och mörkhet")
+	rs.set("_dot_ctl", null)
+	dctl.free()
 	rs.set("main", null)
 	sp.free()
 	fm.free()

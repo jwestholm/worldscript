@@ -28,7 +28,7 @@ processen över stdin/stdout. Inget nätverk används (kontraktet: inget nätver
 | `FREEZE <s>` | frysningens längd i sekunder (standard 1,4; 0 = ingen frysning) |
 | `REWIND <s>` | hur långt före skottet den frysta bilden är (standard 0,28 som skjutbanans skyttegrav; 0 = bilden när skottet kom fram) |
 | `KEY <namn>` | en tangent från värdens fönster (LEFT, RIGHT, UP, DOWN, ENTER, SPACE, ...) |
-| `DOT <x> <y> <b> <h> [r]` | ett mörkt testhål (värdens projicerade provskott) överst i bilden, över frysbilden, som ett hål i duken |
+| `DOT <x> <y> <b> <h> [r] [d]` | ett mörkt testhål (värdens projicerade provskott) överst i bilden, över frysbilden, som ett hål i duken; d = hur mörkt (0–1, andel svart över bilden), utan d helmörkt |
 | `DOTS CLEAR` | tar bort testhålen |
 | `MISS [id]` | ett skott som inte träffade något av spelets mål (värden avgjorde det mot `REGIONS`, t.ex. skjutbanans objektfråga): spelet räknar en bom, världen skjuts inte; köas som `HIT` under frysningen |
 | `QUIT` | avslutar |
