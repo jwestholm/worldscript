@@ -98,7 +98,7 @@
       "type": "corridor",
       "scheme": "torg",
       "decay": 0.3,
-      "name": "Torget",
+      "name": "Ljusgården",
       "windows": "none",
       "ceiling": "flat"
      },
@@ -453,6 +453,14 @@
        "pitch": 8,
        "ridge": "x"
       }
+     ],
+     "holes": [
+      [
+       37.0,
+       0.0,
+       45.0,
+       8.0
+      ]
      ]
     }
    }

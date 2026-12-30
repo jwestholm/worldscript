@@ -35,6 +35,35 @@ Norrbacka skola, köket vid matsalen.
    - **Slut:** du skjuter sönder ventilen och går ut i gryningen.
    - **Efter eftertexterna:** högtalaren i skolan läser ett nytt namn, ditt.
 
+**Förslag 2 (30 december kväll, varför man går där man går; inte bestämt):**
+
+*Kartan.* Norrbacka skola och Gallerian ligger mitt emot varandra på var sin sida om Norrbacka torg, ungefär
+150 m isär. Gamla sjukhuset ligger bakom Gallerian. Fjärrvärmekulverten går från skolans kök, under torget, till
+Gallerians lastkaj och vidare till sjukhusets pumprum. Det är samma rör hela vägen.
+
+```
+   [Norrbacka skola]          Norrbacka torg           [Gallerian]        [Gamla sjukhuset]
+    köket ── lucka ═══════════ kulverten under torget ═══ lastkajen ═══════ pumprummet
+```
+
+*Varför skolan.* Du går sista ronden innan husen plomberas i gryningen. Larmet kommer från skolans kök: luckan
+ner till kulverten ska vara plomberad, men någon har öppnat den nerifrån.
+
+*Varför inte gatan.* När du står vid luckan säger Lena att torget är fullt av dem. Uppropet i högtalarna drog dit
+dem (de går mot ljud). Vägen över torget är stängd. Kulverten är enda vägen till Gallerian.
+
+*Varför Gallerian.* Vaktbolagets larmcentral för hela kvarteret ligger i Gallerians vaktrum, med kamerorna. Där
+sitter Lena. Hon kan inte gå ut, för de står utanför hennes dörr (det är de som knackar på dörren i slutet).
+
+*Slagen i röret.* Tre slag, paus, tre slag: det är Lena som slår på värmeröret som går genom vaktrummet. Ljudet
+går genom hela kulverten. Hon lotsar dig med det: gå mot ljudet.
+
+*Det som kan komma sedan (om Codex vändning väljs):* i vaktrummet finns bara radion. Lenas röst är hennes logg från
+evakueringsnatten, och slagen i röret kommer från någon annan.
+
+I spelet säger Lena det här i tre repliker: vid luckan ("Gå inte ut på gatan..." och "Luckan går ner i
+kulverten..."), och i kulvertens början ("Hör du slagen i röret? Det är jag som slår...").
+
 Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspersonal. Inga barn.
 
 **Arbetsförslag (30 december, AI-kollega via Codex, inte bestämt):**
@@ -154,7 +183,7 @@ vägvalen, zombierna (Z1, Z2 …), skrämslarna (!) och det förstörbara.
 |---|---|---|---|---|
 | 1 Skolan (lätt) | Entré → kapprum → expedition → **lärarrum / skåpkorridor** → klassrum → korridor → aula → matsal → kök → luckan | lärarrummet (porslin, falsk skrämsel, ingen zombie) eller skåpkorridoren (vaktmästaren) | 6–7 | Uppropet i högtalarna. Genom glipan i köksdörrens plankor skymtar något; när du närmar dig bryter det igenom (bakhåll). Du tittar ned i luckan, slagen i röret, och hoppar. |
 | 2 Kulverten (byggd 30 december) | Schaktet under köket → låg kulvert → pumprummet → **smala gången / runt** → korsningen → trappan upp mot Gallerians lastkaj | smala gången (en krypare under rören, slagen i röret framför) eller runt (en gestalt längst bort som sedan kommer) | 4 | 2,05 m i tak, 1,6 m mellan väggarna, rör överallt. Lamporna bakom slocknar. Bakhåll ur lådorna i pumprummet. |
-| 3 Gallerian (byggd 30 december) | Lastkajen → lagret (hyllrader) → servicegången → torget → klädbutikens fönster → vaktrummet | inget ännu | 6 | En kund går omkring längst bort i lagret och vänder sig mot dig. Bakhåll ur kartongerna. "Kära kunder, Gallerian stänger om femton minuter." Två går omkring långt bort på torget och kommer en i taget. I klädbutikens fönster står skyltdockor, och en av dem går rakt genom glaset. Krypare vid bänken, sedan knackar det i vaktrummets dörr. (Plan för senare: rulltrappan, food court, vägval.) |
+| 3 Gallerian (byggd 30 december) | Lastkajen → lagret (hyllrader) → servicegången → ljusgården (inomhustorget) → klädbutikens fönster → vaktrummet | inget ännu | 6 | En kund går omkring längst bort i lagret och vänder sig mot dig. Bakhåll ur kartongerna. "Kära kunder, Gallerian stänger om femton minuter." Två går omkring långt bort på torget och kommer en i taget. I klädbutikens fönster står skyltdockor, och en av dem går rakt genom glaset. Krypare vid bänken, sedan knackar det i vaktrummets dörr. (Plan för senare: rulltrappan, food court, vägval.) |
 | 4 Sjukhuset (svår) | Förbindelsegången → pannrum → **arkivet / vinterträdgården** → sjukhuskorridor → pumprummet → trappan upp | arkivet (trångt, nära och snabba möten) eller vinterträdgården (glas överallt, långa siktlinjer) | 8–10 | Lamporna slocknar en efter en längs kulverten. I pumprummet står den sista i larmcentralens jacka. |
 
 Svårare nivåer: fler möten, kortare tid att skjuta, tunga zombier som tål 3 kroppsträffar, mörkare rum och glas

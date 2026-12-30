@@ -24,7 +24,7 @@ ROOMS = [
     ("kaj", [0, 0, 10, 8], "corridor", "kaj", "Lastkajen", "flat"),
     ("lager", [10, 0, 22, 8], "corridor", "kaj", "Lagret", "dropped"),
     ("gang", [22, 3, 32, 5], "corridor", "service", "Servicegången", "dropped"),
-    ("torget", [32, -6, 50, 14], "corridor", "torg", "Torget", "flat"),
+    ("torget", [32, -6, 50, 14], "corridor", "torg", "Ljusgården", "flat"),
     ("klader", [50, -5, 58, 4], "corridor", "butik", "Klädbutiken", "dropped"),
     ("apotek", [50, 6, 58, 13], "corridor", "butik", "Apoteket", "dropped"),
     ("kiosk", [26, -6, 32, 2], "corridor", "butik", "Kiosken", "dropped"),
@@ -163,7 +163,9 @@ def world():
                 "style": {"interior_ambient": 0.14, "room_ambient": 0.28, "window_fill": 0.0, "broken_glass": 0.0,
                           "facade_decay": 0.6, "interior_ambient_color": [0.55, 0.58, 0.62]},
                 "shell_data": {"schemes": SCHEMES},
-                "roof": {"blocks": [{"rect": [-0.5, -12.5, 58.5, 19.5], "pitch": 8, "ridge": "x"}]}}},
+                "roof": {"blocks": [{"rect": [-0.5, -12.5, 58.5, 19.5], "pitch": 8, "ridge": "x"}],
+                         # ljusgårdens glastak: glaset är borta, natthimlen syns
+                         "holes": [[37.0, 0.0, 45.0, 8.0]]}}},
             {"use": "interior.furnish", "id": "inredning", "params": {
                 "building": "gallerian", "keep_clear_m": 0, "min_passage_m": 0, "by_type": {}, "everywhere": everywhere,
                 "by_room": by_room}},
@@ -173,7 +175,7 @@ def world():
 def steps():
     return [
         {"wait": 1.0},
-        {"text": "LENA: Du är uppe på lastkajen. Gå rakt igenom lagret, mot torget.", "s": 3.5, "hold": 1.0,
+        {"text": "LENA: Du är uppe på lastkajen. Gå rakt igenom lagret, mot ljusgården.", "s": 3.5, "hold": 1.0,
          "voice": "lena_g1"},
         {"go": P([(1.5, 4.0), (6.0, 4.0), (11.6, 4.0)]), "mps": 0.9, "look": W(22, 4)},
         # en kund går omkring längst bort i lagret, vid tvärgången; den vänder sig mot dig och kommer längs gången
@@ -193,7 +195,7 @@ def steps():
         {"scare": "flicker", "at": W(30, 4), "s": 1.2},
         {"go": P([(25.0, 4.0), (29.0, 4.0), (31.0, 4.0), (33.2, 4.0)]), "mps": 0.9, "look": W(44, 4)},
         # torget: två som går omkring långt bort; de vänder sig mot dig och kommer, en i taget
-        {"text": "LENA: Nu är du ute på torget. Vaktrummet ligger på andra sidan. Gå mitt på golvet.", "s": 6.0, "hold": 0.8,
+        {"text": "LENA: Nu är du i ljusgården. Vaktrummet ligger på andra sidan. Gå mitt på golvet.", "s": 6.0, "hold": 0.8,
          "voice": "lena_g2"},
         {"encounter": [{"at": W(45.0, -2.0), "face": W(33, 4), "path": P([(40.0, 1.0), (35.0, 3.6)]), "role": "vaktmastare",
                         "time_s": 8}]},

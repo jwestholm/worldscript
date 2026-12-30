@@ -602,8 +602,14 @@
     ]
    },
    {
-    "text": "LENA: Luckan i golvet går ner till servicegången. Den leder bort mot Gallerian.",
-    "s": 3.5,
+    "text": "LENA: Gå inte ut på gatan. Kamerorna visar torget. Det är fullt av dem.",
+    "s": 4.0,
+    "hold": 0.6,
+    "voice": "lena_gata"
+   },
+   {
+    "text": "LENA: Luckan går ner i kulverten. Den går under torget, ända till Gallerian.",
+    "s": 4.0,
     "hold": 1.0,
     "voice": "lena_kulvert"
    },
@@ -839,6 +845,28 @@
       "voice": "lena_k1"
      },
      {
+      "scare": "knock",
+      "at": [
+       38.5,
+       21.5
+      ],
+      "y": 1.8,
+      "times": [
+       0.0,
+       0.35,
+       0.7,
+       1.6,
+       1.95,
+       2.3
+      ]
+     },
+     {
+      "text": "LENA: Hör du slagen i röret? Det är jag som slår. Gå mot ljudet.",
+      "s": 3.5,
+      "hold": 0.5,
+      "voice": "lena_k1b"
+     },
+     {
       "go": [
        [
         21.5,
@@ -1064,7 +1092,7 @@
      {
       "end": true,
       "next": true,
-      "text": "LENA: Vaktrummet ligger på andra sidan torget. Jag sitter där.",
+      "text": "LENA: Vaktrummet ligger på andra sidan ljusgården. Jag sitter där.",
       "voice": "lena_k3"
      }
     ],
@@ -1329,7 +1357,7 @@
       "wait": 1.0
      },
      {
-      "text": "LENA: Du är uppe på lastkajen. Gå rakt igenom lagret, mot torget.",
+      "text": "LENA: Du är uppe på lastkajen. Gå rakt igenom lagret, mot ljusgården.",
       "s": 3.5,
       "hold": 1.0,
       "voice": "lena_g1"
@@ -1507,7 +1535,7 @@
       ]
      },
      {
-      "text": "LENA: Nu är du ute på torget. Vaktrummet ligger på andra sidan. Gå mitt på golvet.",
+      "text": "LENA: Nu är du i ljusgården. Vaktrummet ligger på andra sidan. Gå mitt på golvet.",
       "s": 6.0,
       "hold": 0.8,
       "voice": "lena_g2"

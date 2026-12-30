@@ -159,6 +159,8 @@ def steps():
         {"wait": 1.2},
         {"text": "LENA: Det är lågt i tak där nere. Följ värmerören bort från skolan.", "s": 3.5, "hold": 1.0,
          "voice": "lena_k1"},
+        {"scare": "knock", "at": W(18.5, 1.5), "y": 1.8, "times": [0.0, 0.35, 0.7, 1.6, 1.95, 2.3]},
+        {"text": "LENA: Hör du slagen i röret? Det är jag som slår. Gå mot ljudet.", "s": 3.5, "hold": 0.5, "voice": "lena_k1b"},
         {"go": P([(1.5, 1.5), (5.5, 1.5)]), "mps": 0.8},
         {"scare": "lights_out", "at": W(1.0, 0.7), "s": 0.8},
         {"go": P([(5.5, 1.5), (8.5, 1.5)]), "mps": 0.9},
@@ -186,7 +188,7 @@ def steps():
          "voice": "lena_k2"},
         {"scare": "knock", "at": W(46.5, 21), "y": 1.8, "times": [0.0, 0.4, 0.8]},
         {"wait": 2.0},
-        {"end": True, "next": True, "text": "LENA: Vaktrummet ligger på andra sidan torget. Jag sitter där.", "voice": "lena_k3"},
+        {"end": True, "next": True, "text": "LENA: Vaktrummet ligger på andra sidan ljusgården. Jag sitter där.", "voice": "lena_k3"},
     ]
 
 
