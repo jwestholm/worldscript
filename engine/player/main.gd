@@ -1541,6 +1541,7 @@ func _shoot_input(event: InputEvent) -> bool:
 ## Skjutbanans två hjälpare, båda frivilliga och utan att spelet vet om dem:
 ##   --stdin-shots        skott utifrån på stdin (engine/player/remote_shots.gd: SHOT fryser bilden, HIT skjuter)
 ##   --colorsafe <förval> färglager så att en kamera ser kulhålen (mild | medium | strong; demots player.colorsafe)
+##   --present <läge>     mailbox | off | on: bildkön (kortare väg till duken)
 func _setup_range_io() -> void:
 	var ua := OS.get_cmdline_user_args()
 	var cs := String(demo.get("player", {}).get("colorsafe", "off"))
@@ -1552,6 +1553,14 @@ func _setup_range_io() -> void:
 		layer.name = "Colorsafe"
 		add_child(layer)
 		layer.call("setup", cs)
+	# --present mailbox|off|on: hur bilden lämnas till skärmen. Standard (vsync) köar bildrutor; för en värd vars kamera
+	# ser duken (skjutbanan) betyder varje köad bildruta att frysbilden och allt annat syns senare där.
+	var pi := ua.find("--present")
+	if pi >= 0 and pi + 1 < ua.size() and DisplayServer.get_name() != "headless":
+		var modes := {"mailbox": DisplayServer.VSYNC_MAILBOX, "off": DisplayServer.VSYNC_DISABLED, "on": DisplayServer.VSYNC_ENABLED}
+		if modes.has(ua[pi + 1]):
+			DisplayServer.window_set_vsync_mode(int(modes[ua[pi + 1]]))
+			print("[WS] PRESENT %s (vsync-läge %d)" % [ua[pi + 1], DisplayServer.window_get_vsync_mode()])
 	if "--stdin-shots" in ua:
 		var rs: Node = load("res://engine/player/remote_shots.gd").new()
 		rs.name = "RemoteShots"

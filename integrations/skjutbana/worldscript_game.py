@@ -24,6 +24,7 @@ Miljövariabler (alla frivilliga):
     WORLDSCRIPT_VOICE_TEXT      sätts av skjutbanans röststyrning ("skapa spel <mening>" i menyn, bekräftad med ja)
                            tillsammans med WORLDSCRIPT_VOICE_TEXT_TS; läses en gång och bara om den är färsk.
     WORLDSCRIPT_REWIND_BLEND_S  frysbilden som medelvärdet av bilderna inom +-s/2 kring REWIND (standard 0 = en bild)
+    WORLDSCRIPT_PRESENT    mailbox | off | on: Godots bildkö (standard: projektets vsync); WORLDSCRIPT_MAX_FPS taket
     WORLDSCRIPT_MOTION_REGIONS  1: rita målens konturer under fönstret (skjutbanans rörelsespärr; av som standard);
                            WORLDSCRIPT_MOTION_DELAY_S fördröjningen (0.11)
     WORLDSCRIPT_OBJECT_REGIONS  1: objektläge för spel med mål (SKJUTPRYLAR): WorldScripts mål ("[WS] REGIONS")
@@ -159,8 +160,13 @@ class WorldScriptGame:
         vp = self.viewport
         window = f"{int(x) + vp.left},{int(y) + vp.top},{vp.width},{vp.height}"
         extra = os.environ.get("WORLDSCRIPT_GODOT_ARGS", "").split()   # t.ex. "--audio-driver Dummy" i tester
+        if str(self._opt("max_fps", "")).strip():
+            extra += ["--max-fps", str(self._opt("max_fps", "")).strip()]
         args = [godot, *extra, "--path", str(ws), "--", "--demo", demo, "--window", window, "--stdin-shots",
                 "--colorsafe", colorsafe]
+        present = str(self._opt("present", "")).strip()
+        if present:
+            args += ["--present", present]   # mailbox: kortare bildkö till duken (provas mot kameran)
         if str(self._opt("still", "false")).lower() in ("1", "true", "yes", "ja"):
             args.append("--still")   # inga ständiga animationer, om kameran ser rörelse som hål
         log_dir = Path("/data/skjutbana")
