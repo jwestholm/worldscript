@@ -53,6 +53,18 @@ använder, så skjutbanans kalibrering, kamera och detektor är orörda.
 - **Kvar:** FRAMRYCKNINGS falska träff ligger på en fiende som rör sig, i båda lägena. Under de 0,22 s innan
   frysbilden når kameran är spelet levande, och den rörelsen ser kameran efter skottet. Det som hjälper är en kortare
   väg från Godot till kameran (bildkö, vsync), eller mindre rörelse kring skottet.
+- **Rörelsespärren** (skjutbane-Claudes fynd): skjutbanans `render_motion` fångar pygame-ytan, som under
+  WorldScript-fönstret står still. Spärren svarar därför "stilla" i stället för "vet inte". Jag provade att låta
+  adaptern rita målens konturer där, 0,11 s fördröjda (`motion_regions`):
+
+  | FRAMRYCKNING | Provskott på fiender (träffar) | Falska träffar |
+  |---|---|---|
+  | Konturer av | 12/12 | (1/32 sedan förut) |
+  | Konturer på | 5/11 | 1/32 |
+
+  En gående fiende flyttar sig så långt under spärrens fönster att även kroppens mitt räknas som rörd, så riktiga
+  träffar ströks. **Av som standard**; kvar som tillval för en smartare spärr. Med 0,38 träffade provskotten på fiender
+  12/12 (med 0,28: 5/6, 5/6, 6/6).
 - **DOT bär nu mörkheten** (`DOT x y b h r d`, svart med andelen d över bilden, som skjutbanans graderade provhål).
   Graderade känslighetsprov går alltså att göra på WorldScript-spelen.
 

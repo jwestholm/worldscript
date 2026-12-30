@@ -23,6 +23,8 @@ Miljövariabler (alla frivilliga):
     WORLDSCRIPT_GODOT_ARGS extra flaggor till godot före --path (t.ex. "--audio-driver Dummy" för tysta tester)
     WORLDSCRIPT_VOICE_TEXT      sätts av skjutbanans röststyrning ("skapa spel <mening>" i menyn, bekräftad med ja)
                            tillsammans med WORLDSCRIPT_VOICE_TEXT_TS; läses en gång och bara om den är färsk.
+    WORLDSCRIPT_MOTION_REGIONS  1: rita målens konturer under fönstret (skjutbanans rörelsespärr; av som standard);
+                           WORLDSCRIPT_MOTION_DELAY_S fördröjningen (0.11)
     WORLDSCRIPT_OBJECT_REGIONS  1: objektläge för spel med mål (SKJUTPRYLAR): WorldScripts mål ("[WS] REGIONS")
                            blir skjutbanans träffytor och objektfrågan (täthetsmetoden, som skjutbanans eget
                            Skjutprylar) avgör varje skott: bekräftat mål -> HIT i punkten, annars MISS. Den vanliga
@@ -35,6 +37,7 @@ medan kameran jämför före och efter. Kamerans träff (hit_input, game_x/game_
 from __future__ import annotations
 
 import json
+from collections import deque
 import os
 import queue
 import subprocess
@@ -94,6 +97,12 @@ class WorldScriptGame:
         self._owner = f"worldscript:{id(self)}"
         self._regions = ()            # ((id, x, y, w, h), ...)
         self._regions_ts = None
+        # rörelsespärren: skjutbanans render_motion fångar pygame-ytan, som under WorldScript-fönstret annars står
+        # still ("stilla" i stället för "vet inte"). Målens konturer ritas där, fördröjda så att de ligger i samma
+        # tidsläge som skjutbanans egna bilder: Godot når kameran ca 0,22 s efter ritningen, pygame ca 0,11 s.
+        self.motion_regions = str(self._opt("motion_regions", "false")).lower() in ("1", "true", "yes", "ja")
+        self.motion_delay_s = float(self._opt("motion_delay_s", "0.11"))
+        self._motion_hist = deque(maxlen=64)   # (time.time(), regions)
         self._object_results: queue.Queue = queue.Queue(maxsize=64)
         self._object_done: dict = {}  # shot_id -> "hit" | "miss" | "ordinary" (svaret har skickats)
         self._ordinary: dict = {}     # shot_id -> HIT-raden från den vanliga vägen (jämförelse, reserv)
@@ -374,6 +383,7 @@ class WorldScriptGame:
             return
         ids_before = {r[0] for r in self._regions}
         self._regions = out
+        self._motion_hist.append((time.time(), out))
         if out and (not ids_before or {r[0] for r in out} != ids_before):
             # bilden med målen syns i duken först en eller ett par bildrutor senare
             self._regions_ts = time.time() + 0.1
@@ -475,6 +485,23 @@ class WorldScriptGame:
             text = "WorldScript laddar ..." if not self.playable else "WorldScript"
             surface = self.font.render(text, True, (230, 230, 230))
             screen.blit(surface, (self.viewport.left + 20, self.viewport.top + 30))
+        if self.motion_regions and self._motion_hist:
+            self._draw_motion(screen)
+
+    def _draw_motion(self, screen):
+        """Målens konturer som de såg ut motion_delay_s sedan, under WorldScript-fönstret (kameran ser dem inte):
+        flyttar sig en fiende ändras pixlarna vid kanterna, och skjutbanans rörelsespärr stryker hålkandidater där.
+        Bara konturer: ett riktigt hål mitt på en fiende som går ska inte strykas."""
+        at = time.time() - self.motion_delay_s
+        regions = ()
+        for t, r in self._motion_hist:
+            if t > at:
+                break
+            regions = r
+        for _rid, x, y, w, h in regions:
+            rect = pygame.Rect(int(round(self.viewport.left + x)), int(round(self.viewport.top + y)),
+                               max(1, int(round(w))), max(1, int(round(h))))
+            pygame.draw.rect(screen, (200, 200, 200), rect, 3)
 
     def get_hit_regions(self):
         # utan objektläge (eller utan mål på skärmen): inga ytor, skjutbanans täthetssökning över hela spelytan
