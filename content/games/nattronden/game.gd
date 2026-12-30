@@ -11,7 +11,7 @@ extends CanvasLayer
 ##   {"turn": [x, z]}                                    vänd mot punkten
 ##   {"wait": s}  {"text": "rad", "s": 2.5}             vänta, text mitt i bilden (radion)
 ##   {"scare": "flicker" | "lights_out" | "push" | "figure", "at": [x, z], "to": [x, z], "s": 1.0}
-##   {"encounter": [{"at": [x, z], "role": "larare", "time_s": 12, "start": "stand" | "crouch" | "crawl",
+##   {"encounter": [{"at": [x, z], "path": [[x, z], ...], "role": "larare", "time_s": 12, "start": "stand" | "crouch" | "crawl",
 ##                   "tough": false, "delay": 0}]}      zombier, en i taget (nästa när förra är nere)
 ##   {"choose": {"left": {"label": "...", "branch": "B"}, "right": {...}, "default": "right", "s": 7}}
 ##   {"end": "text"}
@@ -25,7 +25,6 @@ const ZONE_NAME := {"head": "HUVUDSKOTT", "body": "KROPP", "arm": "ARM", "leg": 
 const HIST_S := 1.0
 const WARN_S := 2.0 # förvarning (ljuset fladdrar) innan zombien syns
 const CHOOSE_HOLD_S := 1.0
-const GRAB_D := 0.45 # så långt bortom duken zombien stannar och greppar
 
 var main: Node = null
 var brk: Node = null
@@ -52,6 +51,10 @@ var _go_i := 0
 var _turn_from := 0.0
 var _turn_to := 0.0
 var _lean := 0.0 # utjämnad, -1..1
+var _room_l := 9.0 # fritt åt vänster och höger om dukens punkt (kika inte in i väggen)
+var _room_r := 9.0
+var _room_t := 0.0
+var _peek := 0.0 # kamerans sidoförskjutning just nu (m), glider mot lutningen
 var _bob := 0.0
 # möten
 var zombies: Array = [] # {node, pos, yaw, state, hp, t, speed, target, hist, first, grabbed, role}
@@ -393,8 +396,13 @@ func _place_camera(delta: float) -> void:
 	var dist := 0.0 if rg.is_empty() else RangeView._dist(rg)
 	var eye := float(rg.get("eye", float(data.get("eye_m", 1.65)))) if not rg.is_empty() else float(data.get("eye_m", 1.65))
 	var right := Vector2(-_dir.y, _dir.x) # i planet: höger om blicken (x, z)
-	var peek := _lean * float(data.get("peek_m", 0.7))
-	var yaw_off := -_lean * deg_to_rad(float(data.get("peek_deg", 7.0)))
+	# kika bara när kameran står still (i gång skulle duken svepa genom dörrkarmar); mot väggen: bara så långt det går
+	var s0: Dictionary = _steps[_si] if _si < _steps.size() else {}
+	var still := not (s0.has("go") or s0.has("turn"))
+	var want := clampf(_lean * float(data.get("peek_m", 0.7)), -_room_l, _room_r) if still else 0.0
+	_peek = move_toward(_peek, want, 1.6 * maxf(delta, 0.0))
+	var peek := _peek
+	var yaw_off := -(_peek / maxf(float(data.get("peek_m", 0.7)), 0.01)) * deg_to_rad(float(data.get("peek_deg", 7.0)))
 	var base := _sp - _dir * dist + right * peek
 	var bob := 0.0
 	var s: Dictionary = _steps[_si] if _si < _steps.size() else {}
@@ -412,6 +420,10 @@ func _place_camera(delta: float) -> void:
 # --- lutning (Kinect, mus, Q/E) ---
 
 func _lean_step(delta: float) -> void:
+	_room_t -= delta
+	if _room_t <= 0.0:
+		_room_t = 0.15
+		_measure_room()
 	var want := 0.0
 	var rs: Node = main.get_node_or_null("RemoteShots")
 	if rs != null and float(rs.get("_clock")) - float(rs.get("lean_at")) < 1.0:
@@ -426,6 +438,29 @@ func _lean_step(delta: float) -> void:
 		var u := get_viewport().get_mouse_position().x / maxf(1.0, vs.x) * 2.0 - 1.0
 		want = signf(u) * smoothstep(0.55, 0.95, absf(u))
 	_lean = lerpf(_lean, clampf(want, -1.0, 1.0), 1.0 - exp(-6.0 * delta))
+
+
+## Så långt kameran får flyttas åt sidan: duken (fönstret i världen, halva bredden plus marginal) ska inte gå in i en
+## vägg, annars syns väggen genomskuren.
+func _measure_room() -> void:
+	if brk == null or not brk.has_method("pick"):
+		return
+	var rg: Dictionary = main.get("_range") if main.get("_range") != null else {}
+	var half := 0.0 if rg.is_empty() else float(rg["w"]) * float(rg.get("scale", 1.0)) * 0.5
+	var eye := float(rg.get("eye", 1.65)) if not rg.is_empty() else 1.65
+	var o := Vector3(_sp.x, _floor + eye, _sp.y)
+	var right := Vector3(-_dir.y, 0.0, _dir.x)
+	for side: int in [-1, 1]:
+		var free := 2.0
+		for dy: float in [-0.25, 0.0, 0.25]:
+			var h: Dictionary = brk.call("pick", o + Vector3(0, dy, 0), right * float(side), 2.0)
+			if h.has("pos"):
+				free = minf(free, (o + Vector3(0, dy, 0)).distance_to(h["pos"]))
+		var room := maxf(0.0, free - half - 0.12)
+		if side < 0:
+			_room_l = room
+		else:
+			_room_r = room
 
 
 func _choose(c: Dictionary, delta: float, first: bool) -> bool:
@@ -548,12 +583,20 @@ func _spawn(zd: Dictionary) -> void:
 	params["role"] = String(zd.get("role", params.get("role", "personal")))
 	var rig: Node3D = _kind.call("node", {"id": "zombie/%d" % zombies.size()}, params, main.get("style"), main.get("ctx"))
 	_root.add_child(rig)
-	var target := _sp + _dir * GRAB_D
-	var dist := at.distance_to(target)
+	var target := _sp + _dir * float(data.get("grab_m", 0.9))
+	var path: Array = []
+	for p: Variant in zd.get("path", []):
+		path.append(_v2(p))
+	path.append(target)
+	var dist := 0.0
+	var prev := at
+	for p: Vector2 in path:
+		dist += prev.distance_to(p)
+		prev = p
 	var tsec := float(zd.get("time_s", data.get("time_s", 12.0)))
-	var z := {"node": rig, "pos": at, "yaw": atan2(target.x - at.x, target.y - at.y), "state": "warn",
+	var z := {"node": rig, "pos": at, "yaw": atan2((path[0] as Vector2).x - at.x, (path[0] as Vector2).y - at.y), "state": "warn",
 		"hp": int(data.get("body_hits", 2)) + (1 if bool(zd.get("tough", false)) else 0),
-		"t": WARN_S + float(zd.get("delay", 0.0)), "speed": dist / maxf(tsec, 2.0), "target": target, "hist": [],
+		"t": WARN_S + float(zd.get("delay", 0.0)), "speed": dist / maxf(tsec, 2.0), "target": target, "path": path, "hist": [],
 		"first": true, "grabbed": false, "start": String(zd.get("start", "stand"))}
 	rig.visible = false
 	_light(rig)
@@ -608,13 +651,17 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				z["state"] = "walk"
 				rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
 		"walk", "crawl":
-			var target: Vector2 = z["target"]
+			var path: Array = z["path"]
+			var target: Vector2 = path[0] if not path.is_empty() else z["target"]
 			var pos: Vector2 = z["pos"]
 			var to := target - pos
 			var step := float(z["speed"]) * delta
 			if to.length() <= step:
 				z["pos"] = target
-				_grab(z)
+				if path.size() > 1:
+					path.pop_front()
+				else:
+					_grab(z)
 			else:
 				z["pos"] = pos + to.normalized() * step
 				z["yaw"] = _turn(float(z["yaw"]), atan2(to.x, to.y), 4.0 * delta)

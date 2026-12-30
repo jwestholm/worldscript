@@ -24,6 +24,7 @@ def main():
     ap.add_argument("--aim", default="head")
     ap.add_argument("--lean", default="left")
     ap.add_argument("--react", type=float, default=1.5)
+    ap.add_argument("--lean-hold", type=float, default=None, help="skicka den här lutningen hela tiden (prova kikandet)")
     ap.add_argument("--gap", type=float, default=2.0, help="sekunder mellan skotten (omladdning + frysning)")
     ap.add_argument("--frames", default="")
     ap.add_argument("--frame-s", default="1.0")
@@ -90,6 +91,8 @@ def main():
                 print("   ", ln)
         if choosing_until > now and lean_v != 0.0:
             send(f"LEAN {lean_v:.2f}")
+        elif a.lean_hold is not None:
+            send(f"LEAN {a.lean_hold:.2f}")
         if a.aim != "none" and regions and now - last_shot >= a.gap:
             for rid, (x, y, w, h) in regions.items():
                 if now - seen.get(rid, now) < a.react:

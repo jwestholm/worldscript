@@ -28,11 +28,11 @@
   "screen_h_cm": 70,
   "screen_bottom_cm": 105,
   "eye_cm": 165,
-  "scale": 3.2,
-  "view_m": 2.8,
+  "scale": 0.8,
+  "view_m": 0.68,
   "screen_on_floor": true,
-  "screen_bottom_m": 0.5,
-  "_note": "skjutbanans mått; scale 3,2 och view_m 2,8: ca 55 grader brett, korridorerna ryms"
+  "screen_bottom_m": 1.4,
+  "_note": "skjutbanans mått; scale 0,8 och view_m 0,68: ca 56 grader brett och duken bara 0,72 m bred i världen, så att den går genom dörrarna utan att skära väggarna (kameran står 0,68 m bakom); screen_bottom_m 1,4: horisonten mitt i bilden"
  },
  "views": [
   {
@@ -58,6 +58,7 @@
   "body_hits": 2,
   "peek_m": 0.7,
   "peek_deg": 7,
+  "grab_m": 0.9,
   "steps": [
    {
     "go": [
@@ -139,6 +140,10 @@
       37.0
      ],
      [
+      34.0,
+      37.0
+     ],
+     [
       35.4,
       36.6
      ]
@@ -164,8 +169,8 @@
    },
    {
     "turn": [
-     58.0,
-     39.6
+     57.4,
+     41.0
     ],
     "s": 1.2
    },
@@ -190,12 +195,26 @@
     "encounter": [
      {
       "at": [
-       57.9,
-       41.6
+       57.95,
+       42.0
+      ],
+      "path": [
+       [
+        58.15,
+        43.3
+       ],
+       [
+        56.2,
+        43.4
+       ],
+       [
+        55.7,
+        41.0
+       ]
       ],
       "role": "larare",
       "start": "crouch",
-      "time_s": 12
+      "time_s": 13
      }
     ]
    },
@@ -301,11 +320,11 @@
    {
     "scare": "figure",
     "at": [
-     45.4,
+     44.65,
      49.0
     ],
     "to": [
-     45.4,
+     44.65,
      58.0
     ],
     "s": 3.5,
@@ -339,10 +358,20 @@
      {
       "at": [
        45.8,
-       58.2
+       58.4
+      ],
+      "path": [
+       [
+        53.6,
+        58.5
+       ],
+       [
+        55.0,
+        53.4
+       ]
       ],
       "role": "vaktmastare",
-      "time_s": 11,
+      "time_s": 15,
       "tough": true
      }
     ]
@@ -377,11 +406,15 @@
     {
      "go": [
       [
-       37.6,
-       38.2
+       37.0,
+       39.0
       ],
       [
-       39.8,
+       38.0,
+       39.0
+      ],
+      [
+       39.9,
        39.0
       ],
       [
@@ -441,11 +474,15 @@
     {
      "go": [
       [
-       37.6,
-       34.6
+       37.0,
+       33.0
       ],
       [
-       39.4,
+       38.0,
+       33.0
+      ],
+      [
+       39.9,
        33.0
       ],
       [

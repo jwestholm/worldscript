@@ -78,8 +78,14 @@ Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspe
 - **Vid vägvalen** stannar kameran och visar de två vägarna längst ner i bilden.
   - Luta dig tydligt åt vänster eller höger och håll kvar 1 s. En mätare fylls åt det hållet.
   - Utan val går spelet den förvalda vägen efter cirka 8 s.
-- **Kika:** lutningen flyttar alltid kameran åt sidan, upp till 0,7 m vid full lutning, och vrider den lite. Man ser
-  runt hörn och bakom lådor och dörrkarmar.
+- **Kika:** när kameran står still (vid mötena och vägvalen) flyttar lutningen kameran åt sidan, upp till 0,7 m vid
+  full lutning, och vrider den lite. Man ser runt hörn och bakom lådor och dörrkarmar.
+  - Mot en vägg går kameran bara så långt det finns plats.
+  - När kameran går glider den tillbaka till mitten, så att den inte sveper genom dörrkarmar.
+- **Väggarna:** skjutbanevyn är ett fönster i världen. Det är 0,72 m brett (scale 0,8), så att det ryms genom dörrarna
+  utan att skära väggarna. `mk_skolan.py --check` simulerar kamerans väg som spelet går den och kontrollerar två saker:
+  - att fönstret aldrig skär en vägg utanför en dörr,
+  - att zombierna och gestalten aldrig går genom väggar eller möbler (möblernas mått ur manifesten).
 - **Vem styr:**
   - Vid projektorn styr Kinect: adaptern skickar `LEAN` i värdprotokollet
     (`integrations/skjutbana/kinect_lean.py`, `"kinect": true` i spelets worldscript.json).

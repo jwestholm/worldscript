@@ -1328,7 +1328,7 @@
        "kind": "table",
        "at": [
         0.82,
-        0.72
+        0.8
        ],
        "variant": 1,
        "rot_deg": 90
@@ -1336,11 +1336,11 @@
       {
        "kind": "chair",
        "at": [
-        0.92,
-        0.72
+        0.94,
+        0.62
        ],
        "variant": 1,
-       "rot_deg": -90
+       "rot_deg": 40
       },
       {
        "kind": "abacus",
@@ -1375,7 +1375,7 @@
        "kind": "table_ornament",
        "at": [
         0.8,
-        0.7
+        0.78
        ],
        "variant": 3,
        "data": {

@@ -118,12 +118,12 @@ def furniture():
         "klassrum": [lamp("klassrum", 32, 17), lamp("klassrum", 36, 17, 1), lamp("klassrum", 32, 21.5), lamp("klassrum", 36, 21.5, 3)]
         + [{"kind": "table", "at": rel("klassrum", x, z), "variant": 0, "rot_deg": 90} for x in (31.0, 32.8, 34.6) for z in (15.6, 16.9, 22.4, 23.4)]
         + [{"kind": "chair", "at": rel("klassrum", x - 0.6, z), "variant": 0, "rot_deg": 90} for x in (31.0, 32.8, 34.6) for z in (15.6, 22.4)]
-        + [{"kind": "table", "at": rel("klassrum", 37.2, 21.2), "variant": 1, "rot_deg": 90},
-           {"kind": "chair", "at": rel("klassrum", 38.2, 21.2), "variant": 1, "rot_deg": -90},
+        + [{"kind": "table", "at": rel("klassrum", 37.2, 22.0), "variant": 1, "rot_deg": 90},
+           {"kind": "chair", "at": rel("klassrum", 38.4, 20.2), "variant": 1, "rot_deg": 40},
            {"kind": "abacus", "at": rel("klassrum", 38.5, 16), "rot_deg": -90},
            {"kind": "bookshelf", "at": rel("klassrum", 38.75, 23), "rot_deg": -90, "variant": 0},
            {"kind": "picture", "at": rel("klassrum", 38.95, 18.0), "rot_deg": -90, "variant": 3, "data": {"hang_y": 1.7}},
-           {"kind": "table_ornament", "at": rel("klassrum", 37.0, 21.0), "variant": 3, "data": {"y_off": 0.75}},
+           {"kind": "table_ornament", "at": rel("klassrum", 37.0, 21.8), "variant": 3, "data": {"y_off": 0.75}},
            {"kind": "papers", "at": rel("klassrum", 34, 19.5), "variant": 1}, {"kind": "papers", "at": rel("klassrum", 30.5, 19), "variant": 2}],
         "korridor": [lamp("korridor", 41, 17), lamp("korridor", 41, 22, 2), lamp("korridor", 41, 27), lamp("korridor", 41, 32, 1),
                      {"kind": "radiator", "at": rel("korridor", 42.85, 21), "rot_deg": -90},
@@ -193,13 +193,14 @@ def steps():
         {"wait": 1.2},
         {"turn": W(13, 17), "s": 1.0},
         {"scare": "flicker", "at": W(9, 17), "s": 1.2},
-        {"go": P([(8.6, 17), (12.0, 17), (15.4, 16.6)]), "look": W(19, 16.6)},
+        {"go": P([(8.6, 17), (12.0, 17), (14.0, 17), (15.4, 16.6)]), "look": W(19, 16.6)},
         {"choose": {"left": {"label": "Skåpkorridoren", "branch": "B"}, "right": {"label": "Lärarrummet", "branch": "A"},
                     "default": "right", "s": 8}},
-        {"turn": W(38, 19.6), "s": 1.2},
+        {"turn": W(37.4, 21.0), "s": 1.2},
         {"scare": "push", "at": W(33.6, 17.6), "to": W(35, 18.3), "energy": 50, "impulse": 7, "y": 0.4},
         {"wait": 1.5},
-        {"encounter": [{"at": W(37.9, 21.6), "role": "larare", "start": "crouch", "time_s": 12}]},
+        {"encounter": [{"at": W(37.95, 22.0), "path": P([(38.15, 23.3), (36.2, 23.4), (35.7, 21.0)]), "role": "larare",
+                        "start": "crouch", "time_s": 13}]},
         {"go": P([(35.5, 19.3), (37.8, 19.05), (40.6, 19.05)]), "look": W(41, 30)},
         {"go": P([(41, 21), (41, 23.6)])},
         {"scare": "lights_out", "at": W(41, 27), "s": 1.0},
@@ -209,11 +210,12 @@ def steps():
         {"go": P([(41, 27), (41, 31)]), "look": W(30, 31)},
         {"go": P([(39.8, 31), (36.5, 31.8)]), "look": W(27, 31)},
         {"text": "HÖGTALARNA: ...Anna Berg. Olof Strand. Karin Lund...", "sub": "(uppropet)", "s": 3.5, "hold": 1.5},
-        {"scare": "figure", "at": W(25.4, 29), "to": W(25.4, 38), "s": 3.5, "role": "larare"},
+        {"scare": "figure", "at": W(24.65, 29), "to": W(24.65, 38), "s": 3.5, "role": "larare"},
         {"wait": 2.0},
         {"encounter": [{"at": W(27.5, 30.8), "role": "personal", "start": "crawl", "time_s": 11}]},
         {"turn": W(26, 37.5), "s": 1.0},
-        {"encounter": [{"at": W(25.8, 38.2), "role": "vaktmastare", "time_s": 11, "tough": True}]},
+        {"encounter": [{"at": W(25.8, 38.4), "path": P([(33.6, 38.5), (35.0, 33.4)]), "role": "vaktmastare", "time_s": 15,
+                        "tough": True}]},
         {"go": P([(33, 34.5), (27.5, 33)]), "look": W(25, 33)},
         {"text": "Bakom ridån står luckan till kulverten öppen.", "s": 3.0, "hold": 2.5},
         {"end": "Sektion B är tom. Nästan."},
@@ -223,14 +225,14 @@ def steps():
 def branches():
     return {
         "A": [  # Lärarrummet: porslin, falsk skrämsel, ingen zombie
-            {"go": P([(17.6, 18.2), (19.8, 19.0), (22.0, 20.3), (24.0, 20.8)]), "look": W(27, 25.2)},
+            {"go": P([(17.0, 19.0), (18.0, 19.0), (19.9, 19.0), (22.0, 20.3), (24.0, 20.8)]), "look": W(27, 25.2)},
             {"scare": "push", "at": W(26.8, 25.6), "to": W(26.8, 24.0), "energy": 70, "impulse": 8, "y": 1.4},
             {"wait": 2.2},
             {"text": "Bara ett skåp. Andas.", "s": 2.0, "hold": 1.0},
             {"go": P([(26.5, 21.2), (29.4, 21.0), (31.6, 19.6)])},
         ],
         "B": [  # Skåpkorridoren: vaktmästaren
-            {"go": P([(17.6, 14.6), (19.4, 13.0), (21.2, 12.5)]), "look": W(34, 12.5)},
+            {"go": P([(17.0, 13.0), (18.0, 13.0), (19.9, 13.0), (21.2, 12.5)]), "look": W(34, 12.5)},
             {"encounter": [{"at": W(33.6, 12.5), "role": "vaktmastare", "time_s": 14}]},
             {"go": P([(30.5, 12.5), (33.0, 12.8)]), "look": W(33, 17)},
             {"go": P([(33.0, 13.6), (33.0, 16.4)])},
@@ -252,60 +254,199 @@ def demo():
                    "shoot": {"_note": "9x19 mm (8 g, ca 360 m/s): ca 520 J", "energy_j": 520, "impulse_ns": 2.9,
                              "penetration": 8, "sound": "gunshot", "db": -6}},
         "range": {"wall_distance_m": 6.3, "screen_w_cm": 90, "screen_h_cm": 70, "screen_bottom_cm": 105, "eye_cm": 165,
-                  "scale": 3.2, "view_m": 2.8, "screen_on_floor": True, "screen_bottom_m": 0.5,
-                  "_note": "skjutbanans mått; scale 3,2 och view_m 2,8: ca 55 grader brett, korridorerna ryms"},
+                  "scale": SCALE, "view_m": VIEW_M, "screen_on_floor": True, "screen_bottom_m": 1.4,
+                  "_note": "skjutbanans mått; scale 0,8 och view_m 0,68: ca 56 grader brett och duken bara 0,72 m bred i världen, så att den går genom dörrarna utan att skära väggarna (kameran står 0,68 m bakom); screen_bottom_m 1,4: horisonten mitt i bilden"},
         "views": [{"name": "Entré", "screen": st[0]["go"][0], "toward": st[0]["go"][1]}],
         "game": "res://content/games/nattronden/game.gd",
         "game_data": {"title": "NATTRONDEN", "subtitle": "Bana 1: Norrbacka skola", "lives": 3, "kind": "zombie",
-                      "move_mps": 1.25, "time_s": 12, "body_hits": 2, "peek_m": 0.7, "peek_deg": 7,
+                      "move_mps": 1.25, "time_s": 12, "body_hits": 2, "peek_m": 0.7, "peek_deg": 7, "grab_m": GRAB_M,
                       "steps": st, "branches": branches()},
     }
 
 
+SCALE, VIEW_M = 0.8, 0.68   # skjutbanevyn: duken är 0,72 m bred i världen, kameran 0,68 m bakom (ca 56 grader)
+HALF_W = 0.9 * SCALE / 2
+GRAB_M = 0.9
+ZOMBIE_R = 0.22
+
+
+def walls():
+    """Väggarnas linjer [(axel, läge, från, till, tjocklek)] ur rummen (delade väggar en gång) och dörröppningarna."""
+    segs = {}
+    for _rid, (x0, z0, x1, z1), *_ in ROOMS:
+        for key in (("x", x0, z0, z1), ("x", x1, z0, z1), ("z", z0, x0, x1), ("z", z1, x0, x1)):
+            segs.setdefault((key[0], key[1]), []).append((key[2], key[3]))
+    out = []
+    for (ax, at), spans in segs.items():
+        for a0, a1 in spans:
+            out.append((ax, at, a0, a1))
+    return out
+
+
+def _door_at(ax, at, along):
+    for (dx, dz), w, *_rest in DOORS:
+        if _rest[1] == "closed":
+            continue
+        if ax == "x" and abs(dx - at) < 0.05 and abs(along - dz) < w / 2 - 0.06:
+            return True
+        if ax == "z" and abs(dz - at) < 0.05 and abs(along - dx) < w / 2 - 0.06:
+            return True
+    return False
+
+
+def wall_hits(a, b, margin=0.12):
+    """Där sträckan a-b (planens koordinater) går in i en vägg (utanför en öppen dörr): [(punkt, vägg)]."""
+    hits = []
+    for ax, at, lo, hi in walls():
+        i = 0 if ax == "x" else 1
+        j = 1 - i
+        for off in (-margin, margin):
+            line = at + off
+            da, db = a[i] - line, b[i] - line
+            if da * db > 0 or da == db:
+                continue
+            t = da / (da - db)
+            along = a[j] + (b[j] - a[j]) * t
+            if lo - margin <= along <= hi + margin and not _door_at(ax, at, along):
+                hits.append(((round(a[0] + (b[0] - a[0]) * t, 2), round(a[1] + (b[1] - a[1]) * t, 2)), f"{ax}={at}"))
+                break
+    return hits
+
+
+def furniture_boxes():
+    """Möblerna som rektanglar i planen (mått ur kindens manifest, uppblåsta med zombiens radie): [(kind, mitt, halv_x, halv_z)]."""
+    import math
+    by_room, _ = furniture()
+    root = os.path.dirname(os.path.dirname(DEMO))
+    out = []
+    for rid, items in by_room.items():
+        r = next(rr for i, rr, *_ in ROOMS if i == rid)
+        for it in items:
+            if it.get("place") == "ceiling" or "at" not in it:
+                continue
+            try:
+                with open(os.path.join(root, "content", "kinds", it["kind"], "manifest.json")) as f:
+                    fp = json.load(f).get("footprint_m")
+            except OSError:
+                fp = None
+            if not fp or max(fp) < 0.3 or it["kind"] in ("picture", "wall_phone", "papers", "debris", "fuse_box", "curtains"):
+                continue
+            cx = r[0] + it["at"][0] * (r[2] - r[0])
+            cz = r[1] + it["at"][1] * (r[3] - r[1])
+            a = math.radians(it.get("rot_deg", 0))
+            hx = abs(math.cos(a)) * fp[0] / 2 + abs(math.sin(a)) * fp[1] / 2
+            hz = abs(math.sin(a)) * fp[0] / 2 + abs(math.cos(a)) * fp[1] / 2
+            out.append((it["kind"], (cx, cz), hx + ZOMBIE_R, hz + ZOMBIE_R))
+    return out
+
+
+def furniture_hits(a, b, boxes):
+    hits = []
+    n = max(2, int(math.dist(a, b) / 0.05)) if (math := __import__("math")) else 2
+    for kind, (cx, cz), hx, hz in boxes:
+        for k in range(n + 1):
+            t = k / n
+            x, z = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+            if abs(x - cx) < hx and abs(z - cz) < hz:
+                hits.append((kind, (round(cx, 2), round(cz, 2))))
+                break
+    return hits
+
+
+def simulate(seq, sp, d):
+    """Kamerans väg som spelet går den (game.gd: _go, turn), 60 bilder i sekunden. Ger [(steg, sp, riktning)] och
+    mötena [(steg, sp, riktning, zombie)]."""
+    import math
+    dt = 1 / 60
+    frames, meets = [], []
+
+    def turn_dir(fr, to, step):
+        a = math.atan2(fr[0] * to[1] - fr[1] * to[0], fr[0] * to[0] + fr[1] * to[1])
+        a = max(-step, min(step, a))
+        c, s_ = math.cos(a), math.sin(a)
+        return (fr[0] * c - fr[1] * s_, fr[0] * s_ + fr[1] * c)
+
+    def norm(v):
+        L = math.hypot(*v) or 1.0
+        return (v[0] / L, v[1] / L)
+
+    for si, st in enumerate(seq):
+        if "go" in st:
+            pts = [(p[0] - ORIGIN[0], p[1] - ORIGIN[1]) for p in st["go"]]
+            i = 1 if math.dist(pts[0], sp) < 0.05 else 0
+            mps = st.get("mps", 1.25)
+            while i < len(pts):
+                step = mps * dt
+                to = (pts[i][0] - sp[0], pts[i][1] - sp[1])
+                L = math.hypot(*to)
+                if L <= step:
+                    sp = pts[i]
+                    i += 1
+                else:
+                    sp = (sp[0] + to[0] / L * step, sp[1] + to[1] / L * step)
+                if L > 0.01:
+                    d = turn_dir(d, norm(to), 2.2 * dt)
+                frames.append((si, sp, d))
+            if "look" in st:
+                lk = (st["look"][0] - ORIGIN[0], st["look"][1] - ORIGIN[1])
+                for _ in range(600):
+                    want = norm((lk[0] - sp[0], lk[1] - sp[1]))
+                    d = turn_dir(d, want, 2.5 * dt)
+                    frames.append((si, sp, d))
+                    if abs(math.atan2(d[0] * want[1] - d[1] * want[0], d[0] * want[0] + d[1] * want[1])) < 0.03:
+                        break
+        elif "turn" in st:
+            tp = (st["turn"][0] - ORIGIN[0], st["turn"][1] - ORIGIN[1])
+            a0 = math.atan2(d[0], d[1])
+            a1 = math.atan2(tp[0] - sp[0], tp[1] - sp[1])
+            da = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+            n = max(1, int(st.get("s", 1.2) / dt))
+            for k in range(1, n + 1):
+                f = k / n
+                f = f * f * (3 - 2 * f)
+                a = a0 + da * f
+                d = (math.sin(a), math.cos(a))
+                frames.append((si, sp, d))
+        elif "encounter" in st:
+            for z in st["encounter"]:
+                meets.append((si, sp, d, z))
+        elif st.get("scare") == "figure":
+            meets.append((si, sp, d, {"at": st["at"], "path": [st["to"]], "role": "gestalt", "figure": True}))
+    return frames, meets, sp, d
+
+
 def check():
-    """Rutten: varje sträcka ligger i ett rum eller går genom en dörr."""
+    """Rutten genom väggarna: duken (fönstret i världen) får inte skära en vägg utanför en dörröppning; zombiernas väg
+    fram till skytten får inte gå genom väggar eller möbler."""
     errs = 0
-
-    def room_of(x, z):
-        for rid, r, *_ in ROOMS:
-            if r[0] + 0.15 <= x <= r[2] - 0.15 and r[1] + 0.15 <= z <= r[3] - 0.15:
-                return rid
-        return None
-
-    def through_door(a, b):
-        for (dx, dz), w, *_ in DOORS:
-            for k in range(41):
-                t = k / 40
-                x, z = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
-                if abs(x - dx) < 0.25 and abs(z - dz) < w / 2 - 0.1 or abs(z - dz) < 0.25 and abs(x - dx) < w / 2 - 0.1:
-                    return True
-        return False
-
-    def walk(seq, name):
-        nonlocal errs
-        prev = None
-        for s in seq:
-            for p in s.get("go", []):
-                q = (p[0] - ORIGIN[0], p[1] - ORIGIN[1])
-                if room_of(*q) is None:
-                    print(f"FEL {name}: punkten {q} ligger inte i något rum")
+    boxes = furniture_boxes()
+    st = steps()
+    choose_i = next(i for i, s_ in enumerate(st) if "choose" in s_)
+    start = (st[0]["go"][0][0] - ORIGIN[0], st[0]["go"][0][1] - ORIGIN[1])
+    d0 = (1.0, 0.0)
+    for name, seq in [("väg " + b, st[:choose_i] + br + st[choose_i + 1:]) for b, br in branches().items()]:
+        frames, meets, _sp, _d = simulate(seq, start, d0)
+        seen = set()
+        for si, sp, d in frames:
+            right = (-d[1], d[0])
+            a = (sp[0] - right[0] * (HALF_W + 0.05), sp[1] - right[1] * (HALF_W + 0.05))
+            b = (sp[0] + right[0] * (HALF_W + 0.05), sp[1] + right[1] * (HALF_W + 0.05))
+            for pt, wall in wall_hits(a, b, margin=0.1):
+                key = (si, wall)
+                if key not in seen:
+                    seen.add(key)
+                    print(f"FEL {name}, steg {si} ({list(seq[si])[0]}): duken skär väggen {wall} vid {pt}, dukens punkt {tuple(round(v, 2) for v in sp)}")
                     errs += 1
-                if prev and room_of(*prev) != room_of(*q) and not through_door(prev, q):
-                    print(f"FEL {name}: {prev} -> {q} går genom en vägg")
+        for si, sp, d, z in meets:
+            tgt = [] if z.get("figure") else [(sp[0] + d[0] * GRAB_M, sp[1] + d[1] * GRAB_M)]
+            pts = [(z["at"][0] - ORIGIN[0], z["at"][1] - ORIGIN[1])] + [(p[0] - ORIGIN[0], p[1] - ORIGIN[1]) for p in z.get("path", [])] + tgt
+            for p, q in zip(pts, pts[1:]):
+                for pt, wall in wall_hits(p, q, margin=ZOMBIE_R):
+                    print(f"FEL {name}, steg {si}: zombien ({z['role']}) går genom väggen {wall} vid {pt}")
                     errs += 1
-                prev = q
-        return prev
-
-    walk(steps()[:10], "början")
-    for b, seq in branches().items():
-        walk([{"go": [W(15.4, 16.6)]}] + seq, "gren " + b)
-    walk([{"go": [W(31.6, 19.6)]}] + steps()[10:], "slutet")
-    for s in steps() + [x for v in branches().values() for x in v]:
-        for z in s.get("encounter", []):
-            q = (z["at"][0] - ORIGIN[0], z["at"][1] - ORIGIN[1])
-            if room_of(*q) is None:
-                print(f"FEL zombie {q} ligger inte i något rum")
-                errs += 1
+                for kind, c in furniture_hits(p, q, boxes):
+                    print(f"FEL {name}, steg {si}: zombien ({z['role']}) går genom {kind} vid {c}")
+                    errs += 1
     print(f"{errs} fel")
     return errs
 
