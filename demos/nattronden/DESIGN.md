@@ -120,6 +120,9 @@ Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspe
   dödsvrål (`zombie_death`, kort rossel vid huvudskott), en duns. Sedan ligger den helt still, plant på golvet.
 - **Plankdörren rivs:** en zombie bakom en plankdörr (`tear_s`) sliter loss slåarna och plankorna en i taget och
   grymtar av ansträngning. Man ser den genom glipan och kan skjuta. Sedan slår den igenom resten och rusar.
+- **Vägvalet väntar** tills skytten lutar sig (Kinect, Q/E, muspekaren vid kanten); spelet väljer aldrig själv.
+  Efter 12 s säger Lena frågan en gång till (`choose_wait`).
+- **Dörrar:** zombier och skytten knuffar upp dörrblad framför sig; ingen går genom en stängd dörr.
 - **Huka:** under låga rör och kablar (`ducks`) sjunker kameran och reser sig efteråt.
 - **Förstörbart:** allt går sönder när det skjuts (lådor, glas, porslin, lampor, skyltar, mannekänger), men det ger
   inga poäng.

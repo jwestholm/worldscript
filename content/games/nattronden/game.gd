@@ -763,6 +763,7 @@ func _go(s: Dictionary, delta: float, first: bool) -> bool:
 			step = 0.0
 		if to.length() > 0.01:
 			_dir = _turn_dir(_dir, to.normalized(), 2.2 * delta)
+			_open_doors(_sp, to.normalized(), delta, 0.45, 6)
 	_bob += delta * mps * 1.9
 	if _go_i >= pts.size():
 		if s.has("look"):
@@ -941,8 +942,13 @@ func _choose(c: Dictionary, delta: float, first: bool) -> bool:
 	var chosen := ""
 	if _choice_hold >= CHOOSE_HOLD_S:
 		chosen = "left" if side < 0 else "right"
-	elif _step_t >= maxf(float(c.get("s", 7.0)), float(c.get("_said", 0.0)) + 1.0):
+	elif not bool(data.get("choose_wait", true)) and _step_t >= maxf(float(c.get("s", 7.0)), float(c.get("_said", 0.0)) + 1.0):
 		chosen = String(c.get("default", "right"))
+	elif bool(data.get("choose_wait", true)) and not bool(c.get("_again", false)) and _step_t >= float(c.get("_said", 0.0)) + 12.0:
+		# väntar på att skytten lutar sig (spelet väljer aldrig själv); efter en stund säger Lena det en gång till
+		c["_again"] = true
+		if c.has("text"):
+			_radio(c)
 	if chosen == "":
 		return false
 	_meter.visible = false
@@ -1204,6 +1210,16 @@ func _burst(z: Dictionary) -> void:
 	_log("BURST zombie/%d" % zombies.find(z))
 
 
+## Dörrblad framför en kropp som går (en zombie, eller skytten längs rutten) knuffas upp innan den är framme:
+## ingen går genom en stängd dörr. Låsta dörrar (closed) rör sig inte; dit går ingen väg.
+func _open_doors(p: Vector2, dir: Vector2, delta: float, r: float, n: int) -> void:
+	var ctx: Object = main.get("ctx") if main != null else null
+	if ctx == null or ctx.get("structure") == null:
+		return
+	for k in n:
+		ctx.structure.push_doors(p + dir * (0.3 + 0.36 * float(k)), _floor, r, delta, false)
+
+
 ## Fri väg på golvet mellan två punkter (inga väggar eller höga möbler i knä- till brösthöjd).
 ## low: en krypare (glider under stolar och bord: bara väggar och det som står tätt vid golvet stoppar).
 func _clear(a: Vector2, b: Vector2, low: bool = false) -> bool:
@@ -1332,6 +1348,7 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			else:
 				z["pos"] = pos + to.normalized() * step
 				z["yaw"] = _turn(float(z["yaw"]), atan2(to.x, to.y), 4.0 * delta)
+				_open_doors(z["pos"], to.normalized(), delta, 0.32, 3)
 		"tear":
 			# river plankor: ett ryck i taget, mot sig (bitarna flyger in på dess sida), grymtar mellan rycken
 			z["t"] = float(z["t"]) - delta

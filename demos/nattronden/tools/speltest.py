@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Spelar NATTRONDEN automatiskt genom värdprotokollet (stdin-skott) och berättar hur det gick.
 
-    python3 demos/nattronden/tools/speltest.py [--aim head|body|leg|mix|none] [--lean left|right|none]
+    python3 demos/nattronden/tools/speltest.py [--aim head|body|leg|mix|none] [--lean left|right|none]  (none: vägvalet väntar för evigt)
         [--react 1.5] [--frames DIR] [--window x,y,w,h] [--timeout 400]
 
 Skytten väntar --react sekunder efter att en zombie syns (REGIONS) och skjuter sedan SHOT + HIT mot den del som --aim

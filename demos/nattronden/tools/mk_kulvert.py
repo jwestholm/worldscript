@@ -137,7 +137,7 @@ def world():
         "layers": [
             {"use": "terrain.heightfield", "id": "terrain", "params": {"height_m": 0.0, "detail_m": 0.0, "edge_rise_m": 0}},
             {"use": "building.plan", "id": "kulvert", "params": {
-                "origin": list(ORIGIN), "plinth_m": 0.0, "floors": [{"id": "k", "y": 0, "h": FLOOR_H}],
+                "origin": list(ORIGIN), "plinth_m": 0.3, "floors": [{"id": "k", "y": 0, "h": FLOOR_H}],
                 "wall_t": 0.2, "ext_t": 0.45, "rooms": rooms, "doors": doors,
                 "wall_mat": {"exterior": "concrete", "interior": "concrete"},
                 "door_wear": {"fallen": 0.0, "hanging": 0.0, "gone": 0.0}, "door_wear_scale": 0.6,

@@ -15,6 +15,7 @@
    "lost": {"type": "object", "default": {}, "doc": "radiomeddelandet när liven är slut: {\"text\", \"voice\"}"},
    "sounds": {"type": "object", "default": {}, "doc": "byt spelets ljud per roll (roar, groan, drag, warn, sting, heart, hit, fall, grab, flicker, out, figure, knock, burst, drop) mot andra sound-id"},
    "ducks": {"type": "array", "default": [], "doc": "där man hukar under låga rör: [{\"at\": [x, z], \"r\": 1.2, \"m\": 0.4}] (ögat sänks m meter inom r)"},
+   "choose_wait": {"type": "bool", "default": true, "doc": "vägvalet väntar tills skytten lutar sig (Kinect, Q/E, muspekaren vid kanten); false: default-vägen efter s sekunder"},
    "reload_s": {"type": "num", "min": 0, "max": 10, "default": 2.5, "doc": "andrum efter varje död: rutten står still så länge (skytten laddar om)"},
    "levels": {"type": "array", "default": [], "doc": "banor i följd: [{\"world\": \"skolan.json\", ...}, {\"world\": \"kulvert.json\", \"steps\": [...], \"branches\": {...}, \"start\": [x, z], ...}]; banans nycklar läggs över game_data. Ett end-steg med \"next\": true går vidare till nästa bana med samma liv (tom = bara stegen här)"},
    "voice_dir": {"type": "string", "default": "", "doc": "mapp med replikerna (wav) som stegens voice spelar, t.ex. res://demos/nattronden/audio/"},
