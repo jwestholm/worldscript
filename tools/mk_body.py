@@ -455,6 +455,15 @@ def paint_skin(z, body: Mesh, dmg="rot", seed=1951):
     ck = (0.052, 1.585, 0.115)
     img = mix(img, (0.12, 0.04, 0.04), blob(pm, ck, 0.032, 0.35) * 0.9)
     img = mix(img, (0.55, 0.12, 0.1), blob(pm, ck, 0.024, 0.5) * (0.7 + 0.3 * fbm(pm, 0.006, rng)))
+    # Day of the Dead: underläppen bortsliten (mörkt kött ner mot hakan), ett jack i pannan med blod nedför ansiktet,
+    # stora bett ur underarmarna
+    img = mix(img, (0.1, 0.02, 0.02), blob(pm, (0.0, 1.555, 0.155), 0.026, 0.4) * 0.95)
+    img = mix(img, (0.45, 0.08, 0.07), blob(pm, (0.006, 1.552, 0.158), 0.016, 0.5) * 0.85)
+    img = mix(img, (0.14, 0.03, 0.03), blob(pm, (-0.03, 1.72, 0.13), 0.022, 0.3) * 0.9)
+    img = mix(img, (0.36, 0.05, 0.04), streak(pm, (-0.03, 1.71, 0.14), (-0.045, 1.6, 0.14), 0.008) * 0.9)
+    for c in ((-0.36, 1.0, 0.08), (0.34, 1.05, 0.05)):
+        img = mix(img, (0.08, 0.02, 0.02), blob(pm, c, 0.05, 0.35) * 0.9)
+        img = mix(img, (0.42, 0.08, 0.07), blob(pm, c, 0.034, 0.5) * 0.85)
     # bett på halsen, blod nedåt
     img = mix(img, (0.2, 0.03, 0.03), blob(pm, (0.05, 1.47, 0.03), 0.04, 0.5))
     img = mix(img, (0.4, 0.06, 0.05), streak(pm, (0.05, 1.46, 0.04), (0.07, 1.25, 0.06), 0.02) * 0.9)
@@ -508,10 +517,17 @@ def paint_cloth(z, mesh: Mesh, member, lift, size, seed, shoes=False):
         # kragen och axlarna genomdränkta (munnen och bettet), torkat blod längs sidorna och nertill
         bl = np.maximum(bl, smooth(1.36, 1.46, y) * smooth(0.04, 0.09, np.abs(pm[:, :, 0])))
         bl = np.maximum(bl, smooth(0.62, 0.7, fbm(pm, 0.1, rng)) * smooth(0.13, 0.2, np.abs(pm[:, :, 0])) * 0.9)
-        keep = 1.0 - blob(pm, (0.0, 1.27, 0.12), 0.08, 0.5)   # bröstets mitt
+        # 31/12: bröstets mitt hölls ren för kameran; skjutbanan lyser nu upp duken vid skottet (skanningen), så
+        # färgen spelar ingen roll. Day of the Dead: framsidan nedsölad från munnen, mörkt och vått.
+        keep = 1.0
+        front = smooth(0.0, 0.06, pm[:, :, 2]) * smooth(0.95, 1.45, y) * (1.0 - smooth(0.1, 0.22, np.abs(pm[:, :, 0])))
+        bl = np.maximum(bl, front * smooth(0.35, 0.55, fbm(pm, 0.07, rng, 2)))
+        for x0, y1, w_, a_ in ((-0.045, 1.12, 0.02, 0.9), (0.035, 0.98, 0.014, 0.75), (0.085, 1.22, 0.017, 0.85)):
+            bl = np.maximum(bl, streak(pm, (x0, 1.4, 0.13), (x0 * 1.2 + 0.01, y1, 0.14), w_)
+                            * a_ * smooth(0.25, 0.5, fbm(pm, 0.02, rng, 2)))
         fresh = smooth(0.4, 0.6, fbm(pm, 0.05, rng))
-        img = mix(img, (0.42, 0.07, 0.05), bl * fresh * 0.9 * keep * mask)
-        img = mix(img, (0.25, 0.08, 0.05), bl * (1 - fresh) * 0.9 * keep * mask)
+        img = mix(img, (0.34, 0.03, 0.03), bl * fresh * 0.95 * keep * mask)
+        img = mix(img, (0.17, 0.05, 0.03), bl * (1 - fresh) * 0.95 * keep * mask)
         # revor: hud syns igenom (målad), med mörk kant
         for c, r in (((0.15, 0.48, 0.07), 0.04), ((-0.2, 1.22, 0.05), 0.035), ((0.0, 1.0, 0.13), 0.03),
                      ((-0.12, 0.7, 0.08), 0.035), ((0.21, 1.3, -0.02), 0.03), ((-0.05, 1.15, -0.1), 0.04)):

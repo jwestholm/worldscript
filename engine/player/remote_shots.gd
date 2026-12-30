@@ -30,6 +30,7 @@ extends Node
 ##                                  högra hörnet och ett lågt knaster; bara utseende, bilden under ändras inte annars
 ##   HOLD <s>                       frysningen står kvar minst så här länge till (medan värden söker)
 ##   QUIT                           avslutar
+##   LEAN <v>                       skyttens lutning -1..1 (Kinect); [WS] PAUSE board / PATCH light / RESUME board: pausen mellan banorna
 ## Svar på stdout: "[WS] READY", "[WS] HIT <id> <träffat> <u>,<v>" (punkten som andel av fönstret), "[WS] FROZEN <t>",
 ## "[WS] THAWED" (fler i docs/host-protocol.md).
 ## "[WS] REGIONS <w> <h> <n> [<id> <x> <y> <bredd> <höjd>]...": spelets mål som syns och kan träffas nu (spel med

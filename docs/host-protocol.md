@@ -33,6 +33,10 @@ processen över stdin/stdout. Inget nätverk används (kontraktet: inget nätver
 | `DOT <x> <y> <b> <h> [r] [d]` | ett mörkt testhål (värdens projicerade provskott) överst i bilden, över frysbilden, som ett hål i duken; d = hur mörkt (0–1, andel svart över bilden), utan d helmörkt |
 | `DOTS CLEAR` | tar bort testhålen |
 | `MISS [id]` | ett skott som inte träffade något av spelets mål (värden avgjorde det mot `REGIONS`, t.ex. skjutbanans objektfråga): spelet räknar en bom, världen skjuts inte; köas som `HIT` under frysningen |
+| `MARK <x> <y> <b> <h>` / `MARKS CLEAR` | hårkors på en punkt (värdens hålkontroll: där kameran ser ett hål i duken) / bort med dem |
+| `SCAN 1 <frö>` / `SCAN 0` | värden söker hålen (skjutbanans grå skanningsrand ovanpå fönstret): den frysta bilden blir ett pausat VHS-band (olika för varje frö), en paussymbol och ett lågt knaster; bara utseende |
+| `HOLD <s>` | frysningen står kvar minst så här länge till (medan värden söker) |
+| `HIT ... near=<mål-id>` | (sist på raden) hålet ligger inne i det målets `REGIONS`-ruta: spelet med `set_near_target()` tar det målet om strålen går nära det (NATTRONDEN: kapslarna 0,3 m tjockare) |
 | `QUIT` | avslutar |
 
 ## stdout
@@ -46,6 +50,9 @@ Rader som börjar med `[WS] ` är svar; allt annat är vanlig logg.
 | `[WS] FROZEN <t> at <ms> rewind <ms> ms` / `[WS] THAWED` | bilden står still (och hur gammal den visade bilden är) / rör sig igen |
 | `[WS] HIT <id> <kind>/<material> <u>,<v>` | träffen skjuten; vad kulan träffade först och var (andelar av ytan) |
 | `[WS] DOTS <n>` | antal testhål som visas |
+| `[WS] PAUSE board` | spelet pausar mellan två banor (NATTRONDEN): tavlan kan lappas. Värden räknar inga skott och skannar inte; Enter (`KEY ENTER`) eller en uppsträckt hand (Kinect) går vidare |
+| `[WS] PATCH light` | i pausen, när radion sagt sitt: värden kan lysa upp duken och visa hålen som ska lappas (skjutbanan: vit duk, röda ringar, en hand-ikon) |
+| `[WS] RESUME board` | spelet går vidare; tavlan kan ha ändrats, så värden tar en ny jämförelsebild innan nästa skott mäts |
 | `[WS] REGIONS <w> <h> <n> [<id> <x> <y> <bredd> <höjd>]...` | spelets mål som syns och kan träffas nu, i fönstrets bildpunkter (spel med `regions()`: skjutprylar; pryljakt, som lägger den utpekade prylen först; framryckning, som lägger fienderna som siktar först); skrivs när de ändras, `n` = 0 utanför skjuttiden. En värd kan låta sin hålsökning leta där först (skjutbanans objektfråga); träffen skickas ändå som `HIT` |
 
 ## Färger för en kamera som letar hål

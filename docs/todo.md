@@ -1,5 +1,20 @@
 # Todo
 
+## Skjutbanan helt i Godot (senare, en stor ombyggnad)
+- Jimmy 30 december: "vore bästa om vi körde helt i vår Godot". Idag är det två processer och två fönster:
+  skjutbanans pygame-program (kamera, ljud, skanning, Kinect, kalibrering) och Godot-spelaren, som pratar rad för rad
+  (docs/host-protocol.md). Skanningsranden ligger ovanpå Godot med ett X11-trick (fönsterform, x11_overlay.py).
+- Det som skaver idag:
+  - Två fönster: tangentbordet hamnar i fel fönster, och överlägget kräver X11 (inte Wayland).
+  - Tidsfel: skottet hörs i skjutbanan, bilden fryses i Godot (SHOT), skanningen ritas av skjutbanan och resultatet
+    går tillbaka (HIT near=). Varje led har sin fördröjning, som vi uppskattar (LAG, REWIND, HOLD).
+  - Ingen hälsokontroll: hänger Godot märker skjutbanan det inte. Dör skjutbanan står Godot kvar.
+  - Inställningarna finns på tre ställen: skjutbanans worldscript.json, demots game_data och adapterns standardvärden.
+  - Hålsökningen jämför kamerabilder med en referens som skjutbanan äger, medan Godot vet var målen är.
+- Förslag: en Godot-modul med kamera (V4L2 eller GStreamer), ljudtopp (mikrofon), kalibrering (homografi),
+  skanningen som en CanvasLayer överst och Kinect via en hjälpprocess. Kräver ADR (nya beroenden: kamera, ljud,
+  OpenCV-motsvarighet i GDScript/GDExtension). Skjutbanans kod läses som referens (precision_flash, illum_assist).
+
 ## NATTRONDEN: prata med Lena över radion (tvåvägs), senare
 - Beslut 30 december: radion är envägs tills vidare (Lenas repliker med brus, ADR 0009).
 - Önskemålet: spelaren frågar via radion och en "faktisk person" svarar med brus. Exempelfrågor: hur många är det,
