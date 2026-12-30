@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Spelar NATTRONDEN automatiskt genom värdprotokollet (stdin-skott) och berättar hur det gick.
+
+    python3 demos/nattronden/tools/speltest.py [--aim head|body|leg|mix|none] [--lean left|right|none]
+        [--react 1.5] [--frames DIR] [--window x,y,w,h] [--timeout 400]
+
+Skytten väntar --react sekunder efter att en zombie syns (REGIONS) och skjuter sedan SHOT + HIT mot den del som --aim
+säger (mix: benet först, sedan huvudet). Vid vägvalet lutar den med LEAN åt --lean. Spelets logg ([NR]) skrivs ut;
+sist en sammanfattning. Godot körs med --audio-driver Dummy.
+"""
+import argparse
+import os
+import queue
+import subprocess
+import sys
+import threading
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--aim", default="head")
+    ap.add_argument("--lean", default="left")
+    ap.add_argument("--react", type=float, default=1.5)
+    ap.add_argument("--gap", type=float, default=2.0, help="sekunder mellan skotten (omladdning + frysning)")
+    ap.add_argument("--frames", default="")
+    ap.add_argument("--frame-s", default="1.0")
+    ap.add_argument("--window", default="60,60,800,600")
+    ap.add_argument("--timeout", type=float, default=400)
+    ap.add_argument("--demo", default="demos/nattronden/demo.json")
+    ap.add_argument("--from-step", default="", help="hoppa fram till spelets steg N (felsökning)")
+    ap.add_argument("--colorsafe", default="", help="färglagret som på skjutbanan (mild | medium | strong)")
+    a = ap.parse_args()
+    cmd = ["godot4", "--audio-driver", "Dummy", "--path", ROOT, "--", "--demo", a.demo, "--window", a.window,
+           "--no-start-menu", "--stdin-shots", "--game-log"]
+    if a.frames:
+        cmd += ["--frames", a.frames, a.frame_s]
+    if a.colorsafe:
+        cmd += ["--colorsafe", a.colorsafe]
+    if a.from_step:
+        cmd += ["--nr-from", a.from_step]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    lines = queue.Queue()
+    threading.Thread(target=lambda: [lines.put(ln) for ln in p.stdout], daemon=True).start()
+
+    def send(s):
+        try:
+            p.stdin.write(s + "\n")
+            p.stdin.flush()
+        except BrokenPipeError:
+            pass
+
+    t0 = time.time()
+    seen = {}       # zombie-id -> när den syntes första gången
+    shots_at = {}   # zombie-id -> antal skott mot den
+    last_shot = 0.0
+    regions = {}
+    vs = (800, 600)
+    choosing_until = 0.0
+    lean_v = {"left": -0.9, "right": 0.9}.get(a.lean, 0.0)
+    result = None
+    errors = []
+    while time.time() - t0 < a.timeout:
+        try:
+            ln = lines.get(timeout=0.05).rstrip()
+        except queue.Empty:
+            ln = None
+        now = time.time()
+        if ln is not None:
+            if ln.startswith("[NR]"):
+                print(f"{now - t0:6.1f} {ln}")
+                if " STEP " in ln and ln.endswith("choose"):
+                    choosing_until = now + 3.0
+                if " END " in ln:
+                    result = ln
+                    break
+            elif ln.startswith("[WS] REGIONS"):
+                f = ln.split()
+                vs = (int(f[2]), int(f[3]))
+                n = int(f[4])
+                regions = {}
+                for i in range(n):
+                    rid, x, y, w, h = f[5 + 5 * i: 10 + 5 * i]
+                    regions[rid] = (int(x), int(y), int(w), int(h))
+                    seen.setdefault(rid, now)
+            elif "SCRIPT ERROR" in ln or "ERROR:" in ln:
+                errors.append(ln)
+                print("   ", ln)
+        if choosing_until > now and lean_v != 0.0:
+            send(f"LEAN {lean_v:.2f}")
+        if a.aim != "none" and regions and now - last_shot >= a.gap:
+            for rid, (x, y, w, h) in regions.items():
+                if now - seen.get(rid, now) < a.react:
+                    continue
+                k = shots_at.get(rid, 0)
+                part = a.aim if a.aim != "mix" else ("leg" if k == 0 else "head")
+                fy = {"head": 0.07, "body": 0.38, "leg": 0.8}.get(part, 0.4)
+                if w > h * 1.2:  # ligger (kryper): sikta mitt på
+                    fy = 0.5
+                sx, sy = x + w * 0.5, y + h * fy
+                send("SHOT 0 0.05")
+                send(f"HIT {sx:.0f} {sy:.0f} {vs[0]} {vs[1]} speltest 0")
+                shots_at[rid] = k + 1
+                last_shot = now
+                print(f"{now - t0:6.1f} skott {part} mot {rid} ({sx:.0f},{sy:.0f})")
+                break
+    send("QUIT")
+    try:
+        p.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        p.kill()
+    print("RESULTAT:", result or "inget slut (timeout)")
+    if errors:
+        print(f"{len(errors)} fel i loggen")
+    return 0 if result else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

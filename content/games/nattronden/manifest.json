@@ -1,0 +1,20 @@
+{"catalog": 1, "id": "game.nattronden", "type": "game", "script": "game.gd",
+ "summary": "Skräck på räls: kameran går genom en övergiven byggnad steg för steg (rum, dörrar, skrämslar). Vid mötena kommer en zombie i taget emot skytten. Huvudskott dödar direkt, kroppen tål två träffar (tunga zombier tre), ett benskott fäller den som kryper vidare, en armträff tar armen. Når den fram greppar den och ett liv går. Vägval och kika runt hörn genom att luta sig (Kinect via värdens LEAN, på skärmen muspekaren vid kanten eller Q/E). Passar skjutbanan (frysning med bakåtspolning, kameran står där den stod i den frysta bilden) och mus.",
+ "tags": ["shooting", "enemies", "zombies", "horror", "rail", "lean", "kinect", "lives", "score", "range", "indoor"],
+ "needs": {"player.shoot": "vapnet", "range": "skjutbanevyn (kameran bakom duken)", "kind": "en fiendekind vars nod har set_anim (shamble, crawl, lie, grab, crouch), hit_segments och gärna stagger/lose_arm (zombie)"},
+ "params": {
+   "title": {"type": "string", "default": "NATTRONDEN"},
+   "subtitle": {"type": "string", "default": ""},
+   "lives": {"type": "int", "min": 1, "max": 20, "default": 3},
+   "kind": {"type": "string", "default": "zombie"},
+   "move_mps": {"type": "num", "min": 0.3, "max": 4, "default": 1.2},
+   "time_s": {"type": "num", "min": 2, "max": 60, "default": 12, "doc": "så länge en zombie behöver för att nå fram (aktiv tid; står still under frysningen)"},
+   "body_hits": {"type": "int", "min": 1, "max": 6, "default": 2},
+   "peek_m": {"type": "num", "min": 0, "max": 2, "default": 0.7, "doc": "så långt åt sidan kameran flyttas vid full lutning"},
+   "peek_deg": {"type": "num", "min": 0, "max": 30, "default": 7},
+   "light_radius_m": {"type": "num", "min": 1, "max": 30, "default": 6},
+   "zombie_light": {"type": "num", "min": 0, "max": 8, "default": 1.4, "doc": "ljuset framför varje zombie (skjutbanans kamera ska se kulhålen); 0 = av"},
+   "end_text": {"type": "string", "default": "Du tog dig ut."},
+   "steps": {"type": "array", "doc": "go, turn, wait, text, scare, encounter, choose, end (se game.gd)"},
+   "branches": {"type": "object", "doc": "grenarnas steg, namn -> [steg]"}
+ }}

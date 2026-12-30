@@ -1,0 +1,11 @@
+{"catalog": 1, "id": "zombie", "type": "kind", "script": "kind.gd", "render": "node", "actor": true,
+ "summary": "Zombie (humanoid, jägarens rigg): gråblek hud, sår, kläder efter roll. Animationer: idle, shamble (haltar med armarna framåt), crawl (på magen), lie, grab, crouch; stagger() knuffas bakåt, lose_arm(\"l\"|\"r\") tappar armen; hit_segments() ger kroppen som kapslar (huvud, kropp, arm, ben).",
+ "tags": ["actor", "human", "zombie", "enemy", "undead", "horror"],
+ "footprint_m": [0.6, 0.6],
+ "animations": ["idle", "shamble", "crawl", "lie", "grab", "crouch"],
+ "params": {
+   "role": {"type": "string", "default": "personal", "doc": "vaktmastare | larare | personal | kund | vakt | sjukhus"},
+   "shirt_color": {"type": "array", "doc": "[r, g, b] i stället för rollens"},
+   "trouser_color": {"type": "array"},
+   "skin_color": {"type": "array", "default": [0.68, 0.74, 0.6]}
+ }}

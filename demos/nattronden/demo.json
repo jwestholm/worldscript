@@ -1,0 +1,519 @@
+{
+ "demo": 1,
+ "title": "NATTRONDEN",
+ "summary": "Skräck på räls genom en övergiven skola på natten. Enstaka zombier, en i taget: huvudskott dödar, benskott fäller, kroppen tål två. Luta dig vid vägvalen (Kinect) eller för att kika runt hörn.",
+ "worlds_dir": "worlds",
+ "start_world": "skolan.json",
+ "player": {
+  "eye_m": 1.65,
+  "walk_mps": 1.4,
+  "fly_mps": 4.0,
+  "radius_m": 0.3,
+  "quality": "High",
+  "hud": false,
+  "flashlight": true,
+  "flashlight_flicker": 0.0,
+  "shoot": {
+   "_note": "9x19 mm (8 g, ca 360 m/s): ca 520 J",
+   "energy_j": 520,
+   "impulse_ns": 2.9,
+   "penetration": 8,
+   "sound": "gunshot",
+   "db": -6
+  }
+ },
+ "range": {
+  "wall_distance_m": 6.3,
+  "screen_w_cm": 90,
+  "screen_h_cm": 70,
+  "screen_bottom_cm": 105,
+  "eye_cm": 165,
+  "scale": 3.2,
+  "view_m": 2.8,
+  "screen_on_floor": true,
+  "screen_bottom_m": 0.5,
+  "_note": "skjutbanans mått; scale 3,2 och view_m 2,8: ca 55 grader brett, korridorerna ryms"
+ },
+ "views": [
+  {
+   "name": "Entré",
+   "screen": [
+    20.8,
+    37.0
+   ],
+   "toward": [
+    23.6,
+    37.0
+   ]
+  }
+ ],
+ "game": "res://content/games/nattronden/game.gd",
+ "game_data": {
+  "title": "NATTRONDEN",
+  "subtitle": "Bana 1: Norrbacka skola",
+  "lives": 3,
+  "kind": "zombie",
+  "move_mps": 1.25,
+  "time_s": 12,
+  "body_hits": 2,
+  "peek_m": 0.7,
+  "peek_deg": 7,
+  "steps": [
+   {
+    "go": [
+     [
+      20.8,
+      37.0
+     ],
+     [
+      23.6,
+      37.0
+     ]
+    ],
+    "mps": 0.9
+   },
+   {
+    "text": "LENA (radion): Larmet kommer från sektion B. Gå in och titta. Jag är kvar på linjen.",
+    "s": 4.0,
+    "hold": 2.0
+   },
+   {
+    "go": [
+     [
+      23.6,
+      37.0
+     ],
+     [
+      28.6,
+      37.0
+     ]
+    ]
+   },
+   {
+    "scare": "push",
+    "at": [
+     28.6,
+     32.4
+    ],
+    "to": [
+     28.6,
+     34.5
+    ],
+    "energy": 80,
+    "impulse": 9,
+    "y": 1.2
+   },
+   {
+    "turn": [
+     28.6,
+     32.5
+    ],
+    "s": 0.6
+   },
+   {
+    "wait": 1.2
+   },
+   {
+    "turn": [
+     33.0,
+     37.0
+    ],
+    "s": 1.0
+   },
+   {
+    "scare": "flicker",
+    "at": [
+     29.0,
+     37.0
+    ],
+    "s": 1.2
+   },
+   {
+    "go": [
+     [
+      28.6,
+      37.0
+     ],
+     [
+      32.0,
+      37.0
+     ],
+     [
+      35.4,
+      36.6
+     ]
+    ],
+    "look": [
+     39.0,
+     36.6
+    ]
+   },
+   {
+    "choose": {
+     "left": {
+      "label": "Skåpkorridoren",
+      "branch": "B"
+     },
+     "right": {
+      "label": "Lärarrummet",
+      "branch": "A"
+     },
+     "default": "right",
+     "s": 8
+    }
+   },
+   {
+    "turn": [
+     58.0,
+     39.6
+    ],
+    "s": 1.2
+   },
+   {
+    "scare": "push",
+    "at": [
+     53.6,
+     37.6
+    ],
+    "to": [
+     55.0,
+     38.3
+    ],
+    "energy": 50,
+    "impulse": 7,
+    "y": 0.4
+   },
+   {
+    "wait": 1.5
+   },
+   {
+    "encounter": [
+     {
+      "at": [
+       57.9,
+       41.6
+      ],
+      "role": "larare",
+      "start": "crouch",
+      "time_s": 12
+     }
+    ]
+   },
+   {
+    "go": [
+     [
+      55.5,
+      39.3
+     ],
+     [
+      57.8,
+      39.05
+     ],
+     [
+      60.6,
+      39.05
+     ]
+    ],
+    "look": [
+     61.0,
+     50.0
+    ]
+   },
+   {
+    "go": [
+     [
+      61.0,
+      41.0
+     ],
+     [
+      61.0,
+      43.6
+     ]
+    ]
+   },
+   {
+    "scare": "lights_out",
+    "at": [
+     61.0,
+     47.0
+    ],
+    "s": 1.0
+   },
+   {
+    "wait": 1.0
+   },
+   {
+    "text": "LENA: ...hör du mig? Det brusar.",
+    "s": 2.5,
+    "hold": 1.0
+   },
+   {
+    "encounter": [
+     {
+      "at": [
+       61.0,
+       52.6
+      ],
+      "role": "personal",
+      "start": "crawl",
+      "time_s": 12
+     }
+    ]
+   },
+   {
+    "go": [
+     [
+      61.0,
+      47.0
+     ],
+     [
+      61.0,
+      51.0
+     ]
+    ],
+    "look": [
+     50.0,
+     51.0
+    ]
+   },
+   {
+    "go": [
+     [
+      59.8,
+      51.0
+     ],
+     [
+      56.5,
+      51.8
+     ]
+    ],
+    "look": [
+     47.0,
+     51.0
+    ]
+   },
+   {
+    "text": "HÖGTALARNA: ...Anna Berg. Olof Strand. Karin Lund...",
+    "sub": "(uppropet)",
+    "s": 3.5,
+    "hold": 1.5
+   },
+   {
+    "scare": "figure",
+    "at": [
+     45.4,
+     49.0
+    ],
+    "to": [
+     45.4,
+     58.0
+    ],
+    "s": 3.5,
+    "role": "larare"
+   },
+   {
+    "wait": 2.0
+   },
+   {
+    "encounter": [
+     {
+      "at": [
+       47.5,
+       50.8
+      ],
+      "role": "personal",
+      "start": "crawl",
+      "time_s": 11
+     }
+    ]
+   },
+   {
+    "turn": [
+     46.0,
+     57.5
+    ],
+    "s": 1.0
+   },
+   {
+    "encounter": [
+     {
+      "at": [
+       45.8,
+       58.2
+      ],
+      "role": "vaktmastare",
+      "time_s": 11,
+      "tough": true
+     }
+    ]
+   },
+   {
+    "go": [
+     [
+      53.0,
+      54.5
+     ],
+     [
+      47.5,
+      53.0
+     ]
+    ],
+    "look": [
+     45.0,
+     53.0
+    ]
+   },
+   {
+    "text": "Bakom ridån står luckan till kulverten öppen.",
+    "s": 3.0,
+    "hold": 2.5
+   },
+   {
+    "end": "Sektion B är tom. Nästan."
+   }
+  ],
+  "branches": {
+   "A": [
+    {
+     "go": [
+      [
+       37.6,
+       38.2
+      ],
+      [
+       39.8,
+       39.0
+      ],
+      [
+       42.0,
+       40.3
+      ],
+      [
+       44.0,
+       40.8
+      ]
+     ],
+     "look": [
+      47.0,
+      45.2
+     ]
+    },
+    {
+     "scare": "push",
+     "at": [
+      46.8,
+      45.6
+     ],
+     "to": [
+      46.8,
+      44.0
+     ],
+     "energy": 70,
+     "impulse": 8,
+     "y": 1.4
+    },
+    {
+     "wait": 2.2
+    },
+    {
+     "text": "Bara ett skåp. Andas.",
+     "s": 2.0,
+     "hold": 1.0
+    },
+    {
+     "go": [
+      [
+       46.5,
+       41.2
+      ],
+      [
+       49.4,
+       41.0
+      ],
+      [
+       51.6,
+       39.6
+      ]
+     ]
+    }
+   ],
+   "B": [
+    {
+     "go": [
+      [
+       37.6,
+       34.6
+      ],
+      [
+       39.4,
+       33.0
+      ],
+      [
+       41.2,
+       32.5
+      ]
+     ],
+     "look": [
+      54.0,
+      32.5
+     ]
+    },
+    {
+     "encounter": [
+      {
+       "at": [
+        53.6,
+        32.5
+       ],
+       "role": "vaktmastare",
+       "time_s": 14
+      }
+     ]
+    },
+    {
+     "go": [
+      [
+       50.5,
+       32.5
+      ],
+      [
+       53.0,
+       32.8
+      ]
+     ],
+     "look": [
+      53.0,
+      37.0
+     ]
+    },
+    {
+     "go": [
+      [
+       53.0,
+       33.6
+      ],
+      [
+       53.0,
+       36.4
+      ]
+     ]
+    },
+    {
+     "turn": [
+      58.0,
+      39.6
+     ],
+     "s": 1.0
+    },
+    {
+     "go": [
+      [
+       51.6,
+       39.6
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

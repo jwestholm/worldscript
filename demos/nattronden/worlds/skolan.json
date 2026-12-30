@@ -1,0 +1,1877 @@
+{
+ "schema_version": 3,
+ "world_id": "nattronden_skolan",
+ "title": "NATTRONDEN: Norrbacka skola",
+ "seed": "0x5c01",
+ "size_m": 90,
+ "margin_m": 20,
+ "environment": "park",
+ "season": "autumn",
+ "time_of_day": "night",
+ "layers": [
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 0.0,
+    "detail_m": 0.0,
+    "edge_rise_m": 0
+   }
+  },
+  {
+   "use": "building.plan",
+   "id": "skolan",
+   "params": {
+    "origin": [
+     20.0,
+     20.0
+    ],
+    "plinth_m": 0.3,
+    "floors": [
+     {
+      "id": "1",
+      "y": 0,
+      "h": 3.2
+     }
+    ],
+    "wall_t": 0.2,
+    "ext_t": 0.45,
+    "rooms": [
+     {
+      "id": "entre",
+      "floor": "1",
+      "rect": [
+       0,
+       14,
+       5,
+       20
+      ],
+      "type": "hall",
+      "scheme": "korridor",
+      "decay": 0.55,
+      "name": "Entré",
+      "windows": "auto",
+      "ceiling": "flat"
+     },
+     {
+      "id": "kapprum",
+      "floor": "1",
+      "rect": [
+       5,
+       12,
+       13,
+       22
+      ],
+      "type": "room",
+      "scheme": "korridor",
+      "decay": 0.55,
+      "name": "Kapprum",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "expedition",
+      "floor": "1",
+      "rect": [
+       13,
+       12,
+       19,
+       21
+      ],
+      "type": "office",
+      "scheme": "expedition",
+      "decay": 0.55,
+      "name": "Expedition",
+      "windows": "none",
+      "ceiling": "dropped"
+     },
+     {
+      "id": "skapkorr",
+      "floor": "1",
+      "rect": [
+       19,
+       11,
+       35,
+       14
+      ],
+      "type": "corridor",
+      "scheme": "korridor",
+      "decay": 0.55,
+      "name": "Skåpkorridor",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "forrad1",
+      "floor": "1",
+      "rect": [
+       19,
+       14,
+       29,
+       17
+      ],
+      "type": "storage",
+      "scheme": "forrad",
+      "decay": 0.55,
+      "name": "Förråd",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "lararrum",
+      "floor": "1",
+      "rect": [
+       19,
+       17,
+       29,
+       26
+      ],
+      "type": "room",
+      "scheme": "lararrum",
+      "decay": 0.55,
+      "name": "Lärarrum",
+      "windows": "auto",
+      "ceiling": "dropped"
+     },
+     {
+      "id": "klassrum",
+      "floor": "1",
+      "rect": [
+       29,
+       14,
+       39,
+       24
+      ],
+      "type": "room",
+      "scheme": "klassrum",
+      "decay": 0.55,
+      "name": "Klassrum",
+      "windows": "auto",
+      "ceiling": "dropped"
+     },
+     {
+      "id": "forrad2",
+      "floor": "1",
+      "rect": [
+       29,
+       24,
+       39,
+       26
+      ],
+      "type": "storage",
+      "scheme": "forrad",
+      "decay": 0.55,
+      "name": "Förråd",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "korridor",
+      "floor": "1",
+      "rect": [
+       39,
+       14,
+       43,
+       34
+      ],
+      "type": "corridor",
+      "scheme": "korridor",
+      "decay": 0.55,
+      "name": "Korridor",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "aula",
+      "floor": "1",
+      "rect": [
+       24,
+       26,
+       39,
+       40
+      ],
+      "type": "hall",
+      "scheme": "aula",
+      "decay": 0.55,
+      "name": "Aula",
+      "windows": "auto",
+      "ceiling": "flat"
+     }
+    ],
+    "doors": [
+     {
+      "floor": "1",
+      "at": [
+       5,
+       17
+      ],
+      "w": 1.6,
+      "type": "double",
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       13,
+       17
+      ],
+      "w": 1.0,
+      "type": "plain",
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       19,
+       13
+      ],
+      "w": 0.9,
+      "type": "plain",
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       19,
+       19
+      ],
+      "w": 0.9,
+      "type": "plain",
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       29,
+       21
+      ],
+      "w": 0.9,
+      "type": "plain",
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       33,
+       14
+      ],
+      "w": 0.9,
+      "type": "plain",
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       39,
+       19
+      ],
+      "w": 1.0,
+      "type": "plain",
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       39,
+       31
+      ],
+      "w": 1.6,
+      "type": "double",
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       24,
+       14
+      ],
+      "w": 0.9,
+      "type": "plain",
+      "state": "closed"
+     },
+     {
+      "floor": "1",
+      "at": [
+       39,
+       25
+      ],
+      "w": 0.9,
+      "type": "plain",
+      "state": "closed"
+     }
+    ],
+    "entrances": [
+     {
+      "at": [
+       0,
+       17
+      ],
+      "side": "-x",
+      "w": 1.6
+     }
+    ],
+    "door_wear": {
+     "fallen": 0.0,
+     "hanging": 0.0,
+     "gone": 0.0
+    },
+    "door_wear_scale": 0.6,
+    "style": {
+     "interior_ambient": 0.28,
+     "room_ambient": 0.5,
+     "window_fill": 0.55,
+     "broken_glass": 0.35,
+     "facade_decay": 0.5,
+     "interior_ambient_color": [
+      0.62,
+      0.66,
+      0.72
+     ]
+    },
+    "shell_data": {
+     "schemes": {
+      "exterior": {
+       "lower": [
+        0.62,
+        0.55,
+        0.48
+       ],
+       "upper": [
+        0.66,
+        0.6,
+        0.52
+       ],
+       "dado": 0,
+       "mode": "paint",
+       "floor": "concrete",
+       "floor_color": [
+        0.5,
+        0.5,
+        0.5
+       ],
+       "ceiling": [
+        0.8,
+        0.8,
+        0.78
+       ]
+      },
+      "korridor": {
+       "mode": "paint",
+       "lower": [
+        0.42,
+        0.55,
+        0.46
+       ],
+       "upper": [
+        0.82,
+        0.8,
+        0.72
+       ],
+       "dado": 1.2,
+       "floor": "linoleum",
+       "floor_color": [
+        0.45,
+        0.4,
+        0.33
+       ],
+       "ceiling": [
+        0.78,
+        0.77,
+        0.72
+       ]
+      },
+      "klassrum": {
+       "mode": "paint",
+       "lower": [
+        0.7,
+        0.66,
+        0.5
+       ],
+       "upper": [
+        0.84,
+        0.82,
+        0.74
+       ],
+       "dado": 1.0,
+       "floor": "linoleum",
+       "floor_color": [
+        0.5,
+        0.38,
+        0.3
+       ],
+       "ceiling": [
+        0.82,
+        0.81,
+        0.76
+       ]
+      },
+      "lararrum": {
+       "mode": "paint",
+       "lower": [
+        0.66,
+        0.58,
+        0.5
+       ],
+       "upper": [
+        0.8,
+        0.76,
+        0.66
+       ],
+       "dado": 0,
+       "floor": "wood",
+       "floor_color": [
+        0.55,
+        0.42,
+        0.3
+       ],
+       "ceiling": [
+        0.82,
+        0.81,
+        0.76
+       ]
+      },
+      "expedition": {
+       "mode": "paint",
+       "lower": [
+        0.6,
+        0.64,
+        0.66
+       ],
+       "upper": [
+        0.8,
+        0.8,
+        0.76
+       ],
+       "dado": 0,
+       "floor": "linoleum",
+       "floor_color": [
+        0.38,
+        0.4,
+        0.42
+       ],
+       "ceiling": [
+        0.82,
+        0.81,
+        0.76
+       ]
+      },
+      "aula": {
+       "mode": "paint",
+       "lower": [
+        0.5,
+        0.36,
+        0.3
+       ],
+       "upper": [
+        0.76,
+        0.7,
+        0.6
+       ],
+       "dado": 1.4,
+       "floor": "wood",
+       "floor_color": [
+        0.5,
+        0.36,
+        0.24
+       ],
+       "ceiling": [
+        0.7,
+        0.68,
+        0.62
+       ]
+      },
+      "forrad": {
+       "mode": "paint",
+       "lower": [
+        0.55,
+        0.55,
+        0.52
+       ],
+       "upper": [
+        0.65,
+        0.65,
+        0.62
+       ],
+       "dado": 0,
+       "floor": "concrete",
+       "floor_color": [
+        0.45,
+        0.45,
+        0.44
+       ],
+       "ceiling": [
+        0.7,
+        0.7,
+        0.68
+       ]
+      },
+      "room": {
+       "mode": "paint",
+       "lower": [
+        0.7,
+        0.7,
+        0.66
+       ],
+       "upper": [
+        0.8,
+        0.8,
+        0.76
+       ],
+       "dado": 0,
+       "floor": "linoleum",
+       "floor_color": [
+        0.45,
+        0.42,
+        0.38
+       ],
+       "ceiling": [
+        0.82,
+        0.81,
+        0.76
+       ]
+      }
+     }
+    },
+    "roof": {
+     "blocks": [
+      {
+       "rect": [
+        -0.5,
+        10.5,
+        43.5,
+        40.5
+       ],
+       "pitch": 8,
+       "ridge": "x"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "use": "interior.furnish",
+   "id": "inredning",
+   "params": {
+    "building": "skolan",
+    "keep_clear_m": 0,
+    "min_passage_m": 0,
+    "by_type": {},
+    "everywhere": [
+     {
+      "kind": "cobweb",
+      "count": [
+       1,
+       3
+      ],
+      "place": "ceiling_corner",
+      "variants": 6
+     },
+     {
+      "kind": "ceiling_peel",
+      "count": [
+       0,
+       2
+      ],
+      "place": "ceiling_scatter",
+      "variants": 6
+     },
+     {
+      "kind": "litter",
+      "chance": 0.4,
+      "place": "floor",
+      "variants": 3
+     }
+    ],
+    "by_room": {
+     "entre": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.5,
+        0.5
+       ],
+       "place": "ceiling",
+       "variant": 0
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.1,
+        0.083
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.5,
+        0.008
+       ],
+       "variant": 1,
+       "data": {
+        "hang_y": 1.6
+       }
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.6,
+        0.75
+       ],
+       "variant": 0
+      }
+     ],
+     "kapprum": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.5,
+        0.5
+       ],
+       "place": "ceiling",
+       "variant": 1
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.15,
+        0.03
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.25,
+        0.03
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.35,
+        0.03
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.45,
+        0.03
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.55,
+        0.03
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.65,
+        0.03
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.75,
+        0.03
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.2,
+        0.97
+       ],
+       "rot_deg": 180,
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.3,
+        0.97
+       ],
+       "rot_deg": 180,
+       "variant": 1
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.4,
+        0.97
+       ],
+       "rot_deg": 180,
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.6,
+        0.97
+       ],
+       "rot_deg": 180,
+       "variant": 1
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.7,
+        0.97
+       ],
+       "rot_deg": 180,
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.8,
+        0.97
+       ],
+       "rot_deg": 180,
+       "variant": 1
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.375,
+        0.4
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.75,
+        0.7
+       ],
+       "variant": 2
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.875,
+        0.85
+       ],
+       "variant": 1,
+       "rot_deg": 40
+      }
+     ],
+     "expedition": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.5,
+        0.5
+       ],
+       "place": "ceiling",
+       "variant": 0
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.583,
+        0.844
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.583,
+        0.933
+       ],
+       "variant": 0,
+       "rot_deg": 180
+      },
+      {
+       "kind": "table_ornament",
+       "at": [
+        0.533,
+        0.833
+       ],
+       "variant": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "old_cabinet",
+       "at": [
+        0.067,
+        0.167
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "bookshelf",
+       "at": [
+        0.417,
+        0.033
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "wall_phone",
+       "at": [
+        0.983,
+        0.389
+       ],
+       "rot_deg": -90
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.917,
+        0.944
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.333,
+        0.611
+       ],
+       "variant": 2
+      },
+      {
+       "kind": "fuse_box",
+       "at": [
+        0.008,
+        0.833
+       ],
+       "rot_deg": 90
+      }
+     ],
+     "skapkorr": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.25,
+        0.5
+       ],
+       "place": "ceiling",
+       "variant": 0
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.562,
+        0.5
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.875,
+        0.5
+       ],
+       "place": "ceiling",
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.125,
+        0.083
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.188,
+        0.083
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.25,
+        0.083
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.438,
+        0.083
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.5,
+        0.083
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.562,
+        0.083
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.625,
+        0.083
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.688,
+        0.083
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.75,
+        0.083
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.812,
+        0.083
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.875,
+        0.083
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "radiator",
+       "at": [
+        0.438,
+        0.95
+       ],
+       "rot_deg": 180
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.375,
+        0.533
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.688,
+        0.667
+       ],
+       "variant": 1
+      }
+     ],
+     "lararrum": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.5,
+        0.5
+       ],
+       "place": "ceiling",
+       "variant": 0
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.55,
+        0.722
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.45,
+        0.811
+       ],
+       "variant": 0,
+       "rot_deg": 180
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.65,
+        0.811
+       ],
+       "variant": 0,
+       "rot_deg": 200
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.55,
+        0.633
+       ],
+       "variant": 2
+      },
+      {
+       "kind": "table_ornament",
+       "at": [
+        0.52,
+        0.711
+       ],
+       "variant": 1,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "table_ornament",
+       "at": [
+        0.59,
+        0.733
+       ],
+       "variant": 2,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "kitchen_shelf",
+       "at": [
+        0.85,
+        0.972
+       ],
+       "rot_deg": 180,
+       "variant": 0
+      },
+      {
+       "kind": "kitchen_shelf",
+       "at": [
+        0.7,
+        0.972
+       ],
+       "rot_deg": 180,
+       "variant": 1
+      },
+      {
+       "kind": "kitchen_sink",
+       "at": [
+        0.2,
+        0.956
+       ],
+       "rot_deg": 180
+      },
+      {
+       "kind": "old_sofa",
+       "at": [
+        0.05,
+        0.611
+       ],
+       "rot_deg": 90,
+       "variant": 0
+      },
+      {
+       "kind": "mora_clock",
+       "at": [
+        0.96,
+        0.056
+       ],
+       "rot_deg": -90
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.4,
+        0.006
+       ],
+       "variant": 2,
+       "data": {
+        "hang_y": 1.6
+       }
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.95,
+        0.833
+       ],
+       "variant": 0
+      }
+     ],
+     "klassrum": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.3,
+        0.3
+       ],
+       "place": "ceiling",
+       "variant": 0
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.7,
+        0.3
+       ],
+       "place": "ceiling",
+       "variant": 1
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.3,
+        0.75
+       ],
+       "place": "ceiling",
+       "variant": 0
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.7,
+        0.75
+       ],
+       "place": "ceiling",
+       "variant": 3
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.2,
+        0.16
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.2,
+        0.29
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.2,
+        0.84
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.2,
+        0.94
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.38,
+        0.16
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.38,
+        0.29
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.38,
+        0.84
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.38,
+        0.94
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.56,
+        0.16
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.56,
+        0.29
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.56,
+        0.84
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.56,
+        0.94
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.14,
+        0.16
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.14,
+        0.84
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.32,
+        0.16
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.32,
+        0.84
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.5,
+        0.16
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.5,
+        0.84
+       ],
+       "variant": 0,
+       "rot_deg": 90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.82,
+        0.72
+       ],
+       "variant": 1,
+       "rot_deg": 90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.92,
+        0.72
+       ],
+       "variant": 1,
+       "rot_deg": -90
+      },
+      {
+       "kind": "abacus",
+       "at": [
+        0.95,
+        0.2
+       ],
+       "rot_deg": -90
+      },
+      {
+       "kind": "bookshelf",
+       "at": [
+        0.975,
+        0.9
+       ],
+       "rot_deg": -90,
+       "variant": 0
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.995,
+        0.4
+       ],
+       "rot_deg": -90,
+       "variant": 3,
+       "data": {
+        "hang_y": 1.7
+       }
+      },
+      {
+       "kind": "table_ornament",
+       "at": [
+        0.8,
+        0.7
+       ],
+       "variant": 3,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.5,
+        0.55
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.15,
+        0.5
+       ],
+       "variant": 2
+      }
+     ],
+     "korridor": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.5,
+        0.15
+       ],
+       "place": "ceiling",
+       "variant": 0
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.5,
+        0.4
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.5,
+        0.65
+       ],
+       "place": "ceiling",
+       "variant": 0
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.5,
+        0.9
+       ],
+       "place": "ceiling",
+       "variant": 1
+      },
+      {
+       "kind": "radiator",
+       "at": [
+        0.963,
+        0.35
+       ],
+       "rot_deg": -90
+      },
+      {
+       "kind": "radiator",
+       "at": [
+        0.963,
+        0.7
+       ],
+       "rot_deg": -90
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.988,
+        0.525
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.6
+       }
+      },
+      {
+       "kind": "wall_phone",
+       "at": [
+        0.012,
+        0.7
+       ],
+       "rot_deg": 90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.85,
+        0.825
+       ],
+       "variant": 2,
+       "rot_deg": -60
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.938,
+        0.1
+       ],
+       "rot_deg": -90,
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.938,
+        0.14
+       ],
+       "rot_deg": -90,
+       "variant": 1
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.375,
+        0.55
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.7,
+        0.75
+       ],
+       "variant": 3
+      }
+     ],
+     "aula": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.267,
+        0.286
+       ],
+       "place": "ceiling",
+       "variant": 0
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.667,
+        0.286
+       ],
+       "place": "ceiling",
+       "variant": 1
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.267,
+        0.714
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.667,
+        0.714
+       ],
+       "place": "ceiling",
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.4,
+        0.143
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.4,
+        0.193
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.4,
+        0.243
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.4,
+        0.293
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.4,
+        0.593
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.4,
+        0.643
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.4,
+        0.693
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.4,
+        0.743
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.4,
+        0.793
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.48,
+        0.143
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.48,
+        0.193
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.48,
+        0.243
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.48,
+        0.293
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.48,
+        0.593
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.48,
+        0.643
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.48,
+        0.693
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.48,
+        0.743
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.48,
+        0.793
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.56,
+        0.143
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.56,
+        0.193
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.56,
+        0.243
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.56,
+        0.293
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.56,
+        0.593
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.56,
+        0.643
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.56,
+        0.693
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.56,
+        0.743
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.56,
+        0.793
+       ],
+       "variant": 0,
+       "rot_deg": -90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.1,
+        0.5
+       ],
+       "variant": 1,
+       "rot_deg": 90
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.04,
+        0.071
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.04,
+        0.943
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "curtains",
+       "at": [
+        0.007,
+        0.5
+       ],
+       "rot_deg": 90
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.5,
+        0.996
+       ],
+       "rot_deg": 180,
+       "variant": 1,
+       "data": {
+        "hang_y": 1.8
+       }
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.6,
+        0.429
+       ],
+       "variant": 2
+      }
+     ],
+     "forrad1": [
+      {
+       "kind": "bookshelf",
+       "at": [
+        0.3,
+        0.1
+       ],
+       "variant": 2
+      }
+     ],
+     "forrad2": [
+      {
+       "kind": "bookshelf",
+       "at": [
+        0.4,
+        0.15
+       ],
+       "variant": 2
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,888 @@
+extends CanvasLayer
+## NATTRONDEN (spelregler, inte motor): skräck på räls. Kameran går genom byggnaden steg för steg; vid mötena stannar
+## den och en zombie i taget kommer emot skytten. Huvudskott dödar direkt, kroppen tål två (tunga: tre), ett benskott
+## fäller zombien som kryper vidare, en armträff tar armen. Når en zombie fram greppar den: ett liv borta.
+## Vid vägvalen lutar man sig åt vänster eller höger (Kinect via värdens LEAN, på skärmen muspekaren eller Q/E);
+## lutningen flyttar också kameran lite åt sidan, så att man kan kika runt hörn och bakom saker.
+##
+## Demot: "game": "res://content/games/nattronden/game.gd", "game_data": {"lives": 3, "kind": "zombie",
+##   "steps": [...], "branches": {"A": [...], "B": [...]}}. Stegen (i ordning; ett vägval lägger in grenens steg):
+##   {"go": [[x, z], ...], "mps": 1.2, "look": [x, z]}   dukens punkt går längs linjen (kameran står bakom duken)
+##   {"turn": [x, z]}                                    vänd mot punkten
+##   {"wait": s}  {"text": "rad", "s": 2.5}             vänta, text mitt i bilden (radion)
+##   {"scare": "flicker" | "lights_out" | "push" | "figure", "at": [x, z], "to": [x, z], "s": 1.0}
+##   {"encounter": [{"at": [x, z], "role": "larare", "time_s": 12, "start": "stand" | "crouch" | "crawl",
+##                   "tough": false, "delay": 0}]}      zombier, en i taget (nästa när förra är nere)
+##   {"choose": {"left": {"label": "...", "branch": "B"}, "right": {...}, "default": "right", "s": 7}}
+##   {"end": "text"}
+## Skotten tas före världen (intercept), mot där zombierna var när skottet gick (age_s), som i FRAMRYCKNING.
+
+const RangeView = preload("res://engine/player/range_view.gd")
+const SCORE := {"head": 500, "body": 100, "arm": 100, "leg": 150}
+const FIRST_HEAD := 250
+const CLEAN := 200 # zombien fälld utan att den nådde fram
+const ZONE_NAME := {"head": "HUVUDSKOTT", "body": "KROPP", "arm": "ARM", "leg": "BEN"}
+const HIST_S := 1.0
+const WARN_S := 2.0 # förvarning (ljuset fladdrar) innan zombien syns
+const CHOOSE_HOLD_S := 1.0
+const GRAB_D := 0.45 # så långt bortom duken zombien stannar och greppar
+
+var main: Node = null
+var brk: Node = null
+var data: Dictionary = {}
+var lives := 3
+var score := 0
+var shots := 0
+var hits := 0
+var heads := 0
+var killed := 0
+var _steps: Array = []
+var _si := 0
+var _step_t := 0.0
+var _state := "load" # load | play | over | done
+var _clock := 0.0
+var _started := false
+var _root: Node3D = null
+var _kind: Object = null
+# kameran
+var _sp := Vector2.ZERO # dukens punkt
+var _dir := Vector2(0, -1) # blickriktning i planet
+var _floor := 0.0
+var _go_i := 0
+var _turn_from := 0.0
+var _turn_to := 0.0
+var _lean := 0.0 # utjämnad, -1..1
+var _bob := 0.0
+# möten
+var zombies: Array = [] # {node, pos, yaw, state, hp, t, speed, target, hist, first, grabbed, role}
+var _queue: Array = []
+# vägval
+var _choice_hold := 0.0
+var _choice_side := 0
+# bild
+var _bar: Label
+var _feed: Control
+var _flash: ColorRect
+var _meter: Control
+var _meter_l: Label
+var _meter_r: Label
+var _meter_fill: ColorRect
+var _shake := 0.0
+var _lights_off: Array = []
+
+
+func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
+	main = main_node
+	brk = breakables
+	data = game_data
+	if _bar == null:
+		_build_ui()
+	_started = true
+	_new_game()
+
+
+func _new_game() -> void:
+	lives = int(data.get("lives", 3))
+	score = 0
+	shots = 0
+	hits = 0
+	heads = 0
+	killed = 0
+	_steps = (data.get("steps", []) as Array).duplicate(true)
+	_si = 0
+	_step_t = 0.0
+	_state = "load"
+	_clear_zombies()
+	_update_bar()
+
+
+func can_shoot() -> bool:
+	if brk != null and brk.has_method("is_ready") and not bool(brk.call("is_ready")):
+		return false
+	return _state == "play"
+
+
+func click() -> void:
+	if _state == "over" or _state == "done":
+		_state = "load"
+		if main != null and main.has_method("reset_world"):
+			main.call("reset_world")
+
+
+func shot(_hit: Dictionary) -> void:
+	if _state == "play":
+		shots += 1
+		_update_bar()
+
+
+# --- skotten ---
+
+func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
+	if _state != "play":
+		return {}
+	var best_t := INF
+	var best_z: Dictionary = {}
+	var best_zone := ""
+	for z: Dictionary in zombies:
+		if not _alive(z) or not (z["node"] as Node3D).visible:
+			continue
+		for seg: Array in _segs_at(z, age_s):
+			var t := _ray_capsule(o, d, seg[0], seg[1], float(seg[2]))
+			if t < best_t:
+				best_t = t
+				best_z = z
+				best_zone = String(seg[3])
+	if best_z.is_empty():
+		_log("MISS ray")
+		return {}
+	if brk != null and brk.has_method("pick"):
+		var cover: Dictionary = brk.call("pick", o, d, best_t)
+		if not cover.is_empty() and o.distance_to(cover["pos"]) < best_t - 0.03:
+			_log("COVER %s at %.2f of %.2f" % [str(cover.get("kind", cover.get("entity", "?"))), o.distance_to(cover["pos"]), best_t])
+			return {} # bordet, dörren tar kulan
+	var at := o + d * best_t
+	hits += 1
+	_hit(best_z, best_zone, at, d)
+	_log("HIT %s %s hp %d state %s" % ["zombie/%d" % zombies.find(best_z), best_zone, int(best_z["hp"]), String(best_z["state"])])
+	_update_bar()
+	return {"kind": "zombie", "material": best_zone, "entity": "zombie/%d" % zombies.find(best_z), "pos": at, "zone": best_zone}
+
+
+func _hit(z: Dictionary, zone: String, at: Vector3, d: Vector3) -> void:
+	var rig: Node3D = z["node"]
+	var pts: int = SCORE.get(zone, 50)
+	var label: String = ZONE_NAME.get(zone, "")
+	if zone == "head":
+		heads += 1
+		if bool(z["first"]):
+			pts += FIRST_HEAD
+			label = "HUVUDSKOTT! FÖRSTA SKOTTET"
+		z["hp"] = 0
+	else:
+		z["hp"] = int(z["hp"]) - 1
+		if zone == "arm" and rig.has_method("lose_arm"):
+			rig.call("lose_arm", "l" if rig.to_local(at).x > 0.0 else "r")
+		if zone == "leg" and String(z["state"]) != "crawl" and int(z["hp"]) > 0:
+			_start_crawl(z)
+		elif int(z["hp"]) > 0:
+			if rig.has_method("stagger"):
+				rig.call("stagger")
+			# knuffas bakåt en bit
+			var back := Vector2(d.x, d.z).normalized() * 0.35
+			z["pos"] = (z["pos"] as Vector2) + back
+	z["first"] = false
+	score += pts
+	_pop(at, "+%d %s" % [pts, label])
+	if int(z["hp"]) <= 0:
+		_kill(z, zone, d)
+
+
+## Benskottet fäller zombien (slow: den kryper långsammare än den gick); en krypare från början kryper i sin fart.
+func _start_crawl(z: Dictionary, slow: bool = true) -> void:
+	z["state"] = "crawl"
+	if slow:
+		z["speed"] = float(z["speed"]) * 0.3
+	(z["node"] as Node).call("set_anim", "crawl", 0.6)
+
+
+func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
+	var rig: Node3D = z["node"]
+	var was_crawl := String(z["state"]) == "crawl"
+	z["state"] = "down"
+	killed += 1
+	if not bool(z["grabbed"]):
+		score += CLEAN
+		_pop(rig.global_position + Vector3(0, 2.2, 0), "+%d FÄLLD" % CLEAN)
+	if was_crawl:
+		rig.call("set_anim", "lie", 0.0)
+		return
+	rig.call("set_anim", "idle", 0.0)
+	var tw := rig.create_tween()
+	var fall := -1.5 if (rig.global_transform.basis.z.dot(d) < 0.0) else 1.5
+	tw.tween_interval(0.12 if zone == "head" else 0.25)
+	tw.tween_property(rig, "rotation:x", fall, 0.45 if zone == "head" else 0.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+
+
+# --- spelets gång ---
+
+func _process(delta: float) -> void:
+	if main == null:
+		return
+	_clock += delta
+	match _state:
+		"load":
+			if brk != null and brk.has_method("is_ready") and not bool(brk.call("is_ready")):
+				return
+			_begin()
+		"play":
+			_lean_step(delta)
+			_run_steps(delta)
+			for z: Dictionary in zombies:
+				_zstep(z, delta)
+				_remember(z)
+			_place_camera(delta)
+	_shake = move_toward(_shake, 0.0, delta * 2.5)
+
+
+func _begin() -> void:
+	if main.has_method("set_view"):
+		main.call("set_view", 0)
+	var v: Array = data.get("start", [])
+	var first := _first_point()
+	_sp = first[0]
+	_dir = first[1]
+	if v.size() >= 2:
+		_sp = Vector2(float(v[0]), float(v[1]))
+	_floor = float(main.call("_floor_at", _sp.x, _sp.y)) if main.has_method("_floor_at") else 0.0
+	_clear_zombies()
+	_root = Node3D.new()
+	_root.name = "Zombier"
+	main.add_child(_root)
+	_kind = load("res://content/kinds/%s/kind.gd" % String(data.get("kind", "zombie"))).new()
+	_si = 0
+	_step_t = 0.0
+	_go_i = 0
+	_state = "play"
+	var ua := OS.get_cmdline_user_args()
+	var fi := ua.find("--nr-from")
+	if fi >= 0 and fi + 1 < ua.size():
+		_skip_to(int(ua[fi + 1]))
+	_place_camera(0.0)
+	_update_bar()
+	_pop_center(String(data.get("title", "NATTRONDEN")), String(data.get("subtitle", "")), 3.0)
+
+
+## Felsökning (--nr-from N): hoppar fram till steg N som om stegen före hade gått (vägval: förvalet).
+func _skip_to(n: int) -> void:
+	while _si < mini(n, _steps.size()):
+		var s: Dictionary = _steps[_si]
+		if s.has("go") and not (s["go"] as Array).is_empty():
+			var pts: Array = s["go"]
+			var last := _v2(pts[pts.size() - 1])
+			var prev := _v2(pts[pts.size() - 2]) if pts.size() > 1 else _sp
+			if last.distance_to(prev) > 0.01:
+				_dir = (last - prev).normalized()
+			_sp = last
+			if s.has("look"):
+				_dir = (_v2(s["look"]) - _sp).normalized()
+		elif s.has("turn"):
+			_dir = (_v2(s["turn"]) - _sp).normalized()
+		elif s.has("choose"):
+			var c: Dictionary = s["choose"]
+			var pick: Dictionary = c.get(String(c.get("default", "right")), {})
+			var br: Array = (data.get("branches", {}) as Dictionary).get(String(pick.get("branch", "")), [])
+			_steps.remove_at(_si)
+			for k: int in br.size():
+				_steps.insert(_si + k, (br[k] as Dictionary).duplicate(true))
+			continue
+		_si += 1
+	_log("FROM %d" % _si)
+
+
+func _first_point() -> Array:
+	for s: Dictionary in _steps:
+		if s.has("go") and (s["go"] as Array).size() >= 2:
+			var a: Array = s["go"][0]
+			var b: Array = s["go"][1]
+			var pa := Vector2(float(a[0]), float(a[1]))
+			return [pa, (Vector2(float(b[0]), float(b[1])) - pa).normalized()]
+	return [Vector2.ZERO, Vector2(0, -1)]
+
+
+func _run_steps(delta: float) -> void:
+	if _si >= _steps.size():
+		_finish(true, String(data.get("end_text", "Du tog dig ut.")))
+		return
+	var s: Dictionary = _steps[_si]
+	var first := _step_t == 0.0
+	_step_t += delta
+	if s.has("go"):
+		if _go(s, delta, first):
+			_next()
+	elif s.has("turn"):
+		if first:
+			var p: Array = s["turn"]
+			_turn_from = atan2(_dir.x, _dir.y)
+			_turn_to = atan2(float(p[0]) - _sp.x, float(p[1]) - _sp.y)
+		var dur := float(s.get("s", 1.2))
+		var f := smoothstep(0.0, 1.0, minf(1.0, _step_t / dur))
+		var a := lerp_angle(_turn_from, _turn_to, f)
+		_dir = Vector2(sin(a), cos(a))
+		if _step_t >= dur:
+			_next()
+	elif s.has("wait"):
+		if _step_t >= float(s["wait"]):
+			_next()
+	elif s.has("text"):
+		if first:
+			_pop_center(String(s["text"]), String(s.get("sub", "")), float(s.get("s", 2.5)), 26)
+		if _step_t >= float(s.get("hold", 0.0)):
+			_next()
+	elif s.has("scare"):
+		if first:
+			_scare(s)
+		if _step_t >= float(s.get("hold", 0.0)):
+			_next()
+	elif s.has("encounter"):
+		if first:
+			_queue = (s["encounter"] as Array).duplicate(true)
+		if _encounter_step():
+			_next()
+	elif s.has("choose"):
+		if _choose(s["choose"] as Dictionary, delta, first):
+			_next(false)
+	elif s.has("end"):
+		_finish(true, String(s["end"]))
+	else:
+		_next()
+
+
+func _next(advance: bool = true) -> void:
+	if advance:
+		_si += 1
+	if _si < _steps.size():
+		_log("STEP %d %s" % [_si, (_steps[_si] as Dictionary).keys()[0]])
+	_step_t = 0.0
+	_go_i = 0
+
+
+## Dukens punkt längs linjen; blicken vänds mjukt mot färdriktningen (eller "look" på slutet). true = framme.
+func _go(s: Dictionary, delta: float, first: bool) -> bool:
+	var pts: Array = s["go"]
+	if first:
+		_go_i = 0
+		if pts.size() > 0:
+			var p0 := Vector2(float(pts[0][0]), float(pts[0][1]))
+			if p0.distance_to(_sp) < 0.05:
+				_go_i = 1
+	var mps := float(s.get("mps", data.get("move_mps", 1.2)))
+	var step := mps * delta
+	while _go_i < pts.size() and step > 0.0:
+		var tgt := Vector2(float(pts[_go_i][0]), float(pts[_go_i][1]))
+		var to := tgt - _sp
+		if to.length() <= step:
+			_sp = tgt
+			step -= to.length()
+			_go_i += 1
+		else:
+			_sp += to.normalized() * step
+			step = 0.0
+		if to.length() > 0.01:
+			_dir = _turn_dir(_dir, to.normalized(), 2.2 * delta)
+	_bob += delta * mps * 1.9
+	if _go_i >= pts.size():
+		if s.has("look"):
+			var lk: Array = s["look"]
+			var want := (Vector2(float(lk[0]), float(lk[1])) - _sp).normalized()
+			_dir = _turn_dir(_dir, want, 2.5 * delta)
+			return _dir.angle_to(want) < 0.03
+		return true
+	return false
+
+
+static func _turn_dir(from: Vector2, to: Vector2, step: float) -> Vector2:
+	var a := from.angle_to(to)
+	return from.rotated(clampf(a, -step, step))
+
+
+func _place_camera(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var rg: Dictionary = main.get("_range") if main.get("_range") != null else {}
+	var dist := 0.0 if rg.is_empty() else RangeView._dist(rg)
+	var eye := float(rg.get("eye", float(data.get("eye_m", 1.65)))) if not rg.is_empty() else float(data.get("eye_m", 1.65))
+	var right := Vector2(-_dir.y, _dir.x) # i planet: höger om blicken (x, z)
+	var peek := _lean * float(data.get("peek_m", 0.7))
+	var yaw_off := -_lean * deg_to_rad(float(data.get("peek_deg", 7.0)))
+	var base := _sp - _dir * dist + right * peek
+	var bob := 0.0
+	var s: Dictionary = _steps[_si] if _si < _steps.size() else {}
+	if s.has("go"):
+		bob = sin(_bob * TAU) * 0.018
+	var shake := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.05 * _shake if _shake > 0.0 and not _calm() else Vector3.ZERO
+	var pos := Vector3(base.x, _floor + eye + bob, base.y) + shake
+	cam.global_position = pos
+	var look := Vector2(sin(atan2(_dir.x, _dir.y) + yaw_off), cos(atan2(_dir.x, _dir.y) + yaw_off))
+	cam.look_at(pos + Vector3(look.x, 0.0, look.y), Vector3.UP)
+	if delta > 0.0 and main.has_method("_apply_range") and not rg.is_empty() and Engine.get_process_frames() % 30 == 0:
+		main.call("_apply_range")
+
+
+# --- lutning (Kinect, mus, Q/E) ---
+
+func _lean_step(delta: float) -> void:
+	var want := 0.0
+	var rs: Node = main.get_node_or_null("RemoteShots")
+	if rs != null and float(rs.get("_clock")) - float(rs.get("lean_at")) < 1.0:
+		want = float(rs.get("lean"))
+	elif Input.is_physical_key_pressed(KEY_Q):
+		want = -1.0
+	elif Input.is_physical_key_pressed(KEY_E):
+		want = 1.0
+	elif rs == null and DisplayServer.window_is_focused():
+		# på skärmen: muspekaren nära kanten lutar (mitten är fri för att sikta)
+		var vs := get_viewport().get_visible_rect().size
+		var u := get_viewport().get_mouse_position().x / maxf(1.0, vs.x) * 2.0 - 1.0
+		want = signf(u) * smoothstep(0.55, 0.95, absf(u))
+	_lean = lerpf(_lean, clampf(want, -1.0, 1.0), 1.0 - exp(-6.0 * delta))
+
+
+func _choose(c: Dictionary, delta: float, first: bool) -> bool:
+	var left: Dictionary = c.get("left", {})
+	var right: Dictionary = c.get("right", {})
+	if first:
+		_choice_hold = 0.0
+		_choice_side = 0
+		_meter_l.text = "◀  " + String(left.get("label", "VÄNSTER"))
+		_meter_r.text = String(right.get("label", "HÖGER")) + "  ▶"
+		_meter.visible = true
+		_pop_center("Luta dig åt vänster eller höger", "", 2.5, 24)
+	var side := 0
+	if _lean < -0.45:
+		side = -1
+	elif _lean > 0.45:
+		side = 1
+	if side != 0 and side == _choice_side:
+		_choice_hold += delta
+	else:
+		_choice_hold = 0.0
+		_choice_side = side
+	_draw_meter(side, _choice_hold / CHOOSE_HOLD_S)
+	var chosen := ""
+	if _choice_hold >= CHOOSE_HOLD_S:
+		chosen = "left" if side < 0 else "right"
+	elif _step_t >= float(c.get("s", 7.0)):
+		chosen = String(c.get("default", "right"))
+	if chosen == "":
+		return false
+	_meter.visible = false
+	var pick: Dictionary = left if chosen == "left" else right
+	_log("CHOSE %s %s" % [chosen, String(pick.get("branch", ""))])
+	var br: Array = (data.get("branches", {}) as Dictionary).get(String(pick.get("branch", "")), [])
+	_steps.remove_at(_si)
+	var at := _si
+	for st: Variant in br:
+		_steps.insert(at, (st as Dictionary).duplicate(true))
+		at += 1
+	_pop_center(String(pick.get("label", "")), "", 1.4, 26)
+	return true
+
+
+# --- skrämslar ---
+
+func _scare(s: Dictionary) -> void:
+	var kind := String(s["scare"])
+	var at := _v2(s.get("at", [_sp.x, _sp.y]))
+	match kind:
+		"flicker":
+			_flicker(at, float(s.get("s", 1.2)), false)
+		"lights_out":
+			_flicker(at, float(s.get("s", 0.8)), true)
+		"push":
+			if brk != null and brk.has_method("impact"):
+				var to := _v2(s.get("to", [at.x + 1.0, at.y]))
+				var dir3 := Vector3(to.x - at.x, 0.15, to.y - at.y).normalized()
+				brk.call("impact", Vector3(at.x, _floor + float(s.get("y", 0.8)), at.y), dir3, float(s.get("energy", 60.0)), float(s.get("impulse", 6.0)), "scare")
+		"figure":
+			_figure(at, _v2(s.get("to", [at.x + 3.0, at.y])), float(s.get("s", 2.5)), String(s.get("role", "personal")))
+
+
+## Lamporna nära punkten fladdrar (och släcks för gott med off); ficklampan fladdrar också.
+func _flicker(at: Vector2, dur: float, off: bool) -> void:
+	if main.has_method("torch_event"):
+		main.call("torch_event", "flicker", minf(dur, 0.6))
+	var root: Node = main.get("world_root")
+	if root == null:
+		return
+	for l: Node in root.find_children("*", "Light3D", true, false):
+		var lt := l as Light3D
+		if lt == null or not lt.visible or lt.name == "Torch":
+			continue
+		var p := lt.global_position
+		if Vector2(p.x, p.z).distance_to(at) > float(data.get("light_radius_m", 6.0)):
+			continue
+		var e0 := lt.light_energy
+		var tw := lt.create_tween()
+		var n := int(dur / 0.09)
+		for k: int in n:
+			tw.tween_property(lt, "light_energy", e0 * (0.05 if k % 2 == 0 else 0.7 + 0.3 * fposmod(k * 0.37, 1.0)), 0.045)
+			tw.tween_interval(0.02 + 0.06 * fposmod(k * 0.61, 1.0))
+		tw.tween_property(lt, "light_energy", 0.0 if off else e0, 0.05)
+		if off:
+			_lights_off.append(lt)
+
+
+func _figure(from: Vector2, to: Vector2, dur: float, role: String) -> void:
+	if _kind == null:
+		return
+	var rig: Node3D = _kind.call("node", {"id": "skugga"}, {"role": role}, main.get("style"), main.get("ctx"))
+	_root.add_child(rig)
+	rig.call("set_anim", "shamble", from.distance_to(to) / maxf(dur, 0.1))
+	rig.position = Vector3(from.x, _floor, from.y)
+	rig.rotation.y = atan2(to.x - from.x, to.y - from.y)
+	var tw := rig.create_tween()
+	tw.tween_property(rig, "position", Vector3(to.x, _floor, to.y), dur)
+	tw.tween_callback(rig.queue_free)
+
+
+# --- zombierna ---
+
+## Startar nästa zombie i kön när ingen är på väg; true när alla är nere.
+func _encounter_step() -> bool:
+	var busy := false
+	for z: Dictionary in zombies:
+		if _alive(z):
+			busy = true
+	if busy:
+		return false
+	if _queue.is_empty():
+		return true
+	_spawn(_queue.pop_front() as Dictionary)
+	return false
+
+
+func _spawn(zd: Dictionary) -> void:
+	var at := _v2(zd.get("at", [_sp.x + _dir.x * 8.0, _sp.y + _dir.y * 8.0]))
+	var params: Dictionary = zd.get("params", {}).duplicate()
+	params["role"] = String(zd.get("role", params.get("role", "personal")))
+	var rig: Node3D = _kind.call("node", {"id": "zombie/%d" % zombies.size()}, params, main.get("style"), main.get("ctx"))
+	_root.add_child(rig)
+	var target := _sp + _dir * GRAB_D
+	var dist := at.distance_to(target)
+	var tsec := float(zd.get("time_s", data.get("time_s", 12.0)))
+	var z := {"node": rig, "pos": at, "yaw": atan2(target.x - at.x, target.y - at.y), "state": "warn",
+		"hp": int(data.get("body_hits", 2)) + (1 if bool(zd.get("tough", false)) else 0),
+		"t": WARN_S + float(zd.get("delay", 0.0)), "speed": dist / maxf(tsec, 2.0), "target": target, "hist": [],
+		"first": true, "grabbed": false, "start": String(zd.get("start", "stand"))}
+	rig.visible = false
+	_light(rig)
+	_placez(z)
+	zombies.append(z)
+	_log("SPAWN zombie/%d %s %.1f m %.1f s" % [zombies.size() - 1, params["role"], dist, tsec])
+	if bool(zd.get("warn", true)):
+		_flicker(at, WARN_S * 0.8, false)
+	_update_bar()
+
+
+## Ett svagt ljus framför zombien (som när ficklampan fångar den): på skjutbanan måste kameran se kulhålen i den
+## (färgguiden), och i mörka rum syns den annars inte.
+func _light(rig: Node3D) -> void:
+	var e := float(data.get("zombie_light", 0.9))
+	if e <= 0.0:
+		return
+	var l := OmniLight3D.new()
+	l.name = "ZombieLight"
+	l.position = Vector3(0, 1.45, 1.1)
+	l.omni_range = 3.2
+	l.light_energy = e
+	l.light_color = Color(0.9, 0.94, 1.0)
+	l.shadow_enabled = false
+	rig.add_child(l)
+
+
+func _alive(z: Dictionary) -> bool:
+	return String(z["state"]) != "down" and is_instance_valid(z["node"])
+
+
+func _zstep(z: Dictionary, delta: float) -> void:
+	var rig: Node3D = z["node"]
+	match String(z["state"]):
+		"warn":
+			z["t"] = float(z["t"]) - delta
+			if float(z["t"]) <= 0.0:
+				rig.visible = true
+				match String(z["start"]):
+					"crouch":
+						rig.call("set_anim", "crouch", 0.0)
+						z["state"] = "rise"
+						z["t"] = 1.2
+					"crawl":
+						_start_crawl(z, false)
+					_:
+						z["state"] = "walk"
+						rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
+		"rise":
+			z["t"] = float(z["t"]) - delta
+			if float(z["t"]) <= 0.0:
+				z["state"] = "walk"
+				rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
+		"walk", "crawl":
+			var target: Vector2 = z["target"]
+			var pos: Vector2 = z["pos"]
+			var to := target - pos
+			var step := float(z["speed"]) * delta
+			if to.length() <= step:
+				z["pos"] = target
+				_grab(z)
+			else:
+				z["pos"] = pos + to.normalized() * step
+				z["yaw"] = _turn(float(z["yaw"]), atan2(to.x, to.y), 4.0 * delta)
+		"grab":
+			z["t"] = float(z["t"]) - delta
+			if float(z["t"]) <= 0.0:
+				# släpper och raglar bakåt, kommer igen
+				var back := (z["pos"] as Vector2) + _dir * 3.5
+				z["pos"] = back
+				z["state"] = "crawl" if bool(z.get("crawling", false)) else "walk"
+				rig.call("set_anim", "crawl" if z["state"] == "crawl" else "shamble", float(z["speed"]) * 1.6)
+	_placez(z)
+
+
+func _grab(z: Dictionary) -> void:
+	var rig: Node3D = z["node"]
+	z["crawling"] = String(z["state"]) == "crawl"
+	z["state"] = "grab"
+	z["t"] = 1.1
+	z["grabbed"] = true
+	rig.call("set_anim", "grab", 0.0)
+	lives -= 1
+	_log("GRAB lives %d" % lives)
+	_hurt()
+	_update_bar()
+	if lives <= 0:
+		_finish(false, "Natten tog dig.")
+
+
+func _placez(z: Dictionary) -> void:
+	var rig: Node3D = z["node"]
+	var p: Vector2 = z["pos"]
+	rig.position = Vector3(p.x, _floor, p.y)
+	rig.rotation.y = float(z["yaw"])
+
+
+func regions() -> Array:
+	var out: Array = []
+	if _state != "play":
+		return out
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return out
+	var vr := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	for i: int in zombies.size():
+		var z: Dictionary = zombies[i]
+		if not _alive(z) or not (z["node"] as Node3D).visible or not (z["node"] as Node).has_method("hit_segments"):
+			continue
+		var box := AABB()
+		var first := true
+		for seg: Array in (z["node"] as Node).call("hit_segments"):
+			for p: Vector3 in [seg[0], seg[1]]:
+				var b := AABB(p - Vector3.ONE * float(seg[2]), Vector3.ONE * 2.0 * float(seg[2]))
+				box = b if first else box.merge(b)
+				first = false
+		if first or cam.is_position_behind(box.get_center()):
+			continue
+		var r := Rect2()
+		for k: int in 8:
+			var sp := cam.unproject_position(box.get_endpoint(k))
+			r = Rect2(sp, Vector2.ZERO) if k == 0 else r.expand(sp)
+		r = r.intersection(vr)
+		if r.size.x >= 1.0 and r.size.y >= 1.0:
+			out.append(["zombie/%d" % i, r])
+	return out
+
+
+func _remember(z: Dictionary) -> void:
+	if not is_instance_valid(z["node"]):
+		return
+	var h: Array = z["hist"]
+	h.append([_clock, (z["node"] as Node).call("hit_segments")])
+	while h.size() > 2 and _clock - float(h[0][0]) > HIST_S:
+		h.pop_front()
+
+
+func _segs_at(z: Dictionary, age_s: float) -> Array:
+	var h: Array = z["hist"]
+	if age_s <= 0.0 or h.is_empty():
+		return (z["node"] as Node).call("hit_segments")
+	var want := _clock - age_s
+	var k := 0
+	for i: int in range(h.size() - 1, -1, -1):
+		if float(h[i][0]) <= want:
+			k = i
+			break
+	var a: Array = h[k][1]
+	if k + 1 >= h.size() or float(h[k][0]) > want:
+		return a
+	var b: Array = h[k + 1][1]
+	if a.size() != b.size():
+		return b
+	var f := clampf((want - float(h[k][0])) / maxf(float(h[k + 1][0]) - float(h[k][0]), 1e-6), 0.0, 1.0)
+	var out: Array = []
+	for i: int in a.size():
+		out.append([(a[i][0] as Vector3).lerp(b[i][0], f), (a[i][1] as Vector3).lerp(b[i][1], f), a[i][2], a[i][3]])
+	return out
+
+
+func _finish(won: bool, text: String) -> void:
+	if _state == "done" or _state == "over":
+		return
+	_state = "done" if won else "over"
+	_log("END %s score %d killed %d heads %d hits %d shots %d lives %d" % ["won" if won else "lost", score, killed, heads, hits, shots, lives])
+	_meter.visible = false
+	for z: Dictionary in zombies:
+		if _alive(z):
+			(z["node"] as Node).call("set_anim", "idle", 0.0)
+	var acc := 0 if shots == 0 else int(round(100.0 * float(hits) / float(shots)))
+	_pop_center(text, "Poäng %d\nZombier fällda %d, huvudskott %d\nTräffar %d av %d skott (%d %%)\nSkjut för att spela igen" % [score, killed, heads, hits, shots, acc], 0.0, 28)
+
+
+func _clear_zombies() -> void:
+	zombies.clear()
+	_queue.clear()
+	if _root != null and is_instance_valid(_root):
+		_root.queue_free()
+	_root = null
+
+
+static func _v2(a: Variant) -> Vector2:
+	var arr: Array = a
+	return Vector2(float(arr[0]), float(arr[1]))
+
+
+static func _turn(from: float, to: float, step: float) -> float:
+	var diff := wrapf(to - from, -PI, PI)
+	return wrapf(from + clampf(diff, -step, step), -PI, PI)
+
+
+static func _ray_capsule(o: Vector3, d: Vector3, a: Vector3, b: Vector3, r: float) -> float:
+	var ab := b - a
+	var ao := o - a
+	var ab2 := ab.dot(ab)
+	var abd := ab.dot(d)
+	var aoab := ao.dot(ab)
+	var denom := ab2 - abd * abd
+	var t := 0.0
+	if absf(denom) > 1e-9:
+		t = (abd * aoab - ab2 * ao.dot(d)) / denom
+	t = maxf(t, 0.0)
+	var s := clampf((aoab + t * abd) / maxf(ab2, 1e-9), 0.0, 1.0)
+	var q := a + ab * s
+	t = maxf((q - o).dot(d), 0.0)
+	var dist := (o + d * t).distance_to(q)
+	if dist > r:
+		return INF
+	return t - sqrt(maxf(r * r - dist * dist, 0.0))
+
+
+# --- bild ---
+
+func _log(msg: String) -> void:
+	if "--game-log" in OS.get_cmdline_user_args():
+		print("[NR] %.2f %s" % [_clock, msg])
+
+
+func _calm() -> bool:
+	return main != null and main.has_node("RemoteShots")
+
+
+func _build_ui() -> void:
+	layer = 20
+	_bar = Label.new()
+	_bar.position = Vector2(18, 12)
+	_bar.add_theme_font_size_override("font_size", 20)
+	_bar.add_theme_color_override("font_color", Color(1, 1, 1))
+	_bar.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_bar.add_theme_constant_override("outline_size", 6)
+	add_child(_bar)
+	_feed = Control.new()
+	_feed.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_feed)
+	_flash = ColorRect.new()
+	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.color = Color(0.7, 0.0, 0.0, 0.0)
+	add_child(_flash)
+	_meter = Control.new()
+	_meter.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_meter.visible = false
+	add_child(_meter)
+	_meter_l = _label(26)
+	_meter_r = _label(26)
+	_meter.add_child(_meter_l)
+	_meter.add_child(_meter_r)
+	_meter_fill = ColorRect.new()
+	_meter_fill.color = Color(0.95, 0.85, 0.3, 0.85)
+	_meter.add_child(_meter_fill)
+
+
+func _label(size: int) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", Color(1, 1, 1))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("outline_size", 8)
+	return l
+
+
+func _draw_meter(side: int, f: float) -> void:
+	var vs := get_viewport().get_visible_rect().size
+	var y := vs.y * 0.78
+	_meter_l.position = Vector2(vs.x * 0.06, y)
+	_meter_r.size = Vector2(vs.x * 0.4, 40)
+	_meter_r.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_meter_r.position = Vector2(vs.x * 0.54, y)
+	_meter_l.modulate = Color(1, 0.9, 0.4) if side < 0 else Color(1, 1, 1, 0.8)
+	_meter_r.modulate = Color(1, 0.9, 0.4) if side > 0 else Color(1, 1, 1, 0.8)
+	var w := vs.x * 0.36 * clampf(f, 0.0, 1.0)
+	_meter_fill.size = Vector2(w, 10)
+	_meter_fill.position = Vector2(vs.x * 0.5 - (w if side < 0 else 0.0), y + 44)
+	_meter_fill.visible = side != 0
+
+
+func _update_bar() -> void:
+	if _bar == null:
+		return
+	var hearts := ""
+	for k: int in int(data.get("lives", 3)):
+		hearts += "●" if k < lives else "○"
+	_bar.text = "%s   Liv %s   Poäng %d   Fällda %d" % [String(data.get("title", "NATTRONDEN")), hearts, score, killed]
+
+
+func _hurt() -> void:
+	_shake = 1.0
+	var tw := _flash.create_tween()
+	tw.tween_property(_flash, "color:a", 0.45, 0.06)
+	tw.tween_property(_flash, "color:a", 0.0, 0.9)
+	_pop_center("GREPPAD!", "", 1.0)
+
+
+func _pop(at: Vector3, text: String) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.is_position_behind(at):
+		return
+	var l := _label(20)
+	l.text = text
+	l.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
+	_feed.add_child(l)
+	l.position = cam.unproject_position(at) + Vector2(-30, -30)
+	var tw := l.create_tween()
+	if _calm():
+		tw.tween_interval(1.2)
+		tw.tween_property(l, "modulate:a", 0.0, 0.4)
+	else:
+		tw.tween_property(l, "position:y", l.position.y - 50.0, 1.4).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(l, "modulate:a", 0.0, 1.4).set_delay(0.5)
+	tw.tween_callback(l.queue_free)
+
+
+func _pop_center(title: String, sub: String, hold: float = 1.8, font: int = 34) -> void:
+	for c: Node in _feed.get_children():
+		if c.has_meta("center"):
+			c.queue_free()
+	var l := _label(font)
+	l.set_meta("center", true)
+	l.text = title if sub == "" else title + "\n" + sub
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_feed.add_child(l)
+	var vs := get_viewport().get_visible_rect().size
+	l.size = Vector2(vs.x * 0.9, 200)
+	l.position = Vector2(vs.x * 0.05, vs.y * 0.28)
+	if hold > 0.0:
+		var tw := l.create_tween()
+		tw.tween_interval(hold)
+		tw.tween_property(l, "modulate:a", 0.0, 0.6)
+		tw.tween_callback(l.queue_free)

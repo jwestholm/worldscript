@@ -37,6 +37,12 @@ func build(style: Object, p: Dictionary) -> void:
 	var shirt := _mat(style, "urban_camo", _urban_texture, 2.0) if urban else _mat(style, "plaid", _plaid_texture, 3.0)
 	var jeans := _flat(style, "bluegrey_trousers", Color(0.5, 0.57, 0.62), 0.95) if urban else _mat(style, "denim", _denim_texture, 2.0)
 	var skin := _flat(style, "skin", SKIN, 0.7)
+	if p.has("skin_color"):
+		skin = _flat(style, "skin:" + str(p["skin_color"]), _col(p["skin_color"]), 0.75)
+	if p.has("shirt_color"):
+		shirt = _flat(style, "shirt:" + str(p["shirt_color"]), _col(p["shirt_color"]), 0.9)
+	if p.has("trouser_color"):
+		jeans = _flat(style, "trousers:" + str(p["trouser_color"]), _col(p["trouser_color"]), 0.9)
 	var boot := _flat(style, "tan_boot", Color(0.5, 0.4, 0.28), 0.7) if urban else _flat(style, "boot", BOOT, 0.6)
 	var hat := _flat(style, "hat:" + String(p.get("hat", "orange_beanie")), HATS.get(p.get("hat", "orange_beanie"), HATS["orange_beanie"]), 0.95)
 	var dark := _flat(style, "gunmetal", Color(0.08, 0.08, 0.09), 0.35, 0.7)
@@ -54,6 +60,10 @@ func build(style: Object, p: Dictionary) -> void:
 	_part(head, _box(Vector3(0.03, 0.045, 0.04)), skin, Vector3(0, 0.08, 0.105))
 	var eye := _flat(style, "eye", Color(0.06, 0.05, 0.05), 0.4)
 	var beard := _flat(style, "beard", Color(0.32, 0.22, 0.14), 0.95)
+	if p.has("eye_color"):
+		eye = _flat(style, "eye:" + str(p["eye_color"]), _col(p["eye_color"]), 0.3)
+	if not bool(p.get("beard", true)):
+		beard = skin
 	for ex in [-0.036, 0.036]:
 		_part(head, _sphere(0.013, 0.013), eye, Vector3(ex, 0.115, 0.093))
 		_part(head, _box(Vector3(0.035, 0.008, 0.01)), beard, Vector3(ex, 0.137, 0.097))
@@ -62,6 +72,8 @@ func build(style: Object, p: Dictionary) -> void:
 	if String(p.get("hat", "")) == "helmet":
 		_part(head, _sphere(0.135, 0.1), hat, Vector3(0, 0.15, -0.01), Vector3(1.0, 1.0, 1.08))
 		_part(head, _cyl(0.142, 0.03), hat, Vector3(0, 0.12, -0.012), Vector3(1.0, 1.0, 1.08))
+	elif String(p.get("hat", "")) == "none":
+		pass
 	else:
 		_part(head, _sphere(0.112, 0.08), hat, Vector3(0, 0.16, -0.005), Vector3(1.0, 1.0, 1.0))
 		_part(head, _cyl(0.113, 0.05), hat, Vector3(0, 0.14, -0.005))
@@ -271,6 +283,12 @@ func _part(parent: Node3D, mesh: Mesh, mat: Material, at: Vector3, sc: Vector3 =
 	mi.scale = sc
 	parent.add_child(mi)
 	return mi
+
+
+static func _col(v: Variant) -> Color:
+	if v is Array and (v as Array).size() >= 3:
+		return Color(float(v[0]), float(v[1]), float(v[2]))
+	return Color.from_string(str(v), Color(0.5, 0.5, 0.5))
 
 
 static func _capsule(r: float, h: float) -> Mesh:

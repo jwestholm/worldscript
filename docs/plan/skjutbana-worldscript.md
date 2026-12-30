@@ -106,6 +106,27 @@ använder, så skjutbanans kalibrering, kamera och detektor är orörda.
   helt svart (25 bilder/s, alla pixlar 0). Projektorn verkar inte vara tänd. En vakt tar en kamerabild var 30:e
   sekund; när bilden blir ljus startar den om skjutbanan för kalibrering och kör `day_test.py`.
 
+## NATTRONDEN, zombiespelet (30 december)
+
+Skräck på räls i WorldScript. Story, regler och banor: [demos/nattronden/DESIGN.md](../../demos/nattronden/DESIGN.md).
+
+- **Bana 1 (Norrbacka skola)** är byggd: `demos/nattronden/tools/mk_skolan.py` skriver världen och demot.
+  - Spelet heter `game.nattronden` och zombien är kind `zombie`.
+  - Skjutbanans meny har raden NATTRONDEN (`assets/games/nattronden/worldscript.json`, Kinect på, färglager mild).
+- **Kinect:** värdprotokollet har `LEAN v`. Adaptern läser lutningen med `integrations/skjutbana/kinect_lean.py`
+  (djupbild mot tom bana; bakgrunden sparad 30/12).
+  - Riktningen (spegelvänd eller inte) är inte provad med en skytt i banan än.
+- **Kameran vid träffen:** remote_shots sparar kamerans läge med varje bild. Träffen räknas från kamerans läge när
+  skottet gick, eftersom kameran rör sig i ett rälsspel.
+- **Prov på banan 30/12:**
+  - I det första mörka klockslaget såg kameran inga testhål (nivå under 50 på det mesta). Zombierna blev ljusa och
+    fick eget ljus, och rummen blev ljusare.
+  - Testhål på stående zombier gav 3 av 6 hittade, alla inom 1 bildpunkt. Missarna låg på de mörkröda såren mitt
+    på bröstet, som nu är ljusa och flyttade åt sidan.
+  - Slumpvisa hål i mörka partier hittas inte. Det som ska skjutas måste vara ljust (färgguiden).
+- **Speltest utan bana:** `demos/nattronden/tools/speltest.py` (`--aim head|body|leg|mix`, `--lean left|right`,
+  `--from-step N`). Hela banan klaras med båda vägvalen.
+
 ## Morgonrapport (28 december, skrivet under natten)
 
 **Kort:** fem WorldScript-spel ligger i skjutbanans meny och går genom skjutbanans riktiga moduler i testriggen:

@@ -28,6 +28,9 @@ Miljövariabler (alla frivilliga):
     WORLDSCRIPT_PRESENT    mailbox | off | on: Godots bildkö (standard: projektets vsync); WORLDSCRIPT_MAX_FPS taket
     WORLDSCRIPT_MOTION_REGIONS  1: rita målens konturer under fönstret (skjutbanans rörelsespärr; av som standard);
                            WORLDSCRIPT_MOTION_DELAY_S fördröjningen (0.11)
+    WORLDSCRIPT_KINECT     1: skyttens lutning från Kinect (WorldScripts integrations/skjutbana/kinect_lean.py) skickas
+                           som "LEAN v" (NATTRONDEN: vägval och kika runt hörn); WORLDSCRIPT_KINECT_MIRROR 1 om
+                           Kinect står framför skytten. Bakgrunden (tom bana) sparas med kinect_lean.py --calibrate.
     WORLDSCRIPT_OBJECT_REGIONS  1: objektläge för spel med mål (SKJUTPRYLAR): WorldScripts mål ("[WS] REGIONS")
                            blir skjutbanans träffytor och objektfrågan (täthetsmetoden, som skjutbanans eget
                            Skjutprylar) avgör varje skott: bekräftat mål -> HIT i punkten, annars MISS. Den vanliga
@@ -112,6 +115,8 @@ class WorldScriptGame:
         self._ordinary_q: queue.Queue = queue.Queue(maxsize=64)
         self._await_ordinary: dict = {}   # shot_id -> tidsgräns: objektfrågan saknade bild, vänta på vanliga vägen
         self._size_warned = False
+        self._kinect = None
+        self._lean_sent = 0.0
 
     # ---------------------------------------------------------------- livscykel
     def on_enter(self):
@@ -199,13 +204,43 @@ class WorldScriptGame:
         self._send("REWIND %s\n" % self._opt("rewind_s", "0.35"))
         # frysbilden som medelvärdet av bilderna inom +-blend/2: skjutbanans PRE är 3 bilder över ca 80 ms
         self._send("BLEND %s\n" % self._opt("rewind_blend_s", "0.09"))
+        if str(self._opt("kinect", "false")).lower() in ("1", "true", "yes", "ja"):
+            self._start_kinect(ws)
         print(f"[WORLDSCRIPT] startad i {window}: {demo} ({'worldscript.json' if self.cfg else 'standard'}); logg {self.log_path}", flush=True)
+
+    def _start_kinect(self, ws):
+        """Kinect-läsaren från WorldScript (fristående modul); utan Kinect eller libfreenect: ingen lutning."""
+        try:
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("kinect_lean", str(ws / "integrations" / "skjutbana" / "kinect_lean.py"))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            mirror = str(self._opt("kinect_mirror", "false")).lower() in ("1", "true", "yes", "ja")
+            self._kinect = mod.KinectLean(mirror=mirror).start()
+            print(f"[WORLDSCRIPT] Kinect: lutning på (spegelvänd {mirror})", flush=True)
+        except Exception as exc:
+            print(f"[WORLDSCRIPT] Kinect gick inte att starta: {exc!r}", flush=True)
+            self._kinect = None
+
+    def _send_lean(self):
+        k = self._kinect
+        if k is None or self.process is None:
+            return
+        now = time.monotonic()
+        if now - self._lean_sent < 0.05:
+            return
+        self._lean_sent = now
+        if k.value is not None:
+            self._send("LEAN %.2f\n" % k.value)
 
     def on_exit(self):
         from src.engine.input.hit_input import hit_input
         from src.engine.audio.audio_peak_detector import audio_peak_detector
         hit_input.unsubscribe(self._on_hit)
         audio_peak_detector.unsubscribe(self._on_audio_peak)
+        if self._kinect is not None:
+            self._kinect.stop()
+            self._kinect = None
         if self.object_mode:
             from src.engine.events import event_bus
             event_bus.unsubscribe(self._on_object_event)
@@ -426,6 +461,7 @@ class WorldScriptGame:
         self._take_ordinary()
         self._expire_waits()
         self._forward_test_holes()
+        self._send_lean()
         if self.process is not None and self.process.poll() is not None:
             print(f"[WORLDSCRIPT] avslutades: {self.process.returncode}", flush=True)
             from src.engine.scenes.menu import MenuScene

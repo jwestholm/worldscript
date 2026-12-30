@@ -64,8 +64,8 @@ Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspe
   | Ben | faller och kryper i en fjärdedel av farten. Räknas som en träff. Nästa träff fäller. | 150 |
   | Arm | armen lossnar, zombien går vidare. Räknas som en kroppsträff. | 100 |
 
-- **När zombien når fram:** den greppar dig, bilden blir röd och skakar, och du förlorar ett liv. Ett skott slår den
-  bakåt. Den gör det högst en gång per zombie. Du har 3 liv.
+- **När zombien når fram:** den greppar dig, bilden blir röd och skakar, och du förlorar ett liv. Sedan raglar den
+  bakåt ett par meter och kommer igen. Du har 3 liv.
 - **Förstörbart:** lådor, glas, porslin, lampor, skyltar och mannekänger. Poäng per sak. Kedjor som välter ger
   mer.
 - **Bonusföremål:** 2–3 tydliga föremål per väg (gula "räknelappar" från evakueringen), som ger en engångsbonus.
@@ -73,15 +73,23 @@ Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspe
 - **Mötesbonus:** zombien fälld utan att den nådde fram ger +200.
 - **Skjuta ut ljus:** lampor går sönder och rummet blir mörkare. Det är spännande, men svårare.
 
-## Vägval och Kinect
+## Vägval, kika och styrning
 
-- **Vid vägvalen** stannar kameran i cirka 6 s och visar två dörrar med skyltar.
-  - Luta överkroppen åt vänster eller höger och håll kvar 1 s. En mätare fylls på duken.
-  - Eller skjut på skylten.
-  - Utan val går spelet den förvalda vägen.
-- **Vid kikpunkter** kan man luta sig och glimta runt ett hörn: kameran flyttas cirka 30 cm.
-- **Kinect är av under möten och frysningar,** så att rekylen eller ett skott aldrig väljer väg av misstag.
-- Allt fungerar utan Kinect.
+- **Vid vägvalen** stannar kameran och visar de två vägarna längst ner i bilden.
+  - Luta dig tydligt åt vänster eller höger och håll kvar 1 s. En mätare fylls åt det hållet.
+  - Utan val går spelet den förvalda vägen efter cirka 8 s.
+- **Kika:** lutningen flyttar alltid kameran åt sidan, upp till 0,7 m vid full lutning, och vrider den lite. Man ser
+  runt hörn och bakom lådor och dörrkarmar.
+- **Vem styr:**
+  - Vid projektorn styr Kinect: adaptern skickar `LEAN` i värdprotokollet
+    (`integrations/skjutbana/kinect_lean.py`, `"kinect": true` i spelets worldscript.json).
+    - Läsaren jämför djupbilden med en tom bana, som sparas med `kinect_lean.py --calibrate`.
+    - Den mäter hur huvudet och axlarna flyttar sig åt sidan från där skytten ställde sig. ±22 cm är full lutning.
+  - På skärmen (buggtest) styr muspekaren: nära vänster eller höger kant lutar, mitten är fri för att sikta. Q och E
+    lutar också.
+- **Kinect är tyst under frysningen,** eftersom spelet står still då.
+- **Kamerans läge sparas med varje bild,** så att ett skott räknas från där kameran stod när det gick, även om man
+  lutade sig eller kameran var på väg.
 
 ## Banorna
 
@@ -97,14 +105,17 @@ vägvalen, zombierna (Z1, Z2 …), skrämslarna (!), det förstörbara och bonus
 Svårare nivåer: fler möten, kortare tid att skjuta, tunga zombier som tål 3 kroppsträffar, mörkare rum och glas
 som skymmer.
 
-## Grunden att bygga först
+## Grunden (byggd 30 december)
 
-- **Bana 1** som riktig WorldScript-värld:
-  - Rum med `building_shell` och `interior.furnish`, som i Säter men mindre.
-  - Rutten som en tur i segment ("rooms"), med stopp vid mötena.
-- **Spelet** `game.nattronden`:
-  - Utgår från FRAMRYCKNINGS fiender: kapselträff per kroppsdel, frysning med tillbakaspolning och `regions()` för
-    skjutbanan.
-  - Har en zombie-rigg (gång, fall, krypa, greppa) och turen som pausar vid mötena.
-- **Enkla skrämslar** ur Säters `haunt`: dörr, stol, ljus som slocknar.
-- Därefter skolan i skjutbanans meny, och provet med kameran som för de andra spelen.
+- **Bana 1** som riktig WorldScript-värld: `tools/mk_skolan.py` skriver `worlds/skolan.json` och `demo.json`.
+  - `--check` kontrollerar att rutten går genom dörrarna.
+  - Det är tio rum med `building.plan` och `interior.furnish`: nattbelysning, ficklampa och allt förstörbart.
+- **Spelet** `content/games/nattronden/game.gd` kör rutten steg för steg: gå, vänd, vänta, text, skrämsel, möte,
+  vägval och slut.
+- **Zombie-kind** `content/kinds/zombie`: jägarens rigg med haltande gång, armar framåt, krypande, grepp, knuff
+  bakåt och arm som lossnar.
+- **Speltest:** `tools/speltest.py` spelar igenom banan genom värdprotokollet och skjuter mot det spelet visar
+  (`REGIONS`), med valfritt sikte och lutning.
+- **Skjutbanan:** NATTRONDEN ligger i menyn (`assets/games/nattronden/worldscript.json`).
+
+Nästa: bana 2 och 3, ljud, fler skrämslar (dörrar som slår, ljud före varje zombie) och bonusföremålen.

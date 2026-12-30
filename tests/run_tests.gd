@@ -1269,7 +1269,7 @@ func _test_framryckning() -> void:
 	(g as Node).free()
 	# spelen i katalogen (typen game): demonas game_data följer spelets manifest
 	for pair: Array in [["game.framryckning", "res://demos/framryckning/demo.json"], ["game.pang", "res://demos/pang/demo.json"],
-			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"], ["game.framryckning", "res://demos/krigsstigen/demo.json"], ["game.framryckning", "res://demos/genererat/sater_fiender/demo.json"], ["game.pang", "res://demos/genererat/min_lagenhet/demo.json"], ["game.ballonger", "res://demos/ballonger/demo.json"], ["game.ballonger", "res://demos/genererat/vinterballonger/demo.json"], ["game.skjutprylar", "res://demos/skjutprylar/demo.json"], ["game.skjutprylar", "res://demos/genererat/vinterburkar/demo.json"], ["game.pryljakt", "res://demos/pryljakt/demo.json"], ["game.pryljakt", "res://demos/genererat/burkjakt/demo.json"]]:
+			["game.framryckning", "res://demos/genererat/tva_fiender/demo.json"], ["game.framryckning", "res://demos/krigsstigen/demo.json"], ["game.framryckning", "res://demos/genererat/sater_fiender/demo.json"], ["game.pang", "res://demos/genererat/min_lagenhet/demo.json"], ["game.ballonger", "res://demos/ballonger/demo.json"], ["game.ballonger", "res://demos/genererat/vinterballonger/demo.json"], ["game.skjutprylar", "res://demos/skjutprylar/demo.json"], ["game.skjutprylar", "res://demos/genererat/vinterburkar/demo.json"], ["game.pryljakt", "res://demos/pryljakt/demo.json"], ["game.pryljakt", "res://demos/genererat/burkjakt/demo.json"], ["game.nattronden", "res://demos/nattronden/demo.json"]]:
 		var gm: Dictionary = Catalog.shared().get_entry(String(pair[0]))
 		var dd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(pair[1])))
 		var errs := PackedStringArray()
@@ -1552,6 +1552,19 @@ func _test_host_protocol() -> void:
 	_ok(is_equal_approx(float(rs.get("blend_s")), 0.08), "BLEND sätter frysbildens medelvärdesspann (0,08 s)")
 	rs.call("handle", "DOTS CLEAR")
 	_ok((rs.get("_dot_d") as Array).is_empty() and (rs.get("_dots") as Array).is_empty(), "DOTS CLEAR tömmer hål och mörkhet")
+	rs.call("handle", "LEAN -0.6")
+	_ok(is_equal_approx(float(rs.get("lean")), -0.6) and float(rs.get("lean_at")) > -50.0, "LEAN sparar lutningen och när den kom")
+	rs.call("handle", "LEAN 7")
+	_ok(is_equal_approx(float(rs.get("lean")), 1.0), "LEAN begränsas till -1..1")
+	var st: Array = rs.get("_slot_t")
+	var sc: Array = rs.get("_slot_cam")
+	for k: int in 3:
+		st.append(10.0 + 0.1 * k)
+		sc.append(Transform3D(Basis.IDENTITY, Vector3(float(k), 0, 0)))
+	var xf: Variant = rs.call("_cam_at", 10.12)
+	_ok(xf != null and is_equal_approx((xf as Transform3D).origin.x, 1.0), "kamerans läge när skottet gick: den sparade bild som är närmast (10,1 s)")
+	st.clear()
+	sc.clear()
 	rs.set("_dot_ctl", null)
 	dctl.free()
 	rs.set("main", null)

@@ -29,6 +29,7 @@ processen över stdin/stdout. Inget nätverk används (kontraktet: inget nätver
 | `REWIND <s>` | hur långt före skottet den frysta bilden är (standard 0,28 som skjutbanans skyttegrav; 0 = bilden när skottet kom fram) |
 | `BLEND <s>` | frysbilden som medelvärdet av de sparade bilderna inom ±s/2 kring REWIND (0 = en bild). Värdens kamera jämför med flera bilder före skottet; ett medelvärde ligger alltid mellan dem, så rörelse blir inget mörkt "hål" |
 | `KEY <namn>` | en tangent från värdens fönster (LEFT, RIGHT, UP, DOWN, ENTER, SPACE, ...) |
+| `LEAN <v>` | skyttens lutning, -1 (vänster) till 1 (höger), t.ex. från en Kinect. Spel som läser den (NATTRONDEN: vägval och kika runt hörn) tar den som färsk i 1 s; annars styr muspekaren |
 | `DOT <x> <y> <b> <h> [r] [d]` | ett mörkt testhål (värdens projicerade provskott) överst i bilden, över frysbilden, som ett hål i duken; d = hur mörkt (0–1, andel svart över bilden), utan d helmörkt |
 | `DOTS CLEAR` | tar bort testhålen |
 | `MISS [id]` | ett skott som inte träffade något av spelets mål (värden avgjorde det mot `REGIONS`, t.ex. skjutbanans objektfråga): spelet räknar en bom, världen skjuts inte; köas som `HIT` under frysningen |
@@ -77,6 +78,9 @@ ständiga animationerna (tv:n står på sjön, inga moln, beloppen står still).
 bildpunkt ändras mellan två bilder när ingen skjuter. Efter en träff (mätt i PANG2!): stilla efter 1 s
 (tv:n) till 2 s (väggen: puts och damm faller); spelet låter kronbeloppen stå still i värdläge (rörlig text med
 mörk kontur liknar hål). Hur väl det fungerar med riktiga skott och kamerans fördröjning ska provas på banan.
+Kamerans läge sparas med varje bild. Träffen räknas från där kameran stod när skottet gick (smällens ålder plus
+LAG, samma tid som spelets fiender prövas mot), inte där den står när träffen kommer. Det gäller när kameran rör sig
+(rälsspel, lutning).
 
 **Rörliga mål (LAG):** en `HIT` efter `SHOT` bär skottets ålder (SHOT:s ålder + `LAG`, projektorns fördröjning,
 standard 0,05 s) till `main.shoot_at(..., age_s)` och spelets `intercept(origin, riktning, age_s)`. FRAMRYCKNING

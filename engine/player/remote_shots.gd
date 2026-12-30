@@ -39,7 +39,7 @@ var lag_s := 0.05
 var _shot_age := 0.0 # senaste SHOT:s ålder (tid från smällen till att den kom fram)
 const RING_S := 0.9
 const RING_STEP_S := 0.03
-var _ring: Array = [] # [klocka, Image]
+var _ring: Array = [] # [klocka, Image, kamerans Transform3D eller null]
 var _last_grab := -1.0
 var _layer: CanvasLayer = null
 var _still: TextureRect = null
@@ -65,6 +65,13 @@ var _quit := false
 var _said_playable := false
 var _regions_line := ""
 var _regions_t := 0.0
+## Lutning från värden (LEAN v, -1 vänster .. 1 höger; t.ex. Kinect): spelet läser lean och hur färsk den är.
+var lean := 0.0
+var lean_at := -100.0
+## Kamerans läge för varje sparad bild: träffen räknas från där kameran stod när skottet gick (smällens ålder, som
+## spelets fiender), inte där den står när träffen kommer (kameran kan röra sig: rälsspel, lutning).
+var _slot_cam: Array = []
+var _freeze_clock := 0.0
 
 
 func setup(main_node: Node) -> void:
@@ -167,7 +174,8 @@ func handle(ln: String) -> void:
 				# efter SHOT; en träff utan SHOT (simulerad) gäller spelet som det är
 				var age := _shot_age + lag_s if _frozen_until > 0.0 else 0.0
 				_pending.append([float(a[1]), float(a[2]), maxf(float(a[3]), 1.0), maxf(float(a[4]), 1.0),
-					a[5] if a.size() > 5 else "", a.size() > 6 and a[6] == "1", age])
+					a[5] if a.size() > 5 else "", a.size() > 6 and a[6] == "1", age, false,
+					_cam_at(_freeze_clock - age) if _frozen_until > 0.0 else null])
 		"MISS":
 			# värden vet att skottet gick men att det inte träffade något mål (skjutbanans objektfråga): spelet
 			# räknar skottet (en bom) utan att världen skjuts någonstans
@@ -187,6 +195,10 @@ func handle(ln: String) -> void:
 		"KEY":
 			if a.size() > 1:
 				_key(a[1])
+		"LEAN":
+			if a.size() > 1:
+				lean = clampf(float(a[1]), -1.0, 1.0)
+				lean_at = _clock
 		"DOT":
 			if a.size() >= 5:
 				_dots.append(Vector4(float(a[1]), float(a[2]), maxf(float(a[3]), 1.0), maxf(float(a[4]), 1.0)))
@@ -241,6 +253,7 @@ func _freeze(t: float, age: float = 0.0) -> void:
 		return
 	if _frozen_until < 0.0:
 		get_tree().paused = true
+		_freeze_clock = _clock
 		var shown := _rewound(_clock - age - rewind_s)
 		print("[WS] FROZEN %.3f at %d rewind %.0f ms (bildkopia %.1f ms)" % [t, Time.get_ticks_msec(), shown * 1000.0, grab_ms])
 	_frozen_until = _clock + freeze_s
@@ -316,7 +329,7 @@ func _grab() -> void:
 	if rd == null:
 		var img := get_viewport().get_texture().get_image()
 		if img != null:
-			_keep(_clock, img)
+			_keep(_clock, img, _cam_xf())
 		grab_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 		return
 	var src := RenderingServer.texture_get_rd_texture(get_viewport().get_texture().get_rid())
@@ -339,11 +352,33 @@ func _grab() -> void:
 				return
 			_slots.append(t)
 			_slot_t.append(-100.0)
+			_slot_cam.append(null)
 	var k := _next_slot
 	_next_slot = (_next_slot + 1) % _slots.size()
 	_slot_t[k] = _clock
+	_slot_cam[k] = _cam_xf()
 	RenderingServer.call_on_render_thread(_copy.bind(src, _slots[k] as RID, _slot_w, _slot_h))
 	grab_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+
+
+func _cam_xf() -> Variant:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return cam.global_transform if cam != null else null
+
+
+## Kamerans läge vid klockslaget (den sparade bild som är närmast); null utan sparade bilder.
+func _cam_at(at: float) -> Variant:
+	var best: Variant = null
+	var bd := INF
+	for i: int in mini(_slot_t.size(), _slot_cam.size()):
+		if float(_slot_t[i]) > -50.0 and _slot_cam[i] != null and absf(float(_slot_t[i]) - at) < bd:
+			bd = absf(float(_slot_t[i]) - at)
+			best = _slot_cam[i]
+	for r: Array in _ring:
+		if r.size() > 2 and r[2] != null and absf(float(r[0]) - at) < bd:
+			bd = absf(float(r[0]) - at)
+			best = r[2]
+	return best
 
 
 func _copy(src: RID, dst: RID, w: int, h: int) -> void:
@@ -359,11 +394,12 @@ func _free_slots() -> void:
 			rd.free_rid(t)
 	_slots.clear()
 	_slot_t.clear()
+	_slot_cam.clear()
 	_next_slot = 0
 
 
-func _keep(at: float, img: Image) -> void:
-	_ring.append([at, img])
+func _keep(at: float, img: Image, xf: Variant = null) -> void:
+	_ring.append([at, img, xf])
 	while not _ring.is_empty() and _clock - float((_ring[0] as Array)[0]) > RING_S:
 		_ring.pop_front()
 
@@ -397,7 +433,15 @@ func _fire(p: Array) -> void:
 		return
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var screen := Vector2(float(p[0]) / float(p[2]) * size.x, float(p[1]) / float(p[3]) * size.y)
+	# kameran där den stod när skottet gick (bara för strålen; spelet flyttar den igen nästa bildruta)
+	var cam := get_viewport().get_camera_3d()
+	var live: Variant = null
+	if cam != null and p.size() > 8 and p[8] != null:
+		live = cam.global_transform
+		cam.global_transform = p[8]
 	var hit: Dictionary = main.call("shoot_at", screen, true, float(p[6]) if p.size() > 6 else 0.0)
+	if live != null:
+		cam.global_transform = live
 	var what := "-"
 	if not hit.is_empty():
 		what = "%s/%s" % [String(hit.get("kind", "")), String(hit.get("material", ""))]
