@@ -594,13 +594,25 @@ class WorldScriptGame:
         cv2.fillPoly(mk, [np.array([[p[0] - x0, p[1] - y0] for p in pts], np.int32)], 1)
         mk = cv2.erode(mk, np.ones((21, 21), np.uint8)).astype(bool)
         loc = np.where(mk, img - cv2.GaussianBlur(img, (0, 0), 9), 0.0)
+        base = loc.copy()
         out = []
-        while len(out) < n_max:
+        tries = 0
+        while len(out) < n_max and tries < 200:
+            tries += 1
             yy, xx = np.unravel_index(int(loc.argmin()), loc.shape)
             d = -float(loc[yy, xx])
             if d < 2.0:
                 break
-            loc[max(0, yy - 25):yy + 25, max(0, xx - 25):xx + 25] = 0.0
+            # bara själva fläcken spärras (två hål kan sitta tätt: 30/12 missades ett hål 25 punkter från ett annat)
+            loc[max(0, yy - 7):yy + 8, max(0, xx - 7):xx + 8] = 0.0
+            # formen vid halva djupet: ett hål är litet och runt; en tejpkant eller en bokstav är avlång
+            a0, b0 = max(0, yy - 20), max(0, xx - 20)
+            win = (base[a0:yy + 21, b0:xx + 21] < -d / 2).astype(np.uint8)
+            n_, lab_, st_, _ = cv2.connectedComponentsWithStats(win)
+            k_ = lab_[yy - a0, xx - b0]
+            bw, bh = int(st_[k_][2]), int(st_[k_][3])
+            if max(bw, bh) > 14 or max(bw, bh) > 2.5 * max(1, min(bw, bh)):
+                continue
             g = _camera_to_game(float(xx + x0), float(yy + y0))
             if g is not None and 0 <= g[0] <= w and 0 <= g[1] <= h:
                 out.append((float(g[0]), float(g[1]), d))
