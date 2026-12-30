@@ -83,7 +83,9 @@ använder, så skjutbanans kalibrering, kamera och detektor är orörda.
     −0,145 och −0,139 s mot PRE −0,147 och −0,155, alltså mitt i.
   - **Ny standard: 0,35 s och medelvärde 0,09 s** (alla sex `worldscript.json` och adapterns standard). Hela kontrollen
     på alla sex spelen (10:46–11:01): 47/48 prickar, 0/96 falska träffar. Jämför med 0,28 (45/48, 2/96) och 0,38
-    (46/48, 1/96).
+    (46/48, 1/96). Fyra omgångar till av FRAMRYCKNING (11:02–11:19): 0/128 falska träffar och 64/64 prickar. Totalt i
+    FRAMRYCKNING med det nya läget: 0/208 falska och 103/104 prickar, mot 6/160 med 0,38 utan medelvärde
+    (Fishers exakta test, ensidigt, p ≈ 0,006).
 - **Godots bildkö (`--present mailbox`) gav ingen mätbar vinst.** Bildmatchningen flyttade sig cirka 10 ms. I POP
   syntes frysbilden 0,2 s senare, med en falsk träff och två missade prickar, troligen för att grafikkortet ritar så
   fort det kan. Av som standard.
