@@ -124,6 +124,34 @@ class WorldScriptGame:
         wp = str(self._opt("weapon_profile", "")).strip().lower()
         if wp:
             self.weapon_profile = wp
+        # skanningen (scan): efter varje skott sveper skjutbanans grå rand över spelytan och jämför med förra svepet,
+        # så att ett nytt hål syns även där spelbilden är mörk (en mörk zombie: hålet syns inte i spelbilden).
+        # Randen ritas av skjutbanan ovanpå Godot-fönstret (x11_overlay: värdens fönster överst, bortklippt utom
+        # randen); WorldScript står fryst med VHS-utseende och paussymbol medan den pågår (SCAN/HOLD), och ett nytt
+        # hål som skanningen hittar blir träffen när den vanliga vägen inte hittade något.
+        self.scan = str(self._opt("scan", "false")).lower() in ("1", "true", "yes", "ja")
+        self._overlay = None
+        self._shot = None             # senaste skottet: peak, hit (vanliga vägen skickade HIT), scan_on, done
+        self._scan_seq = 0
+        self._scan_known: list = []   # spelpunkter för hål som redan avgjorts (räknas inte igen)
+        self._hold_sent = 0.0
+        if self.scan:
+            self.illum_assist = "scan"
+            self.illum_settle_s = float(self._opt("scan_settle_s", "0.6"))
+            self.illum_ignore_scanner_events = True
+            self.illum_diagnostics = False
+            self.illum_scan_s = float(self._opt("scan_s", "0.65"))
+            self.illum_scan_band = float(self._opt("scan_band", "0.85"))
+            self.illum_level = int(self._opt("scan_level", "200"))
+            self.illum_select_margin = float(self._opt("scan_margin", "0.045"))
+            self.illum_edge_margin_px = 6
+
+    # skanningens krav på ett hål (som skjutbanans PANG: ett riktigt hål är nästan svart under randen)
+    SCAN_MIN_DARKENING = 0.15
+    SCAN_MAX_MASS = 30.0
+
+    def illum_wants_measure(self, peak_ts):
+        return True   # varje skott skannas (pausen är en del av spelet; referensen hålls aktuell)
 
     # ---------------------------------------------------------------- livscykel
     def on_enter(self):
@@ -223,8 +251,12 @@ class WorldScriptGame:
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             mirror = str(self._opt("kinect_mirror", "false")).lower() in ("1", "true", "yes", "ja")
-            self._kinect = mod.KinectLean(mirror=mirror).start()
-            print(f"[WORLDSCRIPT] Kinect: lutning på (spegelvänd {mirror})", flush=True)
+            # kinect_mode "lean" (lutning mot där man ställde sig) eller "position" (höger/vänster om kinect_center_m,
+            # t.ex. i en dörröppning); en arm rakt ut åt sidan väljer alltid det hållet
+            kmode = str(self._opt("kinect_mode", "lean")).strip().lower()
+            center = float(self._opt("kinect_center_m", "0") or 0.0)
+            self._kinect = mod.KinectLean(mirror=mirror, mode=kmode, center_m=center).start()
+            print(f"[WORLDSCRIPT] Kinect: {kmode} på (spegelvänd {mirror}, mitt {center:+.2f} m)", flush=True)
         except Exception as exc:
             print(f"[WORLDSCRIPT] Kinect gick inte att starta: {exc!r}", flush=True)
             self._kinect = None
@@ -248,6 +280,9 @@ class WorldScriptGame:
         if self._kinect is not None:
             self._kinect.stop()
             self._kinect = None
+        if self._overlay is not None:
+            self._overlay.stop()
+            self._overlay = None
         if self.object_mode:
             from src.engine.events import event_bus
             event_bus.unsubscribe(self._on_object_event)
@@ -284,6 +319,8 @@ class WorldScriptGame:
             t = time.time()
         age = min(max(time.time() - t, 0.0), 0.4)
         self._send(f"SHOT {t:.6f} {age:.4f}\n")
+        if self.scan and (self._shot is None or t - self._shot["peak"] > 0.6):
+            self._shot = dict(peak=t, hit=False, scan_on=False, done=False)
 
     def _on_hit(self, hit):
         gx = float(getattr(hit, "game_x", -1.0))
@@ -302,6 +339,12 @@ class WorldScriptGame:
                 pass
             print(f"[WORLDSCRIPT] vanlig träff {gx:.1f},{gy:.1f} (jämförelse, objektfrågan avgör)", flush=True)
             return
+        sh = self._shot
+        if sh is not None and not getattr(hit, "is_simulated", False):
+            if sh.get("scan_hit"):
+                return   # skanningen har redan gett skottets träff
+            sh["hit"] = True
+            self._scan_known.append((gx, gy))
         self.hits_sent += 1
         sid = getattr(hit, "shot_id", None) or f"h{self.hits_sent}"
         sim = 1 if getattr(hit, "is_simulated", False) else 0
@@ -455,6 +498,8 @@ class WorldScriptGame:
                 break
             if ev.startswith("PLAYABLE"):
                 self.playable = True
+                if self.scan and self._overlay is None:
+                    self._start_overlay()
             elif ev.startswith("HIT") or ev.startswith("MISS"):
                 print(f"[WORLDSCRIPT] {ev}", flush=True)
             elif ev.startswith("REGIONS"):
@@ -467,6 +512,8 @@ class WorldScriptGame:
                 break
         self._take_ordinary()
         self._expire_waits()
+        if self.scan:
+            self._scan_step()
         self._forward_test_holes()
         self._send_lean()
         if self.process is not None and self.process.poll() is not None:
@@ -474,6 +521,90 @@ class WorldScriptGame:
             from src.engine.scenes.menu import MenuScene
             return SceneSwitch(MenuScene())
         return None
+
+    # ---------------------------------------------------------------- skanningen
+    def _start_overlay(self):
+        try:
+            import importlib.util
+            ws = Path(self._opt("dir", "/home/jw/worldscript"))
+            spec = importlib.util.spec_from_file_location("x11_overlay", str(ws / "integrations" / "skjutbana" / "x11_overlay.py"))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            self._overlay = mod.Overlay(pygame.display.get_wm_info()["window"]).start()
+            print(f"[WORLDSCRIPT] skanningsranden ovanpå WorldScript: {'på' if self._overlay.ok else 'X11 saknas'}", flush=True)
+        except Exception as exc:
+            print(f"[WORLDSCRIPT] fönsterformen gick inte: {exc!r}", flush=True)
+            self._overlay = None
+
+    def _band_rect(self):
+        """Randens rader just nu (samma geometri som skjutbanans illum_assist), i fönstrets bildpunkter, med marginal."""
+        try:
+            from src.engine.illum_assist import illum_assist, SCAN_BAND, SCAN_S
+        except Exception:
+            return None
+        info = illum_assist.pass_info or {}
+        if illum_assist.state != "pass" or info.get("mode") != "scan":
+            return None
+        rx, ry, rw, rh = info.get("rect") or (0.0, 0.0, self.viewport.width, self.viewport.height)
+        band = info.get("band", SCAN_BAND) * rh
+        u = min(1.0, max(0.0, (time.time() - illum_assist.t0) / info.get("scan_s", SCAN_S)))
+        if info.get("_u") is not None:
+            u = max(u, float(info["_u"]))
+        c = self.viewport.top + ry - band / 2 + (rh + band) * u
+        pad = 0.12 * band
+        y0, y1 = max(self.viewport.top + ry, c - band / 2 - pad), min(self.viewport.top + ry + rh, c + band / 2 + pad)
+        if y1 <= y0:
+            return None
+        return (self.viewport.left + rx, y0, rw, y1 - y0)
+
+    def _scan_step(self):
+        try:
+            from src.engine.illum_assist import illum_assist
+        except Exception:
+            return
+        sh = self._shot
+        if sh is None or sh["done"]:
+            return
+        now = time.time()
+        info = illum_assist.pass_info or {}
+        if (not sh["scan_on"] and illum_assist.state in ("pass", "processing") and info.get("kind") == "measure"
+                and abs(float(info.get("peak_ts") or 0.0) - sh["peak"]) < 0.6):
+            sh["scan_on"] = True
+            self._send(f"SCAN 1 {int(sh['peak'] * 1000) % 100000}\n")
+        try:
+            busy = illum_assist.working_on(sh["peak"], tol=0.6)
+        except Exception:
+            busy = False
+        waiting = busy or now - sh["peak"] < self.illum_settle_s + 0.4
+        if waiting and now - sh["peak"] < 6.0 and now - self._hold_sent > 0.15:
+            self._hold_sent = now
+            self._send("HOLD 0.5\n")   # frysbilden står kvar medan skanningen pågår
+        self._scan_seq, results = illum_assist.results_since(self._scan_seq)
+        found = next((r for r in results if r.get("kind") == "measure" and r.get("peak_ts")
+                      and abs(float(r["peak_ts"]) - sh["peak"]) <= 0.6), None)
+        if found is None and waiting and now - sh["peak"] < 8.0:
+            return
+        sh["done"] = True
+        if sh["scan_on"]:
+            self._send("SCAN 0\n")
+        if found is None:
+            return
+        valid = bool(found.get("valid") and not found.get("error"))
+        cands = [h for h in (found.get("holes") or []) if h.get("game_xy") and valid
+                 and float(h.get("peak") or 0.0) >= self.SCAN_MIN_DARKENING and float(h.get("mass") or 0.0) <= self.SCAN_MAX_MASS
+                 and all((h["game_xy"][0] - a) ** 2 + (h["game_xy"][1] - b) ** 2 > 36 for a, b in self._scan_known)]
+        cands.sort(key=lambda h: -float(h.get("peak") or 0.0))
+        print(f"[WORLDSCRIPT] skanningen: giltig {valid}, hål {[(round(h['game_xy'][0]), round(h['game_xy'][1]), round(float(h.get('peak') or 0), 2)) for h in cands[:3]]}"
+              f" (vanliga vägen {'träff' if sh['hit'] else 'inget'})", flush=True)
+        if not cands:
+            return
+        x, y = float(cands[0]["game_xy"][0]), float(cands[0]["game_xy"][1])
+        self._scan_known.append((x, y))
+        if sh["hit"]:
+            return
+        sh["scan_hit"] = True
+        self.hits_sent += 1
+        self._send(f"HIT {x:.2f} {y:.2f} {self.viewport.width} {self.viewport.height} s{self.hits_sent} 0\n")
 
     def _forward_test_holes(self):
         """Skjutbanans projicerade provskott (automations-API:ts testShot) ritas i skjutbanans fönster, som ligger
@@ -540,6 +671,27 @@ class WorldScriptGame:
             screen.blit(surface, (self.viewport.left + 20, self.viewport.top + 30))
         if self.motion_regions and self._motion_hist:
             self._draw_motion(screen)
+        if self._overlay is not None:
+            r = self._band_rect()
+            if r is not None:
+                self._draw_band_noise(screen, r)
+            self._overlay.set_rects(() if r is None else (r,))
+
+    def _draw_band_noise(self, screen, r):
+        """Under randen (som skjutbanan ritar ovanpå): VHS-brus i kanterna, olika för varje skott och bildruta.
+        Randens mitt täcker det helt; bara kanterna och marginalen syns."""
+        import random
+        x, y, w, h = (int(round(v)) for v in r)
+        seed = int((self._shot or {}).get("peak", 0.0) * 1000)
+        rnd = random.Random(seed * 7919 + pygame.time.get_ticks() // 50)
+        screen.fill((10, 14, 10), (x, y, w, h))
+        hue = random.Random(seed).choice(((90, 200, 110), (150, 210, 160), (200, 190, 120), (140, 170, 220)))
+        for _ in range(26):
+            yy = y + rnd.randrange(max(1, h))
+            xx = x + rnd.randrange(max(1, w))
+            ln = rnd.randrange(20, max(21, w // 2))
+            k = rnd.uniform(0.3, 1.0)
+            pygame.draw.line(screen, tuple(int(c * k) for c in hue), (xx, yy), (min(x + w, xx + ln), yy), rnd.choice((1, 1, 2)))
 
     def _draw_motion(self, screen):
         """Målens konturer som de såg ut motion_delay_s sedan, under WorldScript-fönstret (kameran ser dem inte):

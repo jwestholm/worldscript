@@ -110,6 +110,7 @@ var _voice: AudioStreamPlayer = null
 var _black: ColorRect = null
 var _pitch := 0.0      # blicken upp/ned (radianer; turn-stegets "pitch" i grader)
 var _pitch_from := 0.0
+var _eyes_t := 0.0     # så länge en vaken zombie syns i bild (s); blicken står still då
 var _down := 0.0       # blicken ned mot en krypare nära fötterna (annars är den under bildens nederkant)
 var _later: Array = [] # [klocka, roll, punkt, db]: ljud som spelas senare (knackningarna)
 var _kicked := {} # entitet -> klockan när den sparkades (sparka inte samma sak varje bildruta)
@@ -597,6 +598,7 @@ func _begin() -> void:
 		_black.color.a = 0.0
 	_pitch = 0.0
 	_down = 0.0
+	_eyes_t = 0.0
 	_hold = 0.0
 	_later = []
 	_topple_hits = {}
@@ -677,7 +679,13 @@ func _run_steps(delta: float) -> void:
 			th["chase"] = false
 			_log("THREAT_GIVEUP zombie/%d" % zombies.find(th))
 			th = {}
-	if not th.is_empty() and (s.has("go") or s.has("turn") or s.has("wait")):
+	# en vaken zombie i bild: man står still och blicken vrids inte (den man siktar på får inte glida ur bild,
+	# och den ska kunna komma in från sidan). Står den kvar i bild utan att komma (fast) i 6 s går rutten vidare.
+	_eyes_t = _eyes_t + delta if _enemy_in_view() else 0.0
+	if _eyes_t > 0.0 and _eyes_t < 6.0 and (s.has("go") or s.has("turn")):
+		return
+	if not th.is_empty() and _eyes_t <= 0.0 and (s.has("go") or s.has("turn") or s.has("wait")):
+		# anfaller den utanför bild (bakifrån): man vänder sig bara tills den syns i bildkanten, inte mot den
 		var tp: Vector2 = th["pos"]
 		var want := atan2(tp.x - _sp.x, tp.y - _sp.y)
 		var a := _turn(atan2(_dir.x, _dir.y), want, 2.2 * delta)
@@ -734,6 +742,24 @@ func _run_steps(delta: float) -> void:
 			_next(false)
 	else:
 		_next()
+
+
+## Syns en vaken zombie i bild? (mitten av kroppen inom bilden, inte skymd enligt senaste strålen)
+func _enemy_in_view() -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var vr := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).grow(-20.0)
+	for z: Dictionary in zombies:
+		if not _alive(z) or not String(z["state"]) in ACTIVE or not (z["node"] as Node3D).visible:
+			continue
+		var low := String(z["state"]) in ["crawl", "trip"] or bool(z.get("crawling", false))
+		var c := (z["node"] as Node3D).global_position + Vector3.UP * (0.3 if low else 1.1)
+		if cam.is_position_behind(c) or not vr.has_point(cam.unproject_position(c)):
+			continue
+		if bool(z.get("seen", true)):
+			return true
+	return false
 
 
 ## Närmaste zombie som anfaller men inte hör till stegets möte (den som stegets möte väntar på tar mötet hand om).
@@ -807,6 +833,8 @@ func _place_camera(delta: float) -> void:
 	var s0: Dictionary = _steps[_si] if _si < _steps.size() else {}
 	var still := not (s0.has("go") or s0.has("turn"))
 	var want := clampf(_lean * float(data.get("peek_m", 0.7)), -_room_l, _room_r) if still else 0.0
+	if _eyes_t > 0.0 and _eyes_t < 6.0:
+		want = _peek # man rör sig när man siktar: kikandet står still medan en zombie syns
 	_peek = move_toward(_peek, want, 1.6 * maxf(delta, 0.0))
 	var peek := _peek
 	var yaw_off := -(_peek / maxf(float(data.get("peek_m", 0.7)), 0.01)) * deg_to_rad(float(data.get("peek_deg", 7.0)))

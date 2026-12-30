@@ -4,11 +4,15 @@
 Djupbilden jämförs med en tom bana (bakgrunden, sparad med --calibrate): det som är närmare än bakgrunden är
 skytten. Huvudets och axlarnas sidoläge (översta delen av skytten) mäts i meter mot där det var när skytten
 ställde sig (de första ~1,5 s); +-0,22 m är full lutning. Att kliva åt sidan räknas också (huvudet flyttar sig).
+Ställningsläget (mode="position"): var man står mot en fast mittlinje (center_m, meter i sidled från Kinectens
+mittlinje), t.ex. till höger eller vänster i en dörröppning: +-0,12 m ingenting, 0,35 m fullt.
+En arm rakt ut åt sidan (handen minst 0,55 m från huvudets sidoläge) väljer alltid det hållet, i båda lägena.
 
     python3 kinect_lean.py --calibrate      banan tom: spara bakgrunden (~/.cache/worldscript/kinect_bg.npy)
     python3 kinect_lean.py --print          skriv lutningen löpande (prova att luta dig)
     python3 kinect_lean.py --png fil.png    spara djupbilden med skytten markerad
     --mirror                                Kinect står framför skytten och tittar mot den (spegelvänt)
+    --position                              ställningsläget (var man står, inte hur man lutar)
 
 I adaptern: KinectLean(mirror=...).start(); .value är senaste lutningen eller None (ingen skytt, ingen Kinect).
 Kräver libfreenect (libfreenect_sync.so) och numpy; utan dem är .value alltid None.
@@ -31,6 +35,9 @@ FX = 594.0  # djupkamerans brännvidd i bildpunkter (640x480)
 STEP = 4    # var 4:e bildpunkt (160x120)
 FULL_M = 0.22
 DEAD_M = 0.03
+POS_FULL_M = 0.35
+POS_DEAD_M = 0.12
+ARM_M = 0.55
 
 
 def _lib():
@@ -83,9 +90,31 @@ def head_x(mask, d):
     return float(np.median((cols - 319.5) * z / FX))
 
 
+def arm_side(mask, d, hx):
+    """-1/1 när en arm sträcks rakt ut åt det hållet (axel- till midjehöjd), annars 0."""
+    rows = np.where(mask.any(axis=1))[0]
+    if hx is None or len(rows) < 25:
+        return 0
+    top, bottom = rows[0], rows[-1]
+    a, b = top + (bottom - top) * 15 // 100, top + (bottom - top) * 55 // 100
+    ys, xs = np.nonzero(mask[a:b])
+    if len(xs) < 40:
+        return 0
+    z = d[a:b][ys, xs] / 1000.0
+    xm = (xs * STEP + STEP / 2 - 319.5) * z / FX
+    lo, hi = np.percentile(xm, 1), np.percentile(xm, 99)
+    if hi - hx > ARM_M and hx - lo < ARM_M:
+        return 1
+    if hx - lo > ARM_M and hi - hx < ARM_M:
+        return -1
+    return 0
+
+
 class KinectLean:
-    def __init__(self, mirror: bool = False, bg_path: str = BG_PATH):
+    def __init__(self, mirror: bool = False, bg_path: str = BG_PATH, mode: str = "lean", center_m: float = 0.0):
         self.mirror = mirror
+        self.mode = mode
+        self.center_m = center_m
         self.value = None
         self.at = 0.0
         self._bg = np.load(bg_path) if np is not None and os.path.exists(bg_path) else None
@@ -116,6 +145,19 @@ class KinectLean:
             self.value = None
             return None
         self._lost_t = now
+        arm = arm_side(mask, dd, x)
+        if arm:
+            self.value = float(-arm if self.mirror else arm)
+            self.at = now
+            return self.value
+        if self.mode == "position":
+            dx = x - self.center_m
+            if self.mirror:
+                dx = -dx
+            v = 0.0 if abs(dx) < POS_DEAD_M else max(-1.0, min(1.0, (dx - POS_DEAD_M * np.sign(dx)) / (POS_FULL_M - POS_DEAD_M)))
+            self.value = float(v)
+            self.at = now
+            return self.value
         if self._base is None:
             self._base_samples.append(x)
             if len(self._base_samples) >= 40:
@@ -155,6 +197,7 @@ def main():
         print("libfreenect_sync saknas")
         return 1
     mirror = "--mirror" in sys.argv
+    mode = "position" if "--position" in sys.argv else "lean"
     try:
         if "--calibrate" in sys.argv:
             frames = [f for f in (grab(lib) for _ in range(30)) if f is not None]
@@ -180,7 +223,7 @@ def main():
             Image.fromarray(rgb).resize((640, 480), Image.NEAREST).save(out)
             print(f"sparad {out}: skytten {int(mask.sum())} punkter, huvud x {head_x(mask, dd)}")
             return 0
-        k = KinectLean(mirror=mirror)
+        k = KinectLean(mirror=mirror, mode=mode)
         t0 = time.monotonic()
         while time.monotonic() - t0 < float(os.environ.get("KINECT_PRINT_S", "60")):
             d = grab(lib)

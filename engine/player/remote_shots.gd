@@ -22,6 +22,10 @@ extends Node
 ##                                  skjutbanans objektfråga mot REGIONS): spelet räknar en bom, världen skjuts inte
 ##   LAG <s>                        projektorns visningsfördröjning (0,05): en träff efter SHOT prövas mot spelets läge
 ##                                  när skottet gick (SHOT:s ålder + LAG), för spel med rörliga mål (spelets intercept)
+##   SCAN 1 <frö> / SCAN 0          värden söker hålen (t.ex. skjutbanans grå skanningsrand ovanpå fönstret): den
+##                                  frysta bilden blir ett pausat VHS-band (olika för varje frö), en paussymbol i
+##                                  högra hörnet och ett lågt knaster; bara utseende, bilden under ändras inte annars
+##   HOLD <s>                       frysningen står kvar minst så här länge till (medan värden söker)
 ##   QUIT                           avslutar
 ## Svar på stdout: "[WS] READY", "[WS] HIT <id> <träffat> <u>,<v>" (punkten som andel av fönstret), "[WS] FROZEN <t>",
 ## "[WS] THAWED" (fler i docs/host-protocol.md).
@@ -77,6 +81,21 @@ var lean_at := -100.0
 ## spelets fiender), inte där den står när träffen kommer (kameran kan röra sig: rälsspel, lutning).
 var _slot_cam: Array = []
 var _freeze_clock := 0.0
+# skanningens utseende (SCAN): VHS-lagret, paussymbolen och knastret
+const SCAN_TINTS := [Vector3(0.55, 1.2, 0.6), Vector3(0.5, 1.15, 0.75), Vector3(0.75, 1.1, 0.55), Vector3(0.85, 0.95, 1.1), Vector3(0.45, 1.25, 0.5)]
+var _scan_on := false
+var _scan_until := -1.0
+var _scan_rng := RandomNumberGenerator.new()
+var _fx: ColorRect = null
+var _fx_mat: ShaderMaterial = null
+var _pause_ctl: Control = null
+var _crackle: AudioStreamPlayer = null
+var _crackle_pb: AudioStreamGeneratorPlayback = null
+var _blip_left := 0
+var _blip_f := 1000.0
+var _burst := 0.0
+var _hiss := 0.0
+var scan_db := -20.0
 
 
 func setup(main_node: Node) -> void:
@@ -91,8 +110,25 @@ func setup(main_node: Node) -> void:
 	_still.visible = false
 	_layer.add_child(_still)
 	add_child(_layer)
+	var fl := CanvasLayer.new()
+	fl.layer = 129 # skanningen: över frysbilden, under testhålen
+	_fx = ColorRect.new()
+	_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fx_mat = ShaderMaterial.new()
+	_fx_mat.shader = load("res://engine/presentation/shaders/scan_vhs.gdshader") as Shader
+	_fx.material = _fx_mat
+	_fx.visible = false
+	fl.add_child(_fx)
+	_pause_ctl = Control.new()
+	_pause_ctl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause_ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pause_ctl.draw.connect(_draw_pause)
+	_pause_ctl.visible = false
+	fl.add_child(_pause_ctl)
+	add_child(fl)
 	var dl := CanvasLayer.new()
-	dl.layer = 129 # över frysbilden och färglagret: ett hål i duken syns alltid
+	dl.layer = 130 # över frysbilden, skanningen och färglagret: ett hål i duken syns alltid
 	_dot_ctl = Control.new()
 	_dot_ctl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dot_ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -129,6 +165,12 @@ func _process(delta: float) -> void:
 		handle(ln)
 	if _frozen_until > 0.0 and _clock >= _frozen_until:
 		_thaw()
+	if _scan_on:
+		if _clock >= _scan_until:
+			_scan(false)
+		else:
+			_pause_ctl.queue_redraw()
+			_feed_crackle()
 	if _frozen_until < 0.0 and rewind_s > 0.0 and _clock - _last_grab >= RING_STEP_S and DisplayServer.get_name() != "headless":
 		_grab()
 	var ready := _playable()
@@ -219,6 +261,11 @@ func handle(ln: String) -> void:
 			_dot_t.clear()
 			_dot_ctl.queue_redraw()
 			print("[WS] DOTS 0")
+		"SCAN":
+			_scan(a.size() > 1 and a[1] == "1", int(a[2]) if a.size() > 2 else 0)
+		"HOLD":
+			if a.size() > 1 and _frozen_until > 0.0:
+				_frozen_until = maxf(_frozen_until, _clock + clampf(float(a[1]), 0.0, 3.0))
 		"QUIT":
 			_quit = true
 			get_tree().quit()
@@ -232,6 +279,80 @@ func _draw_dots() -> void:
 		var d: Vector4 = _dots[i]
 		var k := size.x / d.z
 		_dot_ctl.draw_circle(Vector2(d.x / d.z * size.x, d.y / d.w * size.y), maxf(_dot_r[i] * k, 1.0), Color8(8, 8, 8) if _dot_d[i] < 0.0 else Color(0, 0, 0, _dot_d[i]))
+
+
+## Skanningens utseende på/av. Fröet väljer ton, ränder och oskärpa: olika varje gång, men samma frö = samma bild.
+func _scan(on: bool, seed: int = 0) -> void:
+	if on:
+		_scan_rng.seed = seed
+		_fx_mat.set_shader_parameter("seed", float(seed % 1000))
+		_fx_mat.set_shader_parameter("tint", SCAN_TINTS[_scan_rng.randi() % SCAN_TINTS.size()])
+		_fx_mat.set_shader_parameter("stripes", _scan_rng.randf_range(0.08, 0.3))
+		_fx_mat.set_shader_parameter("shift", _scan_rng.randf_range(0.015, 0.06))
+		_fx_mat.set_shader_parameter("blur", _scan_rng.randf_range(0.6, 2.0))
+		_fx_mat.set_shader_parameter("lines", _scan_rng.randf_range(0.12, 0.35))
+		_fx_mat.set_shader_parameter("on", 1.0)
+		_scan_until = _clock + 6.0 # värden säger SCAN 0; annars slocknar den själv
+		if not _scan_on:
+			_start_crackle()
+	elif _crackle != null:
+		_crackle.stop()
+	_scan_on = on
+	_fx.visible = on
+	_pause_ctl.visible = on
+
+
+func _draw_pause() -> void:
+	var sz := _pause_ctl.size
+	var h := sz.y * 0.12
+	var w := h * 0.32
+	var jx := (_scan_rng.randf() - 0.5) * 3.0 if fmod(_clock, 0.5) < 0.06 else 0.0 # bandet hoppar ibland
+	var x := sz.x - h * 0.55 - w * 2.4 + jx
+	var y := h * 0.45
+	for i: int in 2:
+		var r := Rect2(x + i * w * 1.4, y, w, h)
+		_pause_ctl.draw_rect(r.grow(3.0), Color(0, 0, 0, 0.85))
+		_pause_ctl.draw_rect(r, Color(0.95, 0.97, 0.95))
+
+
+## Lågt VHS-knaster medan skanningen pågår: sus, mjuka blipp och små sprak (genererat, ingen ljudfil). Inga hårda
+## klick: värdens ljudtoppsdetektor ska inte tro att det är ett skott.
+func _start_crackle() -> void:
+	if _crackle == null:
+		_crackle = AudioStreamPlayer.new()
+		var gen := AudioStreamGenerator.new()
+		gen.mix_rate = 22050.0
+		gen.buffer_length = 0.2
+		_crackle.stream = gen
+		add_child(_crackle)
+	_crackle.volume_db = scan_db
+	_crackle.play()
+	_crackle_pb = _crackle.get_stream_playback() as AudioStreamGeneratorPlayback
+	_blip_left = 0
+	_burst = 0.0
+
+
+func _feed_crackle() -> void:
+	if _crackle_pb == null or not _crackle.playing:
+		return
+	var n := _crackle_pb.get_frames_available()
+	var sr := 22050.0
+	for i: int in n:
+		_hiss = _hiss * 0.85 + _scan_rng.randf_range(-1.0, 1.0) * 0.15 # mörkt sus
+		var v := _hiss * 0.18
+		if _blip_left <= 0 and _scan_rng.randf() < 1.2 / sr:
+			_blip_left = int(sr * _scan_rng.randf_range(0.03, 0.07))
+			_blip_f = _scan_rng.randf_range(700.0, 1500.0)
+		if _blip_left > 0:
+			var k := float(_blip_left) / (sr * 0.05)
+			v += sin(float(_blip_left) * TAU * _blip_f / sr) * 0.12 * clampf(minf(k, 1.0 - k + 0.4), 0.0, 1.0)
+			_blip_left -= 1
+		if _scan_rng.randf() < 9.0 / sr:
+			_burst = _scan_rng.randf_range(0.1, 0.25)
+		if _burst > 0.002:
+			v += _scan_rng.randf_range(-1.0, 1.0) * _burst
+			_burst *= 0.993
+		_crackle_pb.push_frame(Vector2(v, v))
 
 
 func _key(name: String) -> void:
@@ -420,6 +541,8 @@ func _keep(at: float, img: Image, xf: Variant = null) -> void:
 
 
 func _thaw() -> void:
+	if _scan_on:
+		_scan(false)
 	_frozen_until = -1.0
 	_still_t = -1.0
 	if _dot_ctl != null:
