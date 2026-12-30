@@ -64,6 +64,8 @@ def main():
     regions = {}
     vs = (800, 600)
     choosing_until = 0.0
+    choose_out = float('inf')
+    enter_at = 0.0
     lean_v = {"left": -0.9, "right": 0.9}.get(a.lean, 0.0)
     result = None
     errors = []
@@ -79,7 +81,15 @@ def main():
             if ln.startswith("[NR]"):
                 print(f"{now - t0:6.1f} {ln}")
                 if " STEP " in ln and ln.endswith("choose"):
-                    choosing_until = now + 3.0
+                    # valet är ett kliv: stå i mitten, kliv ut åt sidan tills spelet säger CHOICE_ARMED, kliv tillbaka
+                    choosing_until = now + 12.0
+                    choose_out = now + 1.0
+                if " CHOICE_ARMED " in ln:
+                    choose_out = float("inf")
+                if " CHOSE " in ln:
+                    choosing_until = 0.0
+                if " BRIEF bana" in ln:
+                    enter_at = now + 3.0   # pausen mellan banorna: "Enter" efter en stund
                 if " END " in ln:
                     result = ln
                     # NR_CHAIN=1: en vunnen bana går vidare till nästa (game_data.levels); vänta på nästa END
@@ -87,6 +97,8 @@ def main():
                         ends += 1
                         continue
                     break
+            elif ln.startswith("[WS] PAUSE board"):
+                enter_at = now + 3.0
             elif ln.startswith("[WS] REGIONS"):
                 f = ln.split()
                 vs = (int(f[2]), int(f[3]))
@@ -108,8 +120,12 @@ def main():
             send("SHOT 0 0.05")
             send(f"HIT {px:.0f} {py:.0f} {ww} {wh} speltest 0")
             print(f"{now - t0:6.1f} skott mot punkten ({px:.0f},{py:.0f})")
+        if enter_at and now >= enter_at:
+            enter_at = 0.0
+            send("KEY ENTER")
+            print(f"{now - t0:6.1f} Enter (pausen)")
         if choosing_until > now and lean_v != 0.0:
-            send(f"LEAN {lean_v:.2f}")
+            send(f"LEAN {lean_v if choose_out <= now < choose_out + 6.0 else 0.0:.2f}")
         elif a.lean_hold is not None:
             send(f"LEAN {a.lean_hold:.2f}")
         if a.aim != "none" and regions and now - last_shot >= a.gap:

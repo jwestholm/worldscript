@@ -159,6 +159,8 @@ def lines():
             sub = st.get("choose", st)
             if "voice" in sub and "text" in sub:
                 out[sub["voice"]] = sub["text"]
+    for b in getattr(mk_skolan, "BRIEF", {}).values():   # pauserna mellan banorna
+        out[b["voice"]] = b["text"]
     return out
 
 

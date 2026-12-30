@@ -272,6 +272,10 @@ class WorldScriptGame:
         k = self._kinect
         if k is None or self.process is None:
             return
+        if getattr(self, "_board_pause", False) and getattr(k, "hand_up", False) and time.monotonic() - getattr(self, "_enter_sent", 0.0) > 3.0:
+            self._enter_sent = time.monotonic()
+            self._send("KEY ENTER\n")
+            print("[WORLDSCRIPT] handen upp: fortsätter", flush=True)
         now = time.monotonic()
         if now - self._lean_sent < 0.05:
             return
@@ -318,6 +322,8 @@ class WorldScriptGame:
             return False
 
     def _on_audio_peak(self, event):
+        if getattr(self, "_board_pause", False):
+            return   # pausen mellan banorna: tavlan lappas, inga skott
         # skottet hördes: WorldScript står still och visar bilden från REWIND före skottet (som skyttegraven),
         # så att kameran ser samma bild före och efter skottet; åldern låter WorldScript räkna från skottet
         try:
@@ -519,6 +525,20 @@ class WorldScriptGame:
                 print(f"[WORLDSCRIPT] {ev}", flush=True)
             elif ev.startswith("REGIONS"):
                 self._parse_regions(ev)
+            elif ev.startswith("PAUSE board"):
+                # paus mellan banorna: tavlan lappas; Enter (skjutbanans tangentbord) eller handen upp fortsätter
+                self._board_pause = True
+                print("[WORLDSCRIPT] paus: tavlan kan lappas (Enter eller handen upp fortsätter)", flush=True)
+            elif ev.startswith("RESUME board"):
+                self._board_pause = False
+                self._shot = None
+                self._ref_prev = None
+                try:
+                    from src.engine.illum_assist import illum_assist
+                    illum_assist.reset()   # tavlan kan ha lappats: ny jämförelsebild innan nästa skott mäts
+                except Exception:
+                    pass
+                print("[WORLDSCRIPT] fortsätter: skanningen tar en ny jämförelsebild", flush=True)
         self._take_ordinary()
         while True:
             try:

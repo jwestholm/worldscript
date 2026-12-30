@@ -339,6 +339,18 @@ def _kulvert_level():
     return mk_kulvert.level()
 
 
+# Paus mellan banorna (game.gd _brief_start): Lena på radion medan tavlan lappas; Enter eller handen upp fortsätter.
+# TILLFÄLLIGA repliker: storyn är inte godkänd än (byts när den är det).
+BRIEF = {
+    2: {"voice": "lena_brief_2", "s": 14.0,
+        "text": "LENA (radion): Du kom ut. Andas, ladda om. Nästa väg är kulverten under skolan. Det är trångt och "
+                "mörkt där nere, håll huvudet lågt. Säg till när du är redo."},
+    3: {"voice": "lena_brief_3", "s": 14.0,
+        "text": "LENA (radion): Kulverten slutar vid lastkajen under Gallerian. Ta en minut. Butikerna är släckta, "
+                "men någon har varit där i natt. Säg till när du är redo."},
+}
+
+
 def demo():
     st = steps()
     return {
@@ -360,7 +372,7 @@ def demo():
                       "lost": {"text": "LENA: Hallå? Svara! Hör du mig?", "voice": "lena_tyst"},
                       "steps": st, "branches": branches(),
                       # banorna i följd: skolan (stegen ovan), kulverten (mk_kulvert.py), Gallerian (mk_gallerian.py); liven följer med
-                      "levels": [{"world": "skolan.json"}, _kulvert_level(), _gallerian_level()]},
+                      "levels": [{"world": "skolan.json"}, dict(_kulvert_level(), brief=BRIEF[2]), dict(_gallerian_level(), brief=BRIEF[3])]},
     }
 
 

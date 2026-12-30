@@ -88,6 +88,10 @@ var _by_id := {} # zombiens id -> zombien (alla utplacerade från början)
 # vägval
 var _choice_hold := 0.0
 var _choice_side := 0
+var _choice_armed := 0      # sidan man klivit ut åt (väntar på att man kliver tillbaka till skjutplatsen)
+var _choice_centred := false # har stått i mitten sedan valet började (den som redan står åt sidan väljer inte)
+var _brief_pending := false # nästa bana börjar med en paus: briefing på radion, tavlan lappas, Enter/handen upp
+var _brief_t := 0.0
 # bild
 var _feed: Control
 var _flash: ColorRect
@@ -575,7 +579,18 @@ func _process(delta: float) -> void:
 		"load":
 			if brk != null and brk.has_method("is_ready") and not bool(brk.call("is_ready")):
 				return
+			if _brief_pending:
+				_brief_start()
+				return
 			_begin()
+		"brief":
+			_brief_t += delta
+			# Enter (värden skickar KEY ENTER, även när Kinect ser en hand upp); inte de första sekunderna
+			if _brief_t > 2.0 and (Input.is_action_just_pressed("ui_accept") or Input.is_physical_key_pressed(KEY_ENTER)):
+				_brief_pending = false
+				print("[WS] RESUME board")
+				_log("BRIEF_END efter %.1f s" % _brief_t)
+				_begin()
 		"play":
 			_lean_step(delta)
 			_run_steps(delta)
@@ -601,6 +616,21 @@ func _process(delta: float) -> void:
 				_heart_t = lerpf(0.55, 0.9, clampf((near - 1.0) / 2.5, 0.0, 1.0))
 			_place_camera(delta)
 	_shake = move_toward(_shake, 0.0, delta * 2.5)
+
+
+## Paus mellan banorna: svart bild, Lenas briefing (banans "brief": {voice, text}), tavlan kan lappas. Värden får
+## "[WS] PAUSE board" (skott räknas inte; när spelet går vidare: "[WS] RESUME board" = tavlan kan ha ändrats).
+func _brief_start() -> void:
+	_state = "brief"
+	_brief_t = 0.0
+	if _black != null:
+		_black.color.a = 1.0
+	print("[WS] PAUSE board")
+	_log("BRIEF bana %d" % [_level + 1])
+	var b: Dictionary = data.get("brief", {})
+	if b.has("text"):
+		var said := _say(String(b.get("voice", "")))
+		_pop_center(String(b["text"]), "", maxf(float(b.get("s", 12.0)), said + 0.5), 26)
 
 
 func _begin() -> void:
@@ -989,25 +1019,45 @@ func _choose(c: Dictionary, delta: float, first: bool) -> bool:
 	if first:
 		_choice_hold = 0.0
 		_choice_side = 0
+		_choice_armed = 0
+		_choice_centred = false
 		_meter_l.text = "◀"
 		_meter_r.text = "▶"
 		_meter.visible = true
 		if c.has("text"):
 			c["_said"] = _radio(c)
+	# Valet är ett kliv: ut åt vänster eller höger (hålls CHOOSE_HOLD_S), sedan tillbaka till skjutplatsen, som
+	# bekräftar. Det går inte att välja förrän repliken är sagd och man stått i mitten en gång (30/12: "för snabbt,
+	# ibland tar den bara en").
 	var side := 0
-	if _lean < -0.45:
+	if _lean < -0.6:
 		side = -1
-	elif _lean > 0.45:
+	elif _lean > 0.6:
 		side = 1
+	var ready := _step_t >= float(c.get("_said", 0.0)) * 0.6
+	if absf(_lean) < 0.25:
+		_choice_centred = true
+	if not _choice_centred or not ready:
+		side = 0
 	if side != 0 and side == _choice_side:
 		_choice_hold += delta
 	else:
 		_choice_hold = 0.0
 		_choice_side = side
-	_draw_meter(side, _choice_hold / CHOOSE_HOLD_S)
+	if side != 0 and _choice_hold >= CHOOSE_HOLD_S and _choice_armed != side:
+		_choice_armed = side
+		_log("CHOICE_ARMED %s" % ("left" if side < 0 else "right"))
 	var chosen := ""
-	if _choice_hold >= CHOOSE_HOLD_S:
-		chosen = "left" if side < 0 else "right"
+	if _choice_armed != 0:
+		# utvald sida: pilen fylld och blinkar tills man kliver tillbaka
+		var blink := 1.0 if fmod(_step_t, 0.5) < 0.3 else 0.55
+		_draw_meter(_choice_armed, blink)
+		if absf(_lean) < 0.25:
+			chosen = "left" if _choice_armed < 0 else "right"
+	else:
+		_draw_meter(side, _choice_hold / CHOOSE_HOLD_S)
+	if chosen != "":
+		pass
 	elif not bool(data.get("choose_wait", true)) and _step_t >= maxf(float(c.get("s", 7.0)), float(c.get("_said", 0.0)) + 1.0):
 		chosen = String(c.get("default", "right"))
 	elif bool(data.get("choose_wait", true)) and not bool(c.get("_again", false)) and _step_t >= float(c.get("_said", 0.0)) + 12.0:
@@ -1697,6 +1747,7 @@ func _finish(won: bool, msg: Dictionary) -> void:
 		_log("NEXT bana %d om %.1f s" % [_level + 2, said + 2.2])
 		tw.tween_callback(func() -> void:
 			_log("LEVEL %d %s" % [_level + 2, String((levels[_level + 1] as Dictionary).get("world", ""))])
+			_brief_pending = true
 			_carry = lives
 			_level += 1
 			_state = "wait"

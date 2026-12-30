@@ -7,6 +7,7 @@ ställde sig (de första ~1,5 s); +-0,22 m är full lutning. Att kliva åt sidan
 Ställningsläget (mode="position"): var man står mot en fast mittlinje (center_m, meter i sidled från Kinectens
 mittlinje), t.ex. till höger eller vänster i en dörröppning: +-0,12 m ingenting, 0,35 m fullt.
 En arm rakt ut åt sidan (handen minst 0,55 m från huvudets sidoläge) väljer alltid det hållet, i båda lägena.
+.hand_up: en hand uppsträckt över huvudet (skyttens översta punkt minst 0,18 m över sin vanliga höjd i 0,4 s).
 
     python3 kinect_lean.py --calibrate      banan tom: spara bakgrunden (~/.cache/worldscript/kinect_bg.npy)
     python3 kinect_lean.py --print          skriv lutningen löpande (prova att luta dig)
@@ -38,6 +39,20 @@ DEAD_M = 0.03
 POS_FULL_M = 0.35
 POS_DEAD_M = 0.12
 ARM_M = 0.55
+HAND_UP_M = 0.18   # Kinecten ser sällan mer än ~0,2 m över huvudet på 2 m håll
+HAND_UP_S = 0.4
+
+
+def top_y(mask, d):
+    """Skyttens översta punkt i meter (uppåt positivt, mot djupkamerans mittlinje), None om ingen skytt syns."""
+    rows = np.where(mask.any(axis=1))[0]
+    if len(rows) < 25:
+        return None
+    top = rows[0]
+    band = mask[top: top + 3]
+    ys, xs = np.nonzero(band)
+    z = float(np.median(d[top: top + 3][ys, xs])) / 1000.0
+    return -((top + 1) * STEP - 239.5) * z / FX
 
 
 def _lib():
@@ -115,6 +130,9 @@ class KinectLean:
         self.mirror = mirror
         self.mode = mode
         self.center_m = center_m
+        self.hand_up = False
+        self._top_base = None
+        self._up_since = None
         self.value = None
         self.at = 0.0
         self._bg = np.load(bg_path) if np is not None and os.path.exists(bg_path) else None
@@ -145,6 +163,17 @@ class KinectLean:
             self.value = None
             return None
         self._lost_t = now
+        ty = top_y(mask, dd)
+        if ty is not None:
+            if self._top_base is None:
+                self._top_base = ty
+            up = ty - self._top_base > HAND_UP_M
+            if up:
+                self._up_since = self._up_since or now
+            else:
+                self._up_since = None
+                self._top_base += (ty - self._top_base) * 0.05   # vanliga höjden följer långsamt med
+            self.hand_up = up and now - self._up_since >= HAND_UP_S
         arm = arm_side(mask, dd, x)
         if arm:
             self.value = float(-arm if self.mirror else arm)
@@ -230,6 +259,8 @@ def main():
             if d is None:
                 continue
             v = k.step(d)
+            if k.hand_up:
+                print("HANDEN UPP", flush=True)
             if v is None:
                 print("ingen skytt", flush=True)
             else:

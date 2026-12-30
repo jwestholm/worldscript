@@ -1388,7 +1388,12 @@
       "r": 1.3,
       "m": 0.42
      }
-    ]
+    ],
+    "brief": {
+     "voice": "lena_brief_2",
+     "s": 14.0,
+     "text": "LENA (radion): Du kom ut. Andas, ladda om. Nästa väg är kulverten under skolan. Det är trångt och mörkt där nere, håll huvudet lågt. Säg till när du är redo."
+    }
    },
    {
     "world": "gallerian.json",
@@ -1906,7 +1911,12 @@
       "r": 1.3,
       "m": 0.45
      }
-    ]
+    ],
+    "brief": {
+     "voice": "lena_brief_3",
+     "s": 14.0,
+     "text": "LENA (radion): Kulverten slutar vid lastkajen under Gallerian. Ta en minut. Butikerna är släckta, men någon har varit där i natt. Säg till när du är redo."
+    }
    }
   ]
  }
