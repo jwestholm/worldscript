@@ -12,6 +12,8 @@
    "body_hits": {"type": "int", "min": 1, "max": 6, "default": 2},
    "peek_m": {"type": "num", "min": 0, "max": 2, "default": 0.7, "doc": "så långt åt sidan kameran flyttas vid full lutning"},
    "peek_deg": {"type": "num", "min": 0, "max": 30, "default": 7},
+   "lost": {"type": "object", "default": {}, "doc": "radiomeddelandet när liven är slut: {\"text\", \"voice\"}"},
+   "sounds": {"type": "object", "default": {}, "doc": "byt spelets ljud per roll (groan, drag, warn, sting, heart, hit, fall, grab, flicker, out, figure) mot andra sound-id"},
    "voice_dir": {"type": "string", "default": "", "doc": "mapp med replikerna (wav) som stegens voice spelar, t.ex. res://demos/nattronden/audio/"},
    "voice_db": {"type": "num", "min": -40, "max": 6, "default": -3, "doc": "replikernas volym"},
    "grab_m": {"type": "num", "min": 0.2, "max": 3, "default": 0.9, "doc": "så långt bortom duken zombien stannar och greppar"},

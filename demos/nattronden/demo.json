@@ -60,6 +60,10 @@
   "peek_deg": 7,
   "grab_m": 0.9,
   "voice_dir": "res://demos/nattronden/audio/",
+  "lost": {
+   "text": "LENA: Hallå? Svara! Hör du mig?",
+   "voice": "lena_tyst"
+  },
   "steps": [
    {
     "go": [
@@ -166,7 +170,9 @@
       "branch": "A"
      },
      "default": "right",
-     "s": 8
+     "s": 9,
+     "voice": "lena_val",
+     "text": "LENA: Vänster går skåpkorridoren, höger lärarrummet. Du väljer."
     }
    },
    {
@@ -316,7 +322,6 @@
    },
    {
     "text": "HÖGTALARNA: ...Anna Berg. Olof Strand. Karin Lund...",
-    "sub": "(uppropet)",
     "s": 3.5,
     "hold": 1.5,
     "voice": "upprop_01"
@@ -406,12 +411,15 @@
     ]
    },
    {
-    "text": "Bakom ridån står luckan till kulverten öppen.",
+    "text": "LENA: Luckan under scenen? Den ska vara plomberad. Rör den inte. Kom ut.",
     "s": 3.0,
-    "hold": 2.5
+    "hold": 3.0,
+    "voice": "lena_lucka"
    },
    {
-    "end": "Sektion B är tom. Nästan."
+    "end": true,
+    "text": "LENA: Sektion B är tom. Nästan.",
+    "voice": "lena_slut"
    }
   ],
   "branches": {
@@ -462,9 +470,10 @@
      "wait": 2.2
     },
     {
-     "text": "Bara ett skåp. Andas.",
+     "text": "LENA: Vad var det där? Allt väl?",
      "s": 2.0,
-     "hold": 1.0
+     "hold": 1.0,
+     "voice": "lena_skap"
     },
     {
      "go": [

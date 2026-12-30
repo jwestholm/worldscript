@@ -43,9 +43,9 @@ Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspe
 | 0:00–0:45 | Ankomst i nödbelysning. Inga zombier. Lådor, glas och prydnader lär ut att allt går att skjuta sönder. |
 | 0:45–1:30 | Förvarningar: ett skrap, en skugga, en dörr som glider upp. En falsk skrämsel (en stol välter) så att man laddar om i onödan. |
 | 1:30–2:15 | Första mötet. Zombien står i ljus och går långsamt. Gott om tid för två skott. |
-| 2:15–3:15 | Lugnt rum och vägval. Bonusföremål. Man laddar ifred. |
+| 2:15–3:15 | Lugnt rum och vägval. Man laddar ifred. |
 | 3:15–4:10 | Två möten, ett i taget. Det andra kan vara en krypare som redan ligger lågt. |
-| 4:10–5:00 | Mörkare slutscen, sista gestalten, utgång och poäng. |
+| 4:10–5:00 | Mörkare slutscen, sista gestalten och utgång. Lena i radion. |
 
 ## Regler
 
@@ -55,22 +55,23 @@ Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspe
   syns. Ingen zombie dyker upp nära under frysningen eller i sekunden efter den.
 - **Tid att skjuta:** varje zombie behöver cirka 10 s aktiv tid för att nå spelaren (12 s lätt, 10 mellan, 8 svår).
   Tiden står still under frysningen.
-- **Träffzoner** (huvudskott belönas men krävs inte):
+- **Inga poäng och ingen text i bilden** (Jimmy 30 december): det här är inget skjut-för-poäng-spel.
+  - Ingen poängrad, inga bonusföremål och ingen text om var man träffade.
+  - Den enda texten är radiomeddelandena: Lena och högtalarna, vid vägvalen och i slutet.
+  - Vägvalet visar bara pilar och en mätare, och Lena säger vilka vägarna är.
+- **Träffzoner:**
 
-  | Zon | Verkan | Poäng |
-  |---|---|---|
-  | Huvud | dör direkt | 500, plus 250 om det var första skottet mot den |
-  | Kropp | 2 träffar fäller (3 på "tunga" zombier, svår bana). Varje träff ger en tydlig knuff bakåt. | 100 per träff |
-  | Ben | faller och kryper i en fjärdedel av farten. Räknas som en träff. Nästa träff fäller. | 150 |
-  | Arm | armen lossnar, zombien går vidare. Räknas som en kroppsträff. | 100 |
+  | Zon | Verkan |
+  |---|---|
+  | Huvud | dör direkt |
+  | Kropp | 2 träffar fäller (3 på "tunga" zombier, svår bana). Varje träff ger en tydlig knuff bakåt. |
+  | Ben | faller och kryper i en fjärdedel av farten. Räknas som en träff. Nästa träff fäller. |
+  | Arm | armen lossnar, zombien går vidare. Räknas som en kroppsträff. |
 
 - **När zombien når fram:** den greppar dig, bilden blir röd och skakar, och du förlorar ett liv. Sedan raglar den
   bakåt ett par meter och kommer igen. Du har 3 liv.
-- **Förstörbart:** lådor, glas, porslin, lampor, skyltar och mannekänger. Poäng per sak. Kedjor som välter ger
-  mer.
-- **Bonusföremål:** 2–3 tydliga föremål per väg (gula "räknelappar" från evakueringen), som ger en engångsbonus.
-  De ligger i lugna rum, så att man hinner välja om de är värda ett skott.
-- **Mötesbonus:** zombien fälld utan att den nådde fram ger +200.
+- **Förstörbart:** allt går sönder när det skjuts (lådor, glas, porslin, lampor, skyltar, mannekänger), men det ger
+  inga poäng.
 - **Skjuta ut ljus:** lampor går sönder och rummet blir mörkare. Det är spännande, men svårare.
 - **Zombierna finns redan där.** Banans alla zombier står, sitter på huk eller ligger på sina platser från början. De
   dyker aldrig upp ur tomma luften. Vid sitt möte vaknar de och går in i rummet där spelaren är. Skjuts de innan
@@ -124,7 +125,7 @@ Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspe
 ## Banorna
 
 Ritningar: `python3 demos/nattronden/tools/banor.py <ut-mapp>` ritar varje bana som en planritning med rutten,
-vägvalen, zombierna (Z1, Z2 …), skrämslarna (!), det förstörbara och bonusföremålen.
+vägvalen, zombierna (Z1, Z2 …), skrämslarna (!) och det förstörbara.
 
 | Bana | Rum i ordning | Vägval | Zombier | Minnesvärt |
 |---|---|---|---|---|
@@ -148,4 +149,4 @@ som skymmer.
   (`REGIONS`), med valfritt sikte och lutning.
 - **Skjutbanan:** NATTRONDEN ligger i menyn (`assets/games/nattronden/worldscript.json`).
 
-Nästa: bana 2 och 3, ljud, fler skrämslar (dörrar som slår, ljud före varje zombie) och bonusföremålen.
+Nästa: bana 2 och 3, fler skrämslar (dörrar som slår) och tempot mot cirka 5 minuter.

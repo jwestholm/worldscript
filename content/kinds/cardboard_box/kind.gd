@@ -25,16 +25,21 @@ static func _box(st: SurfaceTool, at: Vector3, s: Vector3, c: Color, open: bool,
 	if open:
 		# öppen: fyra väggar och botten, flikarna utåt
 		var t := 0.006
-		Geo.box(st, at + Vector3(0, t * 0.5, 0), Vector3(s.x, t, s.z), c)
-		Geo.box(st, at + Vector3(0, s.y * 0.5, s.z * 0.5 - t * 0.5), Vector3(s.x, s.y, t), c)
-		Geo.box(st, at + Vector3(0, s.y * 0.5, -s.z * 0.5 + t * 0.5), Vector3(s.x, s.y, t), c)
-		Geo.box(st, at + Vector3(s.x * 0.5 - t * 0.5, s.y * 0.5, 0), Vector3(t, s.y, s.z), c)
-		Geo.box(st, at + Vector3(-s.x * 0.5 + t * 0.5, s.y * 0.5, 0), Vector3(t, s.y, s.z), c)
+		_b(st, at + Vector3(0, t * 0.5, 0), Vector3(s.x, t, s.z), c)
+		_b(st, at + Vector3(0, s.y * 0.5, s.z * 0.5 - t * 0.5), Vector3(s.x, s.y, t), c)
+		_b(st, at + Vector3(0, s.y * 0.5, -s.z * 0.5 + t * 0.5), Vector3(s.x, s.y, t), c)
+		_b(st, at + Vector3(s.x * 0.5 - t * 0.5, s.y * 0.5, 0), Vector3(t, s.y, s.z), c)
+		_b(st, at + Vector3(-s.x * 0.5 + t * 0.5, s.y * 0.5, 0), Vector3(t, s.y, s.z), c)
 		for sg: float in [-1.0, 1.0]:
 			var a := rs.rng(0.25, 0.7)
 			var fz := Vector3(s.x, t, s.z * 0.5)
-			Geo.box(st, at + Vector3(0, s.y + sin(a) * s.z * 0.25, sg * (s.z * 0.5 + cos(a) * s.z * 0.25)), fz, c.darkened(0.06))
+			_b(st, at + Vector3(0, s.y + sin(a) * s.z * 0.25, sg * (s.z * 0.5 + cos(a) * s.z * 0.25)), fz, c.darkened(0.06))
 	else:
-		Geo.box(st, at + Vector3(0, s.y * 0.5, 0), s, c)
-		Geo.box(st, at + Vector3(0, s.y + 0.001, 0), Vector3(0.05, 0.002, s.z + 0.004), tape)
-		Geo.box(st, at + Vector3(0, s.y * 0.75, s.z * 0.5 + 0.001), Vector3(0.05, s.y * 0.5, 0.002), tape)
+		_b(st, at + Vector3(0, s.y * 0.5, 0), s, c)
+		_b(st, at + Vector3(0, s.y + 0.001, 0), Vector3(0.05, 0.002, s.z + 0.004), tape)
+		_b(st, at + Vector3(0, s.y * 0.75, s.z * 0.5 + 0.001), Vector3(0.05, s.y * 0.5, 0.002), tape)
+
+
+## Låda med mitt och hela mått (Geo.box tar halva).
+static func _b(st: SurfaceTool, c: Vector3, size: Vector3, col: Color) -> void:
+	Geo.box(st, c, size * 0.5, col)

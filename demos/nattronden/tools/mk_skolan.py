@@ -207,7 +207,8 @@ def steps():
         {"scare": "flicker", "at": W(9, 17), "s": 1.2},
         {"go": P([(8.6, 17), (12.0, 17), (14.0, 17), (15.4, 16.6)]), "look": W(19, 16.6)},
         {"choose": {"left": {"label": "Skåpkorridoren", "branch": "B"}, "right": {"label": "Lärarrummet", "branch": "A"},
-                    "default": "right", "s": 8}},
+                    "default": "right", "s": 9, "voice": "lena_val",
+                    "text": "LENA: Vänster går skåpkorridoren, höger lärarrummet. Du väljer."}},
         {"turn": W(37.4, 21.0), "s": 1.2},
         {"scare": "push", "at": W(33.6, 17.6), "to": W(35, 18.3), "energy": 50, "impulse": 7, "y": 0.4},
         {"wait": 1.5},
@@ -221,7 +222,7 @@ def steps():
         {"encounter": [{"at": W(41, 32.6), "role": "personal", "start": "crawl", "time_s": 12}]},
         {"go": P([(41, 27), (41, 31)]), "look": W(30, 31)},
         {"go": P([(39.8, 31), (36.5, 31.8)]), "look": W(27, 31)},
-        {"text": "HÖGTALARNA: ...Anna Berg. Olof Strand. Karin Lund...", "sub": "(uppropet)", "s": 3.5, "hold": 1.5,
+        {"text": "HÖGTALARNA: ...Anna Berg. Olof Strand. Karin Lund...", "s": 3.5, "hold": 1.5,
          "voice": "upprop_01"},
         {"scare": "figure", "zombie": "vakt_aula", "at": W(24.65, 29.2), "to": W(24.7, 38.3), "s": 5.0},
         {"wait": 2.0},
@@ -230,8 +231,9 @@ def steps():
         {"encounter": [{"id": "vakt_aula", "start_at": W(24.65, 29.2), "face": W(23.5, 29.2), "at": W(24.7, 38.3),
                         "path": P([(33.6, 38.5), (35.0, 33.4)]), "role": "vaktmastare", "time_s": 15, "tough": True}]},
         {"go": P([(33.5, 32.2), (27.5, 32.3)]), "look": W(25, 33)},
-        {"text": "Bakom ridån står luckan till kulverten öppen.", "s": 3.0, "hold": 2.5},
-        {"end": "Sektion B är tom. Nästan."},
+        {"text": "LENA: Luckan under scenen? Den ska vara plomberad. Rör den inte. Kom ut.", "s": 3.0, "hold": 3.0,
+         "voice": "lena_lucka"},
+        {"end": True, "text": "LENA: Sektion B är tom. Nästan.", "voice": "lena_slut"},
     ]
 
 
@@ -241,7 +243,7 @@ def branches():
             {"go": P([(17.0, 19.0), (18.0, 19.0), (19.9, 19.0), (22.0, 20.3), (24.0, 20.8)]), "look": W(27, 25.2)},
             {"scare": "push", "at": W(26.8, 25.6), "to": W(26.8, 24.0), "energy": 70, "impulse": 8, "y": 1.4},
             {"wait": 2.2},
-            {"text": "Bara ett skåp. Andas.", "s": 2.0, "hold": 1.0},
+            {"text": "LENA: Vad var det där? Allt väl?", "s": 2.0, "hold": 1.0, "voice": "lena_skap"},
             {"go": P([(26.5, 21.2), (29.4, 21.0), (31.6, 19.6)])},
         ],
         "B": [  # Skåpkorridoren: vaktmästaren
@@ -274,6 +276,7 @@ def demo():
         "game": "res://content/games/nattronden/game.gd",
         "game_data": {"title": "NATTRONDEN", "subtitle": "Bana 1: Norrbacka skola", "lives": 3, "kind": "zombie",
                       "move_mps": 1.25, "time_s": 12, "body_hits": 2, "peek_m": 0.7, "peek_deg": 7, "grab_m": GRAB_M, "voice_dir": "res://demos/nattronden/audio/",
+                      "lost": {"text": "LENA: Hallå? Svara! Hör du mig?", "voice": "lena_tyst"},
                       "steps": st, "branches": branches()},
     }
 

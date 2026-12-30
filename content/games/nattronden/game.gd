@@ -2,6 +2,8 @@ extends CanvasLayer
 ## NATTRONDEN (spelregler, inte motor): skräck på räls. Kameran går genom byggnaden steg för steg; vid mötena stannar
 ## den och en zombie i taget kommer emot skytten. Huvudskott dödar direkt, kroppen tål två (tunga: tre), ett benskott
 ## fäller zombien som kryper vidare, en armträff tar armen. Når en zombie fram greppar den: ett liv borta.
+## Inga poäng och ingen text om träffar: den enda texten i bilden är radiomeddelandena (text-stegen, vägvalens och
+## slutets). Allt går fortfarande sönder när det skjuts, bara utan poäng.
 ## Vid vägvalen lutar man sig åt vänster eller höger (Kinect via värdens LEAN, på skärmen muspekaren eller Q/E);
 ## lutningen flyttar också kameran lite åt sidan, så att man kan kika runt hörn och bakom saker.
 ##
@@ -20,8 +22,9 @@ extends CanvasLayer
 ##   hukar (crouch) eller ligger som döda på golvet (crawl) där "at" säger, och vaknar vid sitt möte (eller när de
 ##   blir skjutna). {"scare": "figure", "zombie": id, "to": [x, z], "s": 3.5} låter en sovande zombie gå någon
 ##   annanstans (gestalten man skymtar), och mötet tar den sedan där den står.
-##   {"choose": {"left": {"label": "...", "branch": "B"}, "right": {...}, "default": "right", "s": 7}}
-##   {"end": "text"}
+##   {"choose": {"left": {"label": "...", "branch": "B"}, "right": {...}, "default": "right", "s": 7,
+##               "text": "LENA: ...", "voice": "lena_val"}}   vägval: bara pilar i bilden, radion säger vägarna
+##   {"end": true, "text": "LENA: ...", "voice": "lena_slut"}   slut; game_data.lost: {"text", "voice"} när liven är slut
 ## Skotten tas före världen (intercept), mot där zombierna var när skottet gick (age_s), som i FRAMRYCKNING.
 ## Skydd är verkligt: kulan går genom papp, glas, tyg, tunt trä och regelväggar (gips) och tar zombien bakom om den har
 ## energi kvar (breakables.trace); betong, tegel och tjockt trä stoppar. Det den går igenom går sönder som vanligt.
@@ -30,10 +33,6 @@ extends CanvasLayer
 const RangeView = preload("res://engine/player/range_view.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 const KICK_MAX_M := 0.75 # småsaker (fotavtryck högst så stort) sparkas undan när man går
-const SCORE := {"head": 500, "body": 100, "arm": 100, "leg": 150}
-const FIRST_HEAD := 250
-const CLEAN := 200 # zombien fälld utan att den nådde fram
-const ZONE_NAME := {"head": "HUVUDSKOTT", "body": "KROPP", "arm": "ARM", "leg": "BEN"}
 const HIST_S := 1.0
 const WARN_S := 2.0 # förvarning (ljuset fladdrar) innan zombien syns
 const CHOOSE_HOLD_S := 1.0
@@ -46,7 +45,6 @@ var main: Node = null
 var brk: Node = null
 var data: Dictionary = {}
 var lives := 3
-var score := 0
 var shots := 0
 var hits := 0
 var heads := 0
@@ -80,7 +78,6 @@ var _by_id := {} # zombiens id -> zombien (alla utplacerade från början)
 var _choice_hold := 0.0
 var _choice_side := 0
 # bild
-var _bar: Label
 var _feed: Control
 var _flash: ColorRect
 var _meter: Control
@@ -109,7 +106,7 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 		brk.set("deflect", Callable(self, "_deflect"))
 		if brk.has_signal("flew") and not brk.is_connected("flew", _on_flew):
 			brk.connect("flew", _on_flew)
-	if _bar == null:
+	if _feed == null:
 		_build_ui()
 	_started = true
 	_new_game()
@@ -117,7 +114,6 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 
 func _new_game() -> void:
 	lives = int(data.get("lives", 3))
-	score = 0
 	shots = 0
 	hits = 0
 	heads = 0
@@ -127,7 +123,6 @@ func _new_game() -> void:
 	_step_t = 0.0
 	_state = "load"
 	_clear_zombies()
-	_update_bar()
 
 
 func can_shoot() -> bool:
@@ -146,12 +141,19 @@ func click() -> void:
 func shot(_hit: Dictionary) -> void:
 	if _state == "play":
 		shots += 1
-		_update_bar()
-
+	
 
 # --- skotten ---
 
 ## Spelar en replik (wav i game_data.voice_dir); ger hur lång den är (0 om den saknas).
+## Ett radiomeddelande: texten mitt i bilden (den enda text spelet visar) och repliken som ljud.
+## Ger hur länge repliken låter (s); steget väntar tills den är klar.
+func _radio(s: Dictionary) -> float:
+	var said := _say(String(s.get("voice", "")))
+	_pop_center(String(s["text"]), "", maxf(float(s.get("s", 2.5)), said + 0.5), 26)
+	return said
+
+
 func _say(voice: String) -> float:
 	if voice == "" or String(data.get("voice_dir", "")) == "":
 		return 0.0
@@ -281,7 +283,6 @@ func _on_flew(info: Dictionary) -> void:
 	hits += 1
 	_hit(best_z, zone, o + dir * best_t, dir)
 	_log("HIT ricochet zombie/%d %s" % [zombies.find(best_z), zone])
-	_update_bar()
 
 func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 	if _state != "play":
@@ -323,7 +324,6 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 	hits += 1
 	_hit(best_z, best_zone, at, d)
 	_log("HIT %s %s hp %d state %s" % ["zombie/%d" % zombies.find(best_z), best_zone, int(best_z["hp"]), String(best_z["state"])])
-	_update_bar()
 	return {"kind": "zombie", "material": best_zone, "entity": "zombie/%d" % zombies.find(best_z), "pos": at, "zone": best_zone}
 
 
@@ -334,13 +334,8 @@ func _hit(z: Dictionary, zone: String, at: Vector3, d: Vector3) -> void:
 			_wake(z) # skjuten i sömnen vid sitt möte: vaknar och kommer
 		else:
 			_alert(z) # före sitt möte: reser sig och vänder sig mot skytten, men går inte genom väggar
-	var pts: int = SCORE.get(zone, 50)
-	var label: String = ZONE_NAME.get(zone, "")
 	if zone == "head":
 		heads += 1
-		if bool(z["first"]):
-			pts += FIRST_HEAD
-			label = "HUVUDSKOTT! FÖRSTA SKOTTET"
 		z["hp"] = 0
 	else:
 		z["hp"] = int(z["hp"]) - 1
@@ -355,8 +350,6 @@ func _hit(z: Dictionary, zone: String, at: Vector3, d: Vector3) -> void:
 			z["push"] = (z.get("push", Vector2.ZERO) as Vector2) + Vector2(d.x, d.z).normalized() * 1.05
 	z["first"] = false
 	_sfx("hit", Vector2(at.x, at.z), -6.0, at.y - _floor)
-	score += pts
-	_pop(at, "+%d %s" % [pts, label])
 	if int(z["hp"]) <= 0:
 		_kill(z, zone, d)
 
@@ -375,9 +368,6 @@ func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
 	z["state"] = "down"
 	killed += 1
 	_sfx("fall", z["pos"], -4.0, 0.1)
-	if not bool(z["grabbed"]):
-		score += CLEAN
-		_pop(rig.global_position + Vector3(0, 2.2, 0), "+%d FÄLLD" % CLEAN)
 	if was_crawl:
 		rig.call("set_anim", "lie", 0.0)
 		return
@@ -449,8 +439,6 @@ func _begin() -> void:
 	if fi >= 0 and fi + 1 < ua.size():
 		_skip_to(int(ua[fi + 1]))
 	_place_camera(0.0)
-	_update_bar()
-	_pop_center(String(data.get("title", "NATTRONDEN")), String(data.get("subtitle", "")), 3.0)
 
 
 ## Felsökning (--nr-from N): hoppar fram till steg N som om stegen före hade gått (vägval: förvalet).
@@ -492,7 +480,7 @@ func _first_point() -> Array:
 
 func _run_steps(delta: float) -> void:
 	if _si >= _steps.size():
-		_finish(true, String(data.get("end_text", "Du tog dig ut.")))
+		_finish(true, {})
 		return
 	var s: Dictionary = _steps[_si]
 	var first := _step_t == 0.0
@@ -516,9 +504,8 @@ func _run_steps(delta: float) -> void:
 			_next()
 	elif s.has("text"):
 		if first:
-			var said := _say(String(s.get("voice", "")))
-			_pop_center(String(s["text"]), String(s.get("sub", "")), maxf(float(s.get("s", 2.5)), said), 26)
-		if _step_t >= float(s.get("hold", 0.0)):
+			s["_said"] = _radio(s)
+		if _step_t >= maxf(float(s.get("hold", 0.0)), float(s.get("_said", 0.0)) + 0.3):
 			_next()
 	elif s.has("scare"):
 		if first:
@@ -537,7 +524,7 @@ func _run_steps(delta: float) -> void:
 		if _choose(s["choose"] as Dictionary, delta, first):
 			_next(false)
 	elif s.has("end"):
-		_finish(true, String(s["end"]))
+		_finish(true, s)
 	else:
 		_next()
 
@@ -712,10 +699,11 @@ func _choose(c: Dictionary, delta: float, first: bool) -> bool:
 	if first:
 		_choice_hold = 0.0
 		_choice_side = 0
-		_meter_l.text = "◀  " + String(left.get("label", "VÄNSTER"))
-		_meter_r.text = String(right.get("label", "HÖGER")) + "  ▶"
+		_meter_l.text = "◀"
+		_meter_r.text = "▶"
 		_meter.visible = true
-		_pop_center("Luta dig åt vänster eller höger", "", 2.5, 24)
+		if c.has("text"):
+			c["_said"] = _radio(c)
 	var side := 0
 	if _lean < -0.45:
 		side = -1
@@ -730,7 +718,7 @@ func _choose(c: Dictionary, delta: float, first: bool) -> bool:
 	var chosen := ""
 	if _choice_hold >= CHOOSE_HOLD_S:
 		chosen = "left" if side < 0 else "right"
-	elif _step_t >= float(c.get("s", 7.0)):
+	elif _step_t >= maxf(float(c.get("s", 7.0)), float(c.get("_said", 0.0)) + 1.0):
 		chosen = String(c.get("default", "right"))
 	if chosen == "":
 		return false
@@ -743,7 +731,6 @@ func _choose(c: Dictionary, delta: float, first: bool) -> bool:
 	for st: Variant in br:
 		_steps.insert(at, (st as Dictionary).duplicate(true))
 		at += 1
-	_pop_center(String(pick.get("label", "")), "", 1.4, 26)
 	return true
 
 
@@ -884,7 +871,6 @@ func _wake(z: Dictionary) -> void:
 		_flicker(at, WARN_S * 0.6, false)
 		_sfx("warn", at, -3.0, 0.1)
 	z["groan_t"] = WARN_S * 0.6 + 0.4
-	_update_bar()
 
 
 func _step_has(z: Dictionary) -> bool:
@@ -1019,9 +1005,8 @@ func _grab(z: Dictionary) -> void:
 	lives -= 1
 	_log("GRAB lives %d" % lives)
 	_hurt()
-	_update_bar()
 	if lives <= 0:
-		_finish(false, "Natten tog dig.")
+		_finish(false, data.get("lost", {}))
 
 
 func _placez(z: Dictionary) -> void:
@@ -1120,17 +1105,18 @@ func _segs_at(z: Dictionary, age_s: float) -> Array:
 	return out
 
 
-func _finish(won: bool, text: String) -> void:
+## Slutet: inga poäng eller siffror i bilden, bara slutets radiomeddelande (end: {"text", "voice"}; game_data.lost).
+func _finish(won: bool, msg: Dictionary) -> void:
 	if _state == "done" or _state == "over":
 		return
 	_state = "done" if won else "over"
-	_log("END %s score %d killed %d heads %d hits %d shots %d lives %d" % ["won" if won else "lost", score, killed, heads, hits, shots, lives])
+	_log("END %s killed %d heads %d hits %d shots %d lives %d" % ["won" if won else "lost", killed, heads, hits, shots, lives])
 	_meter.visible = false
 	for z: Dictionary in zombies:
 		if _alive(z):
 			(z["node"] as Node).call("set_anim", "idle", 0.0)
-	var acc := 0 if shots == 0 else int(round(100.0 * float(hits) / float(shots)))
-	_pop_center(text, "Poäng %d\nZombier fällda %d, huvudskott %d\nTräffar %d av %d skott (%d %%)\nSkjut för att spela igen" % [score, killed, heads, hits, shots, acc], 0.0, 28)
+	if msg.has("text"):
+		var _said := _radio(msg)
 
 
 func _clear_zombies() -> void:
@@ -1185,13 +1171,6 @@ func _calm() -> bool:
 
 func _build_ui() -> void:
 	layer = 20
-	_bar = Label.new()
-	_bar.position = Vector2(18, 12)
-	_bar.add_theme_font_size_override("font_size", 20)
-	_bar.add_theme_color_override("font_color", Color(1, 1, 1))
-	_bar.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	_bar.add_theme_constant_override("outline_size", 6)
-	add_child(_bar)
 	_feed = Control.new()
 	_feed.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1239,40 +1218,11 @@ func _draw_meter(side: int, f: float) -> void:
 	_meter_fill.visible = side != 0
 
 
-func _update_bar() -> void:
-	if _bar == null:
-		return
-	var hearts := ""
-	for k: int in int(data.get("lives", 3)):
-		hearts += "●" if k < lives else "○"
-	_bar.text = "%s   Liv %s   Poäng %d   Fällda %d" % [String(data.get("title", "NATTRONDEN")), hearts, score, killed]
-
-
 func _hurt() -> void:
 	_shake = 1.0
 	var tw := _flash.create_tween()
 	tw.tween_property(_flash, "color:a", 0.45, 0.06)
 	tw.tween_property(_flash, "color:a", 0.0, 0.9)
-	_pop_center("GREPPAD!", "", 1.0)
-
-
-func _pop(at: Vector3, text: String) -> void:
-	var cam := get_viewport().get_camera_3d()
-	if cam == null or cam.is_position_behind(at):
-		return
-	var l := _label(20)
-	l.text = text
-	l.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
-	_feed.add_child(l)
-	l.position = cam.unproject_position(at) + Vector2(-30, -30)
-	var tw := l.create_tween()
-	if _calm():
-		tw.tween_interval(1.2)
-		tw.tween_property(l, "modulate:a", 0.0, 0.4)
-	else:
-		tw.tween_property(l, "position:y", l.position.y - 50.0, 1.4).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(l, "modulate:a", 0.0, 1.4).set_delay(0.5)
-	tw.tween_callback(l.queue_free)
 
 
 func _pop_center(title: String, sub: String, hold: float = 1.8, font: int = 34) -> void:

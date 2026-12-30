@@ -149,10 +149,11 @@ def lines():
     sys.path.insert(0, HERE)
     import mk_skolan
     out = {}
-    for seq in [mk_skolan.steps()] + list(mk_skolan.branches().values()):
+    for seq in [mk_skolan.steps()] + list(mk_skolan.branches().values()) + [[mk_skolan.demo()["game_data"]["lost"]]]:
         for st in seq:
-            if "voice" in st:
-                out[st["voice"]] = st["text"]
+            sub = st.get("choose", st)
+            if "voice" in sub and "text" in sub:
+                out[sub["voice"]] = sub["text"]
     return out
 
 
