@@ -393,7 +393,9 @@ func _on_fell(info: Dictionary) -> void:
 		if not _alive(z) or String(z["state"]) in ["dormant", "wander"] and e < 30.0:
 			continue
 		var zp: Vector2 = z["pos"]
-		if zp.distance_to(Vector2(at.x, at.z)) > reach or at.y > _floor + 2.1:
+		# en liggande zombie (kryper, har snubblat) är lång: det som faller kan träffa benen eller ryggen
+		var r_z := reach + (0.7 if String(z["state"]) in ["crawl", "trip"] else 0.0)
+		if zp.distance_to(Vector2(at.x, at.z)) > r_z or at.y > _floor + 2.1:
 			continue
 		var rig: Node3D = z["node"]
 		var zi := zombies.find(z)
