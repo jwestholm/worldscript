@@ -135,6 +135,7 @@ class WorldScriptGame:
         self._scan_seq = 0
         self._scan_known: list = []   # spelpunkter för hål som redan avgjorts (räknas inte igen)
         self._hold_sent = 0.0
+        self._ref_prev = None         # skanningens belysta bild före skottet (kopia), för fiendens yta
         if self.scan:
             self.illum_assist = "scan"
             self.illum_settle_s = float(self._opt("scan_settle_s", "0.6"))
@@ -324,7 +325,7 @@ class WorldScriptGame:
         age = min(max(time.time() - t, 0.0), 0.4)
         self._send(f"SHOT {t:.6f} {age:.4f}\n")
         if self.scan and (self._shot is None or t - self._shot["peak"] > 0.6):
-            self._shot = dict(peak=t, hit=False, scan_on=False, done=False)
+            self._shot = dict(peak=t, hit=False, scan_on=False, done=False, regions=tuple(self._regions))
 
     def _on_hit(self, hit):
         gx = float(getattr(hit, "game_x", -1.0))
@@ -518,6 +519,7 @@ class WorldScriptGame:
         self._expire_waits()
         if self.scan:
             self._scan_step()
+        self._holes_check_step()
         self._forward_test_holes()
         self._send_lean()
         if self.process is not None and self.process.poll() is not None:
@@ -525,6 +527,84 @@ class WorldScriptGame:
             from src.engine.scenes.menu import MenuScene
             return SceneSwitch(MenuScene())
         return None
+
+    # ---------------------------------------------------------------- hålkontrollen (H)
+    # Spelet fryses, skjutbanan lägger en jämnt grå yta över spelytan (ovanpå Godot, x11_overlay) och kameran letar
+    # hål i duken; sedan ritar WorldScript ett hårkors på varje hål (MARK). Sitter korsen på hålen stämmer hela kedjan
+    # kamera -> spelkoordinater -> Godot -> projektor -> duk. H igen: bort med korsen, spelet fortsätter.
+    HC_GREY = 255           # vit: mest ljus bakom hålen (kameran ~210, inte mättad med exponeringen 167)
+    HC_SETTLE_S = 0.45
+    HC_COLLECT_S = 0.8
+
+    def _holes_check_toggle(self):
+        hc = getattr(self, "_hc", None)
+        if hc is not None:
+            self._hc = None
+            self._send("MARKS CLEAR\n")
+            print("[WORLDSCRIPT] hålkontrollen av", flush=True)
+            return
+        if self._overlay is None:
+            self._start_overlay()
+        self._hc = dict(phase="grey", t0=time.time())
+        self._send(f"SHOT {time.time():.6f} 0\n")
+        print("[WORLDSCRIPT] hålkontrollen: grå yta, kameran letar hål", flush=True)
+
+    def _holes_check_step(self):
+        hc = getattr(self, "_hc", None)
+        if hc is None:
+            return
+        now = time.time()
+        if now - self._hold_sent > 0.15:
+            self._hold_sent = now
+            self._send("HOLD 0.5\n")
+        if hc["phase"] != "grey" or now - hc["t0"] < self.HC_SETTLE_S + self.HC_COLLECT_S:
+            return
+        hc["phase"] = "marks"
+        try:
+            holes = self._find_holes(hc["t0"] + self.HC_SETTLE_S, hc["t0"] + self.HC_SETTLE_S + self.HC_COLLECT_S,
+                                     int(self._opt("holes_expected", "10")))
+        except Exception as exc:
+            print(f"[WORLDSCRIPT] hålkontrollen gick inte: {exc!r}", flush=True)
+            holes = []
+        self._send("MARKS CLEAR\n")
+        for x, y, d in holes:
+            self._send(f"MARK {x:.1f} {y:.1f} {self.viewport.width} {self.viewport.height}\n")
+        print(f"[WORLDSCRIPT] hålkontrollen: {len(holes)} hål " + ", ".join(f"({x:.0f},{y:.0f} {d:.0f})" for x, y, d in holes), flush=True)
+
+    def _find_holes(self, t0, t1, n_max=10):
+        """Hål i duken: de n_max mörkaste fläckarna (minst 25 kamerapunkter isär) i kamerans bilder av den ljusa ytan
+        -> spelytans punkter (x, y, kontrast). Nya hål i rena papper är svaga (4-20 gråsteg; bruset ~2,5)."""
+        import numpy as np
+        import cv2
+        from src.engine.camera.camera_manager import camera_manager
+        from src.engine.illum_assist import _game_to_camera, _camera_to_game
+        frames = [f for f in camera_manager.get_ring_snapshot() if t0 <= f.timestamp <= t1]
+        if len(frames) < 3:
+            raise RuntimeError(f"för få kamerabilder ({len(frames)})")
+        w, h = self.viewport.width, self.viewport.height
+        pts = [_game_to_camera(x, y) for x, y in ((0, 0), (w, 0), (w, h), (0, h))]
+        if any(p is None for p in pts):
+            raise RuntimeError("ingen kalibrering kamera <-> spelyta")
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        x0, y0 = max(0, int(min(xs)) - 5), max(0, int(min(ys)) - 5)
+        x1, y1 = int(max(xs)) + 5, int(max(ys)) + 5
+        img = np.median(np.stack([cv2.cvtColor(f.frame_bgr[y0:y1, x0:x1], cv2.COLOR_BGR2GRAY) for f in frames]), axis=0).astype(np.float32)
+        img = cv2.GaussianBlur(img, (0, 0), 1.0)
+        mk = np.zeros(img.shape, np.uint8)
+        cv2.fillPoly(mk, [np.array([[p[0] - x0, p[1] - y0] for p in pts], np.int32)], 1)
+        mk = cv2.erode(mk, np.ones((21, 21), np.uint8)).astype(bool)
+        loc = np.where(mk, img - cv2.GaussianBlur(img, (0, 0), 9), 0.0)
+        out = []
+        while len(out) < n_max:
+            yy, xx = np.unravel_index(int(loc.argmin()), loc.shape)
+            d = -float(loc[yy, xx])
+            if d < 2.0:
+                break
+            loc[max(0, yy - 25):yy + 25, max(0, xx - 25):xx + 25] = 0.0
+            g = _camera_to_game(float(xx + x0), float(yy + y0))
+            if g is not None and 0 <= g[0] <= w and 0 <= g[1] <= h:
+                out.append((float(g[0]), float(g[1]), d))
+        return out
 
     # ---------------------------------------------------------------- skanningen
     def _start_overlay(self):
@@ -561,13 +641,70 @@ class WorldScriptGame:
             return None
         return (self.viewport.left + rx, y0, rw, y1 - y0)
 
+    # fiendens yta: ett nytt hål inne i en fiende som syntes när skottet gick. Ytan är liten, så gränsen kan vara
+    # mycket lägre än över hela bilden (NATTRONDEN 2026-12-30, 10 skott i rena A4-ark: hålen 2,7-10 % mörkare under
+    # randen, bruset ~1 %; 6 av 7 skott mot en synlig zombie hade räknats, förut 2)
+    REGION_MIN_DARK = 0.025
+    REGION_NOISE_K = 1.5     # och minst så många gånger bruset (99,9:e percentilen över hela den belysta ytan)
+    REGION_UNIQUE_K = 1.6    # och tydligt mörkare än näst mörkaste fläcken i samma ruta
+
+    def _ref_copy(self, ia):
+        ref, crop = ia.ref, ia.ref_crop
+        self._ref_prev = None if ref is None or crop is None else (ref.copy(), tuple(crop))
+
+    def _region_hole(self, ia, regions):
+        """(x, y, mål-id) för ett nytt hål inne i något av målen, jämfört med förra skanningen; None annars."""
+        prev, new, crop = self._ref_prev, ia.ref, ia.ref_crop
+        if prev is None or new is None or crop is None or prev[1] != tuple(crop) or prev[0].shape != new.shape:
+            return None
+        import numpy as np
+        import cv2
+        from src.engine.illum_assist import _game_to_camera, _camera_to_game
+        old = prev[0]
+        on = new[new > 0]
+        if on.size == 0:
+            return None
+        lv = 0.6 * float(np.median(on))
+        lit = cv2.erode(((old > lv) & (new > lv)).astype(np.uint8), np.ones((25, 25), np.uint8)).astype(bool)
+        if lit.sum() < 1000:
+            return None
+        r = cv2.GaussianBlur(new.astype(np.float32), (0, 0), 1.2) / np.maximum(cv2.GaussianBlur(old.astype(np.float32), (0, 0), 1.2), 1.0)
+        r[~lit] = 1.0
+        loc = r - cv2.GaussianBlur(r, (0, 0), 8)
+        noise = float(np.percentile(-loc[lit], 99.9))
+        best = None
+        for rid, x, y, w, h in regions:
+            pts = [_game_to_camera(px, py) for px, py in ((x, y), (x + w, y), (x + w, y + h), (x, y + h))]
+            if any(p is None for p in pts):
+                continue
+            mk = np.zeros(loc.shape, np.uint8)
+            cv2.fillPoly(mk, [np.array([[p[0] - crop[0], p[1] - crop[1]] for p in pts], np.int32)], 1)
+            mk = mk.astype(bool) & lit
+            if mk.sum() < 50:
+                continue
+            lm = np.where(mk, loc, 0.0)
+            yy, xx = np.unravel_index(int(lm.argmin()), lm.shape)
+            d = -float(lm[yy, xx])
+            lm[max(0, yy - 20):yy + 20, max(0, xx - 20):xx + 20] = 0.0
+            d2 = -float(lm.min())
+            ok = d >= max(self.REGION_MIN_DARK, self.REGION_NOISE_K * noise) and d >= self.REGION_UNIQUE_K * max(d2, 1e-6)
+            print(f"[WORLDSCRIPT] fiendens yta {rid}: mörkast {d:.3f}, näst {d2:.3f}, brus {noise:.3f} -> {'träff' if ok else 'nej'}", flush=True)
+            g = _camera_to_game(xx + crop[0], yy + crop[1]) if ok else None
+            if g is not None and (best is None or d > best[0]):
+                best = (d, float(g[0]), float(g[1]), rid)
+        return None if best is None else best[1:]
+
     def _scan_step(self):
         try:
             from src.engine.illum_assist import illum_assist
         except Exception:
             return
+        # skanningens svar hämtas alltid: kopian av den belysta bilden ska vara den före nästa skott
+        self._scan_seq, results = illum_assist.results_since(self._scan_seq)
         sh = self._shot
         if sh is None or sh["done"]:
+            if results or self._ref_prev is None:
+                self._ref_copy(illum_assist)
             return
         now = time.time()
         info = illum_assist.pass_info or {}
@@ -583,17 +720,34 @@ class WorldScriptGame:
         if waiting and now - sh["peak"] < 6.0 and now - self._hold_sent > 0.15:
             self._hold_sent = now
             self._send("HOLD 0.5\n")   # frysbilden står kvar medan skanningen pågår
-        self._scan_seq, results = illum_assist.results_since(self._scan_seq)
         found = next((r for r in results if r.get("kind") == "measure" and r.get("peak_ts")
                       and abs(float(r["peak_ts"]) - sh["peak"]) <= 0.6), None)
         if found is None and waiting and now - sh["peak"] < 8.0:
+            if results:
+                self._ref_copy(illum_assist)
             return
         sh["done"] = True
         if sh["scan_on"]:
             self._send("SCAN 0\n")
         if found is None:
+            self._ref_copy(illum_assist)
             return
         valid = bool(found.get("valid") and not found.get("error"))
+        rh = None
+        if valid and sh.get("regions") and not sh["hit"]:
+            try:
+                rh = self._region_hole(illum_assist, sh["regions"])
+            except Exception as exc:
+                print(f"[WORLDSCRIPT] fiendens yta gick inte: {exc!r}", flush=True)
+        self._ref_copy(illum_assist)
+        if rh is not None:
+            x, y, rid = rh
+            self._scan_known.append((x, y))
+            sh["scan_hit"] = True
+            self.hits_sent += 1
+            self._send(f"HIT {x:.2f} {y:.2f} {self.viewport.width} {self.viewport.height} s{self.hits_sent} 0 near={rid}\n")
+            print(f"[WORLDSCRIPT] skanningen: nytt hål i {rid} vid {x:.0f},{y:.0f}", flush=True)
+            return
         allh = [h for h in (found.get("holes") or []) if h.get("game_xy")]
         # en rad av fläckar i samma höjd är randens kant (en bildruta där randen låg fel), inte hål
         row = lambda h: sum(1 for o in allh if o is not h and abs(o["game_xy"][1] - h["game_xy"][1]) <= 4.0) >= 2
@@ -666,6 +820,9 @@ class WorldScriptGame:
              pygame.K_RETURN: "ENTER", pygame.K_SPACE: "SPACE"}
 
     def handle_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_h:
+            self._holes_check_toggle()
+            return None
         if event.type == pygame.KEYDOWN and event.key in self._KEYS:
             self._send("KEY %s\n" % self._KEYS[event.key])
         return None
@@ -678,7 +835,12 @@ class WorldScriptGame:
             screen.blit(surface, (self.viewport.left + 20, self.viewport.top + 30))
         if self.motion_regions and self._motion_hist:
             self._draw_motion(screen)
-        if self._overlay is not None:
+        hc = getattr(self, "_hc", None)
+        if self._overlay is not None and hc is not None and hc["phase"] == "grey":
+            vr = (self.viewport.left, self.viewport.top, self.viewport.width, self.viewport.height)
+            screen.fill((self.HC_GREY,) * 3, vr)
+            self._overlay.set_rects((vr,))
+        elif self._overlay is not None:
             r = self._band_rect()
             if r is not None:
                 self._draw_band_noise(screen, r)

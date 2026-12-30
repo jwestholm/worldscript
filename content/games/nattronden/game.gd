@@ -110,6 +110,8 @@ var _voice: AudioStreamPlayer = null
 var _black: ColorRect = null
 var _pitch := 0.0      # blicken upp/ned (radianer; turn-stegets "pitch" i grader)
 var _pitch_from := 0.0
+var _near := ""        # set_near_target(): värden såg ett hål inne i det målets ruta
+const NEAR_M := 0.3     # så nära kroppen räknas en sådan träff
 var _eyes_t := 0.0     # så länge en vaken zombie syns i bild (s); blicken står still då
 var _down := 0.0       # blicken ned mot en krypare nära fötterna (annars är den under bildens nederkant)
 var _later: Array = [] # [klocka, roll, punkt, db]: ljud som spelas senare (knackningarna)
@@ -439,6 +441,12 @@ func _on_fell(info: Dictionary) -> void:
 			z["slow_t"] = 0.8
 
 
+## Värden (skjutbanans skanning) såg ett nytt hål inne i det här målets ruta: går strålen nära dess kropp räknas det
+## som en träff i den (hålet syns svagt och rutan är större än kroppen). "" = vanlig stråle.
+func set_near_target(id: String) -> void:
+	_near = id
+
+
 func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 	if _state != "play":
 		return {}
@@ -454,6 +462,18 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 				best_t = t
 				best_z = z
 				best_zone = String(seg[3])
+	if best_z.is_empty() and _near.begins_with("zombie/"):
+		var zi := int(_near.trim_prefix("zombie/"))
+		if zi >= 0 and zi < zombies.size() and _alive(zombies[zi]):
+			# närmaste kroppsdel: kapseln uppblåst med NEAR_M
+			for seg: Array in _segs_at(zombies[zi], age_s):
+				var t := _ray_capsule(o, d, seg[0], seg[1], float(seg[2]) + NEAR_M)
+				if t < best_t:
+					best_t = t
+					best_z = zombies[zi]
+					best_zone = String(seg[3])
+			if not best_z.is_empty():
+				_log("NEAR %s %s" % [_near, best_zone])
 	if best_z.is_empty():
 		_log("MISS ray")
 		return {}

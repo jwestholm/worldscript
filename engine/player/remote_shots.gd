@@ -22,6 +22,9 @@ extends Node
 ##                                  skjutbanans objektfråga mot REGIONS): spelet räknar en bom, världen skjuts inte
 ##   LAG <s>                        projektorns visningsfördröjning (0,05): en träff efter SHOT prövas mot spelets läge
 ##                                  när skottet gick (SHOT:s ålder + LAG), för spel med rörliga mål (spelets intercept)
+##   HIT ... near=<mål-id>          (sist på raden) hålet ligger inne i det målets ruta (REGIONS): spelet med
+##                                  set_near_target() tar det målet om strålen går nära det
+##   MARK x y w h / MARKS CLEAR     hårkors på en punkt (värdens hålkontroll: där kameran ser ett hål i duken)
 ##   SCAN 1 <frö> / SCAN 0          värden söker hålen (t.ex. skjutbanans grå skanningsrand ovanpå fönstret): den
 ##                                  frysta bilden blir ett pausat VHS-band (olika för varje frö), en paussymbol i
 ##                                  högra hörnet och ett lågt knaster; bara utseende, bilden under ändras inte annars
@@ -53,6 +56,7 @@ var _dots: Array[Vector4] = [] # testhål: x, y, värdens bredd, höjd
 var _dot_r: Array[float] = []
 var _dot_d: Array[float] = [] # hur mörkt (0-1, svart med den andelen över bilden, som värdens); -1 = helmörkt (8, 8, 8)
 var _dot_t: Array[float] = [] # när testhålet kom (klockan)
+var _marks: Array[Vector4] = [] # hårkors (MARK): x, y, värdens bredd, höjd
 ## Den frysta bildens äldsta sparade bild (klockan): testhål som fanns då finns redan i den (bildkopian tar hela
 ## fönstret, testhålen också) och ritas inte en gång till, annars blir ett halvgenomskinligt hål mörkare vid varje
 ## frysning och ser ut som ett nytt hål (NATTRONDEN 2026-12-30: gamla graderade prickar blev kandidater i varje skott)
@@ -223,7 +227,8 @@ func handle(ln: String) -> void:
 				var age := _shot_age + lag_s if _frozen_until > 0.0 else 0.0
 				_pending.append([float(a[1]), float(a[2]), maxf(float(a[3]), 1.0), maxf(float(a[4]), 1.0),
 					a[5] if a.size() > 5 else "", a.size() > 6 and a[6] == "1", age, false,
-					_cam_at(_freeze_clock - age) if _frozen_until > 0.0 else null])
+					_cam_at(_freeze_clock - age) if _frozen_until > 0.0 else null,
+					a[7].trim_prefix("near=") if a.size() > 7 and a[7].begins_with("near=") else ""])
 		"MISS":
 			# värden vet att skottet gick men att det inte träffade något mål (skjutbanans objektfråga): spelet
 			# räknar skottet (en bom) utan att världen skjuts någonstans
@@ -262,6 +267,13 @@ func handle(ln: String) -> void:
 			_dot_t.clear()
 			_dot_ctl.queue_redraw()
 			print("[WS] DOTS 0")
+		"MARK":
+			if a.size() >= 5:
+				_marks.append(Vector4(float(a[1]), float(a[2]), maxf(float(a[3]), 1.0), maxf(float(a[4]), 1.0)))
+				_dot_ctl.queue_redraw()
+		"MARKS":
+			_marks.clear()
+			_dot_ctl.queue_redraw()
 		"SCAN":
 			_scan(a.size() > 1 and a[1] == "1", int(a[2]) if a.size() > 2 else 0)
 		"HOLD":
@@ -274,6 +286,15 @@ func handle(ln: String) -> void:
 
 func _draw_dots() -> void:
 	var size := _dot_ctl.size
+	for m: Vector4 in _marks:
+		var c := Vector2(m.x / m.z * size.x, m.y / m.w * size.y)
+		var r := size.y * 0.035
+		for col: Array in [[Color(0, 0, 0, 0.9), 5.0], [Color(1.0, 0.15, 0.1), 2.0]]:
+			_dot_ctl.draw_line(c - Vector2(r, 0), c - Vector2(r * 0.3, 0), col[0], col[1])
+			_dot_ctl.draw_line(c + Vector2(r * 0.3, 0), c + Vector2(r, 0), col[0], col[1])
+			_dot_ctl.draw_line(c - Vector2(0, r), c - Vector2(0, r * 0.3), col[0], col[1])
+			_dot_ctl.draw_line(c + Vector2(0, r * 0.3), c + Vector2(0, r), col[0], col[1])
+			_dot_ctl.draw_arc(c, r * 0.65, 0.0, TAU, 32, col[0], col[1])
 	for i: int in _dots.size():
 		if _frozen_until > 0.0 and _still_t > -50.0 and _dot_t[i] < _still_t - 0.05:
 			continue # finns redan i frysbilden
@@ -581,7 +602,15 @@ func _fire(p: Array) -> void:
 	if cam != null and p.size() > 8 and p[8] != null:
 		live = cam.global_transform
 		cam.global_transform = p[8]
+	# värden vet att hålet ligger inne i ett av spelets mål (REGIONS-id) men punkten kan ligga strax utanför kroppen
+	# (hålet syns svagt, målets ruta är större än kroppen): spelet får välja det målet om strålen går nära
+	var g2: Node = main.get("game")
+	var near := String(p[9]) if p.size() > 9 else ""
+	if g2 != null and g2.has_method("set_near_target"):
+		g2.call("set_near_target", near)
 	var hit: Dictionary = main.call("shoot_at", screen, true, float(p[6]) if p.size() > 6 else 0.0)
+	if g2 != null and g2.has_method("set_near_target"):
+		g2.call("set_near_target", "")
 	if live != null:
 		cam.global_transform = live
 	var what := "-"
