@@ -182,14 +182,14 @@ def steps():
         {"wait": 1.5},
         {"encounter": [{"at": W(20.8, 2.0), "face": W(20.8, 6.0), "path": P([(20.6, 4.0), (13.5, 4.0)]),
                         "role": "kund", "time_s": 9}]},
-        {"go": P([(11.6, 4.0), (16.0, 4.0), (19.6, 4.0)]), "look": W(22, 4)},
+        {"go": P([(11.6, 4.0), (16.0, 4.0), (18.4, 4.0)]), "look": W(22, 4)},
         # bakhållet: kartongerna i hörnet
         {"turn": W(21.0, 6.4), "s": 0.9},
         {"wait": 0.6},
-        {"encounter": [{"at": W(21.5, 7.5), "face": W(19.6, 4.0), "burst": W(21.1, 6.5), "start": "burst", "role": "personal",
+        {"encounter": [{"at": W(21.5, 7.5), "face": W(18.4, 4.0), "burst": W(21.1, 6.5), "path": P([(21.1, 5.6), (20.6, 4.3)]), "start": "burst", "role": "personal",
                         "time_s": 6, "warn": False}]},
         {"turn": W(24, 4), "s": 1.0},
-        {"go": P([(19.6, 4.0), (21.4, 4.0), (22.8, 4.0), (25.0, 4.0)]), "look": W(32, 4)},
+        {"go": P([(18.4, 4.0), (21.4, 4.0), (22.8, 4.0), (25.0, 4.0)]), "look": W(32, 4)},
         {"text": "HÖGTALARNA: ...Kära kunder. Gallerian stänger om femton minuter. Välkommen åter...", "s": 5.5, "hold": 1.0,
          "voice": "upprop_03"},
         {"scare": "flicker", "at": W(30, 4), "s": 1.2},
@@ -203,18 +203,10 @@ def steps():
         {"encounter": [{"at": W(46.5, 8.5), "face": W(33, 4), "path": P([(40.0, 8.0), (35.0, 4.6)]), "role": "kund",
                         "time_s": 8}]},
         {"turn": W(44, 4), "s": 1.0},
-        {"go": P([(33.2, 4.0), (37.0, 5.0), (43.5, 6.8)]), "look": W(50, 1)},
-        # klädbutikens fönster: skyltdockorna, och en som inte är en docka; den går rakt genom glaset
-        {"turn": W(50.6, 0.0), "s": 1.2},
-        {"wait": 1.6},
-        {"encounter": [{"at": W(51.0, 0.0), "face": W(43.5, 6.8), "burst": W(50.0, 0.2), "start": "burst", "role": "larare",
-                        "time_s": 5.5, "warn": False, "params": {"outfit_mesh": "kofta"}}]},
-        {"turn": W(47, 13), "s": 1.0},
-        # krypande under bänken vid vaktrummet
-        {"go": P([(43.5, 6.8), (44.5, 10.0), (46.0, 12.0)]), "look": W(47, 14)},
-        {"turn": W(40.0, 12.6), "s": 0.9},
-        {"encounter": [{"at": W(37.6, 13.2), "face": W(46, 12), "path": P([(38.4, 12.1), (42.0, 12.0), (44.6, 12.0)]), "role": "personal",
-                        "start": "crawl", "time_s": 7}]},
+        {"choose": {"left": {"label": "Längs butikerna", "branch": "A"}, "right": {"label": "Rakt över", "branch": "B"},
+                    "default": "right", "s": 8, "voice": "lena_gval",
+                    "text": "LENA: Längs butikerna, eller rakt över ljusgården. Du väljer."}},
+        # vid vaktrummets dörr: det knackar inifrån
         {"turn": W(47, 14), "s": 1.0},
         {"go": P([(46.0, 12.0), (47.0, 13.0)]), "look": W(47, 14)},
         {"scare": "knock", "at": W(47, 14.1), "y": 1.2, "times": [0.0, 0.35]},
@@ -224,7 +216,25 @@ def steps():
 
 
 def branches():
-    return {}
+    return {
+        "A": [  # längs butikerna: förbi skobutiken, och vid klädbutikens fönster står skyltdockorna; en av dem går genom glaset
+            {"go": P([(33.2, 4.0), (37.0, 2.6), (44.5, 1.8)]), "look": W(50, 0)},
+            {"turn": W(50.6, 0.0), "s": 1.2},
+            {"wait": 1.6},
+            {"encounter": [{"at": W(51.0, 0.0), "face": W(44.5, 1.8), "burst": W(50.0, 0.2), "start": "burst", "role": "larare",
+                            "time_s": 5.5, "warn": False, "params": {"outfit_mesh": "kofta"}}]},
+            {"turn": W(46, 12), "s": 1.0},
+            {"go": P([(44.5, 1.8), (45.4, 8.0), (46.0, 12.0)]), "look": W(47, 14)},
+        ],
+        "B": [  # rakt över: under glastaket, och vid bänken ligger någon som inte är död
+            {"go": P([(33.2, 4.0), (37.0, 7.5), (41.0, 11.0)]), "look": W(47, 13)},
+            {"turn": W(38.0, 12.8), "s": 1.0},
+            {"encounter": [{"at": W(37.6, 13.2), "face": W(41, 11), "path": P([(38.4, 12.1), (40.0, 11.6)]), "role": "personal",
+                            "start": "crawl", "time_s": 7}]},
+            {"turn": W(46, 12), "s": 1.0},
+            {"go": P([(41.0, 11.0), (44.5, 11.8), (46.0, 12.0)]), "look": W(47, 14)},
+        ],
+    }
 
 
 def level():
