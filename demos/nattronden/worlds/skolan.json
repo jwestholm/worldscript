@@ -201,6 +201,38 @@
       "name": "Aula",
       "windows": "auto",
       "ceiling": "flat"
+     },
+     {
+      "id": "matsal",
+      "floor": "1",
+      "rect": [
+       13,
+       26,
+       24,
+       35
+      ],
+      "type": "hall",
+      "scheme": "matsal",
+      "decay": 0.55,
+      "name": "Matsal",
+      "windows": "auto",
+      "ceiling": "flat"
+     },
+     {
+      "id": "kok",
+      "floor": "1",
+      "rect": [
+       13,
+       35,
+       24,
+       40
+      ],
+      "type": "room",
+      "scheme": "kok",
+      "decay": 0.55,
+      "name": "Kök",
+      "windows": "auto",
+      "ceiling": "flat"
      }
     ],
     "doors": [
@@ -303,6 +335,26 @@
       "w": 0.9,
       "type": "plain",
       "state": "closed"
+     },
+     {
+      "floor": "1",
+      "at": [
+       24,
+       27.3
+      ],
+      "w": 1.0,
+      "type": "plain",
+      "state": "open"
+     },
+     {
+      "floor": "1",
+      "at": [
+       20.5,
+       35
+      ],
+      "w": 0.9,
+      "type": "plain",
+      "state": "gone"
      }
     ],
     "wall_mat": {
@@ -487,6 +539,56 @@
         0.7,
         0.68,
         0.62
+       ]
+      },
+      "matsal": {
+       "mode": "paint",
+       "lower": [
+        0.62,
+        0.6,
+        0.42
+       ],
+       "upper": [
+        0.84,
+        0.82,
+        0.72
+       ],
+       "dado": 1.1,
+       "floor": "linoleum",
+       "floor_color": [
+        0.42,
+        0.44,
+        0.4
+       ],
+       "ceiling": [
+        0.8,
+        0.79,
+        0.74
+       ]
+      },
+      "kok": {
+       "mode": "paint",
+       "lower": [
+        0.5,
+        0.56,
+        0.54
+       ],
+       "upper": [
+        0.66,
+        0.66,
+        0.62
+       ],
+       "dado": 1.5,
+       "floor": "concrete",
+       "floor_color": [
+        0.46,
+        0.44,
+        0.4
+       ],
+       "ceiling": [
+        0.78,
+        0.78,
+        0.76
        ]
       },
       "forrad": {
@@ -1903,6 +2005,331 @@
         0.1
        ],
        "variant": 2
+      }
+     ],
+     "matsal": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.318,
+        0.5
+       ],
+       "place": "ceiling",
+       "variant": 1
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.727,
+        0.5
+       ],
+       "place": "ceiling",
+       "variant": 0
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.318,
+        0.8
+       ],
+       "place": "ceiling",
+       "variant": 2
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.182,
+        0.289
+       ],
+       "variant": 0,
+       "rot_deg": 0
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.182,
+        0.667
+       ],
+       "variant": 0,
+       "rot_deg": 0
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.3,
+        0.289
+       ],
+       "variant": 0,
+       "rot_deg": 0
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.3,
+        0.667
+       ],
+       "variant": 0,
+       "rot_deg": 0
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.418,
+        0.289
+       ],
+       "variant": 0,
+       "rot_deg": 0
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.418,
+        0.667
+       ],
+       "variant": 0,
+       "rot_deg": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.182,
+        0.228
+       ],
+       "variant": 0,
+       "rot_deg": 180
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.182,
+        0.606
+       ],
+       "variant": 0,
+       "rot_deg": 180
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.182,
+        0.728
+       ],
+       "variant": 0,
+       "rot_deg": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.3,
+        0.228
+       ],
+       "variant": 0,
+       "rot_deg": 180
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.3,
+        0.35
+       ],
+       "variant": 0,
+       "rot_deg": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.3,
+        0.728
+       ],
+       "variant": 0,
+       "rot_deg": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.418,
+        0.228
+       ],
+       "variant": 0,
+       "rot_deg": 180
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.418,
+        0.35
+       ],
+       "variant": 0,
+       "rot_deg": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.418,
+        0.606
+       ],
+       "variant": 0,
+       "rot_deg": 180
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.418,
+        0.728
+       ],
+       "variant": 0,
+       "rot_deg": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.345,
+        0.556
+       ],
+       "variant": 0,
+       "rot_deg": 70
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.782,
+        0.844
+       ],
+       "variant": 1,
+       "rot_deg": 130
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.545,
+        0.556
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.091,
+        0.911
+       ],
+       "variant": 1
+      },
+      {
+       "kind": "radiator",
+       "at": [
+        0.014,
+        0.444
+       ],
+       "rot_deg": 90
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.5,
+        0.006
+       ],
+       "variant": 0,
+       "data": {
+        "hang_y": 1.7
+       }
+      },
+      {
+       "kind": "kitchen_shelf",
+       "at": [
+        0.973,
+        0.833
+       ],
+       "rot_deg": -90,
+       "variant": 1
+      }
+     ],
+     "kok": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.5,
+        0.5
+       ],
+       "place": "ceiling",
+       "variant": 3
+      },
+      {
+       "kind": "plank_door",
+       "at": [
+        0.682,
+        0.0
+       ],
+       "variant": 1,
+       "params": {
+        "w": 0.9
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.455,
+        0.94
+       ],
+       "rot_deg": 180,
+       "variant": 0
+      },
+      {
+       "kind": "kitchen_sink",
+       "at": [
+        0.682,
+        0.94
+       ],
+       "rot_deg": 180
+      },
+      {
+       "kind": "kitchen_hood",
+       "at": [
+        0.455,
+        0.96
+       ],
+       "rot_deg": 180,
+       "place": "wall"
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.973,
+        0.5
+       ],
+       "rot_deg": -90,
+       "variant": 1
+      },
+      {
+       "kind": "old_cabinet",
+       "at": [
+        0.032,
+        0.28
+       ],
+       "rot_deg": 90,
+       "variant": 1
+      },
+      {
+       "kind": "floor_hatch",
+       "at": [
+        0.218,
+        0.74
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.891,
+        0.12
+       ],
+       "variant": 0
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.364,
+        0.3
+       ],
+       "variant": 0
       }
      ],
      "forrad2": [

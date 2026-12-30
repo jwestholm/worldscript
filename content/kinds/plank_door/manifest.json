@@ -1,0 +1,6 @@
+{"catalog": 1, "id": "plank_door", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Gammal lagad trädörr av lösa plankor (två bitar per planka, skarven vid mittslån) med tre tvärslåar (sätts i en dörröppning vars dörr är 'gone'). Varje planka är en egen del: skjuts eller slås den sönder faller den ur och man ser och skjuter igenom hålet. Variant 0: hel, 1: två plankor redan borta, 2: bara slåarna och tre plankor kvar.",
+ "tags": ["door", "wood", "planks", "interior", "breakable"],
+ "footprint_m": [0.9, 0.06], "solid": true, "height_m": 2.0, "variants": 3,
+ "params": {"w": {"type": "num", "min": 0.6, "max": 1.6, "default": 0.9, "doc": "öppningens bredd (m)"}},
+ "break": {"material": "wood", "anchor": "fixed", "loose": ["wood"], "mass_kg": 18, "value_sek": 0, "name": "Plankdörr"}}

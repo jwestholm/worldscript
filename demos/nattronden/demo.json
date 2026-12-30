@@ -79,7 +79,7 @@
     "mps": 0.9
    },
    {
-    "text": "LENA (radion): Larmet kommer från sektion B. Gå in och titta. Jag är kvar på linjen.",
+    "text": "LENA (radion): Larmet kommer från köket vid matsalen. Gå in och titta. Jag är kvar på linjen.",
     "s": 4.0,
     "hold": 2.0,
     "voice": "lena_01"
@@ -401,25 +401,235 @@
       52.2
      ],
      [
-      47.5,
-      52.3
+      48.6,
+      52.2
+     ],
+     [
+      46.4,
+      48.6
+     ],
+     [
+      45.6,
+      47.3
      ]
     ],
     "look": [
-     45.0,
-     53.0
+     40.0,
+     47.3
     ]
    },
    {
-    "text": "LENA: Luckan under scenen? Den ska vara plomberad. Rör den inte. Kom ut.",
+    "go": [
+     [
+      45.6,
+      47.3
+     ],
+     [
+      42.6,
+      47.3
+     ],
+     [
+      40.5,
+      48.4
+     ]
+    ],
+    "look": [
+     36.0,
+     51.0
+    ]
+   },
+   {
+    "text": "LENA: Köket ligger innanför matsalen. Därifrån kom larmet.",
     "s": 3.0,
-    "hold": 3.0,
-    "voice": "lena_lucka"
+    "hold": 1.5,
+    "voice": "lena_kok"
+   },
+   {
+    "encounter": [
+     {
+      "at": [
+       34.3,
+       50.3
+      ],
+      "path": [
+       [
+        35.6,
+        50.3
+       ],
+       [
+        38.4,
+        50.3
+       ],
+       [
+        39.6,
+        49.6
+       ]
+      ],
+      "role": "personal",
+      "start": "crawl",
+      "time_s": 9
+     }
+    ]
+   },
+   {
+    "turn": [
+     40.5,
+     55.0
+    ],
+    "s": 1.2
+   },
+   {
+    "scare": "figure",
+    "zombie": "kok_bakhall",
+    "at": [
+     42.4,
+     56.6
+    ],
+    "to": [
+     40.5,
+     55.8
+    ],
+    "s": 2.6
+   },
+   {
+    "wait": 2.0
+   },
+   {
+    "go": [
+     [
+      40.5,
+      48.4
+     ],
+     [
+      40.5,
+      51.0
+     ]
+    ],
+    "mps": 0.6
+   },
+   {
+    "wait": 1.2
+   },
+   {
+    "encounter": [
+     {
+      "id": "kok_bakhall",
+      "start_at": [
+       42.4,
+       56.6
+      ],
+      "face": [
+       40.5,
+       54.0
+      ],
+      "at": [
+       40.5,
+       55.8
+      ],
+      "burst": [
+       40.5,
+       55.0
+      ],
+      "start": "burst",
+      "role": "larare",
+      "time_s": 6.5,
+      "warn": false
+     }
+    ]
+   },
+   {
+    "go": [
+     [
+      40.5,
+      51.0
+     ],
+     [
+      40.5,
+      54.2
+     ],
+     [
+      40.5,
+      56.0
+     ]
+    ],
+    "look": [
+     36.0,
+     57.5
+    ]
+   },
+   {
+    "encounter": [
+     {
+      "at": [
+       33.9,
+       57.6
+      ],
+      "face": [
+       40.0,
+       57.5
+      ],
+      "path": [
+       [
+        34.4,
+        57.0
+       ],
+       [
+        36.6,
+        56.6
+       ]
+      ],
+      "role": "kund",
+      "start": "crouch",
+      "time_s": 8
+     }
+    ]
+   },
+   {
+    "go": [
+     [
+      40.5,
+      56.0
+     ],
+     [
+      37.0,
+      57.6
+     ]
+    ],
+    "look": [
+     35.4,
+     58.7
+    ]
+   },
+   {
+    "text": "LENA: Luckan i golvet går ner till servicegången. Den leder bort mot Gallerian.",
+    "s": 3.5,
+    "hold": 1.0,
+    "voice": "lena_kulvert"
+   },
+   {
+    "turn": [
+     35.5,
+     58.75
+    ],
+    "pitch": -48,
+    "s": 1.6
+   },
+   {
+    "scare": "knock",
+    "at": [
+     35.4,
+     58.7
+    ],
+    "y": -1.5
+   },
+   {
+    "wait": 3.6
    },
    {
     "end": true,
-    "text": "LENA: Sektion B är tom. Nästan.",
-    "voice": "lena_slut"
+    "drop": true,
+    "text": "LENA: Om ni hör mig, lämna radion på.",
+    "voice": "lena_lamna"
    }
   ],
   "branches": {

@@ -27,6 +27,8 @@ ROOMS = [
     ("forrad2", [29, 24, 39, 26], "storage", "forrad", "Förråd"),
     ("korridor", [39, 14, 43, 34], "corridor", "korridor", "Korridor"),
     ("aula", [24, 26, 39, 40], "hall", "aula", "Aula"),
+    ("matsal", [13, 26, 24, 35], "hall", "matsal", "Matsal"),
+    ("kok", [13, 35, 24, 40], "room", "kok", "Kök"),
 ]
 # skolan är byggd i tegel med bärande betongväggar; förråden, expeditionen och lärarrummet fick regelväggar
 # (gips på reglar) senare: där går en pistolkula igenom, och en zombie bakom väggen kan träffas
@@ -43,6 +45,8 @@ DOORS = [
     ((39, 31), 1.6, "double", "open"),
     ((24, 14), 0.9, "plain", "closed"),
     ((39, 25), 0.9, "plain", "closed"),
+    ((24, 27.3), 1.0, "plain", "open"),     # aulan -> matsalen, bredvid scenen
+    ((20.5, 35), 0.9, "plain", "gone"),     # matsalen -> köket: plankdörren (plank_door) står i karmen
 ]
 
 SCHEMES = {
@@ -58,6 +62,10 @@ SCHEMES = {
                    "floor_color": [0.38, 0.4, 0.42], "ceiling": [0.82, 0.81, 0.76]},
     "aula": {"mode": "paint", "lower": [0.5, 0.36, 0.3], "upper": [0.76, 0.7, 0.6], "dado": 1.4, "floor": "wood",
              "floor_color": [0.5, 0.36, 0.24], "ceiling": [0.7, 0.68, 0.62]},
+    "matsal": {"mode": "paint", "lower": [0.62, 0.6, 0.42], "upper": [0.84, 0.82, 0.72], "dado": 1.1, "floor": "linoleum",
+               "floor_color": [0.42, 0.44, 0.4], "ceiling": [0.8, 0.79, 0.74]},
+    "kok": {"mode": "paint", "lower": [0.5, 0.56, 0.54], "upper": [0.66, 0.66, 0.62], "dado": 1.5, "floor": "concrete",
+            "floor_color": [0.46, 0.44, 0.4], "ceiling": [0.78, 0.78, 0.76]},
     "forrad": {"mode": "paint", "lower": [0.55, 0.55, 0.52], "upper": [0.65, 0.65, 0.62], "dado": 0, "floor": "concrete",
                "floor_color": [0.45, 0.45, 0.44], "ceiling": [0.7, 0.7, 0.68]},
     "room": {"mode": "paint", "lower": [0.7, 0.7, 0.66], "upper": [0.8, 0.8, 0.76], "dado": 0, "floor": "linoleum",
@@ -150,6 +158,27 @@ def furniture():
            {"kind": "picture", "at": rel("aula", 31.5, 39.95), "rot_deg": 180, "variant": 1, "data": {"hang_y": 1.8}},
            {"kind": "papers", "at": rel("aula", 33, 32), "variant": 2}],
         "forrad1": [{"kind": "bookshelf", "at": rel("forrad1", 22, 14.3), "variant": 2}],
+        # matsalen: långbord med stolar (några vältade); lampan över bordsraden där en zombie kryper fram
+        "matsal": [lamp("matsal", 16.5, 30.5, 1), lamp("matsal", 21, 30.5), lamp("matsal", 16.5, 33.2, 2)]
+        + [{"kind": "table", "at": rel("matsal", x, z), "variant": 0, "rot_deg": 0} for x in (15.0, 16.3, 17.6) for z in (28.6, 32.0)]
+        + [{"kind": "chair", "at": rel("matsal", x, z + dz), "variant": 0, "rot_deg": 180 if dz < 0 else 0}
+           for x in (15.0, 16.3, 17.6) for z in (28.6, 32.0) for dz in (-0.55, 0.55) if (x, z, dz) not in ((16.3, 32.0, -0.55), (15.0, 28.6, 0.55))]
+        + [{"kind": "chair", "at": rel("matsal", 16.8, 31.0), "variant": 0, "rot_deg": 70},
+           {"kind": "chair", "at": rel("matsal", 21.6, 33.6), "variant": 1, "rot_deg": 130},
+           {"kind": "papers", "at": rel("matsal", 19, 31), "variant": 0}, {"kind": "debris", "at": rel("matsal", 14, 34.2), "variant": 1},
+           {"kind": "radiator", "at": rel("matsal", 13.15, 30), "rot_deg": 90},
+           {"kind": "picture", "at": rel("matsal", 18.5, 26.05), "variant": 0, "data": {"hang_y": 1.7}},
+           {"kind": "kitchen_shelf", "at": rel("matsal", 23.7, 33.5), "rot_deg": -90, "variant": 1}],
+        # köket: bänkar längs väggarna, ett högt skåp som går att välta, luckan i golvet vid väggen
+        "kok": [lamp("kok", 18.5, 37.5, 3), {"kind": "plank_door", "at": rel("kok", 20.5, 35.0), "variant": 1, "params": {"w": 0.9}},
+                {"kind": "kitchen_unit", "at": rel("kok", 18.0, 39.7), "rot_deg": 180, "variant": 0},
+                {"kind": "kitchen_sink", "at": rel("kok", 20.5, 39.7), "rot_deg": 180},
+                {"kind": "kitchen_hood", "at": rel("kok", 18.0, 39.8), "rot_deg": 180, "place": "wall"},
+                {"kind": "kitchen_unit", "at": rel("kok", 23.7, 37.5), "rot_deg": -90, "variant": 1},
+                {"kind": "old_cabinet", "at": rel("kok", 13.35, 36.4), "rot_deg": 90, "variant": 1},
+                {"kind": "floor_hatch", "at": rel("kok", 15.4, 38.7), "variant": 0},
+                {"kind": "cardboard_box", "at": rel("kok", 22.8, 35.6), "variant": 0},
+                {"kind": "debris", "at": rel("kok", 17.0, 36.5), "variant": 0}],
         "forrad2": [{"kind": "bookshelf", "at": rel("forrad2", 33, 24.3), "variant": 2}],
     }
     everywhere = [{"kind": "cobweb", "count": [1, 3], "place": "ceiling_corner", "variants": 6},
@@ -197,7 +226,7 @@ def P(pts):
 def steps():
     return [
         {"go": P([(0.8, 17), (3.6, 17)]), "mps": 0.9},
-        {"text": "LENA (radion): Larmet kommer från sektion B. Gå in och titta. Jag är kvar på linjen.", "s": 4.0, "hold": 2.0,
+        {"text": "LENA (radion): Larmet kommer från köket vid matsalen. Gå in och titta. Jag är kvar på linjen.", "s": 4.0, "hold": 2.0,
          "voice": "lena_01"},
         {"go": P([(3.6, 17), (8.6, 17)])},
         {"scare": "push", "at": W(8.6, 12.4), "to": W(8.6, 14.5), "energy": 80, "impulse": 9, "y": 1.2},
@@ -230,10 +259,31 @@ def steps():
         {"turn": W(26, 37.5), "s": 1.0},
         {"encounter": [{"id": "vakt_aula", "start_at": W(24.65, 29.2), "face": W(23.5, 29.2), "at": W(24.7, 38.3),
                         "path": P([(33.6, 38.5), (35.0, 33.4)]), "role": "vaktmastare", "time_s": 9, "tough": True}]},
-        {"go": P([(33.5, 32.2), (27.5, 32.3)]), "look": W(25, 33)},
-        {"text": "LENA: Luckan under scenen? Den ska vara plomberad. Rör den inte. Kom ut.", "s": 3.0, "hold": 3.0,
-         "voice": "lena_lucka"},
-        {"end": True, "text": "LENA: Sektion B är tom. Nästan.", "voice": "lena_slut"},
+        # matsalen: dörren bredvid scenen
+        {"go": P([(33.5, 32.2), (28.6, 32.2), (26.4, 28.6), (25.6, 27.3)]), "look": W(20, 27.3)},
+        {"go": P([(25.6, 27.3), (22.6, 27.3), (20.5, 28.4)]), "look": W(16, 31)},
+        {"text": "LENA: Köket ligger innanför matsalen. Därifrån kom larmet.", "s": 3.0, "hold": 1.5, "voice": "lena_kok"},
+        {"encounter": [{"at": W(14.3, 30.3), "path": P([(15.6, 30.3), (18.4, 30.3), (19.6, 29.6)]), "role": "personal", "start": "crawl",
+                        "time_s": 9}]},
+        # plankdörren till köket: något rör sig där bakom (syns genom glipan)
+        {"turn": W(20.5, 35), "s": 1.2},
+        {"scare": "figure", "zombie": "kok_bakhall", "at": W(22.4, 36.6), "to": W(20.5, 35.8), "s": 2.6},
+        {"wait": 2.0},
+        {"go": P([(20.5, 28.4), (20.5, 31.0)]), "mps": 0.6},
+        {"wait": 1.2},
+        {"encounter": [{"id": "kok_bakhall", "start_at": W(22.4, 36.6), "face": W(20.5, 34), "at": W(20.5, 35.8),
+                        "burst": W(20.5, 35.0), "start": "burst", "role": "larare", "time_s": 6.5, "warn": False}]},
+        {"go": P([(20.5, 31.0), (20.5, 34.2), (20.5, 36.0)]), "look": W(16, 37.5)},
+        # köket: den sista kommer bakom det höga skåpet (skjut skåpet så att det välter över den)
+        {"encounter": [{"at": W(13.9, 37.6), "face": W(20, 37.5), "path": P([(14.4, 37.0), (16.6, 36.6)]), "role": "kund",
+                        "start": "crouch", "time_s": 8}]},
+        {"go": P([(20.5, 36.0), (17.0, 37.6)]), "look": W(15.4, 38.7)},
+        {"text": "LENA: Luckan i golvet går ner till servicegången. Den leder bort mot Gallerian.", "s": 3.5, "hold": 1.0,
+         "voice": "lena_kulvert"},
+        {"turn": W(15.5, 38.75), "pitch": -48, "s": 1.6},
+        {"scare": "knock", "at": W(15.4, 38.7), "y": -1.5},
+        {"wait": 3.6},
+        {"end": True, "drop": True, "text": "LENA: Om ni hör mig, lämna radion på.", "voice": "lena_lamna"},
     ]
 
 
@@ -339,7 +389,8 @@ def furniture_boxes():
     for rid, items in by_room.items():
         r = next(rr for i, rr, *_ in ROOMS if i == rid)
         for it in items:
-            if it.get("place") == "ceiling" or "at" not in it:
+            # plankdörren: bakhållets zombie bryter igenom den (start "burst") innan rutten går dit
+            if it.get("place") in ("ceiling", "wall") or "at" not in it or it["kind"] in ("plank_door", "floor_hatch"):
                 continue
             try:
                 with open(os.path.join(root, "content", "kinds", it["kind"], "manifest.json")) as f:

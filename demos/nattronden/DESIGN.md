@@ -16,13 +16,14 @@ huvudskott blir för svårt på en riktig skjutbana.
 - Byggnaderna ska plomberas i gryningen.
 
 **Du** är nattväktare och går den sista ronden. Kontakten i radion är Lena på larmcentralen. Larmtavlan tänds:
-Norrbacka skola, sektion B.
+Norrbacka skola, köket vid matsalen.
 
 1. **Skolan (lätt).**
    - Mitt i natten startar skolans högtalare ett upprop och läser namnen på dem som aldrig räknades ut. Den som
      ropas upp rör sig.
    - Du hittar källan i aulan: en bandspelare i ljudbåset, som någon har satt på.
-   - Under scenen leder en lucka ner i kulverten.
+   - Bredvid scenen går en dörr till matsalen. I köket innanför står en lucka i golvet öppen ner till
+     servicegången (kulverten). Därnere slår någon tre slag i ett rör, en paus, tre till. Du hoppar ner.
 2. **Gallerian (mellan).**
    - Stängningsjingeln spelas fast centret har varit stängt i tre veckor. Rulltrappan går igång av sig själv.
    - Lenas röst börjar svara på saker du inte har sagt.
@@ -35,6 +36,13 @@ Norrbacka skola, sektion B.
    - **Efter eftertexterna:** högtalaren i skolan läser ett nytt namn, ditt.
 
 Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspersonal. Inga barn.
+
+**Arbetsförslag (30 december, AI-kollega via Codex, inte bestämt):**
+- Lenas repliker är hennes gamla röstlogg från evakueringsnatten, som rullar på i vaktrummet. Därför låter
+  radion som ett samtal som inte riktigt svarar.
+- Uppropet läser de 31 vuxna. Det sista namnet, i pumprummet, är Lenas.
+- Rörslagen (tre, paus, tre) är hennes signal. Den drar väktaren ner i kulverten.
+- Slutet: motvikten faller och ventilen stängs. Sist hörs skolans högtalare läsa väktarens namn.
 
 ## Ett pass, cirka 5 minuter
 
@@ -129,7 +137,7 @@ vägvalen, zombierna (Z1, Z2 …), skrämslarna (!) och det förstörbara.
 
 | Bana | Rum i ordning | Vägval | Zombier | Minnesvärt |
 |---|---|---|---|---|
-| 1 Skolan (lätt) | Entré → kapprum → expedition → **lärarrum / skåpkorridor** → klassrum → korridor → aula → scenluckan | lärarrummet (porslin, falsk skrämsel, ingen zombie) eller skåpkorridoren (vaktmästaren) | 3–4 | Uppropet i högtalarna. En skolbänk skrapar själv över golvet, och sedan reser sig läraren bakom katedern. |
+| 1 Skolan (lätt) | Entré → kapprum → expedition → **lärarrum / skåpkorridor** → klassrum → korridor → aula → matsal → kök → luckan | lärarrummet (porslin, falsk skrämsel, ingen zombie) eller skåpkorridoren (vaktmästaren) | 6–7 | Uppropet i högtalarna. Genom glipan i köksdörrens plankor skymtar något; när du närmar dig bryter det igenom (bakhåll). Du tittar ned i luckan, slagen i röret, och hoppar. |
 | 2 Gallerian (mellan) | Lastkaj → släckt rulltrappa → torget → **klädbutik / upplyst gång** → food court → vaktrum → nödutgång | klädbutiken (mannekänger, en av dem är en zombie) eller gången (en krypare under en bänk) | 5–6 | Rulltrappan startar av sig själv, och en gestalt åker ned mot dig. |
 | 3 Kulverten (svår) | Kulvertlucka → kulvert → pannrum → **arkivet / vinterträdgården** → sjukhuskorridor → pumprummet → trappan upp | arkivet (trångt, nära och snabba möten) eller vinterträdgården (glas överallt, långa siktlinjer) | 8–10 | Lamporna slocknar en efter en längs kulverten. I pumprummet står den sista i larmcentralens jacka. |
 

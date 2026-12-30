@@ -13,11 +13,16 @@ extends CanvasLayer
 ##   {"turn": [x, z]}                                    vänd mot punkten
 ##   {"wait": s}  {"text": "rad", "s": 2.5, "voice": "lena_01"}   vänta, text mitt i bilden (radion); voice: repliken
 ##                                                      som ljud, <voice_dir>/<voice>.wav (radion, högtalarna)
-##   {"scare": "flicker" | "lights_out" | "push" | "figure", "at": [x, z], "to": [x, z], "s": 1.0}
-##   {"encounter": [{"at": [x, z], "path": [[x, z], ...], "role": "larare", "time_s": 12, "start": "stand" | "crouch" | "crawl",
+##   {"turn": [x, z], "s": 1.2, "pitch": -50}               vänd blicken (pitch: grader upp/ned; gå-stegen rätar upp den)
+##   {"scare": "flicker" | "lights_out" | "push" | "figure" | "knock", "at": [x, z], "to": [x, z], "s": 1.0}
+##                                                      knock: slag i ett rör vid "at" ("times": sekunder, "y": höjd)
+##   {"end": true, "text": ..., "voice": ..., "drop": true}  slutet; drop: hoppet ner (svart på en gång och en duns)
+##   {"encounter": [{"at": [x, z], "path": [[x, z], ...], "role": "larare", "time_s": 12, "start": "stand" | "crouch" | "crawl" | "burst",
 ##                   "tough": false, "delay": 0, "id": "vakt", "face": [x, z], "start_at": [x, z]}]}
 ##                                                      zombier, en i taget (nästa när förra är nere); start_at: där den
 ##                                                      står från början om den går dit "at" säger före mötet (figure)
+##                                                      burst: bakhåll, bryter igenom det som står vid "burst": [x, z]
+##                                                      (en plankdörr, ett skåp) och rusar på en gång, utan förvarning
 ##   Zombierna finns i byggnaden från början (de dyker aldrig upp ur tomma luften): de står vända mot "face" (stand),
 ##   hukar (crouch) eller ligger som döda på golvet (crawl) där "at" säger, och vaknar vid sitt möte (eller när de
 ##   blir skjutna). {"scare": "figure", "zombie": id, "to": [x, z], "s": 3.5} låter en sovande zombie gå någon
@@ -96,9 +101,12 @@ var _heart_t := 0.0
 ## Spelets ljud per roll (game_data.sounds byter ut): zombiernas läten och steg, förvarningen, skrämslarna.
 const SND := {"roar": "zombie_roar", "groan": "zombie_groan", "drag": "step_debris", "warn": "floor_creak", "sting": "stinger",
 	"heart": "heartbeat", "hit": "soft_splat", "fall": "thud", "grab": "breath", "flicker": "light_hum",
-	"out": "bulb_pop", "figure": "far_steps"}
+	"out": "bulb_pop", "figure": "far_steps", "knock": "pipe_bang", "burst": "wood_crack", "drop": "thud"}
 var _voice: AudioStreamPlayer = null
 var _black: ColorRect = null
+var _pitch := 0.0      # blicken upp/ned (radianer; turn-stegets "pitch" i grader)
+var _pitch_from := 0.0
+var _later: Array = [] # [klocka, roll, punkt, db]: ljud som spelas senare (knackningarna)
 var _kicked := {} # entitet -> klockan när den sparkades (sparka inte samma sak varje bildruta)
 
 
@@ -453,6 +461,11 @@ func _process(delta: float) -> void:
 					_zsounds(z, delta)
 					if String(z["state"]) in ["walk", "crawl", "grab"]:
 						near = minf(near, (z["pos"] as Vector2).distance_to(_sp))
+			for i: int in range(_later.size() - 1, -1, -1):
+				var lt: Array = _later[i]
+				if _clock >= float(lt[0]):
+					_sfx(String(lt[1]), lt[2], float(lt[3]), float(lt[4]))
+					_later.remove_at(i)
 			_heart_t -= delta
 			if near < 3.5 and _heart_t <= 0.0:
 				_sfx("heart", "near", -8.0)
@@ -474,6 +487,8 @@ func _begin() -> void:
 	_clear_zombies()
 	if _black != null:
 		_black.color.a = 0.0
+	_pitch = 0.0
+	_later = []
 	_root = Node3D.new()
 	_root.name = "Zombier"
 	main.add_child(_root)
@@ -548,6 +563,7 @@ func _run_steps(delta: float) -> void:
 	var first := _step_t == 0.0
 	_step_t += delta
 	if s.has("go"):
+		_pitch = move_toward(_pitch, 0.0, 0.8 * delta)
 		if _go(s, delta, first):
 			_next()
 	elif s.has("turn"):
@@ -555,10 +571,12 @@ func _run_steps(delta: float) -> void:
 			var p: Array = s["turn"]
 			_turn_from = atan2(_dir.x, _dir.y)
 			_turn_to = atan2(float(p[0]) - _sp.x, float(p[1]) - _sp.y)
+			_pitch_from = _pitch
 		var dur := float(s.get("s", 1.2))
 		var f := smoothstep(0.0, 1.0, minf(1.0, _step_t / dur))
 		var a := lerp_angle(_turn_from, _turn_to, f)
 		_dir = Vector2(sin(a), cos(a))
+		_pitch = lerpf(_pitch_from, deg_to_rad(float(s.get("pitch", 0.0))), f)
 		if _step_t >= dur:
 			_next()
 	elif s.has("wait"):
@@ -673,7 +691,7 @@ func _place_camera(delta: float) -> void:
 	var pos := Vector3(base.x, _floor + eye + bob, base.y) + shake
 	cam.global_position = pos
 	var look := Vector2(sin(atan2(_dir.x, _dir.y) + yaw_off), cos(atan2(_dir.x, _dir.y) + yaw_off))
-	cam.look_at(pos + Vector3(look.x, 0.0, look.y), Vector3.UP)
+	cam.look_at(pos + Vector3(look.x * cos(_pitch), sin(_pitch), look.y * cos(_pitch)), Vector3.UP)
 	if delta > 0.0 and main.has_method("_apply_range") and not rg.is_empty() and Engine.get_process_frames() % 30 == 0:
 		main.call("_apply_range")
 
@@ -823,6 +841,10 @@ func _scare(s: Dictionary) -> void:
 				var to := _v2(s.get("to", [at.x + 1.0, at.y]))
 				var dir3 := Vector3(to.x - at.x, 0.15, to.y - at.y).normalized()
 				brk.call("impact", Vector3(at.x, _floor + float(s.get("y", 0.8)), at.y), dir3, float(s.get("energy", 60.0)), float(s.get("impulse", 6.0)), "scare")
+		"knock":
+			# slag i ett rör där nere: tre, en paus, tre till ("times": sekunder efter steget)
+			for t: Variant in s.get("times", [0.0, 0.4, 0.8, 1.9, 2.3, 2.7]):
+				_later.append([_clock + float(t), "knock", at, float(s.get("db", -4.0)), float(s.get("y", -0.8))])
 		"figure":
 			_sfx("figure", at, -6.0, 0.1)
 			if _by_id.has(String(s.get("zombie", ""))):
@@ -941,11 +963,39 @@ func _wake(z: Dictionary, chase: bool = false) -> void:
 	z["speed"] = dist / maxf(tsec, 2.0)
 	z["state"] = "warn"
 	z["t"] = WARN_S * 0.6 + float(zd.get("delay", 0.0))
+	if String(z["start"]) == "burst":
+		z["t"] = 0.15 + float(zd.get("delay", 0.0))
 	_log("SPAWN zombie/%d %s %.1f m %.1f s" % [zombies.find(z), String(zd.get("role", "")), dist, tsec])
 	if bool(zd.get("warn", true)):
 		_flicker(at, WARN_S * 0.6, false)
 		_sfx("warn", at, -3.0, 0.1)
 	z["groan_t"] = WARN_S * 0.6 + 0.4
+
+
+## Bakhåll: zombien bryter igenom dörren eller skåpet vid zd.burst (plankorna flyger mot skytten), vrålar och
+## rusar på en gång. Ingen förvarning (skrämseln är poängen); i en sekund klättrar den inte över bråten.
+func _burst(z: Dictionary) -> void:
+	var zd: Dictionary = z["zd"]
+	var rig: Node3D = z["node"]
+	var bp := _v2(zd.get("burst", [(z["pos"] as Vector2).x, (z["pos"] as Vector2).y]))
+	var dir2 := (_sp - bp).normalized()
+	if brk != null and brk.has_method("impact"):
+		for y: float in [0.5, 1.0, 1.45, 1.8]:
+			for sx: float in [-0.25, 0.0, 0.25]:
+				var p := bp + Vector2(-dir2.y, dir2.x) * sx - dir2 * 0.1
+				brk.call("impact", Vector3(p.x, _floor + y, p.y), Vector3(dir2.x, 0.12, dir2.y).normalized(), 700.0, 30.0, "scare")
+	_sfx("burst", bp, 2.0, 1.2)
+	_sfx("sting", "near", -2.0)
+	_sfx("roar", z["pos"], 4.0, 1.6)
+	_shake = maxf(_shake, 0.6)
+	z["state"] = "walk"
+	z["charged"] = true
+	z["speed"] = float(z["speed"]) * CHARGE_X
+	z["bump_t"] = 1.0
+	z["groan_t"] = 2.5
+	rig.set("rage", 1.0)
+	rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
+	_log("BURST zombie/%d" % zombies.find(z))
 
 
 ## Fri väg på golvet mellan två punkter (inga väggar eller höga möbler i knä- till brösthöjd).
@@ -1029,6 +1079,8 @@ func _zstep(z: Dictionary, delta: float) -> void:
 						z["t"] = 1.2
 					"crawl":
 						_start_crawl(z, false)
+					"burst":
+						_burst(z)
 					_:
 						z["state"] = "walk"
 						rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
@@ -1124,6 +1176,10 @@ func _left(z: Dictionary) -> float:
 
 ## Zombien går rakt på småmöbler och skräp (stolar, lådor, bråte): knuffar undan dem och tappar farten en stund;
 ## i full rusning kan den ramla över dem (trip) och resa sig igen.
+## Det zombien inte klättrar över (byggnadens väggar, dörrar och karmar: vägen går genom dem ändå).
+const NO_CLIMB := ["", "building_shell", "door", "plank_door", "floor_hatch"]
+
+
 func _zbump(z: Dictionary, delta: float) -> void:
 	z["bump_t"] = float(z.get("bump_t", 0.0)) - delta
 	if float(z["bump_t"]) > 0.0 or brk == null or not brk.has_method("entity_at"):
@@ -1136,9 +1192,10 @@ func _zbump(z: Dictionary, delta: float) -> void:
 	for h: float in [0.15, 0.5]:
 		var hit: Dictionary = brk.call("entity_at", Vector3(p.x, _floor + h, p.y), d3, 0.45)
 		var id := String(hit.get("entity", ""))
-		if id == "" or bumped.has(id):
+		var hk := String(hit.get("kind", ""))
+		if id == "" or bumped.has(id) or hk in NO_CLIMB:
 			continue
-		if not _kickable(String(hit.get("kind", ""))):
+		if not _kickable(hk):
 			# något stort i vägen (ett skåp som vält, en bänk): klättrar över, långsamt och stapplande
 			bumped[id] = true
 			z["bumped"] = bumped
@@ -1297,7 +1354,12 @@ func _finish(won: bool, msg: Dictionary) -> void:
 	# slutet syns: bilden tonar ned i svart när repliken är sagd (skjut eller klicka för att börja om)
 	var tw := _black.create_tween()
 	tw.tween_interval(said + 0.6)
-	tw.tween_property(_black, "color:a", 1.0, 2.5)
+	if bool(msg.get("drop", false)):
+		# hoppet ner genom luckan: svart på en gång, en duns där nere
+		tw.tween_property(_black, "color:a", 1.0, 0.35)
+		tw.tween_callback(func() -> void: _sfx("drop", "near", 0.0))
+	else:
+		tw.tween_property(_black, "color:a", 1.0, 2.5)
 
 
 func _clear_zombies() -> void:

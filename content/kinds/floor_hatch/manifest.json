@@ -1,0 +1,6 @@
+{"catalog": 1, "id": "floor_hatch", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Lucka i golvet till en kulvert eller källare: stålram, uppfälld lucka i durkplåt, stegens räcken upp ur ett mörkt schakt och ett svagt varmt sken långt ner (en arbetslampa). Golvet har inget hål: schaktet är ett svart fält strax över golvet. Variant 0: öppen, 1: stängd.",
+ "tags": ["hatch", "floor", "utility", "tunnel", "metal", "interior"],
+ "footprint_m": [0.9, 0.9], "solid": false, "height_m": 0.9, "variants": 2,
+ "break": {"material": "metal", "anchor": "rest", "mass_kg": 40, "value_sek": 0, "name": "Golvlucka"},
+ "params": {}}
