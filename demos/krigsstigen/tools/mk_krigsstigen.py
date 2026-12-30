@@ -56,7 +56,11 @@ def world():
                        "sun_elevation_deg": 38,
                        "grade": {"contrast": 1.0, "saturation": 0.9, "brightness": 1.1}},
         # taket ljusare tegelrött (det mörka teglet var en tiondel av bilden och för mörkt för kameran)
-        "layer_params": {"fasta": {"roof": {"color": [0.8, 0.52, 0.42]}}},
+        # lugnt för skjutbanans kamera: Säters vind (0,6) fick gräset i förgrunden att vaja och svalorna flög framför
+        # fasaden; skjutbanans skottsökning såg då många små förändringar lika starka som pricken (provet 30/12: 5 av
+        # 15 skott hittade). Svag vind som skjutprylarnas trädgård, inga svalor.
+        "wind": {"strength": 0.1},
+        "layer_params": {"fasta": {"roof": {"color": [0.8, 0.52, 0.42]}}, "svalor": {"data": {"count": 0}}},
         "haunts": [],
         "rules": [],
         "add_layers": [

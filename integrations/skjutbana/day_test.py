@@ -27,9 +27,11 @@ STEPS = [
     ("skjutprylar3d", []),
     ("pryljakt3d", []),
     ("framryckning", []),
+    ("krigsstigen", []),
     ("skjutprylar3d", ["--targets", "--n", "7"]),
     ("pryljakt3d", ["--targets", "--n", "7"]),
     ("framryckning", ["--targets", "--n", "6"]),
+    ("krigsstigen", ["--targets", "--n", "6"]),
 ]
 
 

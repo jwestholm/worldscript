@@ -8,6 +8,9 @@
  "environment": "city",
  "season": "summer",
  "time_of_day": "day",
+ "wind": {
+  "strength": 0.1
+ },
  "aged": {
   "dust": 0.5,
   "grime": 0.7

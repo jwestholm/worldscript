@@ -41,6 +41,9 @@ def main() -> int:
     a = ap.parse_args()
     sys.path.insert(0, a.skjutbana)
     sys.dont_write_bytecode = True
+    # skjutbanans inställningar (bildytan) läses relativt arbetskatalogen: utan detta blev ytan standardens 800x600
+    # i stället för den kalibrerade (20,10,760,580), och rutnätet och målens punkter räknades om fel (5 % skala)
+    os.chdir(a.skjutbana)
     from src.engine.communication.tcp_network_handler import send_command
     from src.engine.settings import load_viewport_rect
 

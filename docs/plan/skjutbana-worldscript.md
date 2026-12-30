@@ -10,6 +10,21 @@ Gränssnittet är [värdprotokollet](../host-protocol.md): skjutbanan startar `g
 och skickar `SHOT`/`HIT`/`KEY` på stdin; WorldScript svarar `[WS] ...` på stdout. Samma mönster som skyttegraven redan
 använder, så skjutbanans kalibrering, kamera och detektor är orörda.
 
+## Provet mot skjutbanan 30 december (projektorn på, utan vapen)
+
+- **Kalibreringen** vid start: 24 markeringar, alla 192 prickar hittade, sparad.
+- **Dagstestet** (`integrations/skjutbana/day_test.py`), som nu också har KRIGSSTIGEN:
+  - Alla skott som kameran hittade fick sin träff i WorldScript inom 1 px (median 0–0,8 px per spel).
+  - Alla 20 provskott mot spelens mål blev träffar i spelet (Skjutprylar 7/7, Pryljakt 7/7, Framryckning 6/6).
+- **Mätfel i live_check, rättat:** skjutbanans inställningar läses relativt arbetskatalogen, så från WorldScripts
+  katalog blev bildytan 800×600 i stället för den kalibrerade 760×580. Rutnätet visade därför 25 px fel, och målens
+  punkter räknades om snett. live_check byter nu till skjutbanans katalog.
+- **Vind och svalor stör kameran:** i KRIGSSTIGEN hittade kameran bara 3–5 av 15 skott. Den såg många förändringar
+  lika starka som skottpricken: Säters vind 0,6 fick förgrundsgräset att vaja, och svalorna flög framför fasaden.
+  Med vinden 0,1 och utan svalor blev det 9/9. FRAMRYCKNINGS gata har fått samma svaga vind.
+  **Regel för skjutbanans banor:** inga små rörelser över hela bilden (vind högst cirka 0,15, inga fåglar framför
+  målen).
+
 ## Förmiddagen 28 december
 
 - **KRIGSSTIGEN ligger i skjutbanans meny** (skjutbanan `0cdb77b7`). Provat genom adaptern: spelbart efter ca 16 s

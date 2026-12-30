@@ -87,6 +87,9 @@ def world(grime=0.7, graffiti_scale=1.0, mess=1.0):
     ]
     return {"schema_version": 3, "world_id": "framryckning_gatan", "title": "Bakgatan", "seed": "0x6a7a",
             "size_m": 70, "margin_m": 20, "environment": "city", "season": "summer", "time_of_day": "day",
+            # svag vind: vajande gräs och löv blir många små förändringar som skjutbanans skottsökning tar för pricken
+            # (som skjutprylarnas trädgård och KRIGSSTIGEN, provet 30/12)
+            "wind": {"strength": 0.1},
             "aged": {"dust": 0.5, "grime": grime},
             # ljus, sliten asfalt: skjutbanans färgguide vill ha marken ljus nog för att kameran ska se kulhål
             "palette": {"asphalt": [0.66, 0.65, 0.62]},
