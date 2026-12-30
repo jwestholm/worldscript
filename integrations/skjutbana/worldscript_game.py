@@ -353,7 +353,15 @@ class WorldScriptGame:
         self.hits_sent += 1
         sid = getattr(hit, "shot_id", None) or f"h{self.hits_sent}"
         sim = 1 if getattr(hit, "is_simulated", False) else 0
-        self._send(f"HIT {gx:.2f} {gy:.2f} {self.viewport.width} {self.viewport.height} {sid} {sim}\n")
+        # punkten inne i en fiende som syntes när skottet gick: spelet får ta fienden om strålen går nära kroppen
+        # (30/12: en vanlig träff i zombiens ruta blev "regel i väggen" strax bredvid kroppen)
+        near = ""
+        if sh is not None and not getattr(hit, "is_simulated", False):
+            for rid, x, y, w, h in sh.get("regions") or ():
+                if x <= gx <= x + w and y <= gy <= y + h:
+                    near = f" near={rid}"
+                    break
+        self._send(f"HIT {gx:.2f} {gy:.2f} {self.viewport.width} {self.viewport.height} {sid} {sim}{near}\n")
 
     # ---------------------------------------------------------------- objektläget
     def _object_owned(self, shot_id) -> bool:
@@ -656,9 +664,9 @@ class WorldScriptGame:
     # fiendens yta: ett nytt hål inne i en fiende som syntes när skottet gick. Ytan är liten, så gränsen kan vara
     # mycket lägre än över hela bilden (NATTRONDEN 2026-12-30, 10 skott i rena A4-ark: hålen 2,7-10 % mörkare under
     # randen, bruset ~1 %; 6 av 7 skott mot en synlig zombie hade räknats, förut 2)
-    REGION_MIN_DARK = 0.025
+    REGION_MIN_DARK = 0.02   # 30/12 kväll: ett zombieskott gav 0,023 (näst 0,009, brus 0,008) och missades med 0,025
     REGION_NOISE_K = 1.5     # och minst så många gånger bruset (99,9:e percentilen över hela den belysta ytan)
-    REGION_UNIQUE_K = 1.6    # och tydligt mörkare än näst mörkaste fläcken i samma ruta
+    REGION_UNIQUE_K = 2.0    # och tydligt mörkare än näst mörkaste fläcken i samma ruta
 
     def _ref_copy(self, ia):
         ref, crop = ia.ref, ia.ref_crop
