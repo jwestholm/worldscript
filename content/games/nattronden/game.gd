@@ -92,6 +92,11 @@ var _lights_off: Array = []
 var _first_dir := {} # skott -> första riktningen (en studs har en annan)
 var _kick_t := 0.0
 var _vis_turn := 0
+var _heart_t := 0.0
+## Spelets ljud per roll (game_data.sounds byter ut): zombiernas läten och steg, förvarningen, skrämslarna.
+const SND := {"groan": "zombie_groan", "drag": "step_debris", "warn": "floor_creak", "sting": "stinger",
+	"heart": "heartbeat", "hit": "soft_splat", "fall": "thud", "grab": "breath", "flicker": "light_hum",
+	"out": "bulb_pop", "figure": "far_steps"}
 var _voice: AudioStreamPlayer = null
 var _kicked := {} # entitet -> klockan när den sparkades (sparka inte samma sak varje bildruta)
 
@@ -164,6 +169,50 @@ func _say(voice: String) -> float:
 	_voice.stream = st
 	_voice.play()
 	return st.get_length()
+
+
+func _audio() -> Node:
+	var a: Node = main.get("audio") if main != null else null
+	return a if a != null and bool(a.get("enabled")) else null
+
+
+func _snd(role: String) -> String:
+	return String((data.get("sounds", {}) as Dictionary).get(role, SND.get(role, "")))
+
+
+## Spelar rollens ljud: vid en punkt på golvet (Vector2, höjd y över golvet) eller "near" (i örat).
+func _sfx(role: String, where: Variant, db: float = -6.0, y: float = 1.5) -> void:
+	var a := _audio()
+	if a == null or _snd(role) == "":
+		return
+	var w: Variant = where
+	if where is Vector2:
+		w = [(where as Vector2).x, _floor + y, (where as Vector2).y]
+	a.call("play", _snd(role), w, db)
+
+
+## Zombiernas ljud: stön med ojämna mellanrum när de går eller kryper, ett släpande steg, svagare stön från dem
+## som sover i närheten (man hör att något finns där), hjärtslag när en är nära.
+func _zsounds(z: Dictionary, delta: float) -> void:
+	var st := String(z["state"])
+	var pos: Vector2 = z["pos"]
+	var zi := zombies.find(z)
+	var n := int(z.get("n_snd", 0))
+	z["groan_t"] = float(z.get("groan_t", 1.0 + 2.0 * _roll(zi, 0, 7))) - delta
+	if st in ["walk", "crawl", "rise", "reel"]:
+		if float(z["groan_t"]) <= 0.0:
+			_sfx("groan", pos, -4.0, 0.4 if st == "crawl" else 1.6)
+			z["groan_t"] = 2.6 + 3.5 * _roll(zi, n, 11)
+			z["n_snd"] = n + 1
+		if st == "walk":
+			z["drag_t"] = float(z.get("drag_t", 0.5)) - delta
+			if float(z["drag_t"]) <= 0.0:
+				_sfx("drag", pos, -14.0, 0.05)
+				z["drag_t"] = 1.05
+	elif st == "dormant" and pos.distance_to(_sp) < 10.0 and float(z["groan_t"]) <= 0.0:
+		_sfx("groan", pos, -16.0, 1.0)
+		z["groan_t"] = 7.0 + 6.0 * _roll(zi, n, 13)
+		z["n_snd"] = n + 1
 
 
 func _energy() -> float:
@@ -305,6 +354,7 @@ func _hit(z: Dictionary, zone: String, at: Vector3, d: Vector3) -> void:
 			# knuffas bakåt en bit (ca 0,35 m, mjukt)
 			z["push"] = (z.get("push", Vector2.ZERO) as Vector2) + Vector2(d.x, d.z).normalized() * 1.05
 	z["first"] = false
+	_sfx("hit", Vector2(at.x, at.z), -6.0, at.y - _floor)
 	score += pts
 	_pop(at, "+%d %s" % [pts, label])
 	if int(z["hp"]) <= 0:
@@ -324,6 +374,7 @@ func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
 	var was_crawl := String(z["state"]) == "crawl"
 	z["state"] = "down"
 	killed += 1
+	_sfx("fall", z["pos"], -4.0, 0.1)
 	if not bool(z["grabbed"]):
 		score += CLEAN
 		_pop(rig.global_position + Vector3(0, 2.2, 0), "+%d FÄLLD" % CLEAN)
@@ -352,9 +403,18 @@ func _process(delta: float) -> void:
 			_lean_step(delta)
 			_run_steps(delta)
 			_kick_step(delta)
+			var near := INF
 			for z: Dictionary in zombies:
 				_zstep(z, delta)
 				_remember(z)
+				if _alive(z):
+					_zsounds(z, delta)
+					if String(z["state"]) in ["walk", "crawl", "grab"]:
+						near = minf(near, (z["pos"] as Vector2).distance_to(_sp))
+			_heart_t -= delta
+			if near < 3.5 and _heart_t <= 0.0:
+				_sfx("heart", "near", -8.0)
+				_heart_t = lerpf(0.55, 0.9, clampf((near - 1.0) / 2.5, 0.0, 1.0))
 			_place_camera(delta)
 	_shake = move_toward(_shake, 0.0, delta * 2.5)
 
@@ -374,6 +434,11 @@ func _begin() -> void:
 	_root.name = "Zombier"
 	main.add_child(_root)
 	_kind = load("res://content/kinds/%s/kind.gd" % String(data.get("kind", "zombie"))).new()
+	if _audio() != null:
+		var ids: Array = []
+		for r: String in SND:
+			ids.append(_snd(r))
+		_audio().call("require", ids)
 	_place_all()
 	_si = 0
 	_step_t = 0.0
@@ -690,14 +755,17 @@ func _scare(s: Dictionary) -> void:
 	match kind:
 		"flicker":
 			_flicker(at, float(s.get("s", 1.2)), false)
+			_sfx("flicker", at, -8.0, 2.6)
 		"lights_out":
 			_flicker(at, float(s.get("s", 0.8)), true)
+			_sfx("out", at, -3.0, 2.6)
 		"push":
 			if brk != null and brk.has_method("impact"):
 				var to := _v2(s.get("to", [at.x + 1.0, at.y]))
 				var dir3 := Vector3(to.x - at.x, 0.15, to.y - at.y).normalized()
 				brk.call("impact", Vector3(at.x, _floor + float(s.get("y", 0.8)), at.y), dir3, float(s.get("energy", 60.0)), float(s.get("impulse", 6.0)), "scare")
 		"figure":
+			_sfx("figure", at, -6.0, 0.1)
 			if _by_id.has(String(s.get("zombie", ""))):
 				_wander(_by_id[String(s["zombie"])] as Dictionary, _v2(s["to"]), float(s.get("s", 3.0)))
 			else:
@@ -814,6 +882,8 @@ func _wake(z: Dictionary) -> void:
 	_log("SPAWN zombie/%d %s %.1f m %.1f s" % [zombies.find(z), String(zd.get("role", "")), dist, tsec])
 	if bool(zd.get("warn", true)):
 		_flicker(at, WARN_S * 0.6, false)
+		_sfx("warn", at, -3.0, 0.1)
+	z["groan_t"] = WARN_S * 0.6 + 0.4
 	_update_bar()
 
 
@@ -882,6 +952,7 @@ func _zstep(z: Dictionary, delta: float) -> void:
 		"warn":
 			z["t"] = float(z["t"]) - delta
 			if float(z["t"]) <= 0.0:
+				_sfx("sting", "near", -12.0)
 				match String(z["start"]):
 					"crouch":
 						rig.call("set_anim", "crouch", 0.0)
@@ -943,6 +1014,8 @@ func _grab(z: Dictionary) -> void:
 	z["t"] = 1.1
 	z["grabbed"] = true
 	rig.call("set_anim", "grab", 0.0)
+	_sfx("groan", z["pos"], 0.0, 1.6)
+	_sfx("grab", "near", -2.0)
 	lives -= 1
 	_log("GRAB lives %d" % lives)
 	_hurt()

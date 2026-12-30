@@ -36,7 +36,7 @@ def main():
     ap.add_argument("--colorsafe", default="", help="färglagret som på skjutbanan (mild | medium | strong)")
     a = ap.parse_args()
     cmd = ["godot4", "--audio-driver", "Dummy", "--path", ROOT] + (["--print-fps"] if os.environ.get("NR_FPS") else []) + ["--", "--demo", a.demo, "--window", a.window,
-           "--no-start-menu", "--stdin-shots", "--game-log"] + (["--break-log"] if os.environ.get("NR_BRK") else [])
+           "--no-start-menu", "--stdin-shots", "--game-log"] + (["--break-log"] if os.environ.get("NR_BRK") else []) + (["--audio-log"] if os.environ.get("NR_AUDIO") else [])
     if a.frames:
         cmd += ["--frames", a.frames, a.frame_s]
     if a.colorsafe:
@@ -88,7 +88,7 @@ def main():
                     rid, x, y, w, h = f[5 + 5 * i: 10 + 5 * i]
                     regions[rid] = (int(x), int(y), int(w), int(h))
                     seen.setdefault(rid, now)
-            elif ln.startswith("Project FPS") or ln.startswith("  frame ") or ln.startswith("BREAK "):
+            elif ln.startswith("Project FPS") or ln.startswith("  frame ") or ln.startswith("BREAK ") or ln.startswith("AUDIO "):
                 print(f"{now - t0:6.1f} {ln}")
             elif "SCRIPT ERROR" in ln or "ERROR:" in ln:
                 errors.append(ln)

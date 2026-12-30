@@ -169,6 +169,7 @@ def world():
     return {
         "schema_version": 3, "world_id": "nattronden_skolan", "title": "NATTRONDEN: Norrbacka skola", "seed": "0x5c01",
         "size_m": 90, "margin_m": 20, "environment": "park", "season": "autumn", "time_of_day": "night",
+        "soundscape": "abandoned_school",
         "layers": [
             {"use": "terrain.heightfield", "id": "terrain", "params": {"height_m": 0.0, "detail_m": 0.0, "edge_rise_m": 0}},
             {"use": "building.plan", "id": "skolan", "params": {

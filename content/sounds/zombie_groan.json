@@ -1,0 +1,21 @@
+{
+ "catalog": 1,
+ "id": "sound.zombie_groan",
+ "type": "sound",
+ "summary": "Ett strupläte från en sjuk människa: lågt, knarrigt stönande med rossel, utan ord.",
+ "tags": [
+  "groan",
+  "zombie",
+  "voice",
+  "horror"
+ ],
+ "recipe": "groan",
+ "synth": {
+  "hz": 85,
+  "seconds": 2.2,
+  "rattle": 0.6
+ },
+ "variants": 5,
+ "gain_db": -2,
+ "unit_m": 3.0
+}

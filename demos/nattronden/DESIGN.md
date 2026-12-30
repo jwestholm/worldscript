@@ -84,6 +84,18 @@ Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspe
 - **Kropparna** är MakeHuman-människor (CC0, ADR 0008) i overall, skjorta eller randig skjorta, målade som zombier.
   Gången är mjuk: ett steg med vänster ben, högerbenet släpar, och farten följer stegen.
 - **Radion:** Lenas repliker och högtalarnas upprop hörs som sprakande kommunikationsradio (ADR 0009).
+- **Ljud:**
+  - Skolan låter tom: vind, dån, droppar, rör som slår och dörrar långt bort (soundscape `abandoned_school`).
+  - Knarrande golv, steg, andetag och viskningar är borttagna ur ambiensen. De betyder alltid något i spelet.
+  - **Förvarningen:** golvet knarrar där zombien är när den vaknar, ungefär 2 s innan den rör sig. När den rör sig
+    hörs ett chockljud.
+  - **Zombierna:** de stönar med ojämna mellanrum. Ljudet är ett syntetiskt strupläte (`zombie_groan`) med
+    knarrröst och rossel. De som går släpar fötterna. De som sover i närheten stönar svagt, så man hör att något
+    finns där.
+  - **Nära:** hjärtslag när en zombie är närmare än 3,5 m, tätare ju närmare den är. Greppet ger stön och andetag.
+  - **Träffar:** ett mjukt ljud för varje träff och en duns när zombien faller.
+  - **Skrämslarna:** lampbrum när ljuset fladdrar, en lampa som smäller när ljuset släcks och steg när en gestalt
+    går förbi.
 
 ## Vägval, kika och styrning
 

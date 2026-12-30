@@ -1,0 +1,250 @@
+{
+ "catalog": 1,
+ "id": "soundscape.abandoned_school",
+ "type": "soundscape",
+ "summary": "Övergiven skola på natten: vind utanför, dån inne, droppar, rör som slår, puts som faller och dörrar långt bort. Inga knarrande golv, steg, andetag eller viskningar: de ljuden är spelens förvarningar (NATTRONDEN).",
+ "tags": [
+  "abandoned",
+  "school",
+  "horror",
+  "indoor",
+  "building",
+  "night"
+ ],
+ "beds": [
+  {
+   "sound": "sound.wind_gusts",
+   "db_out": -9,
+   "db_in": -15
+  },
+  {
+   "sound": "sound.room_drone",
+   "db_out": -40,
+   "db_in": -19,
+   "bus": "world"
+  }
+ ],
+ "footsteps": {
+  "concrete": "sound.step_concrete",
+  "granite": "sound.step_concrete",
+  "linoleum": "sound.step_linoleum",
+  "wood": "sound.step_wood",
+  "tile": "sound.step_tile",
+  "debris": "sound.step_debris",
+  "asphalt": "sound.step_concrete",
+  "road": "sound.step_gravel",
+  "yard": "sound.step_gravel",
+  "gravel": "sound.step_gravel",
+  "trail": "sound.step_gravel",
+  "snow": "sound.step_snow",
+  "default": "sound.step_grass"
+ },
+ "footstep_db": -11,
+ "stride_m": 0.74,
+ "events": [
+  {
+   "sound": "sound.drip",
+   "every_s": [
+    4,
+    13
+   ],
+   "where": "near",
+   "db": -13,
+   "indoor": true,
+   "free": true
+  },
+  {
+   "sound": "sound.door_creak",
+   "every_s": [
+    25,
+    60
+   ],
+   "where": "far_room",
+   "db": -4,
+   "indoor": true
+  },
+  {
+   "sound": "sound.door_slam",
+   "every_s": [
+    45,
+    110
+   ],
+   "where": "far_room",
+   "db": 2,
+   "first_s": 28
+  },
+  {
+   "sound": "sound.knock",
+   "every_s": [
+    60,
+    150
+   ],
+   "where": "far_room",
+   "db": -2,
+   "indoor": true,
+   "after_s": 60
+  },
+  {
+   "sound": "sound.metal_clang",
+   "every_s": [
+    40,
+    100
+   ],
+   "where": "far_room",
+   "db": -6
+  },
+  {
+   "sound": "sound.plaster_fall",
+   "every_s": [
+    25,
+    70
+   ],
+   "where": "near",
+   "db": -8,
+   "indoor": true
+  },
+  {
+   "sound": "sound.thud",
+   "every_s": [
+    70,
+    160
+   ],
+   "where": "above",
+   "db": -2,
+   "indoor": true,
+   "after_s": 45
+  },
+  {
+   "sound": "sound.moan",
+   "every_s": [
+    35,
+    90
+   ],
+   "where": "outside",
+   "db": -6
+  },
+  {
+   "sound": "sound.crow",
+   "every_s": [
+    40,
+    110
+   ],
+   "where": "outside",
+   "db": -8,
+   "day": true
+  },
+  {
+   "sound": "sound.owl",
+   "every_s": [
+    60,
+    140
+   ],
+   "where": "outside",
+   "db": -8,
+   "night": true
+  },
+  {
+   "sound": "sound.drip",
+   "every_s": [
+    1.2,
+    4.0
+   ],
+   "where": "near",
+   "db": -11,
+   "indoor": true,
+   "free": true,
+   "rooms": [
+    "basement"
+   ]
+  },
+  {
+   "sound": "sound.drip",
+   "every_s": [
+    2.5,
+    7.0
+   ],
+   "where": "far_room",
+   "db": -9,
+   "indoor": true,
+   "free": true,
+   "rooms": [
+    "basement"
+   ]
+  },
+  {
+   "sound": "sound.pipe_bang",
+   "every_s": [
+    30,
+    80
+   ],
+   "where": "near",
+   "db": -10,
+   "indoor": true,
+   "rooms": [
+    "basement"
+   ]
+  }
+ ],
+ "event_gap_s": [
+  7,
+  24
+ ],
+ "door_creak": "sound.door_creak",
+ "creaky_floors": {
+  "wood": {
+   "sound": "sound.plank_creak",
+   "share": 0.16,
+   "db": -9,
+   "cell_m": 0.7
+  }
+ },
+ "doors": {
+  "plain": {
+   "hinge": "sound.door_hinge_light",
+   "shut": "sound.door_shut_light",
+   "silent": 0.5,
+   "db": -11,
+   "shut_db": -8,
+   "pitch": [
+    0.85,
+    1.25
+   ]
+  },
+  "double": {
+   "hinge": "sound.door_hinge_heavy",
+   "shut": "sound.door_shut_light",
+   "silent": 0.35,
+   "db": -9,
+   "shut_db": -6,
+   "pitch": [
+    0.8,
+    1.1
+   ]
+  },
+  "cell": {
+   "hinge": "sound.door_hinge_metal",
+   "shut": "sound.door_shut_heavy",
+   "silent": 0.3,
+   "db": -8,
+   "shut_db": -4,
+   "pitch": [
+    0.75,
+    1.1
+   ]
+  }
+ },
+ "scuff": "sound.step_debris",
+ "echo_steps": {
+  "chance": 0.2,
+  "cool_s": 50,
+  "db": -13,
+  "steps": [
+   2,
+   4
+  ],
+  "back_m": [
+   5,
+   9
+  ]
+ }
+}

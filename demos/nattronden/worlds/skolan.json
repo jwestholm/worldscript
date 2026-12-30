@@ -8,6 +8,7 @@
  "environment": "park",
  "season": "autumn",
  "time_of_day": "night",
+ "soundscape": "abandoned_school",
  "layers": [
   {
    "use": "terrain.heightfield",

@@ -6,10 +6,10 @@ extends RefCounted
 const Rng = preload("res://engine/core/rng.gd")
 
 const SR := 22050
-const VERSION := 10 # höj när ett recept ändras (ogiltigförklarar cachen)
+const VERSION := 11 # höj när ett recept ändras (ogiltigförklarar cachen)
 const RECIPES := ["wind", "drone", "step", "drip", "slam", "knock", "creak", "metal", "whisper",
 	"far_steps", "music_box", "breath", "moan", "trickle", "bird", "caw", "hoot", "water", "scrape", "squeak", "glass", "hum", "giggle", "rain", "thunder", "ring", "scream", "stinger", "bell", "sob", "baby",
-	"shot", "pop", "shatter", "crack", "rip", "ricochet"]
+	"shot", "pop", "shatter", "crack", "rip", "ricochet", "groan"]
 
 
 static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloat32Array:
@@ -53,10 +53,11 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 		"crack": x = _crack(p, rs)
 		"rip": x = _rip(p, rs)
 		"ricochet": x = _ricochet(p, rs)
+		"groan": x = _groan(p, rs)
 		_:
 			x = PackedFloat32Array()
 			x.resize(SR / 10)
-	var lp: float = p.get("lp_hz", {"wind": 1800.0, "creak": 4500.0, "moan": 3000.0, "scream": 1100.0, "sob": 2600.0, "baby": 2200.0}.get(recipe, 0.0))
+	var lp: float = p.get("lp_hz", {"wind": 1800.0, "creak": 4500.0, "moan": 3000.0, "groan": 3200.0, "scream": 1100.0, "sob": 2600.0, "baby": 2200.0}.get(recipe, 0.0))
 	if lp > 0.0:
 		_lowpass(x, lp)
 	if p.get("loop", false):
@@ -538,6 +539,65 @@ static func _scream(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
 			y += bank[k][1] * gs[k]
 		var env := minf(1.0, t / 0.05) * minf(1.0, (dur - t) / 0.25)
 		x[i] = tanh(y * 2.5) * env
+	return x
+
+
+## Ett strupläte (en sjuk människa som stönar, utan ord): låga glottispulser med knarrröst (stort darr och
+## varannan puls svagare, så att tonen halveras ibland) genom formanterna för ett "ö" som öppnas mot "a", ett
+## rossel (oregelbunden amplitud, 15-30 Hz) och luft; ett eller två läten, ibland ett kort andetag in först.
+## Parametrar: hz (grundton), seconds, rattle (0-1, hur mycket det rosslar).
+static func _groan(p: Dictionary, rs: Rng.Stream) -> PackedFloat32Array:
+	var dur: float = float(p.get("seconds", 2.2)) * rs.rng(0.75, 1.3)
+	var x := _buf(dur + 0.3)
+	var f0: float = float(p.get("hz", 85.0)) * rs.rng(0.8, 1.2)
+	var rattle: float = float(p.get("rattle", 0.6))
+	var bank := [PackedFloat32Array([0.0, 0.0, 0.0]), PackedFloat32Array([0.0, 0.0, 0.0]), PackedFloat32Array([0.0, 0.0, 0.0])]
+	var air := PackedFloat32Array([0.0, 0.0, 0.0])
+	var t0 := 0.0
+	if rs.f() < 0.4:
+		# andetag in: kort, hest brus
+		var ni := int(rs.rng(0.25, 0.45) * SR)
+		for i in ni:
+			var u := float(i) / ni
+			_svf_step(air, rs.rng(-1.0, 1.0), _fc(1400.0), 0.6)
+			x[i] += air[1] * 0.25 * sin(PI * u)
+		t0 = float(ni) / SR + rs.rng(0.05, 0.15)
+	var parts := 1 if rs.f() < 0.55 else 2
+	var plen := (dur - t0) / parts
+	for k in parts:
+		var a0 := t0 + k * plen
+		var seg := plen * rs.rng(0.75, 0.95)
+		var ph := 0.0
+		var jit := 0.0
+		var odd := false
+		var gate := 1.0
+		var pf := f0 * rs.rng(0.9, 1.15) * (1.0 if k == 0 else 0.92)
+		var open_to := rs.rng(0.4, 1.0)
+		for i in int(seg * SR):
+			var t := float(i) / SR
+			var u := t / seg
+			var pitch := pf * (1.0 + 0.12 * sin(PI * minf(u * 1.4, 1.0)) - 0.18 * u)
+			var prev := ph
+			ph += pitch * (1.0 + jit) / SR
+			if floor(ph) != floor(prev):
+				# ny glottispuls: knarrigt darr, ibland en svag (period-dubblering), rosslet grindar
+				jit = rs.rng(-0.12, 0.12)
+				odd = not odd and rs.f() < 0.5
+				gate = 1.0 - rattle * 0.8 * float(rs.f() < 0.35)
+			var fr := fmod(ph, 1.0)
+			var pulse := exp(-fr * 9.0) * (0.45 if odd else 1.0) * gate
+			var src := pulse + rs.rng(-1.0, 1.0) * (0.03 + 0.1 * pulse)
+			var vow := clampf(u * 1.6, 0.0, 1.0) * open_to
+			var fs := [lerpf(420.0, 700.0, vow), lerpf(950.0, 1150.0, vow), 2450.0]
+			var gs := [1.0, 0.55, 0.22]
+			var y := 0.0
+			for b in 3:
+				_svf_step(bank[b], src, _fc(fs[b]), 0.16)
+				y += bank[b][1] * gs[b]
+			var env := minf(1.0, t / 0.12) * pow(maxf(0.0, 1.0 - u), 0.6)
+			var j := int((a0 + t) * SR)
+			if j < x.size():
+				x[j] += tanh(y * 3.0) * env
 	return x
 
 
