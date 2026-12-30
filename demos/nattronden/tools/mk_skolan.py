@@ -298,8 +298,9 @@ def branches():
         ],
         "B": [  # Skåpkorridoren: vaktmästaren
             {"go": P([(17.0, 13.0), (18.0, 13.0), (19.9, 13.0), (21.2, 12.5)]), "look": W(34, 12.5)},
-            {"encounter": [{"at": W(34.75, 12.4), "face": W(30, 12.4), "path": P([(34.7, 13.6), (32.0, 13.55)]), "role": "vaktmastare", "start": "crouch",
-                            "time_s": 8}]},
+            # vaktmästaren hukar bakom flyttkartongerna och bryter igenom dem när man kommer (bakhåll)
+            {"encounter": [{"at": W(34.75, 12.4), "face": W(30, 12.4), "path": P([(34.7, 13.6), (32.0, 13.55)]), "role": "vaktmastare",
+                            "start": "burst", "burst": W(34.05, 12.4), "warn": False, "time_s": 9, "delay": 0.6}]},
             {"go": P([(30.5, 12.5), (33.0, 12.8)]), "look": W(33, 17)},
             {"go": P([(33.0, 13.6), (33.0, 14.5), (33.45, 14.95), (33.45, 18.4)])},
             {"turn": W(38, 19.6), "s": 1.0},

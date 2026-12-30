@@ -750,8 +750,14 @@
         ]
        ],
        "role": "vaktmastare",
-       "start": "crouch",
-       "time_s": 8
+       "start": "burst",
+       "burst": [
+        54.05,
+        32.4
+       ],
+       "warn": false,
+       "time_s": 9,
+       "delay": 0.6
       }
      ]
     },

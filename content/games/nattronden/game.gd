@@ -1034,7 +1034,7 @@ func _burst(z: Dictionary) -> void:
 	z["state"] = "walk"
 	z["charged"] = true
 	z["speed"] = float(z["speed"]) * CHARGE_X
-	z["bump_t"] = 1.0
+	z["bump_t"] = 1.6 # bråten den slog igenom flyger framför den: snubbla inte på den direkt
 	z["groan_t"] = 2.5
 	rig.set("rage", 1.0)
 	rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)

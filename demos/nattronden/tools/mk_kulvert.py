@@ -104,7 +104,10 @@ def furniture():
 
 def world():
     by_room, everywhere = furniture()
-    rooms = [{"id": rid, "floor": "k", "rect": r, "type": t, "scheme": sc, "decay": 0.8, "name": nm, "windows": "none",
+    # de breda rummen (pumprummet, korsningen, trappan) får mindre förfall i taket: där syns taket och
+    # takmålningens flagor blir stora fläckar; i gångarna skyms det av rören
+    rooms = [{"id": rid, "floor": "k", "rect": r, "type": t, "scheme": sc, "decay": 0.8 if min(r[2] - r[0], r[3] - r[1]) < 2 else 0.35,
+              "name": nm, "windows": "none",
               "ceiling": "flat"} for rid, r, t, sc, nm in ROOMS]
     doors = [{"floor": "k", "at": list(at), "w": w, "type": ty, "state": st} for at, w, ty, st in DOORS]
     pipes = [[0.0, -0.18, 0.11, True], [0.3, -0.16, 0.08, True], [0.55, -0.12, 0.04, False], [0.75, -0.1, 0.03, False]]
@@ -122,7 +125,7 @@ def world():
                 "style": {"interior_ambient": 0.16, "room_ambient": 0.3, "window_fill": 0.0, "broken_glass": 0.0,
                           "facade_decay": 0.8, "interior_ambient_color": [0.6, 0.58, 0.52]},
                 "shell_data": {"schemes": SCHEMES},
-                "roof": {"blocks": [{"rect": [-0.5, -0.5, 47.5, 24.5], "pitch": 0, "ridge": "x"}]}}},
+                "roof": {"blocks": [{"rect": [-0.5, -0.5, 47.5, 24.5], "pitch": 20, "ridge": "x"}]}}},
             {"use": "decor.pipes", "id": "ror", "params": {"building": "kulvert", "room_types": ["corridor", "boiler", "storage"],
                                                           "wall_gap_m": 0.2, "data": {"pipes": pipes, "condition": 0.85}}},
             {"use": "interior.furnish", "id": "inredning", "params": {
