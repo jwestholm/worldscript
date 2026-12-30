@@ -275,7 +275,7 @@ def steps():
                         "burst": W(20.5, 35.0), "start": "burst", "role": "larare", "time_s": 6.5, "warn": False}]},
         {"go": P([(20.5, 31.0), (20.5, 34.2), (20.5, 36.0)]), "look": W(16, 37.5)},
         # köket: den sista kommer bakom det höga skåpet (skjut skåpet så att det välter över den)
-        {"encounter": [{"at": W(13.9, 37.6), "face": W(20, 37.5), "path": P([(14.4, 37.0), (16.6, 36.6)]), "role": "kund",
+        {"encounter": [{"at": W(14.05, 36.7), "face": W(20, 37.5), "path": P([(14.6, 37.4), (16.6, 37.0)]), "role": "kund",
                         "start": "crouch", "time_s": 8}]},
         {"go": P([(20.5, 36.0), (17.0, 37.6)]), "look": W(15.4, 38.7)},
         {"text": "LENA: Luckan i golvet går ner till servicegången. Den leder bort mot Gallerian.", "s": 3.5, "hold": 1.0,

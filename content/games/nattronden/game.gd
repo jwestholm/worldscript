@@ -145,6 +145,8 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 			brk.connect("flew", _on_flew)
 		if brk.has_signal("fell") and not brk.is_connected("fell", _on_fell):
 			brk.connect("fell", _on_fell)
+		if brk.has_signal("struck") and not brk.is_connected("struck", _on_struck):
+			brk.connect("struck", _on_struck)
 	if _feed == null:
 		_build_ui()
 	_started = true
@@ -327,6 +329,46 @@ func _on_flew(info: Dictionary) -> void:
 
 ## Något föll och slog i (en nedskjuten taklampa, ett skåp som välte, en hylla): landar det på en zombie träffar det
 ## den: lätta saker får den att vackla, tunga slår omkull den (den reser sig), riktigt tunga krossar den.
+## Höga skåp och hyllor som välter när man skjuter på dem (spelets regel: en kula rubbar inte ett skåp på riktigt,
+## men här ska det gå): andra träffen i samma skåp, högt nog, knuffar det över ända åt skottets håll. Faller det på
+## en zombie tar _on_fell hand om resten. Skåpen står mot väggar, så de tippar framåt, ut i rummet.
+const TOPPLE := {"old_cabinet": 1.0, "bookshelf": 0.8, "kitchen_shelf": 0.8, "locker": 0.9, "home_wardrobe": 1.0}
+var _topple_hits := {}
+
+
+func _on_struck(info: Dictionary) -> void:
+	var kind := String(info.get("kind", ""))
+	if not TOPPLE.has(kind) or String(info.get("cause", "")) != "shot" or brk == null:
+		return
+	# skotten räknas, inte träffarna (en kula genom dörr och bakstycke träffar två gånger)
+	var id := String(info.get("entity", ""))
+	var seen: Dictionary = _topple_hits.get(id, {})
+	seen[int(info.get("shot", 0))] = true
+	_topple_hits[id] = seen
+	var at: Vector3 = info.get("at", Vector3.ZERO)
+	if seen.size() != 2 or at.y < _floor + 0.9 or seen.has(-1):
+		return
+	seen[-1] = true
+	var d: Vector3 = info.get("dir", Vector3.FORWARD)
+	var flat := Vector3(d.x, 0.0, d.z).normalized()
+	var h: Dictionary = brk.call("pick", at - d * 0.15, d, 0.3)
+	var node: Node = h.get("mi") as Node if not h.is_empty() else null
+	while node != null and not node.has_meta("entity"):
+		node = node.get_parent()
+	if node == null or not brk.has_method("promote"):
+		return
+	var body: RigidBody3D = brk.call("promote", node) as RigidBody3D
+	if body == null:
+		return
+	body.freeze = false
+	body.sleeping = false
+	# skåpen står mot väggen: skjuts de i sank tippar de framåt, ut i rummet (mot skytten), inte in i väggen.
+	# Knuffen räcker för att det ska gå över kanten (rörelsemängd efter massan), högt upp
+	var top := Vector3(at.x, maxf(at.y, _floor + 1.5), at.z)
+	body.apply_impulse(-flat * body.mass * 1.6 * float(TOPPLE[kind]), top - body.global_position)
+	_log("TOPPLE %s %.0f kg" % [id, body.mass])
+
+
 func _on_fell(info: Dictionary) -> void:
 	if _state != "play":
 		return
@@ -337,12 +379,14 @@ func _on_fell(info: Dictionary) -> void:
 	var cat: Object = Catalog.shared()
 	var m: Dictionary = cat.call("get_entry", cat.call("resolve", kind, "kind"))
 	var brk_m: Dictionary = m.get("break", {})
-	var mass := float(brk_m.get("mass_kg", 5.0))
+	var fp: Array = m.get("footprint_m", [0.4, 0.4])
+	# massan ur katalogen; annars uppskattad ur måtten (möbel: ca 60 kg/m3 av sin box, ett skåp på 2 m ca 70 kg)
+	var est := float(fp[0]) * float(fp[1] if fp.size() > 1 else fp[0]) * float(m.get("height_m", 0.5)) * 60.0
+	var mass := float(brk_m.get("mass_kg", maxf(est, 2.0)))
 	var byv: Array = brk_m.get("mass_kg_by_variant", [])
 	var v := int(info.get("variant", 0))
 	if v < byv.size():
 		mass = float(byv[v])
-	var fp: Array = m.get("footprint_m", [0.4, 0.4])
 	var reach := 0.35 + 0.5 * maxf(float(fp[0]), float(fp[1] if fp.size() > 1 else fp[0]))
 	var e := 0.5 * mass * pow(float(info.get("speed", 0.0)), 2.0)
 	for z: Dictionary in zombies:
@@ -516,6 +560,7 @@ func _begin() -> void:
 		_black.color.a = 0.0
 	_pitch = 0.0
 	_later = []
+	_topple_hits = {}
 	_root = Node3D.new()
 	_root.name = "Zombier"
 	main.add_child(_root)

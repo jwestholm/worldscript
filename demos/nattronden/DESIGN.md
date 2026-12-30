@@ -57,6 +57,12 @@ Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspe
 
 ## Regler
 
+- **Det som går sönder spelar med.**
+  - En plankdörr har glipor man ser och skjuter igenom. Plankorna faller ur en och en.
+  - En taklampa som skjuts loss faller, och träffar den en zombie snubblar eller dör den.
+  - Ett högt skåp som träffas av två skott tippar framåt ut i rummet. Det kan falla på en zombie eller bli ett
+    hinder som zombien måste klättra över.
+  - Bakhåll: en zombie bryter igenom en plankdörr eller en stapel lådor och rusar på en gång.
 - **En zombie i taget.** På den svåra banan kan högst en till ligga och krypa långt bort.
 - **Frysningen:** under bildfrysningen efter ett skott (1,4 s) står allt still: zombier, tidtagning och skrämslar.
 - **Förvarning före varje riktig zombie:** ljus som fladdrar, ett ljud eller en dörr som rör sig, cirka 2 s innan den

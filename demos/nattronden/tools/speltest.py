@@ -68,6 +68,7 @@ def main():
     result = None
     errors = []
     ends = 0
+    planned = sorted([tuple(float(v) for v in p_.split(":")) for p_ in os.environ.get("NR_SHOTS", "").split(",") if p_])
     while time.time() - t0 < a.timeout:
         try:
             ln = lines.get(timeout=0.05).rstrip()
@@ -100,6 +101,13 @@ def main():
             elif "SCRIPT ERROR" in ln or "ERROR:" in ln:
                 errors.append(ln)
                 print("   ", ln)
+        # NR_SHOTS="t:x:y,...": skott mot en punkt i fönstret t s efter starten (pröva saker, inte zombier)
+        while planned and now - t0 >= planned[0][0]:
+            _t, px, py = planned.pop(0)
+            ww, wh = [int(v) for v in a.window.split(",")[2:4]]
+            send("SHOT 0 0.05")
+            send(f"HIT {px:.0f} {py:.0f} {ww} {wh} speltest 0")
+            print(f"{now - t0:6.1f} skott mot punkten ({px:.0f},{py:.0f})")
         if choosing_until > now and lean_v != 0.0:
             send(f"LEAN {lean_v:.2f}")
         elif a.lean_hold is not None:
