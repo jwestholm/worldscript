@@ -1,6 +1,8 @@
 extends RefCounted
 ## Zombie: jägarens rigg med zombiens rörelser (rig.gd). Gråblek hud, ingen mössa eller gevär, kläder efter "role".
 ## Kläder och hud är ljusa med flit: skjutbanans kamera ska se kulhålen (färgguiden: nivå >= 120 där skotten landar).
+## Med MakeHuman-kroppar (ADR 0008) har varje roll några modeller (män och kvinnor, olika skador); vilken det blir
+## väljs efter entitetens id, så samma zombie ser alltid likadan ut. "outfit_mesh" i params väljer en bestämd.
 
 const Rig = preload("res://content/kinds/zombie/rig.gd")
 const ROLES := {
@@ -14,9 +16,23 @@ const ROLES := {
 const DEFAULTS := {"hat": "none", "rifle": false, "beard": false, "skin_color": [0.6, 0.72, 0.52], "eye_color": [0.95, 0.92, 0.6]}
 
 
-func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
+## Rollernas modeller (tools/mk_body.py MODELS): vaktmästaren är alltid den skållade i overall.
+const MODELS := {
+	"vaktmastare": ["overall"], "vakt": ["overall"],
+	"larare": ["randig", "kofta", "drakt", "kavaj"],
+	"personal": ["skjorta", "kofta", "trana", "randig"],
+	"kund": ["kavaj", "trana", "drakt", "skjorta", "kofta"],
+	"sjukhus": ["skjorta", "kofta", "drakt"],
+}
+
+
+func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var q := DEFAULTS.duplicate()
-	q.merge(ROLES.get(String(p.get("role", "personal")), ROLES["personal"]), true)
+	var role := String(p.get("role", "personal"))
+	q.merge(ROLES.get(role, ROLES["personal"]), true)
+	var pick: Array = MODELS.get(role, [])
+	if not pick.is_empty():
+		q["outfit_mesh"] = pick[absi(hash(String(e.get("id", "")))) % pick.size()]
 	q.merge(p, true)
 	var rig := Rig.new()
 	rig.build(style, q)

@@ -1190,7 +1190,7 @@ func _test_zombie_body() -> void:
 	# zombiens kroppar (ADR 0008): varje dräkt laddas med ytor, vikter mot riggens leder och en arm som kan falla av
 	var Body := preload("res://content/kinds/zombie/body_mesh.gd")
 	var bad: Array[String] = []
-	for o: String in ["overall", "skjorta", "randig"]:
+	for o: String in ["overall", "skjorta", "randig", "kavaj", "kofta", "trana", "drakt"]:
 		var b: Dictionary = Body.load_outfit(o)
 		if b.is_empty():
 			bad.append(o + ": laddas inte")
@@ -1205,9 +1205,9 @@ func _test_zombie_body() -> void:
 		var sum := 0.0
 		for k in 4:
 			sum += wts[k]
-		if m.get_surface_count() < 5 or (b["order"] as Array).size() != 16 or vmax >= 16 or absf(sum - 1.0) > 0.02 or ((b["arm"] as Dictionary)["l"] as ArrayMesh).get_surface_count() == 0:
+		if m.get_surface_count() < 6 or (b["order"] as Array).size() != 17 or vmax >= 17 or absf(sum - 1.0) > 0.02 or ((b["arm"] as Dictionary)["l"] as ArrayMesh).get_surface_count() == 0:
 			bad.append(o)
-	_ok(bad.is_empty(), "zombiens kroppar: tre dräkter med hud, kläder, skor, hår och ögonbryn, vikter mot 16 leder (%s)" % ", ".join(bad))
+	_ok(bad.is_empty(), "zombiens kroppar: sju modeller (män och kvinnor) med hud, kläder, skor, hår, ögonbryn och tänder, vikter mot 17 leder (käken) (%s)" % ", ".join(bad))
 	var zb := WorldBuilder.build(_read_json("res://demos/skogen/worlds/skogen.json"), "0x17")
 	var zst: Object = Style.make(zb["doc"], "Low", zb["ctx"].rng.value)
 	var rig: Node3D = preload("res://content/kinds/zombie/kind.gd").new().call("node", {"id": "z"}, {"role": "vaktmastare"}, zst, null)

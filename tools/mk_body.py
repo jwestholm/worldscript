@@ -34,20 +34,34 @@ ZIP = os.path.expanduser("~/Downloads/mpfb_assets/makehuman_system_assets_cc0.zi
 # MakeHumans basmesh (hm08, CC0) ur MPFB: kläder, hår och ögonbryn passas in mot den via sina .mhclo
 BASE = os.path.expanduser("~/.config/blender/5.3/extensions/blender_org/mpfb/data/3dobjs/base.obj")
 
-BODY = "proxymeshes/male_generic/male_generic.obj"
-SKIN = "skins/old_caucasian_male/old_lightskinned_male_diffuse.png"
-OUTFITS = {
-    # namn: (kläder, skor, ljusare (0 = som förlagan, 1 = vitt), blod och smuts)
-    "overall": ("male_worksuit01", "shoes03", 0.0, "vaktmästarens blå overall med vit t-tröja, kängor"),
-    "skjorta": ("male_casualsuit01", "shoes04", 0.3, "blå skjorta och jeans, svarta skor (blekt för kameran)"),
-    "randig": ("male_casualsuit03", "shoes01", 0.4, "randig skjorta och jeans, bruna skor (blekt för kameran)"),
+# kropparna: proxymesh, hud, k (proxyns storlek mot mannens: kroppen skalas till mannens mått innan leder, vikter,
+# munnen och målningen räknas, så att alla tabeller nedan gäller båda) och slutlig skala (längd i spelet)
+PROFILES = {
+    "m": {"body": "proxymeshes/male_generic/male_generic.obj", "skin": "skins/old_caucasian_male/old_lightskinned_male_diffuse.png",
+          "k": 1.0, "scale": 1.04, "file": "body"},
+    "f": {"body": "proxymeshes/female_generic/female_generic.obj",
+          "skin": "skins/old_caucasian_female/old_lightskinned_female_diffuse.png", "k": 0.917, "scale": 0.97, "file": "body_f"},
 }
-HAIR = {"overall": "short02", "skjorta": "short03", "randig": "short01"}
+# modellerna: kropp, kläder, skor, ljusare (0 = som förlagan, 1 = vitt), hår, skada (rot | scald | pale), beskrivning
+MODELS = {
+    "overall": ("m", "male_worksuit01", "shoes03", 0.0, "short02", "scald",
+                "vaktmästaren: blå overall och vit t-tröja, kängor; skållad av ångan i kulverten"),
+    "skjorta": ("m", "male_casualsuit01", "shoes04", 0.3, "short03", "rot", "blå skjorta och jeans, svarta skor; förruttnad"),
+    "randig": ("m", "male_casualsuit03", "shoes01", 0.4, "short01", "pale", "randig skjorta och jeans, bruna skor; blek och utmärglad"),
+    "kavaj": ("m", "male_elegantsuit01", "shoes02", 0.2, "short02", "rot", "kavaj och slips (rektorn, en kund); förruttnad"),
+    "kofta": ("f", "female_casualsuit01", "shoes05", 0.25, "long01", "pale", "kvinna i kofta och byxor, långt hår; blek"),
+    "trana": ("f", "female_sportsuit01", "shoes06", 0.2, "ponytail01", "rot", "kvinna i träningskläder, hästsvans; förruttnad"),
+    "drakt": ("f", "female_elegantsuit01", "shoes05", 0.25, "bob01", "scald", "kvinna i dräkt, page; skållad"),
+}
+BODY = PROFILES["m"]["body"]
+SKIN = PROFILES["m"]["skin"]
+K = 1.0
 BROWS = "eyebrow001"
+TEETH = "teeth_base"
 JOINTS = ["pelvis", "chest", "neck", "head", "l_shoulder", "l_elbow", "l_hand", "r_shoulder", "r_elbow", "r_hand",
-          "l_hip", "l_knee", "l_ankle", "r_hip", "r_knee", "r_ankle"]
+          "l_hip", "l_knee", "l_ankle", "r_hip", "r_knee", "r_ankle", "jaw"]
 J = {n: i for i, n in enumerate(JOINTS)}
-SCALE = 1.04          # MakeHumans medelman är 1,75 m; zombien blir 1,82
+SCALE = 1.04          # MakeHumans medelman är 1,75 m; zombien blir 1,82 (profilens scale)
 ZC = 0.02             # bålens mitt i z (framåt) i MakeHumans rum
 TEX = 1024
 
@@ -56,7 +70,11 @@ MH = {
     "pelvis": (0.0, 0.97, 0.02), "chest": (0.0, 1.09, 0.02), "neck": (0.0, 1.43, 0.0), "head": (0.0, 1.52, 0.0),
     "l_shoulder": (0.16, 1.39, 0.02), "l_elbow": (0.32, 1.21, 0.03), "l_hand": (0.42, 1.08, 0.17),
     "l_hip": (0.09, 0.92, 0.02), "l_knee": (0.148, 0.50, 0.027), "l_ankle": (0.20, 0.08, 0.0),
+    "jaw": (0.0, 1.60, 0.025),   # käkleden framför örat: käken vrids nedåt runt den (munnen gapar)
 }
+# munnen (male_generic): läpparnas inre möts vid y 1,583 framtill (z 0,16); käkens skiljelinje går därifrån snett
+# bakåt upp mot käkleden, och käkranden (hakan till vinkeln under örat) skiljer käken från halsen
+MOUTH_Y, MOUTH_Z = 1.583, 0.16
 HAND_END = (0.49, 0.97, 0.33)
 TOE = (0.20, 0.02, 0.19)
 HEAD_TOP = (0.0, 1.75, 0.03)
@@ -169,6 +187,16 @@ def weights(P):
     W[:, :4] = torso * (1 - take)[:, None]
     W += limbs
     W /= W.sum(axis=1, keepdims=True)
+    # käken: det som ligger under munnens skiljelinje, framför käkleden och ovanför käkranden följer käkbenet
+    z = P[:, 2]
+    jz = MH["jaw"][2]
+    seam = MOUTH_Y + (MOUTH_Z - z) * (MH["jaw"][1] - MOUTH_Y) / (MOUTH_Z - jz)
+    line = 1.42 + (0.09 - z) * 1.0
+    wj = smooth(0.002, -0.002, y - seam) * smooth(-0.012, 0.008, y - line) * smooth(0.078, 0.058, np.abs(P[:, 0]))
+    wj *= smooth(jz - 0.01, jz + 0.02, z) * (y > 1.38)
+    move = W[:, J["head"]] * wj
+    W[:, J["head"]] -= move
+    W[:, J["jaw"]] += move
     return W
 
 
@@ -269,6 +297,7 @@ class Mesh:
         self.V = np.array(vs) * 0.1
         self.floor = self.V[:, 1].min() if floor is None else floor
         self.V[:, 1] -= self.floor
+        self.V /= K               # i mannens mått (profilens k)
         self.VT = np.array(vts)
         # hörn = (position, uv); trianglar
         key, pos_i, uv_i, tris = {}, [], [], []
@@ -392,35 +421,62 @@ def mix(img, color, a):
     return img * (1 - a[..., None]) + v3(color) * a[..., None]
 
 
-def paint_skin(z, body: Mesh):
-    rng = np.random.default_rng(1951)
+def paint_skin(z, body: Mesh, dmg="rot", seed=1951):
+    """Död hud, inte blek människa: grå med dragning åt grönt, ruttna fläckar, mörka ådror, insjunkna ögonhålor med
+    mjölkvita ögon, sönderriven kind, svart blod runt munnen och ner över halsen, bett och sår på armarna, blodiga
+    händer. Bröstets mitt (under kläderna) spelar ingen roll; ansiktet hålls ljust nog för kameran."""
+    rng = np.random.default_rng(seed)
     img = load_tex(z, SKIN, TEX)
     pm, mask = posmap(body, TEX)
     lum = img @ v3((0.3, 0.59, 0.11))
     lum = lum / max(np.median(lum[mask]), 1e-6)
-    tint = v3((0.7, 0.71, 0.64))      # likblek, gråaktig (inte grön)
-    zom = np.clip(lum[..., None] * tint, 0, 1)
-    img = zom * 0.85 + img * 0.15 * tint / 0.7
-    # fläckig: låg frekvens ljusare/mörkare, blåmärken
-    img *= (0.9 + 0.16 * fbm(pm, 0.12, rng))[..., None]
-    bru = smooth(0.6, 0.75, fbm(pm, 0.18, rng)) * 0.35
-    img = mix(img, (0.5, 0.44, 0.5), bru)
-    # ådror: mörka tunna linjer (ett smalt band i bruset)
-    vn = fbm(pm, 0.08, rng, 2)
-    veins = (1.0 - smooth(0.0, 0.012, np.abs(vn - 0.5))) * 0.25
-    img = mix(img, (0.36, 0.38, 0.48), veins)
-    # ansiktet: mörka ögonhålor med bleka ögon, mörk mun, blod från munnen över hakan
-    for s in (1, -1):
-        img = mix(img, (0.36, 0.26, 0.3), blob(pm, (s * 0.034, 1.64, 0.14), 0.04, 0.8) * 0.7)   # insjunket, blåmörkt
-        img = mix(img, (0.16, 0.11, 0.11), blob(pm, (s * 0.032, 1.645, 0.14), 0.024, 0.6) * 0.95)
-        img = mix(img, (0.86, 0.84, 0.66), blob(pm, (s * 0.032, 1.645, 0.15), 0.0085, 0.4))
-    img = mix(img, (0.2, 0.08, 0.08), blob(pm, (0.0, 1.548, 0.16), 0.02, 0.5) * 0.9)
-    for x, ln in ((0.008, 1.5), (-0.012, 1.51), (0.018, 1.49)):
-        img = mix(img, (0.5, 0.1, 0.09), streak(pm, (x, 1.545, 0.16), (x, ln, 0.14), 0.007) * 0.85)
-    # bett på halsens vänstra sida med blod nedåt, ett jack på högra underarmen
-    img = mix(img, (0.35, 0.06, 0.06), blob(pm, (0.05, 1.47, 0.03), 0.028, 0.5))
-    img = mix(img, (0.5, 0.1, 0.09), streak(pm, (0.05, 1.46, 0.04), (0.07, 1.3, 0.06), 0.012) * 0.8)
-    img = mix(img, (0.4, 0.08, 0.07), blob(pm, (-0.37, 1.15, 0.1), 0.03, 0.5) * 0.9)
+    pale = dmg == "pale"
+    img = np.clip(lum[..., None] * v3((0.6, 0.64, 0.7) if pale else (0.64, 0.67, 0.6)), 0, 1)
+    img *= (0.86 + 0.2 * fbm(pm, 0.12, rng))[..., None]
+    # röta: mörka fläckar med gulgrön kant
+    rot = fbm(pm, 0.09, rng)
+    img = mix(img, (0.5, 0.5, 0.3), smooth(0.5, 0.58, rot) * (0.15 if pale else 0.35))
+    img = mix(img, (0.24, 0.22, 0.2), smooth(0.6, 0.72, rot) * (0.3 if pale else 0.6))
+    # ådror: två lager mörkt lila nät (tydligare på den bleka)
+    for cell, a in ((0.07, 0.75 if pale else 0.5), (0.035, 0.5 if pale else 0.35)):
+        vn = fbm(pm, cell, rng, 2)
+        img = mix(img, (0.2, 0.17, 0.3), (1.0 - smooth(0.0, 0.01, np.abs(vn - 0.5))) * a)
+    # ögonen: stora mörka hålor, röda kanter, mjölkvita ögon
+    for s_ in (1, -1):
+        img = mix(img, (0.22, 0.14, 0.18), blob(pm, (s_ * 0.034, 1.64, 0.14), 0.045, 0.8) * 0.85)
+        img = mix(img, (0.45, 0.1, 0.1), blob(pm, (s_ * 0.032, 1.643, 0.145), 0.022, 0.5) * 0.8)
+        img = mix(img, (0.08, 0.05, 0.05), blob(pm, (s_ * 0.032, 1.645, 0.14), 0.018, 0.5) * 0.9)
+        img = mix(img, (0.92, 0.92, 0.84), blob(pm, (s_ * 0.032, 1.645, 0.15), 0.009, 0.35))
+    # munnen: svart blod runt läpparna, rinner över hakan och ner på halsen
+    img = mix(img, (0.16, 0.02, 0.02), blob(pm, (0.0, 1.575, 0.16), 0.035, 0.5) * 0.95)
+    for x, ln, w in ((0.008, 1.42, 0.012), (-0.014, 1.45, 0.009), (0.02, 1.38, 0.008), (-0.004, 1.33, 0.01)):
+        img = mix(img, (0.32, 0.04, 0.03), streak(pm, (x, 1.57, 0.16), (x * 1.5, ln, 0.1), w) * 0.9)
+    # sönderriven vänster kind: rått kött med mörk kant
+    ck = (0.052, 1.585, 0.115)
+    img = mix(img, (0.12, 0.04, 0.04), blob(pm, ck, 0.032, 0.35) * 0.9)
+    img = mix(img, (0.55, 0.12, 0.1), blob(pm, ck, 0.024, 0.5) * (0.7 + 0.3 * fbm(pm, 0.006, rng)))
+    # bett på halsen, blod nedåt
+    img = mix(img, (0.2, 0.03, 0.03), blob(pm, (0.05, 1.47, 0.03), 0.04, 0.5))
+    img = mix(img, (0.4, 0.06, 0.05), streak(pm, (0.05, 1.46, 0.04), (0.07, 1.25, 0.06), 0.02) * 0.9)
+    # sår på armarna och blodiga händer
+    for c, r in (((-0.37, 1.15, 0.1), 0.035), ((0.3, 1.25, 0.06), 0.03), ((-0.28, 1.28, 0.02), 0.025)):
+        img = mix(img, (0.12, 0.03, 0.03), blob(pm, c, r * 1.3, 0.4) * 0.8)
+        img = mix(img, (0.5, 0.1, 0.08), blob(pm, c, r, 0.5) * 0.9)
+    for s_ in (1, -1):
+        hand = blob(pm, (s_ * 0.45, 1.02, 0.25), 0.12, 0.6) * smooth(0.55, 0.7, fbm(pm, 0.02, rng))
+        img = mix(img, (0.3, 0.05, 0.04), hand * 0.85)
+    if dmg == "scald":
+        # skållad av ångan: rå, rosaröd hud i stora flak (mest på ena sidan av ansiktet, halsen, armarna och
+        # händerna), avflagnad blek hud i kanterna, blåsor
+        sc = fbm(pm, 0.08, rng)
+        region = smooth(0.85, 1.1, pm[:, :, 1]) * (0.55 + 0.45 * smooth(-0.05, 0.08, pm[:, :, 0]))
+        raw = smooth(0.42, 0.55, sc) * region
+        edge = (smooth(0.36, 0.42, sc) - smooth(0.42, 0.48, sc)) * region
+        img = mix(img, (0.86, 0.8, 0.7), edge * 0.8)
+        img = mix(img, (0.68, 0.28, 0.25), raw * 0.85)
+        img = mix(img, (0.42, 0.1, 0.08), raw * smooth(0.6, 0.7, fbm(pm, 0.02, rng)) * 0.7)
+        blis = smooth(0.72, 0.78, fbm(pm, 0.008, rng, 2)) * raw
+        img = mix(img, (0.9, 0.84, 0.62), blis * 0.8)
     return np.clip(img, 0, 1)
 
 
@@ -433,11 +489,12 @@ def paint_cloth(z, mesh: Mesh, member, lift, size, seed, shoes=False):
     lum = img @ v3((0.3, 0.59, 0.11))
     img = img * 0.85 + lum[..., None] * 0.15          # blekt
     y = pm[:, :, 1]
-    # smuts: nertill mörkare, fläckar
-    img *= (1.0 - 0.35 * smooth(0.6, 0.0, y) * mask)[..., None]
-    img *= (0.86 + 0.14 * fbm(pm, 0.1, rng))[..., None]
-    mud = smooth(0.6, 0.72, fbm(pm, 0.15, rng)) * 0.35 * mask * smooth(1.2, 0.3, y)
-    img = mix(img, (0.33, 0.28, 0.22), mud)
+    # smuts: allt grått och nött, nertill mörkare, stora fläckar av gyttja och sot (veckor i kulverten)
+    img = img * 0.8 + lum[..., None] * 0.2 * v3((0.95, 0.92, 0.85))
+    img *= (1.0 - 0.45 * smooth(0.7, 0.0, y) * mask)[..., None]
+    img *= (0.72 + 0.22 * fbm(pm, 0.08, rng))[..., None]
+    mud = smooth(0.52, 0.66, fbm(pm, 0.12, rng)) * 0.55 * mask
+    img = mix(img, (0.27, 0.23, 0.18), mud)
     if not shoes:
         # blod från halsbettet ner över vänster axel och bröstets vänstra sida; vid sidan av bröstets mitt, där
         # skyttarna siktar (kulhålen syns inte i mörkrött, skjutbanans färgguide)
@@ -446,16 +503,35 @@ def paint_cloth(z, mesh: Mesh, member, lift, size, seed, shoes=False):
         bl = np.maximum(bl, streak(pm, (0.12, 1.4, 0.06), (0.14, 1.05, 0.1), 0.02))
         bl = np.maximum(bl, blob(pm, (-0.13, 1.1, 0.06), 0.045, 0.7) * 0.8)
         bl = np.maximum(bl, blob(pm, (-0.37, 1.15, 0.1), 0.05, 0.6))
-        spl = smooth(0.7, 0.76, fbm(pm, 0.06, rng, 2)) * smooth(1.0, 1.45, y)
-        bl = np.maximum(bl, spl * 0.6)
+        spl = smooth(0.64, 0.72, fbm(pm, 0.06, rng, 2)) * smooth(0.9, 1.45, y)
+        bl = np.maximum(bl, spl * 0.8)
+        # kragen och axlarna genomdränkta (munnen och bettet), torkat blod längs sidorna och nertill
+        bl = np.maximum(bl, smooth(1.36, 1.46, y) * smooth(0.04, 0.09, np.abs(pm[:, :, 0])))
+        bl = np.maximum(bl, smooth(0.62, 0.7, fbm(pm, 0.1, rng)) * smooth(0.13, 0.2, np.abs(pm[:, :, 0])) * 0.9)
         keep = 1.0 - blob(pm, (0.0, 1.27, 0.12), 0.08, 0.5)   # bröstets mitt
-        img = mix(img, (0.48, 0.1, 0.08), bl * 0.85 * keep * mask)
+        fresh = smooth(0.4, 0.6, fbm(pm, 0.05, rng))
+        img = mix(img, (0.42, 0.07, 0.05), bl * fresh * 0.9 * keep * mask)
+        img = mix(img, (0.25, 0.08, 0.05), bl * (1 - fresh) * 0.9 * keep * mask)
         # revor: hud syns igenom (målad), med mörk kant
-        for c, r in (((0.15, 0.48, 0.07), 0.035), ((-0.2, 1.22, 0.05), 0.03), ((0.0, 1.0, 0.13), 0.028)):
+        for c, r in (((0.15, 0.48, 0.07), 0.04), ((-0.2, 1.22, 0.05), 0.035), ((0.0, 1.0, 0.13), 0.03),
+                     ((-0.12, 0.7, 0.08), 0.035), ((0.21, 1.3, -0.02), 0.03), ((-0.05, 1.15, -0.1), 0.04)):
             rag = blob(pm, c, r * (0.8 + 0.4 * fbm(pm, 0.03, rng, 2)), 0.2)
             edge = blob(pm, c, r * 1.25, 0.3)
             img = mix(img, (0.12, 0.1, 0.09), edge * 0.8)
             img = mix(img, (0.64, 0.64, 0.58), rag)
+    return np.clip(img, 0, 1)
+
+
+def paint_teeth(z, mesh: Mesh):
+    """Gula, fläckiga tänder med blod i tandköttet: syns när käken gapar."""
+    rng = np.random.default_rng(77)
+    img = load_tex(z, f"teeth/{TEETH}/teeth.png", 512)
+    pm, mask = posmap(mesh, 512)
+    lum = img @ v3((0.3, 0.59, 0.11))
+    img = np.clip(lum[..., None] * v3((0.92, 0.82, 0.58)), 0, 1)
+    img *= (0.75 + 0.3 * fbm(pm, 0.01, rng))[..., None]
+    gum = smooth(0.55, 0.7, fbm(pm, 0.012, rng))
+    img = mix(img, (0.42, 0.05, 0.05), gum * 0.8)
     return np.clip(img, 0, 1)
 
 
@@ -517,6 +593,20 @@ def add_surface(pk, prefix, mesh: Mesh, rest, rot, tris=None, push=0.0):
     return Pr
 
 
+def mouth_slit(body: Mesh):
+    """Trianglarna som korsar munspringan (läpparnas insidor sitter ihop i proxymeshen): de tas bort så att läpparna
+    går isär när käken gapar, i stället för att sträckas till ett hudskynke. Ger en mask över trianglarna (True =
+    behåll)."""
+    W = weights(body.P)[:, J["jaw"]]
+    t = body.tris
+    w = W[t]
+    c = body.P[t].mean(axis=1)
+    seam = MOUTH_Y + (MOUTH_Z - c[:, 2]) * (MH["jaw"][1] - MOUTH_Y) / (MOUTH_Z - MH["jaw"][2])
+    cross = (w.max(axis=1) > 0.5) & (w.min(axis=1) < 0.5)
+    near = (np.abs(c[:, 0]) < 0.032) & (c[:, 2] > 0.1) & (np.abs(c[:, 1] - seam) < 0.02)
+    return ~(cross & near)
+
+
 def covered(body: Mesh, cloth_meshes, thr=0.035, erode=2):
     """Kroppens trianglar som ligger helt under kläderna (göms, annars sticker huden igenom)."""
     BP, BN = body.V, body.VN
@@ -543,75 +633,94 @@ def covered(body: Mesh, cloth_meshes, thr=0.035, erode=2):
     return keep
 
 
+def use_profile(key):
+    """Byter kropp: proxymesh, hud, storlek (globalerna som Mesh, målningen och lederna läser)."""
+    global BODY, SKIN, K, SCALE
+    pr = PROFILES[key]
+    BODY, SKIN, K, SCALE = pr["body"], pr["skin"], pr["k"], pr["scale"]
+
+
 def build(zpath, check_only=False):
     z = zipfile.ZipFile(zpath)
-    rest, rot = rest_pose()
-    body = Mesh(z.read(BODY).decode())
-    header_joints = {n: [round(float(c), 5) for c in rest[n]] for n in JOINTS}
     if check_only:
-        return body, rest, rot
+        use_profile("m")
+        rest, rot = rest_pose()
+        return Mesh(z.read(BODY).decode()), rest, rot
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
         if f.endswith((".bin", ".jpg", ".png")):
             os.remove(os.path.join(OUT, f))
     with open(os.path.join(OUT, ".gdignore"), "w") as f:
         f.write("")
-    pk = Pack()
-    add_surface(pk, "", body, rest, rot)
-    pk.write(os.path.join(OUT, "body.bin"), {"version": 1, "joints": header_joints, "joint_order": JOINTS,
-                                            "source": BODY + " (MakeHuman, CC0)"})
-    save_jpg(paint_skin(z, body), os.path.join(OUT, "skin.jpg"))
     save_png(paint_hair(z, f"eyebrows/{BROWS}/{BROWS}.png", 256), os.path.join(OUT, "brows.png"))
-    raw_body = np.array([[float(x) for x in ln.split()[1:4]] for ln in z.read(BODY).decode().splitlines() if ln.startswith("v ")])
-    base = shaped_base(load_base(BASE), z.read(BODY.replace(".obj", ".proxy")).decode(), raw_body)
-
-    def cloth(c):
-        return Mesh(z.read(f"clothes/{c}/{c}.obj").decode(), body.floor, fit_mhclo(z.read(f"clothes/{c}/{c}.mhclo").decode(), base))
-
-    for name, (cl, sh, lift, doc) in OUTFITS.items():
-        cm = cloth(cl)
-        sm = cloth(sh)
-        keep = covered(body, [cm, sm])
+    teeth_done = False
+    for key in sorted({m[0] for m in MODELS.values()}):
+        use_profile(key)
+        bfile = PROFILES[key]["file"]
+        rest, rot = rest_pose()
+        body = Mesh(z.read(BODY).decode())
+        header_joints = {n: [round(float(c), 5) for c in rest[n]] for n in JOINTS}
         pk = Pack()
-        t = body.tris[keep][:, [0, 2, 1]]
-        pk.add("skin_idx", t, "u16")
-        add_surface(pk, "cloth_", cm, rest, rot, push=0.002)
-        add_surface(pk, "shoes_", sm, rest, rot, push=0.001)
-        hn = HAIR[name]
-        hm = Mesh(z.read(f"hair/{hn}/{hn}.obj").decode(), body.floor, fit_mhclo(z.read(f"hair/{hn}/{hn}.mhclo").decode(), base))
-        add_surface(pk, "hair_", hm, rest, rot)
-        bm = Mesh(z.read(f"eyebrows/{BROWS}/{BROWS}.obj").decode(), body.floor,
-                  fit_mhclo(z.read(f"eyebrows/{BROWS}/{BROWS}.mhclo").decode(), base))
-        add_surface(pk, "brows_", bm, rest, rot)
-        surfaces = [
-            {"name": "skin", "pos": "body:pos", "nrm": "body:nrm", "uv": "body:uv", "bones": "body:bones",
-             "weights": "body:weights", "idx": "skin_idx", "tex": "skin.jpg"},
-            {"name": "cloth", "pos": "cloth_pos", "nrm": "cloth_nrm", "uv": "cloth_uv", "bones": "cloth_bones",
-             "weights": "cloth_weights", "idx": "cloth_idx", "tex": name + ".jpg"},
-            {"name": "shoes", "pos": "shoes_pos", "nrm": "shoes_nrm", "uv": "shoes_uv", "bones": "shoes_bones",
-             "weights": "shoes_weights", "idx": "shoes_idx", "tex": name + "_shoes.jpg"},
-            {"name": "hair", "pos": "hair_pos", "nrm": "hair_nrm", "uv": "hair_uv", "bones": "hair_bones",
-             "weights": "hair_weights", "idx": "hair_idx", "tex": "hair_" + hn + ".png", "alpha": True},
-            {"name": "brows", "pos": "brows_pos", "nrm": "brows_nrm", "uv": "brows_uv", "bones": "brows_bones",
-             "weights": "brows_weights", "idx": "brows_idx", "tex": "brows.png", "alpha": True},
-        ]
-        hp = os.path.join(OUT, "hair_" + hn + ".png")
-        if not os.path.exists(hp):
-            save_png(paint_hair(z, f"hair/{hn}/{hn}_diffuse.png", 512), hp)
-        pk.write(os.path.join(OUT, name + ".bin"), {"version": 1, "outfit": name, "doc": doc, "surfaces": surfaces,
-                                                   "source": f"clothes/{cl}, clothes/{sh} (MakeHuman, CC0)"})
-        save_jpg(paint_cloth(z, cm, f"clothes/{cl}/{cl}_diffuse.png", lift, TEX, hash_seed(name)), os.path.join(OUT, name + ".jpg"))
-        save_jpg(paint_cloth(z, sm, f"clothes/{sh}/{sh}_diffuse.png", 0.0, 512, hash_seed(name) + 1, shoes=True),
-                 os.path.join(OUT, name + "_shoes.jpg"))
-        print(f"{name}: kroppens trianglar {int(keep.sum())}/{len(keep)}, kläder {len(cm.uv)} hörn, skor {len(sm.uv)} hörn")
+        add_surface(pk, "", body, rest, rot)
+        pk.write(os.path.join(OUT, bfile + ".bin"), {"version": 1, "joints": header_joints, "joint_order": JOINTS,
+                                                    "source": BODY + " (MakeHuman, CC0)"})
+        raw_body = np.array([[float(x) for x in ln.split()[1:4]] for ln in z.read(BODY).decode().splitlines() if ln.startswith("v ")])
+        base = shaped_base(load_base(BASE), z.read(BODY.replace(".obj", ".proxy")).decode(), raw_body)
+
+        def fitted(path):
+            return Mesh(z.read(path + ".obj").decode(), body.floor, fit_mhclo(z.read(path + ".mhclo").decode(), base))
+
+        slit = mouth_slit(body)
+        teeth = fitted(f"teeth/{TEETH}/{TEETH}")
+        if not teeth_done:
+            save_jpg(paint_teeth(z, teeth), os.path.join(OUT, "teeth.jpg"))
+            teeth_done = True
+        bm = fitted(f"eyebrows/{BROWS}/{BROWS}")
+        for name, (sex, cl, sh, lift, hn, dmg, doc) in MODELS.items():
+            if sex != key:
+                continue
+            cm = fitted(f"clothes/{cl}/{cl}")
+            sm = fitted(f"clothes/{sh}/{sh}")
+            hm = fitted(f"hair/{hn}/{hn}")
+            keep = covered(body, [cm, sm]) & slit
+            pk = Pack()
+            pk.add("skin_idx", body.tris[keep][:, [0, 2, 1]], "u16")
+            add_surface(pk, "cloth_", cm, rest, rot, push=0.002)
+            add_surface(pk, "shoes_", sm, rest, rot, push=0.001)
+            add_surface(pk, "hair_", hm, rest, rot)
+            add_surface(pk, "brows_", bm, rest, rot)
+            add_surface(pk, "teeth_", teeth, rest, rot)
+
+            def surf(nm, pre, tex, alpha=False):
+                d = {"name": nm, "pos": pre + "pos", "nrm": pre + "nrm", "uv": pre + "uv", "bones": pre + "bones",
+                     "weights": pre + "weights", "idx": pre + "idx", "tex": tex}
+                if alpha:
+                    d["alpha"] = True
+                return d
+            surfaces = [dict(surf("skin", "body:", "skin_" + name + ".jpg"), idx="skin_idx"),
+                        surf("cloth", "cloth_", name + ".jpg"), surf("shoes", "shoes_", name + "_shoes.jpg"),
+                        surf("hair", "hair_", "hair_" + hn + ".png", True), surf("brows", "brows_", "brows.png", True),
+                        surf("teeth", "teeth_", "teeth.jpg")]
+            hp = os.path.join(OUT, "hair_" + hn + ".png")
+            if not os.path.exists(hp):
+                save_png(paint_hair(z, f"hair/{hn}/{hn}_diffuse.png", 512), hp)
+            pk.write(os.path.join(OUT, name + ".bin"), {"version": 1, "outfit": name, "body": bfile, "doc": doc,
+                                                       "surfaces": surfaces,
+                                                       "source": f"{BODY}, clothes/{cl}, clothes/{sh}, hair/{hn} (MakeHuman, CC0)"})
+            save_jpg(paint_skin(z, body, dmg, hash_seed(name)), os.path.join(OUT, "skin_" + name + ".jpg"), 82)
+            save_jpg(paint_cloth(z, cm, f"clothes/{cl}/{cl}_diffuse.png", lift, TEX, hash_seed(name)), os.path.join(OUT, name + ".jpg"))
+            save_jpg(paint_cloth(z, sm, f"clothes/{sh}/{sh}_diffuse.png", 0.0, 512, hash_seed(name) + 1, shoes=True),
+                     os.path.join(OUT, name + "_shoes.jpg"))
+            print(f"{name} ({key}, {dmg}): kroppens trianglar {int(keep.sum())}/{len(keep)}, kläder {len(cm.uv)} hörn")
     with open(os.path.join(OUT, "LICENS.md"), "w") as f:
         f.write("# Zombiens kroppar\n\nGenererade av `tools/mk_body.py` ur MakeHumans systemtillgångar "
                 "(makehuman_system_assets_cc0.zip), släppta som CC0 i september 2020 av Data Collection AB, "
                 "Joel Palmius och Jonas Hauquier. Se ADR 0008.\n\n"
-                f"- kropp: `{BODY}`\n- hud: `{SKIN}` (målad om som zombie)\n"
-                f"- basmesh (kläderna passas mot den): MPFB `data/3dobjs/base.obj` (hm08, CC0)\n"
-                f"- hår: {', '.join('`hair/' + h + '`' for h in sorted(set(HAIR.values())))}; ögonbryn: `eyebrows/{BROWS}`\n"
-                + "".join(f"- {n}: `clothes/{c}`, `clothes/{s}` ({d})\n" for n, (c, s, _l, d) in OUTFITS.items()))
+                + "".join(f"- kropp {k}: `{v['body']}`, hud `{v['skin']}` (målad om som zombie)\n" for k, v in PROFILES.items())
+                + f"- basmesh (kläderna passas mot den): MPFB `data/3dobjs/base.obj` (hm08, CC0)\n"
+                f"- ögonbryn: `eyebrows/{BROWS}`; tänder: `teeth/{TEETH}`\n"
+                + "".join(f"- {n}: `clothes/{c}`, `clothes/{sh}`, `hair/{h}` ({d})\n"
+                          for n, (_s, c, sh, _l, h, _d, d) in MODELS.items()))
     total = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT))
     print(f"skrev {OUT}: {total / 1e6:.2f} MB")
 

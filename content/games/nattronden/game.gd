@@ -110,6 +110,8 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 		brk.set("deflect", Callable(self, "_deflect"))
 		if brk.has_signal("flew") and not brk.is_connected("flew", _on_flew):
 			brk.connect("flew", _on_flew)
+		if brk.has_signal("fell") and not brk.is_connected("fell", _on_fell):
+			brk.connect("fell", _on_fell)
 	if _feed == null:
 		_build_ui()
 	_started = true
@@ -287,6 +289,50 @@ func _on_flew(info: Dictionary) -> void:
 	hits += 1
 	_hit(best_z, zone, o + dir * best_t, dir)
 	_log("HIT ricochet zombie/%d %s" % [zombies.find(best_z), zone])
+
+## Något föll och slog i (en nedskjuten taklampa, ett skåp som välte, en hylla): landar det på en zombie träffar det
+## den: lätta saker får den att vackla, tunga slår omkull den (den reser sig), riktigt tunga krossar den.
+func _on_fell(info: Dictionary) -> void:
+	if _state != "play":
+		return
+	var at: Vector3 = info.get("at", Vector3.INF)
+	if at == Vector3.INF:
+		return
+	var kind := String(info.get("kind", ""))
+	var cat: Object = Catalog.shared()
+	var m: Dictionary = cat.call("get_entry", cat.call("resolve", kind, "kind"))
+	var brk_m: Dictionary = m.get("break", {})
+	var mass := float(brk_m.get("mass_kg", 5.0))
+	var byv: Array = brk_m.get("mass_kg_by_variant", [])
+	var v := int(info.get("variant", 0))
+	if v < byv.size():
+		mass = float(byv[v])
+	var fp: Array = m.get("footprint_m", [0.4, 0.4])
+	var reach := 0.35 + 0.5 * maxf(float(fp[0]), float(fp[1] if fp.size() > 1 else fp[0]))
+	var e := 0.5 * mass * pow(float(info.get("speed", 0.0)), 2.0)
+	for z: Dictionary in zombies:
+		if not _alive(z) or String(z["state"]) in ["dormant", "wander"] and e < 30.0:
+			continue
+		var zp: Vector2 = z["pos"]
+		if zp.distance_to(Vector2(at.x, at.z)) > reach or at.y > _floor + 2.1:
+			continue
+		var rig: Node3D = z["node"]
+		var zi := zombies.find(z)
+		_log("FELL_ON zombie/%d %s %.0f kg %.0f J" % [zi, kind, mass, e])
+		if String(z["state"]) in ["dormant", "wander"]:
+			_wake(z, _clear(zp, _sp))
+		if e > 400.0:
+			_kill(z, "body", Vector3(zp.x - at.x, 0.0, zp.y - at.z).normalized())
+		elif e > 25.0 and not String(z["state"]) in ["crawl", "trip", "grab"]:
+			z["state"] = "trip"
+			z["t"] = 1.8
+			rig.call("set_anim", "lie", 0.0)
+			_sfx("fall", zp, -2.0, 0.1)
+			_sfx("groan", zp, 0.0, 0.5)
+		elif rig.has_method("stagger"):
+			rig.call("stagger")
+			z["slow_t"] = 0.8
+
 
 func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 	if _state != "play":
@@ -1090,8 +1136,18 @@ func _zbump(z: Dictionary, delta: float) -> void:
 	for h: float in [0.15, 0.5]:
 		var hit: Dictionary = brk.call("entity_at", Vector3(p.x, _floor + h, p.y), d3, 0.45)
 		var id := String(hit.get("entity", ""))
-		if id == "" or bumped.has(id) or not _kickable(String(hit.get("kind", ""))):
+		if id == "" or bumped.has(id):
 			continue
+		if not _kickable(String(hit.get("kind", ""))):
+			# något stort i vägen (ett skåp som vält, en bänk): klättrar över, långsamt och stapplande
+			bumped[id] = true
+			z["bumped"] = bumped
+			z["slow_t"] = 1.4
+			var r0: Node3D = z["node"]
+			if r0.has_method("stagger"):
+				r0.call("stagger")
+			_log("CLIMB zombie/%d %s" % [zombies.find(z), id])
+			return
 		bumped[id] = true
 		z["bumped"] = bumped
 		var fast := bool(z.get("charged", false))

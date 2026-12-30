@@ -10,8 +10,11 @@ static var _cache := {}
 static var _body := {}
 
 
+static var _bodies := {}
+
+
 static func available(outfit: String) -> bool:
-	return FileAccess.file_exists(DIR + "body.bin") and FileAccess.file_exists(DIR + outfit + ".bin")
+	return FileAccess.file_exists(DIR + outfit + ".bin")
 
 
 static func load_outfit(outfit: String) -> Dictionary:
@@ -20,10 +23,15 @@ static func load_outfit(outfit: String) -> Dictionary:
 	var out := {}
 	if not available(outfit):
 		return out
-	if _body.is_empty():
-		_body = _read(DIR + "body.bin")
 	var o := _read(DIR + outfit + ".bin")
-	if _body.is_empty() or o.is_empty():
+	if o.is_empty():
+		return out
+	# dräkten säger vilken kropp den sitter på (body.bin: mannen, body_f.bin: kvinnan)
+	var bname := String(o["header"].get("body", "body"))
+	if not _bodies.has(bname):
+		_bodies[bname] = _read(DIR + bname + ".bin") if FileAccess.file_exists(DIR + bname + ".bin") else {}
+	_body = _bodies[bname]
+	if _body.is_empty():
 		return out
 	var head: Dictionary = _body["header"]
 	var rest := {}

@@ -18,7 +18,15 @@
      `content/kinds/zombie/body/` med `.gdignore`, så att editorn inte importerar dem. Godot läser dem med `FileAccess`
      (`body_mesh.gd`) och bygger en skinnad `ArrayMesh`. Riggens leder driver ett `Skeleton3D`. Gränssnittet är
      detsamma som förut (`set_anim`, `hit_segments`), så inga beteenden eller spel behöver ändras.
-  4. **Storlek:** högst 4 MB för en kind (i dag 3,1 MB: en kropp, tre dräkter, tre frisyrer).
+  4. **Storlek:** högst 10 MB för en kind (i dag 8,3 MB: två kroppar och sju modeller).
+     - Kropparna är en man och en kvinna. Kvinnan skalas till mannens mått, så att leder, vikter och målning delar
+       tabeller.
+     - Modellerna har egna kläder, hår och skador: förruttnad, skållad av ångan, blek och utmärglad.
+     - Höjt från 4 MB den 30 december på Jimmys begäran om flera skrämmande zombiemodeller.
+  4b. **Monster, inte dockor:**
+     - Käken är en egen led (den 17:e), så munnen gapar när zombien vrålar.
+     - Trianglarna som korsar munspringan tas bort, så att läpparna går isär. Tänderna kommer ur MakeHuman (CC0).
+     - Armarna hänger slappt och olika. De sträcks fram bara i rusningen och i greppet.
   5. **Kamerans krav:** de ljusa ytorna (bröst, huvud) hålls ljusa enligt skjutbanans färgguide. Blodet ligger vid
      sidan av bröstets mitt.
 - **Följd:**

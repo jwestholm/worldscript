@@ -8,7 +8,7 @@ extends "res://content/kinds/hunter/rig.gd"
 ## body_mesh.gd) som skinnas mot riggens leder; lederna flyttas då till kroppens mått. Utan: jägarens kapslar.
 
 const Body := preload("res://content/kinds/zombie/body_mesh.gd")
-const PARENT := {"pelvis": "", "chest": "pelvis", "neck": "chest", "head": "neck", "l_shoulder": "chest", "l_elbow": "l_shoulder",
+const PARENT := {"jaw": "head", "pelvis": "", "chest": "pelvis", "neck": "chest", "head": "neck", "l_shoulder": "chest", "l_elbow": "l_shoulder",
 	"l_hand": "l_elbow", "r_shoulder": "chest", "r_elbow": "r_shoulder", "r_hand": "r_elbow", "l_hip": "pelvis", "l_knee": "l_hip",
 	"l_ankle": "l_knee", "r_hip": "pelvis", "r_knee": "r_hip", "r_ankle": "r_knee"}
 
@@ -56,6 +56,12 @@ func _use_body() -> void:
 			if c is MeshInstance3D:
 				c.free()
 	var rest: Dictionary = _body["rest"]
+	if rest.has("jaw") and not j.has("jaw"):
+		# käken (ADR 0008): en led under huvudet, munnen gapar när den vrids nedåt
+		var jaw := Node3D.new()
+		jaw.name = "jaw"
+		(j["head"] as Node3D).add_child(jaw)
+		j["jaw"] = jaw
 	for n: String in PARENT:
 		if not j.has(n) or not rest.has(n):
 			continue
@@ -204,7 +210,8 @@ func hit_segments() -> Array:
 func _process(delta: float) -> void:
 	super(delta)
 	var k := 1.0 - exp(-5.0 * delta)
-	zw["arms"] = lerpf(zw["arms"], 1.0 if zanim in ["idle", "shamble", "grab"] else 0.0, k)
+	# armarna sträcks fram bara i rusningen och greppet (inte som en docka hela tiden); annars hänger de
+	zw["arms"] = lerpf(zw["arms"], maxf(rage, 1.0 if zanim == "grab" else 0.0) if zanim in ["idle", "shamble", "grab"] else 0.0, k)
 	zw["crawl"] = lerpf(zw["crawl"], 1.0 if zanim in ["crawl", "lie"] else 0.0, 1.0 - exp(-7.0 * delta))
 	zw["grab"] = lerpf(zw["grab"], 1.0 if zanim == "grab" else 0.0, 1.0 - exp(-9.0 * delta))
 	zw["lie"] = lerpf(zw["lie"], 1.0 if zanim == "lie" else 0.0, k)
@@ -217,7 +224,9 @@ func _process(delta: float) -> void:
 	_gait(float(w["walk"]) * (1.0 - cw))
 	# hopsjunken: bålen framåt, huvudet på sned
 	(j["chest"] as Node3D).rotation.x += 0.22 * (1.0 - cw) - 0.6 * _hitk
-	(j["head"] as Node3D).rotation.z += 0.25 * sin(tt * 0.7) * (1.0 - cw) + 0.18
+	var lean := 1.0 if int(_sway * 100.0) % 2 == 0 else -1.0 # åt vilket håll kroppen hänger (per zombie)
+	(j["head"] as Node3D).rotation.z += (0.25 * sin(tt * 0.7) + 0.32 * lean) * (1.0 - cw)
+	(j["chest"] as Node3D).rotation.z += 0.1 * lean * (1.0 - cw)
 	(j["head"] as Node3D).rotation.x += 0.15 * (1.0 - cw)
 	(j["pelvis"] as Node3D).position.z -= 0.18 * _hitk
 	(j["pelvis"] as Node3D).rotation.z += 0.06 * sin(tt * 1.3) * (1.0 - cw)
@@ -227,6 +236,12 @@ func _process(delta: float) -> void:
 		var sg := 1.0 if side == "l" else -1.0
 		var sh: Node3D = j[side + "_shoulder"]
 		var el: Node3D = j[side + "_elbow"]
+		# hängande armar: den ena slapp och dinglande, den andra halvt lyft och ryckig (per zombie), pendlar med gången
+		var limp := sg == lean
+		var hang_x := (0.12 if limp else -0.55 - 0.15 * sin(tt * 2.3 + _sway)) + 0.18 * sin(phase + sg * PI * 0.5) * (1.0 - cw)
+		sh.rotation.x += hang_x * (1.0 - aw) * (1.0 - cw)
+		sh.rotation.z += sg * (0.06 if limp else 0.16) * (1.0 - aw) * (1.0 - cw)
+		el.rotation.x += (-0.05 if limp else -0.7) * (1.0 - aw) * (1.0 - cw)
 		var reach := -1.25 - 0.12 * sin(tt * 1.1 + sg) - 0.3 * gw
 		sh.rotation.x = lerpf(sh.rotation.x, reach, aw)
 		sh.rotation.z = lerpf(sh.rotation.z, sg * (0.12 + 0.05 * sin(tt * 0.9)), aw)
@@ -251,6 +266,12 @@ func _process(delta: float) -> void:
 	_tw *= exp(-10.0 * delta)
 	(j["head"] as Node3D).rotation.z += _tw.x * (1.0 - float(zw["lie"]))
 	(j["head"] as Node3D).rotation.y += _tw.y * (1.0 - float(zw["lie"]))
+	# käken hänger öppen, gapar vid ryck, vidöppen i rusningen (vrålet) och i greppet
+	if j.has("jaw"):
+		var open := 0.12 + 0.06 * sin(tt * 1.7) + 0.08 * float(w["walk"]) + absf(_tw.x) * 0.5
+		open = lerpf(open, 0.62 + 0.06 * sin(tt * 13.0), _rage_w)
+		open = maxf(open, 0.58 * gw)
+		(j["jaw"] as Node3D).rotation.x += open
 	# på magen: höften ned, kroppen framåt, armarna drar, huvudet upp mot skytten
 	if cw > 0.01:
 		var pel: Node3D = j["pelvis"]
