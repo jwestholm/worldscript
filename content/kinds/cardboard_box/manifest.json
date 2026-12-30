@@ -1,0 +1,7 @@
+{"catalog": 1, "id": "cardboard_box", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Papplåda i wellpapp: flyttkartong, liten låda, två staplade, öppen med flikarna uppe. Tunn: en kula går rakt igenom.",
+ "tags": ["box", "cardboard", "storage", "interior", "clutter", "moving"],
+ "footprint_m": [0.6, 0.4], "solid": false, "height_m": 0.42, "variants": 4,
+ "break": {"material": "cardboard", "anchor": "rest", "mass_kg": 1.5, "mass_kg_by_variant": [1.5, 0.6, 2.5, 0.8], "value_sek": 0,
+  "name": "Papplåda", "name_by_variant": ["Flyttkartong", "Liten papplåda", "Två papplådor", "Öppen papplåda"]},
+ "params": {}}

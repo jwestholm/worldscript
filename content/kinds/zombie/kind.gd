@@ -4,12 +4,12 @@ extends RefCounted
 
 const Rig = preload("res://content/kinds/zombie/rig.gd")
 const ROLES := {
-	"vaktmastare": {"shirt_color": [0.62, 0.74, 0.8], "trouser_color": [0.5, 0.6, 0.66]},
-	"larare": {"shirt_color": [0.86, 0.8, 0.62], "trouser_color": [0.55, 0.56, 0.5]},
-	"personal": {"shirt_color": [0.84, 0.86, 0.8], "trouser_color": [0.56, 0.6, 0.64]},
-	"kund": {"shirt_color": [0.9, 0.62, 0.5], "trouser_color": [0.5, 0.58, 0.7]},
-	"vakt": {"shirt_color": [0.6, 0.68, 0.74], "trouser_color": [0.42, 0.46, 0.5]},
-	"sjukhus": {"shirt_color": [0.7, 0.86, 0.8], "trouser_color": [0.7, 0.86, 0.8]},
+	"vaktmastare": {"outfit_mesh": "overall", "shirt_color": [0.62, 0.74, 0.8], "trouser_color": [0.5, 0.6, 0.66]},
+	"larare": {"outfit_mesh": "randig", "shirt_color": [0.86, 0.8, 0.62], "trouser_color": [0.55, 0.56, 0.5]},
+	"personal": {"outfit_mesh": "skjorta", "shirt_color": [0.84, 0.86, 0.8], "trouser_color": [0.56, 0.6, 0.64]},
+	"kund": {"outfit_mesh": "skjorta", "shirt_color": [0.9, 0.62, 0.5], "trouser_color": [0.5, 0.58, 0.7]},
+	"vakt": {"outfit_mesh": "overall", "shirt_color": [0.6, 0.68, 0.74], "trouser_color": [0.42, 0.46, 0.5]},
+	"sjukhus": {"outfit_mesh": "skjorta", "shirt_color": [0.7, 0.86, 0.8], "trouser_color": [0.7, 0.86, 0.8]},
 }
 const DEFAULTS := {"hat": "none", "rifle": false, "beard": false, "skin_color": [0.6, 0.72, 0.52], "eye_color": [0.95, 0.92, 0.6]}
 

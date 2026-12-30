@@ -26,6 +26,7 @@ def main():
     ap.add_argument("--react", type=float, default=1.5)
     ap.add_argument("--lean-hold", type=float, default=None, help="skicka den här lutningen hela tiden (prova kikandet)")
     ap.add_argument("--gap", type=float, default=2.0, help="sekunder mellan skotten (omladdning + frysning)")
+    ap.add_argument("--freeze", type=float, default=0.0, help="skjutbanans frysning vid varje skott (s); 0 = av (skärmprov)")
     ap.add_argument("--frames", default="")
     ap.add_argument("--frame-s", default="1.0")
     ap.add_argument("--window", default="60,60,800,600")
@@ -34,8 +35,8 @@ def main():
     ap.add_argument("--from-step", default="", help="hoppa fram till spelets steg N (felsökning)")
     ap.add_argument("--colorsafe", default="", help="färglagret som på skjutbanan (mild | medium | strong)")
     a = ap.parse_args()
-    cmd = ["godot4", "--audio-driver", "Dummy", "--path", ROOT, "--", "--demo", a.demo, "--window", a.window,
-           "--no-start-menu", "--stdin-shots", "--game-log"]
+    cmd = ["godot4", "--audio-driver", "Dummy", "--path", ROOT] + (["--print-fps"] if os.environ.get("NR_FPS") else []) + ["--", "--demo", a.demo, "--window", a.window,
+           "--no-start-menu", "--stdin-shots", "--game-log"] + (["--break-log"] if os.environ.get("NR_BRK") else [])
     if a.frames:
         cmd += ["--frames", a.frames, a.frame_s]
     if a.colorsafe:
@@ -53,6 +54,7 @@ def main():
         except BrokenPipeError:
             pass
 
+    send(f"FREEZE {a.freeze}")
     t0 = time.time()
     seen = {}       # zombie-id -> när den syntes första gången
     shots_at = {}   # zombie-id -> antal skott mot den
@@ -86,6 +88,8 @@ def main():
                     rid, x, y, w, h = f[5 + 5 * i: 10 + 5 * i]
                     regions[rid] = (int(x), int(y), int(w), int(h))
                     seen.setdefault(rid, now)
+            elif ln.startswith("Project FPS") or ln.startswith("  frame ") or ln.startswith("BREAK "):
+                print(f"{now - t0:6.1f} {ln}")
             elif "SCRIPT ERROR" in ln or "ERROR:" in ln:
                 errors.append(ln)
                 print("   ", ln)

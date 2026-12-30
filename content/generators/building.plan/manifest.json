@@ -38,6 +38,11 @@
    "max": 1,
    "default": 0.2
   },
+  "wall_mat": {
+   "type": "any",
+   "default": {},
+   "doc": "väggarnas material för skott: {exterior, interior} (break_materials.json: concrete, brick, stud = gips på reglar ...); rummets wall_mat gäller dess innerväggar. Tomt = byggnaden stoppar alla skott"
+  },
   "ext_t": {
    "type": "num",
    "min": 0.1,
@@ -46,7 +51,7 @@
   },
   "rooms": {
    "type": "any",
-   "doc": "[{id, floor, rect:[x0,z0,x1,z1], type, scheme?, ceiling?: flat|vault|dropped|slope|none, slope_knee_m?: 1.2, slope_run_m?: 1.5, windows?: auto|none|high, window_count? (antal fönster per yttervägg i stället för efter window_spacing_m), window_sides?: [n|s|w|e] (bara de ytterväggarna får fönster; n = lägsta z, w = lägsta x), decay?, burnt?}]"
+   "doc": "[{id, floor, rect:[x0,z0,x1,z1], type, scheme?, ceiling?: flat|vault|dropped|slope|none, slope_knee_m?: 1.2, slope_run_m?: 1.5, windows?: auto|none|high, window_count? (antal fönster per yttervägg i stället för efter window_spacing_m), window_sides?: [n|s|w|e] (bara de ytterväggarna får fönster; n = lägsta z, w = lägsta x), decay?, burnt?, wall_mat? (innerväggarnas material för skott)}]"
   },
   "doors": {
    "type": "any",

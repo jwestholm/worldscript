@@ -4,17 +4,31 @@ extends "res://content/kinds/hunter/rig.gd"
 ## magen och drar sig fram med armarna), lie (ligger still), grab (kastar sig fram med armarna), crouch (gömd).
 ## stagger(): knuffas bakåt av en kroppsträff. lose_arm(sida): armen lossnar vid armbågen och faller till golvet.
 ## hit_segments(): som jägarens, utan en arm som lossnat.
+## Kropp: med "outfit_mesh" (overall | skjorta | randig) en riktig människokropp ur MakeHuman (CC0, ADR 0008,
+## body_mesh.gd) som skinnas mot riggens leder; lederna flyttas då till kroppens mått. Utan: jägarens kapslar.
+
+const Body := preload("res://content/kinds/zombie/body_mesh.gd")
+const PARENT := {"pelvis": "", "chest": "pelvis", "neck": "chest", "head": "neck", "l_shoulder": "chest", "l_elbow": "l_shoulder",
+	"l_hand": "l_elbow", "r_shoulder": "chest", "r_elbow": "r_shoulder", "r_hand": "r_elbow", "l_hip": "pelvis", "l_knee": "l_hip",
+	"l_ankle": "l_knee", "r_hip": "pelvis", "r_knee": "r_hip", "r_ankle": "r_knee"}
 
 var zanim := "idle"
 var zw := {"arms": 0.0, "crawl": 0.0, "grab": 0.0, "lie": 0.0}
 var _hitk := 0.0
 var _lost := {}
 var _sway := 0.0
+var _body := {}
+var _skel: Skeleton3D = null
 
 
 func build(style: Object, p: Dictionary) -> void:
 	super(style, p)
 	_sway = fposmod(float(hash(str(p))) * 0.001, TAU)
+	if String(p.get("outfit_mesh", "")) != "":
+		_body = Body.load_outfit(String(p["outfit_mesh"]))
+	if not _body.is_empty():
+		_use_body()
+		return
 	# sår: rödrosa fläckar vid sidan av bröstets mitt, ljusa nog (G >= 120, skjutbanans färgguide) för att kameran ska
 	# se kulhål i dem; mörkrött mitt på bröstet tog bort hålen där skyttarna siktar (prov på banan 30/12)
 	var blood := _flat(style, "zombie_wound", Color(0.8, 0.5, 0.44), 0.6)
@@ -26,6 +40,98 @@ func build(style: Object, p: Dictionary) -> void:
 	for ex: float in [-0.038, 0.038]:
 		_part(j["head"], _box(Vector3(0.05, 0.035, 0.02)), hollow, Vector3(ex, 0.118, 0.088))
 	_part(j["head"], _box(Vector3(0.07, 0.03, 0.02)), hollow, Vector3(0.0, 0.035, 0.095))
+
+
+## Byter kapslarna mot den skinnade kroppen: lederna till kroppens viloläge, ett skelett med samma leder.
+func _use_body() -> void:
+	for n: String in j:
+		for c: Node in (j[n] as Node3D).get_children():
+			if c is MeshInstance3D:
+				c.free()
+	var rest: Dictionary = _body["rest"]
+	for n: String in PARENT:
+		if not j.has(n) or not rest.has(n):
+			continue
+		var par := String(PARENT[n])
+		(j[n] as Node3D).position = (rest[n] as Vector3) - ((rest[par] as Vector3) if par != "" else Vector3.ZERO)
+		_rest[n] = (j[n] as Node3D).transform
+	_skel = Skeleton3D.new()
+	_skel.name = "body_skeleton"
+	add_child(_skel)
+	for n: String in _body["order"]:
+		var i := _skel.add_bone(n)
+		_skel.set_bone_rest(i, Transform3D(Basis(), rest[n]))
+	_skel.reset_bone_poses()
+	var mi := MeshInstance3D.new()
+	mi.name = "body"
+	mi.mesh = _body["mesh"]
+	_skel.add_child(mi)
+	mi.skin = _skel.create_skin_from_rest_transforms()
+	mi.skeleton = NodePath("..")
+
+
+## Ledens läge i riggens rum just nu.
+func _in_rig(nd: Node3D) -> Transform3D:
+	var xf := nd.transform
+	var p := nd.get_parent() as Node3D
+	while p != null and p != self:
+		xf = p.transform * xf
+		p = p.get_parent() as Node3D
+	return xf
+
+
+func _sync_body() -> void:
+	if _skel == null:
+		return
+	var rest: Dictionary = _body["rest"]
+	var order: Array = _body["order"]
+	for i: int in order.size():
+		var n := String(order[i])
+		var xf := _in_rig(j[n] as Node3D)
+		var side := n.substr(0, 1)
+		if _lost.has(side) and (n.ends_with("_elbow") or n.ends_with("_hand")):
+			# armen är borta: underarmen och handen krymper ihop i armbågen
+			var e := _in_rig(j[side + "_elbow"] as Node3D)
+			xf = Transform3D(e.basis.scaled_local(Vector3.ONE * 0.01), e.origin)
+			if n.ends_with("_hand"):
+				xf = xf * Transform3D(Basis(), (rest[n] as Vector3) - (rest[side + "_elbow"] as Vector3))
+		_skel.set_bone_pose_position(i, xf.origin)
+		_skel.set_bone_pose_rotation(i, xf.basis.get_rotation_quaternion())
+		_skel.set_bone_pose_scale(i, xf.basis.get_scale())
+
+
+## Hur mycket av farten zombien har just nu i gångcykeln (medel 1): den lunkar fram i ryck med varje steg och
+## står nästan still när det släpande benet dras fram. Spelet flyttar zombien med farten gånger detta.
+func gait_speed() -> float:
+	return 0.45 + 1.1 * (0.5 - 0.5 * cos(2.0 * phase))
+
+
+## Zombiegången (ersätter jägarens ben): mjuka kurvor utan knyck, vänster ben kliver, höger släpar stelt.
+func _gait(ww: float) -> void:
+	if ww < 0.005:
+		return
+	for side: String in ["l", "r"]:
+		var off := 0.0 if side == "l" else PI
+		var sn := sin(phase + off)
+		var lift := 0.5 - 0.5 * cos(phase + off) # 0..1, mjukt
+		var drag := side == "r"
+		var hip := (-0.36 if not drag else -0.22) * sn
+		var knee := (0.6 * lift * lift if not drag else 0.14 * lift) + 0.06
+		var ankle := -0.12 * sn + (0.25 * lift if drag else 0.0) # släpfoten: tån mot golvet
+		var h: Node3D = j[side + "_hip"]
+		var k: Node3D = j[side + "_knee"]
+		var a: Node3D = j[side + "_ankle"]
+		h.rotation.x = lerpf(h.rotation.x, hip, ww)
+		h.rotation.z = lerpf(h.rotation.z, (0.06 if side == "l" else -0.1) * (1.0 if drag else lift), ww)
+		k.rotation.x = lerpf(k.rotation.x, knee, ww)
+		a.rotation.x = lerpf(a.rotation.x, ankle, ww)
+	var pel: Node3D = j["pelvis"]
+	var sp := sin(phase)
+	# jägarens studs (|sin|, knyck vid varje steg) byts mot en mjuk; höften sjunker mot det släpande benet
+	pel.position.y += (-absf(sp) * 0.035 + 0.03 * (0.5 - 0.5 * cos(2.0 * phase)) - 0.02) * ww
+	pel.rotation.z += 0.07 * sin(phase + 0.6) * ww
+	pel.rotation.y += -0.08 * sp * ww + 0.05 * sin(phase) * ww
+	(j["chest"] as Node3D).rotation.z += -0.05 * sin(phase + 0.6) * ww
 
 
 func set_anim(name: String, move_speed: float = 0.0) -> void:
@@ -49,10 +155,19 @@ func lose_arm(side: String) -> void:
 	if el == null or _lost.has(side) or get_parent() == null:
 		return
 	_lost[side] = true
-	var arm := el.duplicate() as Node3D
-	get_parent().add_child(arm)
-	arm.global_transform = el.global_transform
-	el.visible = false
+	var arm: Node3D
+	if not _body.is_empty():
+		var mi := MeshInstance3D.new()
+		mi.mesh = (_body["arm"] as Dictionary)[side]
+		arm = Node3D.new()
+		arm.add_child(mi)
+		get_parent().add_child(arm)
+		arm.global_transform = el.global_transform
+	else:
+		arm = el.duplicate() as Node3D
+		get_parent().add_child(arm)
+		arm.global_transform = el.global_transform
+		el.visible = false
 	var ground := global_position.y + 0.05
 	var at := arm.global_position
 	var tw := arm.create_tween().set_parallel(true)
@@ -92,14 +207,14 @@ func _process(delta: float) -> void:
 	var gw: float = zw["grab"]
 	var s := sin(phase)
 	var tt := t + _sway
+	_gait(float(w["walk"]) * (1.0 - cw))
 	# hopsjunken: bålen framåt, huvudet på sned
 	(j["chest"] as Node3D).rotation.x += 0.22 * (1.0 - cw) - 0.6 * _hitk
 	(j["head"] as Node3D).rotation.z += 0.25 * sin(tt * 0.7) * (1.0 - cw) + 0.18
 	(j["head"] as Node3D).rotation.x += 0.15 * (1.0 - cw)
 	(j["pelvis"] as Node3D).position.z -= 0.18 * _hitk
 	(j["pelvis"] as Node3D).rotation.z += 0.06 * sin(tt * 1.3) * (1.0 - cw)
-	# haltar: höger knä stelt
-	(j["r_knee"] as Node3D).rotation.x *= 0.35
+	# haltar: höger knä stelt (i gången sköter _gait det)
 	# armarna framåt, lite isär, svajar
 	for side: String in ["l", "r"]:
 		var sg := 1.0 if side == "l" else -1.0
@@ -129,3 +244,4 @@ func _process(delta: float) -> void:
 			(j[side + "_hip"] as Node3D).rotation.x = lerpf((j[side + "_hip"] as Node3D).rotation.x, 0.08 * s * sg * still, cw)
 			(j[side + "_knee"] as Node3D).rotation.x = lerpf((j[side + "_knee"] as Node3D).rotation.x, 0.25, cw)
 			(j[side + "_ankle"] as Node3D).rotation.x = lerpf((j[side + "_ankle"] as Node3D).rotation.x, 0.9, cw)
+	_sync_body()

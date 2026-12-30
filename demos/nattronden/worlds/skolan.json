@@ -83,7 +83,8 @@
       "decay": 0.55,
       "name": "Expedition",
       "windows": "none",
-      "ceiling": "dropped"
+      "ceiling": "dropped",
+      "wall_mat": "stud"
      },
      {
       "id": "skapkorr",
@@ -115,7 +116,8 @@
       "decay": 0.55,
       "name": "Förråd",
       "windows": "none",
-      "ceiling": "flat"
+      "ceiling": "flat",
+      "wall_mat": "stud"
      },
      {
       "id": "lararrum",
@@ -131,7 +133,8 @@
       "decay": 0.55,
       "name": "Lärarrum",
       "windows": "auto",
-      "ceiling": "dropped"
+      "ceiling": "dropped",
+      "wall_mat": "stud"
      },
      {
       "id": "klassrum",
@@ -163,7 +166,8 @@
       "decay": 0.55,
       "name": "Förråd",
       "windows": "none",
-      "ceiling": "flat"
+      "ceiling": "flat",
+      "wall_mat": "stud"
      },
      {
       "id": "korridor",
@@ -300,6 +304,10 @@
       "state": "closed"
      }
     ],
+    "wall_mat": {
+     "exterior": "brick",
+     "interior": "concrete"
+    },
     "entrances": [
      {
       "at": [
@@ -882,6 +890,24 @@
        ],
        "place": "ceiling",
        "variant": 0
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.938,
+        0.333
+       ],
+       "variant": 2,
+       "rot_deg": 90
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.941,
+        0.567
+       ],
+       "variant": 0,
+       "rot_deg": 95
       },
       {
        "kind": "locker",
@@ -1514,6 +1540,24 @@
         0.75
        ],
        "variant": 3
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.15,
+        0.82
+       ],
+       "variant": 2,
+       "rot_deg": 90
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.137,
+        0.78
+       ],
+       "variant": 3,
+       "rot_deg": 80
       }
      ],
      "aula": [

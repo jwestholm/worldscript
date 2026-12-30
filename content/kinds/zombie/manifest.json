@@ -5,7 +5,8 @@
  "animations": ["idle", "shamble", "crawl", "lie", "grab", "crouch"],
  "params": {
    "role": {"type": "string", "default": "personal", "doc": "vaktmastare | larare | personal | kund | vakt | sjukhus"},
-   "shirt_color": {"type": "array", "doc": "[r, g, b] i stället för rollens"},
+   "outfit_mesh": {"type": "string", "doc": "kroppen ur MakeHuman (CC0, ADR 0008): overall | skjorta | randig; tom sträng = jägarens kapslar. Standard efter roll"},
+   "shirt_color": {"type": "array", "doc": "[r, g, b] i stället för rollens (bara kapslarna)"},
    "trouser_color": {"type": "array"},
    "skin_color": {"type": "array", "default": [0.68, 0.74, 0.6]}
  }}

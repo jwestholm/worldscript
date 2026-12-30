@@ -28,6 +28,9 @@ ROOMS = [
     ("korridor", [39, 14, 43, 34], "corridor", "korridor", "Korridor"),
     ("aula", [24, 26, 39, 40], "hall", "aula", "Aula"),
 ]
+# skolan är byggd i tegel med bärande betongväggar; förråden, expeditionen och lärarrummet fick regelväggar
+# (gips på reglar) senare: där går en pistolkula igenom, och en zombie bakom väggen kan träffas
+STUD_ROOMS = {"forrad1": "stud", "forrad2": "stud", "expedition": "stud", "lararrum": "stud"}
 DOORS = [
     # at, w, type, state
     ((5, 17), 1.6, "double", "open"),
@@ -97,7 +100,10 @@ def furniture():
                        {"kind": "potted_plant", "at": rel("expedition", 18.5, 20.5), "variant": 1},
                        {"kind": "papers", "at": rel("expedition", 15, 17.5), "variant": 2},
                        {"kind": "fuse_box", "at": rel("expedition", 13.05, 19.5), "rot_deg": 90}],
-        "skapkorr": [lamp("skapkorr", 23, 12.5), lamp("skapkorr", 28, 12.5, 2), lamp("skapkorr", 33, 12.5)]
+        "skapkorr": [lamp("skapkorr", 23, 12.5), lamp("skapkorr", 28, 12.5, 2), lamp("skapkorr", 33, 12.5),
+                     # flyttkartonger som vaktmästaren hukar bakom: kulan går rakt igenom papp
+                     {"kind": "cardboard_box", "at": rel("skapkorr", 34.0, 12.0), "variant": 2, "rot_deg": 90},
+                     {"kind": "cardboard_box", "at": rel("skapkorr", 34.05, 12.7), "variant": 0, "rot_deg": 95}]
         + [{"kind": "locker", "at": rel("skapkorr", x, 11.25), "variant": i % 2} for i, x in enumerate(range(21, 34, 1)) if x not in (24, 25)]
         + [{"kind": "radiator", "at": rel("skapkorr", 26, 13.85), "rot_deg": 180},
            {"kind": "papers", "at": rel("skapkorr", 25, 12.6), "variant": 0}, {"kind": "debris", "at": rel("skapkorr", 30, 13), "variant": 1}],
@@ -133,7 +139,9 @@ def furniture():
                      {"kind": "chair", "at": rel("korridor", 42.4, 30.5), "variant": 2, "rot_deg": -60},
                      {"kind": "locker", "at": rel("korridor", 42.75, 16), "rot_deg": -90, "variant": 0},
                      {"kind": "locker", "at": rel("korridor", 42.75, 16.8), "rot_deg": -90, "variant": 1},
-                     {"kind": "papers", "at": rel("korridor", 40.5, 25), "variant": 0}, {"kind": "debris", "at": rel("korridor", 41.8, 29), "variant": 3}],
+                     {"kind": "papers", "at": rel("korridor", 40.5, 25), "variant": 0}, {"kind": "debris", "at": rel("korridor", 41.8, 29), "variant": 3},
+                     {"kind": "cardboard_box", "at": rel("korridor", 39.6, 30.4), "variant": 2, "rot_deg": 90},
+                     {"kind": "cardboard_box", "at": rel("korridor", 39.55, 29.6), "variant": 3, "rot_deg": 80}],
         "aula": [lamp("aula", 28, 30), lamp("aula", 34, 30, 1), lamp("aula", 28, 36, 2), lamp("aula", 34, 36)]
         + [{"kind": "chair", "at": rel("aula", x, z), "variant": 0, "rot_deg": -90} for x in (30.0, 31.2, 32.4) for z in (28.0, 28.7, 29.4, 30.1, 34.3, 35.0, 35.7, 36.4, 37.1)]
         + [{"kind": "table", "at": rel("aula", 25.5, 33), "variant": 1, "rot_deg": 90},
@@ -154,7 +162,8 @@ def world():
     by_room, everywhere = furniture()
     rooms = [{"id": rid, "floor": "1", "rect": r, "type": t, "scheme": sc, "decay": 0.55, "name": nm,
               "windows": "none" if t in ("corridor", "storage") or rid in ("kapprum", "expedition") else "auto",
-              "ceiling": "dropped" if rid in ("klassrum", "expedition", "lararrum") else "flat"}
+              "ceiling": "dropped" if rid in ("klassrum", "expedition", "lararrum") else "flat",
+              **({"wall_mat": STUD_ROOMS[rid]} if rid in STUD_ROOMS else {})}
              for rid, r, t, sc, nm in ROOMS]
     doors = [{"floor": "1", "at": list(at), "w": w, "type": ty, "state": st} for at, w, ty, st in DOORS]
     return {
@@ -165,6 +174,7 @@ def world():
             {"use": "building.plan", "id": "skolan", "params": {
                 "origin": list(ORIGIN), "plinth_m": 0.3, "floors": [{"id": "1", "y": 0, "h": FLOOR_H}],
                 "wall_t": 0.2, "ext_t": 0.45, "rooms": rooms, "doors": doors,
+                "wall_mat": {"exterior": "brick", "interior": "concrete"},
                 "entrances": [{"at": [0, 17], "side": "-x", "w": 1.6}],
                 "door_wear": {"fallen": 0.0, "hanging": 0.0, "gone": 0.0}, "door_wear_scale": 0.6,
                 "style": {"interior_ambient": 0.28, "room_ambient": 0.5, "window_fill": 0.55, "broken_glass": 0.35,
@@ -186,7 +196,8 @@ def P(pts):
 def steps():
     return [
         {"go": P([(0.8, 17), (3.6, 17)]), "mps": 0.9},
-        {"text": "LENA (radion): Larmet kommer från sektion B. Gå in och titta. Jag är kvar på linjen.", "s": 4.0, "hold": 2.0},
+        {"text": "LENA (radion): Larmet kommer från sektion B. Gå in och titta. Jag är kvar på linjen.", "s": 4.0, "hold": 2.0,
+         "voice": "lena_01"},
         {"go": P([(3.6, 17), (8.6, 17)])},
         {"scare": "push", "at": W(8.6, 12.4), "to": W(8.6, 14.5), "energy": 80, "impulse": 9, "y": 1.2},
         {"turn": W(8.6, 12.5), "s": 0.6},
@@ -205,18 +216,19 @@ def steps():
         {"go": P([(41, 21), (41, 23.6)])},
         {"scare": "lights_out", "at": W(41, 27), "s": 1.0},
         {"wait": 1.0},
-        {"text": "LENA: ...hör du mig? Det brusar.", "s": 2.5, "hold": 1.0},
+        {"text": "LENA: ...hör du mig? Det brusar.", "s": 2.5, "hold": 1.0, "voice": "lena_02"},
         {"encounter": [{"at": W(41, 32.6), "role": "personal", "start": "crawl", "time_s": 12}]},
         {"go": P([(41, 27), (41, 31)]), "look": W(30, 31)},
         {"go": P([(39.8, 31), (36.5, 31.8)]), "look": W(27, 31)},
-        {"text": "HÖGTALARNA: ...Anna Berg. Olof Strand. Karin Lund...", "sub": "(uppropet)", "s": 3.5, "hold": 1.5},
-        {"scare": "figure", "at": W(24.65, 29), "to": W(24.65, 38), "s": 3.5, "role": "larare"},
+        {"text": "HÖGTALARNA: ...Anna Berg. Olof Strand. Karin Lund...", "sub": "(uppropet)", "s": 3.5, "hold": 1.5,
+         "voice": "upprop_01"},
+        {"scare": "figure", "zombie": "vakt_aula", "at": W(24.65, 29.2), "to": W(24.7, 38.3), "s": 5.0},
         {"wait": 2.0},
         {"encounter": [{"at": W(27.5, 30.8), "role": "personal", "start": "crawl", "time_s": 11}]},
         {"turn": W(26, 37.5), "s": 1.0},
-        {"encounter": [{"at": W(25.8, 38.4), "path": P([(33.6, 38.5), (35.0, 33.4)]), "role": "vaktmastare", "time_s": 15,
-                        "tough": True}]},
-        {"go": P([(33, 34.5), (27.5, 33)]), "look": W(25, 33)},
+        {"encounter": [{"id": "vakt_aula", "start_at": W(24.65, 29.2), "face": W(23.5, 29.2), "at": W(24.7, 38.3),
+                        "path": P([(33.6, 38.5), (35.0, 33.4)]), "role": "vaktmastare", "time_s": 15, "tough": True}]},
+        {"go": P([(33.5, 32.2), (27.5, 32.3)]), "look": W(25, 33)},
         {"text": "Bakom ridån står luckan till kulverten öppen.", "s": 3.0, "hold": 2.5},
         {"end": "Sektion B är tom. Nästan."},
     ]
@@ -233,9 +245,10 @@ def branches():
         ],
         "B": [  # Skåpkorridoren: vaktmästaren
             {"go": P([(17.0, 13.0), (18.0, 13.0), (19.9, 13.0), (21.2, 12.5)]), "look": W(34, 12.5)},
-            {"encounter": [{"at": W(33.6, 12.5), "role": "vaktmastare", "time_s": 14}]},
+            {"encounter": [{"at": W(34.75, 12.4), "face": W(30, 12.4), "path": P([(34.7, 13.6), (32.0, 13.55)]), "role": "vaktmastare", "start": "crouch",
+                            "time_s": 14}]},
             {"go": P([(30.5, 12.5), (33.0, 12.8)]), "look": W(33, 17)},
-            {"go": P([(33.0, 13.6), (33.0, 16.4)])},
+            {"go": P([(33.0, 13.6), (33.0, 14.5), (33.45, 14.95), (33.45, 18.4)])},
             {"turn": W(38, 19.6), "s": 1.0},
             {"go": P([(31.6, 19.6)])},
         ],
@@ -259,7 +272,7 @@ def demo():
         "views": [{"name": "Entré", "screen": st[0]["go"][0], "toward": st[0]["go"][1]}],
         "game": "res://content/games/nattronden/game.gd",
         "game_data": {"title": "NATTRONDEN", "subtitle": "Bana 1: Norrbacka skola", "lives": 3, "kind": "zombie",
-                      "move_mps": 1.25, "time_s": 12, "body_hits": 2, "peek_m": 0.7, "peek_deg": 7, "grab_m": GRAB_M,
+                      "move_mps": 1.25, "time_s": 12, "body_hits": 2, "peek_m": 0.7, "peek_deg": 7, "grab_m": GRAB_M, "voice_dir": "res://demos/nattronden/audio/",
                       "steps": st, "branches": branches()},
     }
 
@@ -427,7 +440,15 @@ def check():
     for name, seq in [("väg " + b, st[:choose_i] + br + st[choose_i + 1:]) for b, br in branches().items()]:
         frames, meets, _sp, _d = simulate(seq, start, d0)
         seen = set()
+        cam_boxes = [(k, c, hx - ZOMBIE_R + 0.08, hz - ZOMBIE_R + 0.08) for k, c, hx, hz in boxes]
         for si, sp, d in frames:
+            cam = (sp[0] - d[0] * VIEW_M, sp[1] - d[1] * VIEW_M)
+            for k, (cx, cz), hx, hz in cam_boxes:
+                for pt, what in ((cam, "kameran"), (sp, "duken")):
+                    if abs(pt[0] - cx) < hx and abs(pt[1] - cz) < hz and (si, k, what) not in seen:
+                        seen.add((si, k, what))
+                        print(f"FEL {name}, steg {si}: {what} går genom {k} vid {(round(cx, 2), round(cz, 2))}")
+                        errs += 1
             right = (-d[1], d[0])
             a = (sp[0] - right[0] * (HALF_W + 0.05), sp[1] - right[1] * (HALF_W + 0.05))
             b = (sp[0] + right[0] * (HALF_W + 0.05), sp[1] + right[1] * (HALF_W + 0.05))

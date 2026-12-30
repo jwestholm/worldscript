@@ -43,7 +43,7 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 			"type": r.get("type", "room"), "scheme": r.get("scheme", r.get("type", "room")), "ceiling": r.get("ceiling", "flat"),
 			"windows": r.get("windows", "auto"), "decay": float(r.get("decay", 0.5)), "burnt": bool(r.get("burnt", false)),
 			"name": r.get("name", r["id"]), "floor_mat": r.get("floor_mat", ""), "turn": turn,
-			"window_count": int(r.get("window_count", 0)), "window_sides": r.get("window_sides", [])}
+			"window_count": int(r.get("window_count", 0)), "window_sides": r.get("window_sides", []), "wall_mat": String(r.get("wall_mat", ""))}
 		if rr["ceiling"] == "slope":
 			rr["slope_knee_m"] = float(r.get("slope_knee_m", 1.2))
 			rr["slope_run_m"] = float(r.get("slope_run_m", 1.5))
@@ -148,7 +148,7 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 		w["cy"] = float(pc["cy"]) + g
 		spec["pieces"].append(w)
 		if pc["solid"]:
-			st.add_wall(w["a"], w["b"], w["y0"], w["y1"], float(pc["t"]), lid)
+			st.add_wall(w["a"], w["b"], w["y0"], w["y1"], float(pc["t"]), lid, false, String(pc.get("mat", "")))
 	for wn in windows:
 		var w2: Dictionary = wn.duplicate()
 		w2["c"] = (wn["c"] as Vector2) + o
@@ -428,7 +428,16 @@ func _walls_for_floor(p: Dictionary, f: Dictionary, rooms: Array, doors: Array, 
 							"w": wn["s1"] - wn["s0"], "y0": wn["y0"], "y1": wn["y1"], "horizontal": hz, "out": outward,
 							"room": room["id"], "floor": f["id"], "type": wn["wtype"], "t": t})
 				ops.sort_custom(func(a, b): return a["s0"] < b["s0"])
-				_emit(pieces, hz, c, s0, s1, base, top, t, ra, rb, ops, k == 0, k == cuts.size() - 2, float(p["ext_t"]), y0)
+				# väggens material för skott: ytterväggen efter planen, innerväggen efter rummen (det första som säger något)
+				var wm: Dictionary = p.get("wall_mat", {})
+				var mat := String(wm.get("exterior", ""))
+				if not ext:
+					mat = String(ra.get("wall_mat", ""))
+					if mat == "":
+						mat = String(rb.get("wall_mat", ""))
+					if mat == "":
+						mat = String(wm.get("interior", ""))
+				_emit(pieces, hz, c, s0, s1, base, top, t, ra, rb, ops, k == 0, k == cuts.size() - 2, float(p["ext_t"]), y0, mat)
 
 
 func _windows(p: Dictionary, f: Dictionary, room: Dictionary, s0: float, s1: float, ops: Array, hz: bool, wall_coord: float) -> Array:
@@ -530,7 +539,7 @@ static func _window_spans(slope: Dictionary, wall: Vector2, hz: bool, coord: flo
 
 ## Delar en väggbit kring öppningar: hela bitar, bröstningar och överstycken.
 func _emit(pieces: Array, hz: bool, c: float, s0: float, s1: float, y0: float, y1: float, t: float,
-		ra: Dictionary, rb: Dictionary, ops: Array, first: bool, last: bool, ext_t: float, floor_y: float) -> void:
+		ra: Dictionary, rb: Dictionary, ops: Array, first: bool, last: bool, ext_t: float, floor_y: float, mat: String = "") -> void:
 	var cur := s0
 	var mk := func(a: float, b: float, ya: float, yb: float, solid: bool, kind: String, cap_a: bool, cap_b: bool) -> void:
 		if b - a < 0.005 or yb - ya < 0.005:
@@ -540,7 +549,7 @@ func _emit(pieces: Array, hz: bool, c: float, s0: float, s1: float, y0: float, y
 		pieces.append({"a": Vector2(a - ea, c) if hz else Vector2(c, a - ea), "b": Vector2(b + eb, c) if hz else Vector2(c, b + eb),
 			"y0": ya, "y1": yb, "t": t, "solid": solid, "kind": kind, "horizontal": hz, "fy": floor_y, "cy": y1,
 			"room_a": ra.get("id", ""), "room_b": rb.get("id", ""), "scheme_a": ra.get("scheme", "exterior"), "scheme_b": rb.get("scheme", "exterior"),
-			"decay_a": ra.get("decay", 0.5), "decay_b": rb.get("decay", 0.5), "burnt": bool(ra.get("burnt", false)) or bool(rb.get("burnt", false))})
+			"decay_a": ra.get("decay", 0.5), "decay_b": rb.get("decay", 0.5), "burnt": bool(ra.get("burnt", false)) or bool(rb.get("burnt", false)), "mat": mat})
 	for op in ops:
 		var a: float = maxf(op["s0"], s0)
 		var b: float = minf(op["s1"], s1)

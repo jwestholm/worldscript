@@ -405,7 +405,7 @@ func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen:
 		var sk: Array = skips.duplicate()
 		if res.has("skip"):
 			sk.append(res["skip"])
-		_shot_rest.append({"from": (hit["pos"] as Vector3) + dir * 0.003, "dir": dir, "energy": left,
+		_shot_rest.append({"from": (hit["pos"] as Vector3) + dir * (0.003 + float(res.get("advance_m", 0.0))), "dir": dir, "energy": left,
 			"impulse": impulse * sqrt(left / maxf(energy, 1.0)), "pen": pen, "depth": depth + 1, "skips": sk})
 	if log_ms:
 		print("  shot depth %d: %s %s in %.0f J, kostar %.0f J, kvar %.0f J" % [depth, res.get("kind", "-"), res.get("material", ""), energy, minf(cost, 99999.0), maxf(left, 0.0)])
@@ -501,6 +501,105 @@ static func _through(m: Dictionary, box: AABB, p: Vector3, dl: Vector3) -> Array
 		var walls := 2.0 if t_out > 0.05 else 1.0
 		return [per_cm * float(m.get("thick", 0.003)) * 100.0 * walls, t_out]
 	return [per_cm * maxf(t_out, 0.003) * 100.0, t_out]
+
+
+## Byggnadens vägg vid pos (structure.wall_at) och vad den kostar en kula som kommer längs dir:
+## {material, cost (J), advance_m (sträckan genom väggen)}; {} om väggen saknar material (byggnaden stoppar allt).
+## Massiva väggar (betong, tegel) kostar hela tjockleken, skal (regelvägg) bara skivorna.
+func wall_cost(pos: Vector3, dir: Vector3, nrm: Vector3) -> Dictionary:
+	if ctx == null or ctx.get("structure") == null:
+		return {}
+	var w: Dictionary = ctx.structure.call("wall_at", pos)
+	var mid := String(w.get("mat", ""))
+	if mid == "" or not mats.has(mid):
+		return {}
+	var m: Dictionary = mats[mid]
+	var c := maxf(absf(dir.normalized().dot(nrm)), 0.2)
+	var path := float(w["t"]) / c
+	var per_cm := float(m.get("stop_j_cm", 60.0))
+	var cost := per_cm * 100.0 * (float(m.get("thick", 0.003)) * 2.0 / c if String(m.get("form", "solid")) == "shell" else path)
+	return {"material": mid, "cost": cost, "advance_m": path}
+
+
+## Kulans väg utan att något händer (för spel som vill veta om ett skott når fram genom skydd): energin kvar
+## efter max_d och lagren den gick igenom [{kind, entity, material, at, cost}]. Samma kostnader som shoot
+## (glas, papp och trä släpper igenom, betongväggar stoppar), men utan studsar och utan slumpen i kostnaden.
+func trace(origin: Vector3, dir: Vector3, max_d: float, energy: float) -> Dictionary:
+	dir = dir.normalized()
+	var from := origin
+	var left := energy
+	var layers: Array = []
+	var skips: Array = []
+	var gone := 0.0
+	for _i: int in 10:
+		if gone >= max_d:
+			break
+		var hit := pick(from, dir, max_d - gone)
+		if not hit.is_empty() and not skips.is_empty() and _skipped(hit, skips):
+			hit = _pick_past(from, dir, hit, skips)
+		if hit.is_empty() or from.distance_to(hit["pos"] as Vector3) > max_d - gone:
+			break
+		var c := probe(hit, dir)
+		layers.append({"kind": c.get("kind", ""), "entity": c.get("entity", ""), "material": c.get("material", ""),
+			"at": hit["pos"], "cost": c["cost"]})
+		left -= float(c["cost"])
+		if left <= 0.0:
+			left = 0.0
+			break
+		var adv := 0.003 + float(c.get("advance_m", 0.0))
+		gone += from.distance_to(hit["pos"] as Vector3) + adv
+		from = (hit["pos"] as Vector3) + dir * adv
+		if c.has("skip"):
+			skips.append(c["skip"])
+	return {"left": left, "layers": layers}
+
+
+## Vad en träff (från pick) kostar kulan, utan att något händer: {cost, material, kind, entity, skip, advance_m}.
+func probe(hit: Dictionary, dir: Vector3) -> Dictionary:
+	if hit["mi"] is MultiMeshInstance3D:
+		# upprepade småsaker (böcker, papper): lådan runt instansen i ett gissat material
+		var mm: Mesh = hit["mesh"]
+		var m0: Dictionary = mats.get(material_of(_surface_name(mm, _surface_of(mm, int(hit["face"]))), {}, {}), mats.get("wood", {}))
+		var box0 := mm.get_aabb()
+		var g := hit["mi"] as MultiMeshInstance3D
+		var xf := g.global_transform * g.multimesh.get_instance_transform(int(hit["inst"]))
+		var thr0 := _through(m0, box0, xf.affine_inverse() * (hit["pos"] as Vector3), xf.basis.inverse() * dir)
+		return {"cost": float(thr0[0]), "material": "", "kind": "", "entity": "", "skip": [g.get_instance_id(), -1, ""]}
+	var mi: MeshInstance3D = hit["mi"]
+	var ent_node := _entity_root(mi)
+	if ent_node == null:
+		var piece := _body_of(mi)
+		if piece != null and piece.info.has("piece"):
+			var pm: Dictionary = mats.get(String(piece.info.get("material", "wood")), mats.get("wood", {}))
+			var thp := _through(pm, mi.get_aabb(), mi.global_transform.affine_inverse() * (hit["pos"] as Vector3), mi.global_transform.basis.inverse() * dir)
+			return {"cost": float(thp[0]), "material": String(piece.info.get("material", "")), "kind": String(piece.info.get("kind", "")),
+				"entity": "", "skip": [mi.get_instance_id(), -1, ""]}
+	var e: Dictionary = ent_node.get_meta("entity") if ent_node != null else {}
+	var shell := ent_node == null or _structural(ent_node)
+	var out := {"kind": String(e.get("kind", "")), "entity": String(e.get("id", ""))}
+	if shell and not _is_wall_glass(mi):
+		var wc := {} if mi.has_meta("ws_grid") else wall_cost(hit["pos"] as Vector3, dir, hit["normal"] as Vector3)
+		if wc.is_empty():
+			out.merge({"cost": INF, "material": "plaster"})
+		else:
+			out.merge({"cost": float(wc["cost"]), "material": String(wc["material"]), "advance_m": float(wc["advance_m"])})
+		return out
+	var man := _manifest(e)
+	var brk := break_of(e)
+	var si := _surface_of(mi.mesh, int(hit["face"]))
+	var sname := _surface_name(mi.mesh, si)
+	var mat_id := "glass" if shell else material_of(sname, brk, man)
+	var local: Vector3 = mi.global_transform.affine_inverse() * (hit["pos"] as Vector3)
+	var comps := _comps(mi, si)
+	var ci := _comp_at(comps, local)
+	if ci < 0:
+		out.merge({"cost": 0.0, "material": mat_id})
+		return out
+	var cbox := _cbox(comps[ci] as Dictionary)
+	var m: Dictionary = mats.get(mat_id, mats.get("wood", {}))
+	var thr := _through(m, cbox, local, mi.global_transform.basis.inverse() * dir)
+	out.merge({"cost": float(thr[0]), "material": mat_id, "skip": [mi.get_instance_id(), si, str(cbox)]})
+	return out
 
 
 ## Generell påverkan på en punkt (spöken, kast, explosioner): samma väg som ett skott.
@@ -748,6 +847,12 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	elif structural and not _known(sname, brk):
 		# marken (terrängen) är jord, inte puts: ett skott i gräsmattan gav ett stort grått putsmärke
 		mat_id = _ground_material() if mi.has_meta("ws_grid") else "plaster"
+	# byggnadens vägg med ett material (betong, tegel, regelvägg): kulan betalar för väggens tjocklek
+	var wallc := {}
+	if structural and not mi.has_meta("ws_grid"):
+		wallc = wall_cost(hit["pos"] as Vector3, imp["dir"] as Vector3, hit["normal"] as Vector3)
+		if not wallc.is_empty():
+			mat_id = String(wallc["material"])
 	if wall_glass:
 		mat_id = "glass"
 	var m: Dictionary = mats.get(mat_id, mats.get("wood", {}))
@@ -771,6 +876,9 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	var thr := _through(m, cbox, local, mi.global_transform.basis.inverse() * (imp["dir"] as Vector3))
 	res["skip"] = [mi.get_instance_id(), si, str(cbox)] # kulan har betalat för hela delen: nästa steg går förbi den
 	var cost: float = INF if structural else float(thr[0]) # bara byggnaden stoppar allt; en stor bakskiva kostar sin tjocklek
+	if not wallc.is_empty():
+		cost = float(wallc["cost"])
+		res["advance_m"] = float(wallc["advance_m"])
 	res["through_j"] = cost
 	res["exit_m"] = float(thr[1])
 	if imp["cause"] == "shot":

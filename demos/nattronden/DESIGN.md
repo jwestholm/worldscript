@@ -72,6 +72,18 @@ Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspe
   De ligger i lugna rum, så att man hinner välja om de är värda ett skott.
 - **Mötesbonus:** zombien fälld utan att den nådde fram ger +200.
 - **Skjuta ut ljus:** lampor går sönder och rummet blir mörkare. Det är spännande, men svårare.
+- **Zombierna finns redan där.** Banans alla zombier står, sitter på huk eller ligger på sina platser från början. De
+  dyker aldrig upp ur tomma luften. Vid sitt möte vaknar de och går in i rummet där spelaren är. Skjuts de innan
+  dess vänder de sig mot skytten. En gestalt som skymtas förbi är samma zombie som anfaller senare.
+- **Skydd och genomslag (verkligt):**
+  - Papp, glas, gips och trä tar bara en del av kulans energi. Bakom dem kan ingen gömma sig.
+  - Betong och tegel stoppar kulan. Lättväggar (regel och gips) i förråd och expedition går att skjuta igenom.
+  - Snedda träffar mot hårda ytor kan studsa (rikoschett). Det märks på gnistor och ljud, aldrig på text.
+  - Allt kan skjutas sönder.
+- **Sparka undan:** skräp, bråte och små lådor som spelaren går in i flyttas undan. Någon fot syns aldrig.
+- **Kropparna** är MakeHuman-människor (CC0, ADR 0008) i overall, skjorta eller randig skjorta, målade som zombier.
+  Gången är mjuk: ett steg med vänster ben, högerbenet släpar, och farten följer stegen.
+- **Radion:** Lenas repliker och högtalarnas upprop hörs som sprakande kommunikationsradio (ADR 0009).
 
 ## Vägval, kika och styrning
 

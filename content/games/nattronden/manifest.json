@@ -12,6 +12,8 @@
    "body_hits": {"type": "int", "min": 1, "max": 6, "default": 2},
    "peek_m": {"type": "num", "min": 0, "max": 2, "default": 0.7, "doc": "så långt åt sidan kameran flyttas vid full lutning"},
    "peek_deg": {"type": "num", "min": 0, "max": 30, "default": 7},
+   "voice_dir": {"type": "string", "default": "", "doc": "mapp med replikerna (wav) som stegens voice spelar, t.ex. res://demos/nattronden/audio/"},
+   "voice_db": {"type": "num", "min": -40, "max": 6, "default": -3, "doc": "replikernas volym"},
    "grab_m": {"type": "num", "min": 0.2, "max": 3, "default": 0.9, "doc": "så långt bortom duken zombien stannar och greppar"},
    "light_radius_m": {"type": "num", "min": 1, "max": 30, "default": 6},
    "zombie_light": {"type": "num", "min": 0, "max": 8, "default": 1.4, "doc": "ljuset framför varje zombie (skjutbanans kamera ska se kulhålen); 0 = av"},

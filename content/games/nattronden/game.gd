@@ -9,15 +9,27 @@ extends CanvasLayer
 ##   "steps": [...], "branches": {"A": [...], "B": [...]}}. Stegen (i ordning; ett vägval lägger in grenens steg):
 ##   {"go": [[x, z], ...], "mps": 1.2, "look": [x, z]}   dukens punkt går längs linjen (kameran står bakom duken)
 ##   {"turn": [x, z]}                                    vänd mot punkten
-##   {"wait": s}  {"text": "rad", "s": 2.5}             vänta, text mitt i bilden (radion)
+##   {"wait": s}  {"text": "rad", "s": 2.5, "voice": "lena_01"}   vänta, text mitt i bilden (radion); voice: repliken
+##                                                      som ljud, <voice_dir>/<voice>.wav (radion, högtalarna)
 ##   {"scare": "flicker" | "lights_out" | "push" | "figure", "at": [x, z], "to": [x, z], "s": 1.0}
 ##   {"encounter": [{"at": [x, z], "path": [[x, z], ...], "role": "larare", "time_s": 12, "start": "stand" | "crouch" | "crawl",
-##                   "tough": false, "delay": 0}]}      zombier, en i taget (nästa när förra är nere)
+##                   "tough": false, "delay": 0, "id": "vakt", "face": [x, z], "start_at": [x, z]}]}
+##                                                      zombier, en i taget (nästa när förra är nere); start_at: där den
+##                                                      står från början om den går dit "at" säger före mötet (figure)
+##   Zombierna finns i byggnaden från början (de dyker aldrig upp ur tomma luften): de står vända mot "face" (stand),
+##   hukar (crouch) eller ligger som döda på golvet (crawl) där "at" säger, och vaknar vid sitt möte (eller när de
+##   blir skjutna). {"scare": "figure", "zombie": id, "to": [x, z], "s": 3.5} låter en sovande zombie gå någon
+##   annanstans (gestalten man skymtar), och mötet tar den sedan där den står.
 ##   {"choose": {"left": {"label": "...", "branch": "B"}, "right": {...}, "default": "right", "s": 7}}
 ##   {"end": "text"}
 ## Skotten tas före världen (intercept), mot där zombierna var när skottet gick (age_s), som i FRAMRYCKNING.
+## Skydd är verkligt: kulan går genom papp, glas, tyg, tunt trä och regelväggar (gips) och tar zombien bakom om den har
+## energi kvar (breakables.trace); betong, tegel och tjockt trä stoppar. Det den går igenom går sönder som vanligt.
+## Mot hårda ytor (betong, sten, plåt, golvet) studsar kulan ibland när den tar snett; en studs kan träffa en zombie.
 
 const RangeView = preload("res://engine/player/range_view.gd")
+const Catalog = preload("res://engine/core/catalog.gd")
+const KICK_MAX_M := 0.75 # småsaker (fotavtryck högst så stort) sparkas undan när man går
 const SCORE := {"head": 500, "body": 100, "arm": 100, "leg": 150}
 const FIRST_HEAD := 250
 const CLEAN := 200 # zombien fälld utan att den nådde fram
@@ -25,6 +37,10 @@ const ZONE_NAME := {"head": "HUVUDSKOTT", "body": "KROPP", "arm": "ARM", "leg": 
 const HIST_S := 1.0
 const WARN_S := 2.0 # förvarning (ljuset fladdrar) innan zombien syns
 const CHOOSE_HOLD_S := 1.0
+const MIN_HIT_J := 40.0 # så lite energi kvar räknas ändå som en träff (kulan tränger in)
+## Studsar: [sannolikhet vid helt flack träff, största vinkel mot ytan (grader)]
+const HARD := {"concrete": [0.7, 22.0], "brick": [0.5, 18.0], "stone": [0.6, 20.0], "metal": [0.8, 30.0], "floor": [0.5, 14.0],
+	"ceramic": [0.3, 12.0], "plaster": [0.25, 10.0]}
 
 var main: Node = null
 var brk: Node = null
@@ -59,6 +75,7 @@ var _bob := 0.0
 # möten
 var zombies: Array = [] # {node, pos, yaw, state, hp, t, speed, target, hist, first, grabbed, role}
 var _queue: Array = []
+var _by_id := {} # zombiens id -> zombien (alla utplacerade från början)
 # vägval
 var _choice_hold := 0.0
 var _choice_side := 0
@@ -72,12 +89,21 @@ var _meter_r: Label
 var _meter_fill: ColorRect
 var _shake := 0.0
 var _lights_off: Array = []
+var _first_dir := {} # skott -> första riktningen (en studs har en annan)
+var _kick_t := 0.0
+var _vis_turn := 0
+var _voice: AudioStreamPlayer = null
+var _kicked := {} # entitet -> klockan när den sparkades (sparka inte samma sak varje bildruta)
 
 
 func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 	main = main_node
 	brk = breakables
 	data = game_data
+	if brk != null:
+		brk.set("deflect", Callable(self, "_deflect"))
+		if brk.has_signal("flew") and not brk.is_connected("flew", _on_flew):
+			brk.connect("flew", _on_flew)
 	if _bar == null:
 		_build_ui()
 	_started = true
@@ -120,6 +146,94 @@ func shot(_hit: Dictionary) -> void:
 
 # --- skotten ---
 
+## Spelar en replik (wav i game_data.voice_dir); ger hur lång den är (0 om den saknas).
+func _say(voice: String) -> float:
+	if voice == "" or String(data.get("voice_dir", "")) == "":
+		return 0.0
+	var path := String(data["voice_dir"]).path_join(voice + ".wav")
+	if not FileAccess.file_exists(path):
+		return 0.0
+	var st := AudioStreamWAV.load_from_buffer(FileAccess.get_file_as_bytes(path))
+	if st == null:
+		return 0.0
+	if _voice == null:
+		_voice = AudioStreamPlayer.new()
+		_voice.name = "Radio"
+		_voice.volume_db = float(data.get("voice_db", -3.0))
+		add_child(_voice)
+	_voice.stream = st
+	_voice.play()
+	return st.get_length()
+
+
+func _energy() -> float:
+	if main != null and main.get("_shoot_cfg") is Dictionary:
+		return float((main.get("_shoot_cfg") as Dictionary).get("energy_j", 520.0))
+	return 520.0
+
+
+## Studs mot hårda ytor när kulan tar snett (ingen text: det ska bara hända, som på riktigt).
+func _deflect(info: Dictionary) -> Dictionary:
+	var mat := String(info.get("material", ""))
+	var nrm: Vector3 = info.get("normal", Vector3.UP)
+	var dir: Vector3 = info.get("dir", Vector3.FORWARD)
+	var kind := String(info.get("kind", ""))
+	if (kind == "" or kind == "building_shell") and nrm.y > 0.7:
+		mat = "floor"
+	if not HARD.has(mat) or (bool(info.get("broke", false)) and float(info.get("left", 0.0)) > 0.0):
+		return {}
+	var graze := rad_to_deg(asin(clampf(-dir.dot(nrm), 0.0, 1.0)))
+	var hard: Array = HARD[mat]
+	if graze >= float(hard[1]):
+		return {}
+	var sn := int(info.get("shot", 0))
+	var depth := int(info.get("depth", 0))
+	if _roll(sn, depth, 1) >= float(hard[0]) * lerpf(0.9, 0.3, graze / float(hard[1])):
+		return {}
+	var out := dir.bounce(nrm)
+	out = (out - nrm * out.dot(nrm) * 0.5).normalized() # flackare ut än in
+	out = out.rotated(nrm, deg_to_rad(lerpf(-7.0, 7.0, _roll(sn, depth, 2))))
+	if out.dot(nrm) < 0.03:
+		out = (out + nrm * 0.05).normalized()
+	_log("RICOCHET %s %.0f°" % [mat, graze])
+	return {"dir": out, "keep": lerpf(0.35, 0.6, _roll(sn, depth, 3)) * (1.0 - graze / 90.0), "sound": "ricochet", "db": -6.0,
+		"sparks": mat in ["metal", "stone", "concrete", "floor"]}
+
+
+func _roll(sn: int, depth: int, k: int) -> float:
+	return float(hash([sn, depth, k, "nattronden"]) & 0xFFFF) / 65536.0
+
+
+## En kula som studsat kan träffa en zombie på vägen.
+func _on_flew(info: Dictionary) -> void:
+	var sn := int(info.get("shot", 0))
+	var dir: Vector3 = info.get("dir", Vector3.FORWARD)
+	if int(info.get("depth", 0)) == 0:
+		_first_dir[sn] = dir
+		return
+	if _state != "play" or not _first_dir.has(sn) or (_first_dir[sn] as Vector3).dot(dir) > 0.999 or float(info.get("energy", 0.0)) < MIN_HIT_J:
+		return
+	var o: Vector3 = info["from"]
+	var to: Vector3 = info["to"]
+	var best_t := o.distance_to(to)
+	var best_z: Dictionary = {}
+	var zone := ""
+	for z: Dictionary in zombies:
+		if not _alive(z):
+			continue
+		for seg: Array in _segs_at(z, 0.0):
+			var t := _ray_capsule(o, dir, seg[0], seg[1], float(seg[2]))
+			if t < best_t:
+				best_t = t
+				best_z = z
+				zone = String(seg[3])
+	if best_z.is_empty():
+		return
+	hits += 1
+	_hit(best_z, zone, o + dir * best_t, dir)
+	_log("HIT ricochet zombie/%d %s" % [zombies.find(best_z), zone])
+	_update_bar()
+
 func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 	if _state != "play":
 		return {}
@@ -138,12 +252,25 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 	if best_z.is_empty():
 		_log("MISS ray")
 		return {}
-	if brk != null and brk.has_method("pick"):
-		var cover: Dictionary = brk.call("pick", o, d, best_t)
-		if not cover.is_empty() and o.distance_to(cover["pos"]) < best_t - 0.03:
-			_log("COVER %s at %.2f of %.2f" % [str(cover.get("kind", cover.get("entity", "?"))), o.distance_to(cover["pos"]), best_t])
-			return {} # bordet, dörren tar kulan
+	var layers: Array = []
+	var t_us := Time.get_ticks_usec()
+	if brk != null and brk.has_method("trace"):
+		# det som står emellan: går kulan igenom (papplåda, glas, regelvägg) eller stannar den (betong, katedern)?
+		var e0 := _energy()
+		var tr: Dictionary = brk.call("trace", o, d, best_t - 0.03, e0)
+		layers = tr["layers"]
+		if float(tr["left"]) < MIN_HIT_J:
+			var stop: Dictionary = layers[-1] if not layers.is_empty() else {}
+			_log("COVER %s %s at %.2f of %.2f" % [str(stop.get("kind", "?")), str(stop.get("material", "")), o.distance_to(stop.get("at", o)), best_t])
+			return {} # världen tar kulan (märken, splitter, studs)
+		if not layers.is_empty():
+			_log("THROUGH %s, %.0f J kvar" % [", ".join(layers.map(func(l: Dictionary) -> String: return "%s/%s" % [l["kind"], l["material"]])), float(tr["left"])])
+			# det kulan gick igenom går sönder (och inget bakom zombien: kulan stannar i den)
+			var w: Dictionary = (main.get("_shoot_cfg") as Dictionary).duplicate() if main != null and main.get("_shoot_cfg") is Dictionary else {}
+			w["penetration"] = layers.size() - 1
+			brk.call("shoot", o, d, w)
 	var at := o + d * best_t
+	_log("TIME intercept %.1f ms" % ((Time.get_ticks_usec() - t_us) / 1000.0))
 	hits += 1
 	_hit(best_z, best_zone, at, d)
 	_log("HIT %s %s hp %d state %s" % ["zombie/%d" % zombies.find(best_z), best_zone, int(best_z["hp"]), String(best_z["state"])])
@@ -153,6 +280,11 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 
 func _hit(z: Dictionary, zone: String, at: Vector3, d: Vector3) -> void:
 	var rig: Node3D = z["node"]
+	if String(z["state"]) in ["dormant", "wander"]:
+		if _queue.has(z) or _step_has(z):
+			_wake(z) # skjuten i sömnen vid sitt möte: vaknar och kommer
+		else:
+			_alert(z) # före sitt möte: reser sig och vänder sig mot skytten, men går inte genom väggar
 	var pts: int = SCORE.get(zone, 50)
 	var label: String = ZONE_NAME.get(zone, "")
 	if zone == "head":
@@ -170,9 +302,8 @@ func _hit(z: Dictionary, zone: String, at: Vector3, d: Vector3) -> void:
 		elif int(z["hp"]) > 0:
 			if rig.has_method("stagger"):
 				rig.call("stagger")
-			# knuffas bakåt en bit
-			var back := Vector2(d.x, d.z).normalized() * 0.35
-			z["pos"] = (z["pos"] as Vector2) + back
+			# knuffas bakåt en bit (ca 0,35 m, mjukt)
+			z["push"] = (z.get("push", Vector2.ZERO) as Vector2) + Vector2(d.x, d.z).normalized() * 1.05
 	z["first"] = false
 	score += pts
 	_pop(at, "+%d %s" % [pts, label])
@@ -220,6 +351,7 @@ func _process(delta: float) -> void:
 		"play":
 			_lean_step(delta)
 			_run_steps(delta)
+			_kick_step(delta)
 			for z: Dictionary in zombies:
 				_zstep(z, delta)
 				_remember(z)
@@ -242,6 +374,7 @@ func _begin() -> void:
 	_root.name = "Zombier"
 	main.add_child(_root)
 	_kind = load("res://content/kinds/%s/kind.gd" % String(data.get("kind", "zombie"))).new()
+	_place_all()
 	_si = 0
 	_step_t = 0.0
 	_go_i = 0
@@ -318,7 +451,8 @@ func _run_steps(delta: float) -> void:
 			_next()
 	elif s.has("text"):
 		if first:
-			_pop_center(String(s["text"]), String(s.get("sub", "")), float(s.get("s", 2.5)), 26)
+			var said := _say(String(s.get("voice", "")))
+			_pop_center(String(s["text"]), String(s.get("sub", "")), maxf(float(s.get("s", 2.5)), said), 26)
 		if _step_t >= float(s.get("hold", 0.0)):
 			_next()
 	elif s.has("scare"):
@@ -328,7 +462,10 @@ func _run_steps(delta: float) -> void:
 			_next()
 	elif s.has("encounter"):
 		if first:
-			_queue = (s["encounter"] as Array).duplicate(true)
+			_queue = []
+			for zd: Dictionary in s["encounter"]:
+				if _by_id.has(String(zd.get("id", ""))):
+					_queue.append(_by_id[String(zd["id"])])
 		if _encounter_step():
 			_next()
 	elif s.has("choose"):
@@ -440,6 +577,47 @@ func _lean_step(delta: float) -> void:
 	_lean = lerpf(_lean, clampf(want, -1.0, 1.0), 1.0 - exp(-6.0 * delta))
 
 
+## Bråte framför fötterna sparkas undan när man går (ingen fot syns: bara saken som far iväg). Fötterna står där
+## kameran står (skyttens öga), dukens punkt är en bit framför; strålar lågt över golvet hittar det som ligger i vägen.
+func _kick_step(delta: float) -> void:
+	_kick_t -= delta
+	var s0: Dictionary = _steps[_si] if _si < _steps.size() else {}
+	if _kick_t > 0.0 or not s0.has("go") or brk == null or not brk.has_method("entity_at"):
+		return
+	_kick_t = 0.08
+	var rg: Dictionary = main.get("_range") if main.get("_range") != null else {}
+	var back := float(rg.get("view_m", 0.68)) if not rg.is_empty() else 0.68
+	var feet := _sp - _dir * back
+	var d3 := Vector3(_dir.x, 0.0, _dir.y)
+	var right := Vector3(-_dir.y, 0.0, _dir.x)
+	for side: float in [0.0, -0.18, 0.18]:
+		for h: float in [0.08, 0.3]:
+			var o := Vector3(feet.x, _floor + h, feet.y) + right * side
+			var hit: Dictionary = brk.call("entity_at", o, d3, back + 0.2)
+			var id := String(hit.get("entity", ""))
+			if id == "" or _clock - float(_kicked.get(id, -9.0)) < 0.6 or not _kickable(String(hit.get("kind", ""))):
+				continue
+			_kicked[id] = _clock
+			# framåt och åt sidan bort från gången, lite uppåt
+			var away := right * (signf(side) if side != 0.0 else (1.0 if hash(id) & 1 else -1.0))
+			var push := (d3 + away * 0.7 + Vector3.UP * 0.25).normalized()
+			brk.call("impact", hit["pos"] as Vector3, push, 30.0, 7.0, "kick")
+			_log("KICK %s %s" % [id, String(hit.get("kind", ""))])
+			return
+
+
+func _kickable(kind: String) -> bool:
+	if kind == "" or kind == String(data.get("kind", "zombie")):
+		return false
+	var cat: Object = Catalog.shared()
+	var m: Dictionary = cat.call("get_entry", cat.call("resolve", kind, "kind"))
+	for tg: String in ["litter", "debris", "rubble", "clutter"]:
+		if tg in (m.get("tags", []) as Array):
+			return true # skräp på golvet (papper, bråte) oavsett hur stor ytan är
+	var fp: Array = m.get("footprint_m", [])
+	return not fp.is_empty() and maxf(float(fp[0]), float(fp[1] if fp.size() > 1 else fp[0])) <= KICK_MAX_M
+
+
 ## Så långt kameran får flyttas åt sidan: duken (fönstret i världen, halva bredden plus marginal) ska inte gå in i en
 ## vägg, annars syns väggen genomskuren.
 func _measure_room() -> void:
@@ -520,7 +698,10 @@ func _scare(s: Dictionary) -> void:
 				var dir3 := Vector3(to.x - at.x, 0.15, to.y - at.y).normalized()
 				brk.call("impact", Vector3(at.x, _floor + float(s.get("y", 0.8)), at.y), dir3, float(s.get("energy", 60.0)), float(s.get("impulse", 6.0)), "scare")
 		"figure":
-			_figure(at, _v2(s.get("to", [at.x + 3.0, at.y])), float(s.get("s", 2.5)), String(s.get("role", "personal")))
+			if _by_id.has(String(s.get("zombie", ""))):
+				_wander(_by_id[String(s["zombie"])] as Dictionary, _v2(s["to"]), float(s.get("s", 3.0)))
+			else:
+				_figure(at, _v2(s.get("to", [at.x + 3.0, at.y])), float(s.get("s", 2.5)), String(s.get("role", "personal")))
 
 
 ## Lamporna nära punkten fladdrar (och släcks för gott med off); ficklampan fladdrar också.
@@ -563,30 +744,61 @@ func _figure(from: Vector2, to: Vector2, dur: float, role: String) -> void:
 
 # --- zombierna ---
 
-## Startar nästa zombie i kön när ingen är på väg; true när alla är nere.
+## Väcker nästa zombie i kön när ingen är på väg; true när alla är nere.
 func _encounter_step() -> bool:
-	var busy := false
 	for z: Dictionary in zombies:
+		if _alive(z) and not String(z["state"]) in ["dormant", "wander"]:
+			return false
+	while not _queue.is_empty():
+		var z: Dictionary = _queue.pop_front()
 		if _alive(z):
-			busy = true
-	if busy:
-		return false
-	if _queue.is_empty():
-		return true
-	_spawn(_queue.pop_front() as Dictionary)
-	return false
+			_wake(z)
+			return false
+	return true
 
 
-func _spawn(zd: Dictionary) -> void:
-	var at := _v2(zd.get("at", [_sp.x + _dir.x * 8.0, _sp.y + _dir.y * 8.0]))
+## Alla mötenas zombier ställs ut när banan börjar (även grenarnas): de sover där de står tills mötet kommer.
+func _place_all() -> void:
+	var lists: Array = [data.get("steps", [])]
+	for b: Variant in (data.get("branches", {}) as Dictionary).values():
+		lists.append(b)
+	var n := 0
+	for lst: Array in lists:
+		for st: Dictionary in lst:
+			for zd: Dictionary in st.get("encounter", []):
+				if String(zd.get("id", "")) == "":
+					zd["id"] = "z%d" % n
+				n += 1
+				_by_id[String(zd["id"])] = _spawn(zd)
+
+
+func _spawn(zd: Dictionary) -> Dictionary:
+	var at := _v2(zd.get("start_at", zd.get("at", [_sp.x + _dir.x * 8.0, _sp.y + _dir.y * 8.0])))
 	var params: Dictionary = zd.get("params", {}).duplicate()
 	params["role"] = String(zd.get("role", params.get("role", "personal")))
 	var rig: Node3D = _kind.call("node", {"id": "zombie/%d" % zombies.size()}, params, main.get("style"), main.get("ctx"))
 	_root.add_child(rig)
+	var face := _v2(zd["face"]) if zd.has("face") else at + Vector2(sin(float(hash(str(zd)) % 628) * 0.01), cos(float(hash(str(zd)) % 628) * 0.01))
+	var start := String(zd.get("start", "stand"))
+	var z := {"node": rig, "pos": at, "yaw": atan2(face.x - at.x, face.y - at.y), "state": "dormant", "zd": zd,
+		"hp": int(data.get("body_hits", 2)) + (1 if bool(zd.get("tough", false)) else 0), "t": 0.0, "speed": 0.0,
+		"target": at, "path": [], "hist": [], "first": true, "grabbed": false, "start": start}
+	rig.call("set_anim", {"crouch": "crouch", "crawl": "lie"}.get(start, "idle"), 0.0)
+	_light(rig)
+	_placez(z)
+	zombies.append(z)
+	return z
+
+
+## Mötet: zombien vaknar (ljuset fladdrar) och går mot skytten där den står nu.
+func _wake(z: Dictionary) -> void:
+	var zd: Dictionary = z["zd"]
+	var at: Vector2 = z["pos"]
 	var target := _sp + _dir * float(data.get("grab_m", 0.9))
 	var path: Array = []
-	for p: Variant in zd.get("path", []):
-		path.append(_v2(p))
+	if (at - _v2(zd.get("at", [at.x, at.y]))).length() < 0.3:
+		for p: Variant in zd.get("path", []):
+			path.append(_v2(p))
 	path.append(target)
 	var dist := 0.0
 	var prev := at
@@ -594,18 +806,41 @@ func _spawn(zd: Dictionary) -> void:
 		dist += prev.distance_to(p)
 		prev = p
 	var tsec := float(zd.get("time_s", data.get("time_s", 12.0)))
-	var z := {"node": rig, "pos": at, "yaw": atan2((path[0] as Vector2).x - at.x, (path[0] as Vector2).y - at.y), "state": "warn",
-		"hp": int(data.get("body_hits", 2)) + (1 if bool(zd.get("tough", false)) else 0),
-		"t": WARN_S + float(zd.get("delay", 0.0)), "speed": dist / maxf(tsec, 2.0), "target": target, "path": path, "hist": [],
-		"first": true, "grabbed": false, "start": String(zd.get("start", "stand"))}
-	rig.visible = false
-	_light(rig)
-	_placez(z)
-	zombies.append(z)
-	_log("SPAWN zombie/%d %s %.1f m %.1f s" % [zombies.size() - 1, params["role"], dist, tsec])
+	z["path"] = path
+	z["target"] = target
+	z["speed"] = dist / maxf(tsec, 2.0)
+	z["state"] = "warn"
+	z["t"] = WARN_S * 0.6 + float(zd.get("delay", 0.0))
+	_log("SPAWN zombie/%d %s %.1f m %.1f s" % [zombies.find(z), String(zd.get("role", "")), dist, tsec])
 	if bool(zd.get("warn", true)):
-		_flicker(at, WARN_S * 0.8, false)
+		_flicker(at, WARN_S * 0.6, false)
 	_update_bar()
+
+
+func _step_has(z: Dictionary) -> bool:
+	var s0: Dictionary = _steps[_si] if _si < _steps.size() else {}
+	for zd: Dictionary in s0.get("encounter", []):
+		if String(zd.get("id", "")) == String((z["zd"] as Dictionary).get("id", "?")):
+			return true
+	return false
+
+
+func _alert(z: Dictionary) -> void:
+	var at: Vector2 = z["pos"]
+	z["yaw"] = atan2(_sp.x - at.x, _sp.y - at.y)
+	if String(z["start"]) == "crouch":
+		z["start"] = "stand"
+		(z["node"] as Node).call("set_anim", "idle", 0.0)
+
+
+## En sovande zombie går någon annanstans (skymtas) och somnar där igen.
+func _wander(z: Dictionary, to: Vector2, dur: float) -> void:
+	if not String(z["state"]) in ["dormant", "wander"]:
+		return
+	z["state"] = "wander"
+	z["path"] = [to]
+	z["speed"] = (z["pos"] as Vector2).distance_to(to) / maxf(dur, 0.5)
+	(z["node"] as Node).call("set_anim", "shamble", float(z["speed"]) * 1.6)
 
 
 ## Ett svagt ljus framför zombien (som när ficklampan fångar den): på skjutbanan måste kameran se kulhålen i den
@@ -631,10 +866,22 @@ func _alive(z: Dictionary) -> bool:
 func _zstep(z: Dictionary, delta: float) -> void:
 	var rig: Node3D = z["node"]
 	match String(z["state"]):
+		"dormant":
+			pass
+		"wander":
+			var wto: Vector2 = (z["path"] as Array)[0]
+			var wv := wto - (z["pos"] as Vector2)
+			var ws := float(z["speed"]) * delta
+			if wv.length() <= ws:
+				z["pos"] = wto
+				z["state"] = "dormant"
+				rig.call("set_anim", "idle", 0.0)
+			else:
+				z["pos"] = (z["pos"] as Vector2) + wv.normalized() * ws
+				z["yaw"] = _turn(float(z["yaw"]), atan2(wv.x, wv.y), 4.0 * delta)
 		"warn":
 			z["t"] = float(z["t"]) - delta
 			if float(z["t"]) <= 0.0:
-				rig.visible = true
 				match String(z["start"]):
 					"crouch":
 						rig.call("set_anim", "crouch", 0.0)
@@ -655,7 +902,8 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			var target: Vector2 = path[0] if not path.is_empty() else z["target"]
 			var pos: Vector2 = z["pos"]
 			var to := target - pos
-			var step := float(z["speed"]) * delta
+			var gs := float(rig.call("gait_speed")) if rig.has_method("gait_speed") and String(z["state"]) == "walk" else 1.0
+			var step := float(z["speed"]) * delta * gs
 			if to.length() <= step:
 				z["pos"] = target
 				if path.size() > 1:
@@ -668,11 +916,23 @@ func _zstep(z: Dictionary, delta: float) -> void:
 		"grab":
 			z["t"] = float(z["t"]) - delta
 			if float(z["t"]) <= 0.0:
-				# släpper och raglar bakåt, kommer igen
-				var back := (z["pos"] as Vector2) + _dir * 3.5
-				z["pos"] = back
+				# släpper och raglar bakåt (en knuff som avtar, ingen teleport), kommer igen
+				z["push"] = _dir * 4.5
+				z["state"] = "reel"
+				z["t"] = 1.3
+				if rig.has_method("stagger"):
+					rig.call("stagger")
+		"reel":
+			z["t"] = float(z["t"]) - delta
+			if float(z["t"]) <= 0.0:
+				z["path"] = [z["target"]]
 				z["state"] = "crawl" if bool(z.get("crawling", false)) else "walk"
 				rig.call("set_anim", "crawl" if z["state"] == "crawl" else "shamble", float(z["speed"]) * 1.6)
+	# knuffar (kroppsträff, greppet släpper): en fart som avtar, så att zombien glider bakåt i stället för att hoppa
+	var pv: Vector2 = z.get("push", Vector2.ZERO)
+	if pv.length() > 0.01:
+		z["pos"] = (z["pos"] as Vector2) + pv * delta
+		z["push"] = pv * exp(-3.0 * delta)
 	_placez(z)
 
 
@@ -698,10 +958,29 @@ func _placez(z: Dictionary) -> void:
 	rig.rotation.y = float(z["yaw"])
 
 
+## Syns punkten från kameran (inget fast emellan: väggar, möbler)? Glas och papp räknas som skymmande också.
+func _seen(from: Vector3, to: Vector3) -> bool:
+	if brk == null or not brk.has_method("pick"):
+		return true
+	var d := from.distance_to(to)
+	var h: Dictionary = brk.call("pick", from, (to - from) / maxf(d, 0.001), d)
+	return h.is_empty() or from.distance_to(h["pos"] as Vector3) > d - 0.35
+
+
 func regions() -> Array:
+	var t_us := Time.get_ticks_usec()
+	var out := _regions()
+	var ms := (Time.get_ticks_usec() - t_us) / 1000.0
+	if ms > 8.0:
+		_log("TIME regions %.1f ms" % ms)
+	return out
+
+
+func _regions() -> Array:
 	var out: Array = []
 	if _state != "play":
 		return out
+	_vis_turn += 1
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return out
@@ -718,6 +997,13 @@ func regions() -> Array:
 				box = b if first else box.merge(b)
 				first = false
 		if first or cam.is_position_behind(box.get_center()):
+			continue
+		# skymd? (en stråle per anrop, zombierna i tur och ordning: en stråle genom hela världen kostar ms)
+		if not vr.grow(40.0).has_point(cam.unproject_position(box.get_center())):
+			continue
+		if i == _vis_turn % zombies.size() or not z.has("seen"):
+			z["seen"] = _seen(cam.global_position, box.get_center())
+		if not bool(z["seen"]):
 			continue
 		var r := Rect2()
 		for k: int in 8:
@@ -777,6 +1063,7 @@ func _finish(won: bool, text: String) -> void:
 func _clear_zombies() -> void:
 	zombies.clear()
 	_queue.clear()
+	_by_id.clear()
 	if _root != null and is_instance_valid(_root):
 		_root.queue_free()
 	_root = null

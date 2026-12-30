@@ -968,6 +968,8 @@ func _test_interaction(style: Object) -> void:
 	_test_fracture()
 	_test_drop_resting()
 	_test_penetration()
+	_test_wall_shots()
+	_test_zombie_body()
 	_test_ricochet_rule()
 	_test_break_helpers()
 	_test_host_protocol()
@@ -1149,6 +1151,71 @@ func _test_penetration() -> void:
 	var cup := AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.09, 0.08))
 	var c_cost: float = B._through(mats["porcelain"], cup, Vector3(-0.04, 0.05, 0.0), Vector3.RIGHT)[0]
 	_ok(absf(c_cost - 2.0 * p_cost) < 1.0, "en kopp har två väggar, en tallrik en")
+
+
+func _test_wall_shots() -> void:
+	# väggar med material: en 9 mm (520 J) går genom en regelvägg (två gipsskivor) men inte genom betong eller tegel;
+	# en papplåda stoppar ingenting; väggar utan material stoppar allt som förut
+	var mats: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://engine/damage/break_materials.json")) as Dictionary)["materials"]
+	var st := preload("res://engine/world/structure.gd").new()
+	st.add_wall(Vector2(0, 0), Vector2(4, 0), 0.0, 3.0, 0.12, "hus", false, "stud")
+	st.add_wall(Vector2(0, 2), Vector2(4, 2), 0.0, 3.0, 0.2, "hus", false, "concrete")
+	st.add_wall(Vector2(0, 4), Vector2(4, 4), 0.0, 3.0, 0.3, "hus", false, "brick")
+	st.add_wall(Vector2(0, 6), Vector2(4, 6), 0.0, 3.0, 0.2, "hus")
+	_ok(String(st.wall_at(Vector3(1, 1.5, 0.06)).get("mat", "")) == "stud" and st.wall_at(Vector3(1, 1.5, 0.6)).is_empty()
+		and st.wall_at(Vector3(1, 3.5, 0.0)).is_empty(), "structure.wall_at: väggen som punkten sitter i (inte bredvid, inte ovanför)")
+	var b := preload("res://engine/damage/breakables.gd").new()
+	b.mats = mats
+	var holder := GDScript.new()
+	holder.source_code = "extends RefCounted\nvar structure: Object = null\n"
+	holder.reload()
+	var c: Object = holder.new()
+	c.set("structure", st)
+	b.ctx = c
+	var stud := b.wall_cost(Vector3(1, 1.5, -0.06), Vector3.BACK, Vector3.FORWARD)
+	var conc := b.wall_cost(Vector3(1, 1.5, 1.9), Vector3.BACK, Vector3.FORWARD)
+	var brick := b.wall_cost(Vector3(1, 1.5, 3.85), Vector3.BACK, Vector3.FORWARD)
+	var plain := b.wall_cost(Vector3(1, 1.5, 5.9), Vector3.BACK, Vector3.FORWARD)
+	_ok(float(stud.get("cost", INF)) < 400.0 and absf(float(stud.get("advance_m", 0.0)) - 0.12) < 0.01, "en 9 mm går genom regelväggen (%.0f J av 520)" % float(stud.get("cost", INF)))
+	_ok(float(conc.get("cost", 0.0)) > 5000.0 and float(brick.get("cost", 0.0)) > 5000.0 and plain.is_empty(), "betong och tegel stoppar kulan, väggen utan material stoppar allt (som förut)")
+	var slant := b.wall_cost(Vector3(1, 1.5, -0.06), Vector3(1, 0, 1).normalized(), Vector3.FORWARD)
+	_ok(float(slant.get("cost", 0.0)) > float(stud.get("cost", 0.0)) * 1.3, "snett genom väggen kostar mer")
+	b.free()
+	var box := AABB(Vector3(-0.3, 0.0, -0.2), Vector3(0.6, 0.42, 0.4))
+	var cb: float = preload("res://engine/damage/breakables.gd")._through(mats["cardboard"], box, Vector3(0.0, 0.2, -0.2), Vector3.BACK)[0]
+	_ok(cb < 40.0, "en papplåda tar knappt något av kulan (%.0f J)" % cb)
+
+
+func _test_zombie_body() -> void:
+	# zombiens kroppar (ADR 0008): varje dräkt laddas med ytor, vikter mot riggens leder och en arm som kan falla av
+	var Body := preload("res://content/kinds/zombie/body_mesh.gd")
+	var bad: Array[String] = []
+	for o: String in ["overall", "skjorta", "randig"]:
+		var b: Dictionary = Body.load_outfit(o)
+		if b.is_empty():
+			bad.append(o + ": laddas inte")
+			continue
+		var m: ArrayMesh = b["mesh"]
+		var arr := m.surface_get_arrays(0)
+		var wts: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var vmax := 0
+		for v in bones:
+			vmax = maxi(vmax, v)
+		var sum := 0.0
+		for k in 4:
+			sum += wts[k]
+		if m.get_surface_count() < 5 or (b["order"] as Array).size() != 16 or vmax >= 16 or absf(sum - 1.0) > 0.02 or ((b["arm"] as Dictionary)["l"] as ArrayMesh).get_surface_count() == 0:
+			bad.append(o)
+	_ok(bad.is_empty(), "zombiens kroppar: tre dräkter med hud, kläder, skor, hår och ögonbryn, vikter mot 16 leder (%s)" % ", ".join(bad))
+	var zb := WorldBuilder.build(_read_json("res://demos/skogen/worlds/skogen.json"), "0x17")
+	var zst: Object = Style.make(zb["doc"], "Low", zb["ctx"].rng.value)
+	var rig: Node3D = preload("res://content/kinds/zombie/kind.gd").new().call("node", {"id": "z"}, {"role": "vaktmastare"}, zst, null)
+	var segs: Array = []
+	_ok(rig.get_node_or_null("body_skeleton/body") != null and absf((rig.get("j")["head"] as Node3D).position.y - 0.094) < 0.02,
+		"en zombie med kropp: skelett och mesh, lederna flyttade till kroppens mått")
+	segs.clear()
+	rig.free()
 
 
 func _test_pang_banor() -> void:

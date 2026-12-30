@@ -6,7 +6,7 @@ extends RefCounted
 
 const CELL := 4.0
 
-var walls: Array = []      # {"a": Vector2, "b": Vector2, "y0", "y1", "t", "owner"}
+var walls: Array = []      # {"a": Vector2, "b": Vector2, "y0", "y1", "t", "owner", "mat"} (mat: väggens material för skott, "" = stoppar allt)
 var walks: Array = []      # {"rect": Rect2, "y0", "y1", "axis": "" | "x" | "z", "owner"}  (ramp: y0 vid låg kant, y1 vid hög)
 var holes: Array = []      # Rect2: terrängen ritas inte och är inte gångbar här
 var rooms: Array = []      # {"id", "rect": Rect2, "y", "h", "type", "floor_mat", "owner", ...}
@@ -19,12 +19,31 @@ var _wall_grid := {}
 
 
 ## furniture: hindret runt en möbel (för att gå), inte en del av byggnaden; fysiken bygger egna former för möbler.
-func add_wall(a: Vector2, b: Vector2, y0: float, y1: float, t: float, owner: String, furniture: bool = false) -> void:
-	var w := {"a": a, "b": b, "y0": y0, "y1": y1, "t": t, "owner": owner, "furniture": furniture}
+## mat: väggens material för skott (break_materials.json: concrete, brick, stud ...); "" = byggnaden stoppar allt.
+func add_wall(a: Vector2, b: Vector2, y0: float, y1: float, t: float, owner: String, furniture: bool = false, mat: String = "") -> void:
+	var w := {"a": a, "b": b, "y0": y0, "y1": y1, "t": t, "owner": owner, "furniture": furniture, "mat": mat}
 	var i := walls.size()
 	walls.append(w)
 	_grid_add(i)
 	_nav_cache.clear()
+
+
+## Väggen som punkten sitter i (inom väggens tjocklek plus marg, mellan y0 och y1): väggens post eller {}.
+func wall_at(p: Vector3, marg: float = 0.03) -> Dictionary:
+	var q := Vector2(p.x, p.z)
+	var k := Vector2i(floori(q.x / CELL), floori(q.y / CELL))
+	var best := {}
+	var best_d := INF
+	for i: int in _wall_grid.get(k, []):
+		var w: Dictionary = walls[i]
+		if bool(w.get("furniture", false)) or p.y < float(w["y0"]) - marg or p.y > float(w["y1"]) + marg:
+			continue
+		var c := Geometry2D.get_closest_point_to_segment(q, w["a"], w["b"])
+		var d := c.distance_to(q)
+		if d <= float(w["t"]) * 0.5 + marg and d < best_d:
+			best = w
+			best_d = d
+	return best
 
 
 func _grid_add(i: int) -> void:

@@ -14,8 +14,12 @@
   "metal":     {"sparks": true, "stop_j_cm": 1800, "mode": "dent", "form": "shell", "thick": 0.001, "shots": 4.0, "fall_mps": 0, "density": 7800, "inner": [0.55, 0.55, 0.56], "cells": [2, 4], "sound": "metal_clang", "land": "metal_tap"},
   "fabric":    {"stop_j_cm": 5, "mode": "tear", "form": "solid", "shots": 0, "fall_mps": 0, "density": 250, "inner": [0.92, 0.9, 0.86], "cells": [3, 5], "sound": "fabric_rip", "land": "soft_tap"},
   "cloth":     {"stop_j_cm": 5, "mode": "tear", "form": "shell", "thick": 0.002, "shots": 0, "fall_mps": 0, "density": 300, "inner": [0.92, 0.9, 0.86], "cells": [3, 5], "sound": "fabric_rip", "land": "soft_tap"},
+  "cardboard": {"stop_j_cm": 30, "mode": "tear", "form": "shell", "thick": 0.004, "shots": 0, "fall_mps": 0, "density": 120, "inner": [0.7, 0.56, 0.4], "cells": [3, 6], "sound": "plaster_fall", "land": "soft_tap"},
   "paper":     {"stop_j_cm": 62, "mode": "tear", "form": "solid", "shots": 0, "fall_mps": 0, "density": 700, "inner": [0.95, 0.94, 0.9], "cells": [3, 5], "sound": "paper_rip", "land": "book_drop"},
   "plaster":   {"stop_j_cm": 87, "mode": "crumble", "form": "solid", "shots": 0, "fall_mps": 0, "density": 1200, "inner": [0.9, 0.88, 0.84], "cells": [4, 8], "sound": "plaster_fall", "land": "plaster_tap"},
+  "concrete":  {"stop_j_cm": 1500, "mode": "crumble", "form": "solid", "shots": 0, "fall_mps": 0, "density": 2300, "inner": [0.62, 0.62, 0.6], "cells": [3, 6], "sound": "plaster_fall", "land": "stone_tap", "_doc": "betong: stoppar allt utom grovt, dammar"},
+  "brick":     {"stop_j_cm": 900, "mode": "crumble", "form": "solid", "shots": 0, "fall_mps": 0, "density": 1800, "inner": [0.62, 0.36, 0.28], "cells": [3, 6], "sound": "plaster_fall", "land": "stone_tap", "_doc": "tegel"},
+  "stud":      {"stop_j_cm": 87, "mode": "crumble", "form": "shell", "thick": 0.013, "shots": 0, "fall_mps": 0, "density": 900, "inner": [0.92, 0.9, 0.86], "cells": [4, 8], "sound": "plaster_fall", "land": "plaster_tap", "_doc": "regelvägg: två gipsskivor (13 mm) med luft emellan; en pistolkula går igenom"},
   "stone":     {"stop_j_cm": 900, "mode": "shatter", "form": "solid", "shots": 1.2, "fall_mps": 4.0, "density": 2600, "inner": [0.7, 0.68, 0.64], "cells": [3, 6], "sound": "porcelain_break", "land": "stone_tap", "brittle": true},
   "plant":     {"stop_j_cm": 3, "mode": "tear", "form": "solid", "shots": 0, "fall_mps": 0, "density": 400, "inner": [0.3, 0.42, 0.2], "cells": [3, 5], "sound": "fabric_rip", "land": "soft_tap"},
   "soil":      {"stop_j_cm": 100, "mode": "crumble", "form": "solid", "shots": 0, "fall_mps": 0, "density": 1300, "inner": [0.25, 0.18, 0.12], "cells": [4, 8], "sound": "plaster_fall", "land": "soft_tap"},
@@ -26,7 +30,7 @@
   "steel": "metal", "zinc": "metal", "copper": "metal", "alu": "metal", "gilt": "wood", "vc": "wood", "paint": "wood",
   "oak": "wood", "pine": "wood", "veneer": "board", "mdf": "board", "shade": "cloth", "curtain": "cloth", "lace": "cloth", "cushion": "fabric",
   "rug": "fabric", "gloss": "plastic", "wax": "plastic", "rubber": "plastic", "bead": "glass", "crystal": "glass",
-  "lens": "glass", "terracotta": "ceramic", "clay": "ceramic", "books": "paper", "pages": "paper", "canvas": "fabric",
+  "lens": "glass", "terracotta": "ceramic", "clay": "ceramic", "books": "paper", "carton": "cardboard", "corrugated": "cardboard", "pages": "paper", "canvas": "fabric",
   "cards": "plant", "leaves": "plant", "marble": "stone", "tile": "stone", "lcd": "screen", "display": "screen"
  }
 }
