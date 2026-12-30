@@ -423,7 +423,7 @@ def furniture_boxes():
         r = next(rr for i, rr, *_ in ROOMS if i == rid)
         for it in items:
             # plankdörren: bakhållets zombie bryter igenom den (start "burst") innan rutten går dit
-            if it.get("place") in ("ceiling", "wall") or "at" not in it or it["kind"] in ("plank_door", "floor_hatch"):
+            if it.get("place") in ("ceiling", "wall") or "at" not in it or it["kind"] in ("plank_door", "floor_hatch", "shop_front"):
                 continue
             try:
                 with open(os.path.join(root, "content", "kinds", it["kind"], "manifest.json")) as f:

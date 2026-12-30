@@ -2,7 +2,7 @@
 """NATTRONDEN: radiomeddelandena som ljud (ADR 0009).
 
 Varje steg i banan med "voice" (mk_skolan.py) läses upp på svenska och görs om till en sprakande
-kommunikationsradio: bandpass 300-3000 Hz, mättad förstärkare, brus och knaster, brus före och klick efter (squelch).
+kommunikationsradio: bandpass 300-3400 Hz, lätt mättad förstärkare, brus och knaster, brus före och klick efter (squelch).
 Skriver demos/nattronden/audio/<voice>.wav (16 bit mono, 11025 Hz).
 
 Talet: Chatterbox Multilingual (tts_chatterbox.py, egen venv) säger en mening i taget med rollens röstklang
@@ -38,7 +38,7 @@ REF_TEXT = {"LENA": "Det är en kall natt i skolan, och lamporna i korridoren bl
                     "väntar på att du ska höra av dig.",
             "HÖGTALARNA": "Uppropet börjar nu. Alla elever samlas i aulan, klass för klass, och väntar på sitt namn."}
 CB_PY = os.path.expanduser(os.environ.get("CHATTERBOX_PY", "~/.local/share/worldscript/tts-venv/bin/python"))
-RATE = 11025
+RATE = 16000
 PAUSE = {"?": 0.75, "!": 0.6, ".": 0.5, "…": 0.8, "": 0.4}   # paus efter meningen (s), efter sista tecknet
 
 
@@ -123,17 +123,18 @@ def resample(a: np.ndarray, sr: int, to: int) -> np.ndarray:
 def radio(a: np.ndarray, sr: int, seed: int) -> np.ndarray:
     rng = np.random.default_rng(seed)
     a = resample(a, sr, RATE)
-    a = band(a, RATE, 320.0, 2900.0)
+    # tydlig först: radioklangen ska höras men orden måste gå fram i en högtalare med zombieljud runt omkring
+    a = band(a, RATE, 300.0, 3400.0)
     a /= max(np.abs(a).max(), 1e-6)
-    a = np.tanh(a * 3.2) / np.tanh(3.2)            # mättad förstärkare
-    a *= 1.0 - 0.35 * (rng.random(len(a) // 600 + 2).repeat(600)[:len(a)] < 0.06)  # korta avbrott i signalen
-    hiss = band(rng.normal(0, 1, len(a)), RATE, 500.0, 4000.0)
-    hiss *= 0.06 / max(np.abs(hiss).max(), 1e-6)
+    a = np.tanh(a * 1.6) / np.tanh(1.6)            # lätt mättad förstärkare (komprimerar, jämnar ut)
+    a *= 1.0 - 0.18 * (rng.random(len(a) // 900 + 2).repeat(900)[:len(a)] < 0.025)  # sällsynta korta svackor
+    hiss = band(rng.normal(0, 1, len(a)), RATE, 700.0, 4500.0)
+    hiss *= 0.025 / max(np.abs(hiss).max(), 1e-6)
     crack = np.zeros(len(a))
-    for i in rng.integers(0, len(a), max(3, len(a) // 900)):
-        n = int(rng.integers(8, 60))
-        crack[i:i + n] += rng.normal(0, 0.35, len(crack[i:i + n])) * np.exp(-np.arange(len(crack[i:i + n])) / (n * 0.3))
-    a = a * 0.8 + hiss + crack
+    for i in rng.integers(0, len(a), max(2, len(a) // 4000)):
+        n = int(rng.integers(8, 50))
+        crack[i:i + n] += rng.normal(0, 0.18, len(crack[i:i + n])) * np.exp(-np.arange(len(crack[i:i + n])) / (n * 0.3))
+    a = a * 0.85 + hiss + crack
     # squelch: brus innan rösten, klick och brus efter
     pre = band(rng.normal(0, 1, int(RATE * 0.16)), RATE, 600.0, 4500.0)
     pre *= 0.45 / max(np.abs(pre).max(), 1e-6) * np.linspace(1.0, 0.4, len(pre))

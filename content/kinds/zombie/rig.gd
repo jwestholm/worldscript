@@ -122,6 +122,14 @@ func _sync_body() -> void:
 ## Hur mycket av farten zombien har just nu i gångcykeln (medel 1): den lunkar fram i ryck med varje steg och
 ## står nästan still när det släpande benet dras fram. Spelet flyttar zombien med farten gånger detta.
 func gait_speed() -> float:
+	if float(zw["crawl"]) > 0.5:
+		# kryper i ryck: fart när en hand drar (två drag per cykel), nästan stilla när handen sträcks fram
+		var pl := 0.0
+		for off: float in [0.0, PI]:
+			var u := fposmod((phase + off) / TAU, 1.0)
+			if u >= 0.4:
+				pl = maxf(pl, sin((u - 0.4) / 0.6 * PI))
+		return 0.25 + 1.35 * pl
 	return lerpf(0.45 + 1.1 * (0.5 - 0.5 * cos(2.0 * phase)), 1.0, _rage_w) # springer jämnt
 
 
@@ -360,13 +368,39 @@ func _process(delta: float) -> void:
 		(j["chest"] as Node3D).rotation.x = lerpf((j["chest"] as Node3D).rotation.x, -0.12, cw)
 		(j["head"] as Node3D).rotation.x = lerpf((j["head"] as Node3D).rotation.x, -1.1, cw)
 		var still := 1.0 - float(zw["lie"])
+		# släpar sig fram: ena handen sträcks fram och tar i golvet, drar kroppen ett ryck framåt, sedan den andra.
+		# Bröstet rullar mot armen som drar, huvudet rycker med; benen släpar slappa efter (ett ben skjuter ibland)
+		var roll := 0.0
 		for side: String in ["l", "r"]:
 			var sg := 1.0 if side == "l" else -1.0
-			var pull := 0.45 * s * sg * still
-			(j[side + "_shoulder"] as Node3D).rotation.x = lerpf((j[side + "_shoulder"] as Node3D).rotation.x, -2.55 + pull, cw)
-			(j[side + "_shoulder"] as Node3D).rotation.z = lerpf((j[side + "_shoulder"] as Node3D).rotation.z, sg * 0.35, cw)
-			(j[side + "_elbow"] as Node3D).rotation.x = lerpf((j[side + "_elbow"] as Node3D).rotation.x, -0.6 - 0.4 * maxf(0.0, s * sg) * still, cw)
-			(j[side + "_hip"] as Node3D).rotation.x = lerpf((j[side + "_hip"] as Node3D).rotation.x, 0.08 * s * sg * still, cw)
-			(j[side + "_knee"] as Node3D).rotation.x = lerpf((j[side + "_knee"] as Node3D).rotation.x, 0.25, cw)
-			(j[side + "_ankle"] as Node3D).rotation.x = lerpf((j[side + "_ankle"] as Node3D).rotation.x, 0.9, cw)
+			var u := fposmod((phase + (0.0 if side == "l" else PI)) / TAU, 1.0)
+			var sx := -2.0
+			var ex := -1.1
+			var lift := 0.0
+			if u < 0.4:
+				# sträcks fram, handen lyfts över golvet
+				var f := smoothstep(0.0, 1.0, u / 0.4)
+				sx = lerpf(-2.0, -2.75, f)
+				ex = lerpf(-1.1, -0.35, f)
+				lift = sin(f * PI)
+			else:
+				# drar: handen i golvet, armen går bakåt under bröstet, armbågen viks
+				var f := (u - 0.4) / 0.6
+				sx = lerpf(-2.75, -2.0, f)
+				ex = -0.35 - 0.75 * sin(f * PI * 0.5)
+				roll += sg * sin(f * PI) * 0.16
+			sx = lerpf(-2.55, sx, still)
+			ex = lerpf(-0.6, ex, still)
+			(j[side + "_shoulder"] as Node3D).rotation.x = lerpf((j[side + "_shoulder"] as Node3D).rotation.x, sx, cw)
+			(j[side + "_shoulder"] as Node3D).rotation.z = lerpf((j[side + "_shoulder"] as Node3D).rotation.z, sg * (0.3 + 0.06 * lift * still), cw)
+			(j[side + "_elbow"] as Node3D).rotation.x = lerpf((j[side + "_elbow"] as Node3D).rotation.x, ex, cw)
+			var kick := maxf(0.0, sin(phase * 0.5 + sg)) * 0.25 * still if side == "r" else 0.0
+			(j[side + "_hip"] as Node3D).rotation.x = lerpf((j[side + "_hip"] as Node3D).rotation.x, -0.05 - kick, cw)
+			(j[side + "_hip"] as Node3D).rotation.z = lerpf((j[side + "_hip"] as Node3D).rotation.z, sg * 0.12, cw)
+			(j[side + "_knee"] as Node3D).rotation.x = lerpf((j[side + "_knee"] as Node3D).rotation.x, 0.2 + kick * 1.6, cw)
+			(j[side + "_ankle"] as Node3D).rotation.x = lerpf((j[side + "_ankle"] as Node3D).rotation.x, 1.1, cw)
+		(j["chest"] as Node3D).rotation.z += roll * cw
+		(j["pelvis"] as Node3D).rotation.z += -roll * 0.4 * cw
+		(j["head"] as Node3D).rotation.z += -roll * 0.6 * cw
+		(j["head"] as Node3D).rotation.x += absf(roll) * 0.8 * cw # rycker upp med varje drag
 	_sync_body()

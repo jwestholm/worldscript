@@ -19,7 +19,7 @@
    "reload_s": {"type": "num", "min": 0, "max": 10, "default": 2.5, "doc": "andrum efter varje död: rutten står still så länge (skytten laddar om)"},
    "levels": {"type": "array", "default": [], "doc": "banor i följd: [{\"world\": \"skolan.json\", ...}, {\"world\": \"kulvert.json\", \"steps\": [...], \"branches\": {...}, \"start\": [x, z], ...}]; banans nycklar läggs över game_data. Ett end-steg med \"next\": true går vidare till nästa bana med samma liv (tom = bara stegen här)"},
    "voice_dir": {"type": "string", "default": "", "doc": "mapp med replikerna (wav) som stegens voice spelar, t.ex. res://demos/nattronden/audio/"},
-   "voice_db": {"type": "num", "min": -40, "max": 6, "default": -3, "doc": "replikernas volym"},
+   "voice_db": {"type": "num", "min": -40, "max": 6, "default": 2, "doc": "replikernas volym (omgivningen tystnar och världens ljud sänks 10 dB medan radion talar)"},
    "grab_m": {"type": "num", "min": 0.2, "max": 3, "default": 0.9, "doc": "så långt bortom duken zombien stannar och greppar"},
    "light_radius_m": {"type": "num", "min": 1, "max": 30, "default": 6},
    "zombie_light": {"type": "num", "min": 0, "max": 8, "default": 1.4, "doc": "ljuset framför varje zombie (skjutbanans kamera ska se kulhålen); 0 = av"},

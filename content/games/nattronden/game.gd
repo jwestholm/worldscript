@@ -216,11 +216,25 @@ func _say(voice: String) -> float:
 	if _voice == null:
 		_voice = AudioStreamPlayer.new()
 		_voice.name = "Radio"
-		_voice.volume_db = float(data.get("voice_db", -3.0))
+		_voice.volume_db = float(data.get("voice_db", 2.0))
 		add_child(_voice)
 	_voice.stream = st
 	_voice.play()
+	# radion ska höras: omgivningen tystnar medan den talar (världens ljud sänks i _duck_step)
+	var au := _audio()
+	if au != null and au.has_method("hush"):
+		au.call("hush", st.get_length() + 0.3, 0.4)
 	return st.get_length()
+
+
+## Världens ljud (stön, steg, brum) sänks 10 dB medan radion talar, och kommer tillbaka mjukt.
+var _duck_db := 0.0
+func _duck_step(delta: float) -> void:
+	var want := -10.0 if _voice != null and _voice.playing else 0.0
+	_duck_db = move_toward(_duck_db, want, 30.0 * delta)
+	var iw := AudioServer.get_bus_index("WS_World")
+	if iw >= 0:
+		AudioServer.set_bus_volume_db(iw, _duck_db)
 
 
 func _audio() -> Node:
@@ -535,6 +549,7 @@ func _process(delta: float) -> void:
 	if main == null:
 		return
 	_clock += delta
+	_duck_step(delta)
 	match _state:
 		"load":
 			if brk != null and brk.has_method("is_ready") and not bool(brk.call("is_ready")):
@@ -1140,7 +1155,8 @@ func _zlook(z: Dictionary, cam: Camera3D) -> void:
 	var st := String(z["state"])
 	var near := (z["pos"] as Vector2).distance_to(_sp) < 9.0
 	var stands := String(z["start"]) in ["stand", "burst"]
-	var on := not st in ["dormant", "wander"] or (near and stands)
+	var still := bool((z["zd"] as Dictionary).get("still", false))
+	var on := not st in ["dormant", "wander"] or (near and stands and not still)
 	rig.set("look_target", cam.global_position if on else null)
 
 
@@ -1336,7 +1352,7 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			var target: Vector2 = path[0] if not path.is_empty() else z["target"]
 			var pos: Vector2 = z["pos"]
 			var to := target - pos
-			var gs := float(rig.call("gait_speed")) if rig.has_method("gait_speed") and String(z["state"]) == "walk" else 1.0
+			var gs := float(rig.call("gait_speed")) if rig.has_method("gait_speed") and String(z["state"]) in ["walk", "crawl"] else 1.0
 			z["slow_t"] = maxf(0.0, float(z.get("slow_t", 0.0)) - delta)
 			var step := float(z["speed"]) * delta * gs * (0.45 if float(z["slow_t"]) > 0.0 else 1.0)
 			if to.length() <= step:

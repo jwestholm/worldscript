@@ -30,6 +30,10 @@ ROOMS = [
     ("kors", [36, 18, 42, 24], "corridor", "pump", "Korsningen"),
     ("trapp", [42, 18, 47, 24], "corridor", "kulvert", "Trappan upp"),
 ]
+# trappan i två lopp med vilplan: man går in från kulverten vid x-min (lopp A längs +z-sidan), vänder vid x-max
+KAJ_Y = FLOOR_H + 0.3
+STAIR = {"id": "kajtrappan", "from": "k", "to": "kaj", "rect": [43.0, 19.6, 46.9, 22.2], "entry": "-x"}
+UPPER = [("trapphus", [42, 18, 47, 24], "Trapphuset"), ("kajgang", [36, 18, 42, 24], "Mot lastkajen")]
 DOORS = [
     # at, w, type, state
     ((3, 1.5), 1.2, "plain", "gone"),
@@ -112,7 +116,7 @@ def furniture():
         "gang3": [bulb("gang3", 37.6, 8), bulb("gang3", 37.6, 14), {"kind": "debris", "at": rel("gang3", 36.8, 11), "variant": 1}],
         "kors": [bulb("kors", 40.6, 19.0), {"kind": "old_cabinet", "at": rel("kors", 41.6, 19.0), "rot_deg": -90, "variant": 1},
                  {"kind": "cardboard_box", "at": rel("kors", 36.6, 23.3), "variant": 2}],
-        "trapp": [bulb("trapp", 44.5, 21), {"kind": "attic_stair", "at": rel("trapp", 46.5, 21), "rot_deg": -90, "data": {"h": FLOOR_H}}],
+        "trapp": [bulb("trapp", 42.9, 19.0)],
     }
     for room, x, z, rot in LOW_PIPES:
         by_room[room].append(low_pipe(room, x, z, rot))
@@ -128,7 +132,11 @@ def world():
     rooms = [{"id": rid, "floor": "k", "rect": r, "type": t, "scheme": sc, "decay": 0.8 if min(r[2] - r[0], r[3] - r[1]) < 2 else 0.35,
               "name": nm, "windows": "none",
               "ceiling": "flat"} for rid, r, t, sc, nm in ROOMS]
+    # trapphuset upp mot Gallerians lastkaj: ovanför trapprummet, med en låst ståldörr mot kajen
+    rooms += [{"id": rid, "floor": "kaj", "rect": r, "type": "corridor", "scheme": "kulvert", "decay": 0.35, "name": nm,
+               "windows": "none", "ceiling": "flat"} for rid, r, nm in UPPER]
     doors = [{"floor": "k", "at": list(at), "w": w, "type": ty, "state": st} for at, w, ty, st in DOORS]
+    doors.append({"floor": "kaj", "at": [42, 22.8], "w": 1.0, "type": "plain", "state": "closed"})
     pipes = [[0.0, -0.18, 0.11, True], [0.3, -0.16, 0.08, True], [0.55, -0.12, 0.04, False], [0.75, -0.1, 0.03, False]]
     return {
         "schema_version": 3, "world_id": "nattronden_kulvert", "title": "NATTRONDEN: Kulverten", "seed": "0xc1e7",
@@ -137,7 +145,8 @@ def world():
         "layers": [
             {"use": "terrain.heightfield", "id": "terrain", "params": {"height_m": 0.0, "detail_m": 0.0, "edge_rise_m": 0}},
             {"use": "building.plan", "id": "kulvert", "params": {
-                "origin": list(ORIGIN), "plinth_m": 0.3, "floors": [{"id": "k", "y": 0, "h": FLOOR_H}],
+                "origin": list(ORIGIN), "plinth_m": 0.3, "floors": [{"id": "k", "y": 0, "h": FLOOR_H}, {"id": "kaj", "y": KAJ_Y, "h": 2.6}],
+                "stairs": [STAIR],
                 "wall_t": 0.2, "ext_t": 0.45, "rooms": rooms, "doors": doors,
                 "wall_mat": {"exterior": "concrete", "interior": "concrete"},
                 "door_wear": {"fallen": 0.0, "hanging": 0.0, "gone": 0.0}, "door_wear_scale": 0.6,
@@ -181,12 +190,12 @@ def steps():
                     "text": "LENA: Den smala gången går rakt fram. Den andra går runt. Du väljer."}},
         # korsningen före trappan
         {"turn": W(43, 21), "s": 1.0},
-        {"encounter": [{"at": W(45.4, 22.6), "face": W(42, 21), "path": P([(43.4, 21.2)]), "role": "kund", "start": "crawl",
+        {"encounter": [{"at": W(46.3, 23.3), "face": W(42, 21), "path": P([(43.4, 23.2), (42.6, 21.6), (42.3, 21.0)]), "role": "kund", "start": "crawl",
                         "time_s": 7}]},
-        {"go": P([(39.0, 21.0), (43.0, 21.0)]), "look": W(46.5, 21)},
+        {"go": P([(39.0, 21.0), (42.4, 21.0), (42.6, 21.6)]), "look": W(46.5, 21.6)},
         {"text": "LENA: Luften är bättre uppe vid lastkajen. Fortsätt uppför trappan.", "s": 3.0, "hold": 1.0,
          "voice": "lena_k2"},
-        {"scare": "knock", "at": W(46.5, 21), "y": 1.8, "times": [0.0, 0.4, 0.8]},
+        {"scare": "knock", "at": W(44.0, 19.9), "y": KAJ_Y + 1.6, "times": [0.0, 0.4, 0.8]},
         {"wait": 2.0},
         {"end": True, "next": True, "text": "LENA: Vaktrummet ligger på andra sidan ljusgården. Jag sitter där.", "voice": "lena_k3"},
     ]

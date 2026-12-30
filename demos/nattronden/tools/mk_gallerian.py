@@ -163,9 +163,7 @@ def world():
                 "style": {"interior_ambient": 0.14, "room_ambient": 0.28, "window_fill": 0.0, "broken_glass": 0.0,
                           "facade_decay": 0.6, "interior_ambient_color": [0.55, 0.58, 0.62]},
                 "shell_data": {"schemes": SCHEMES},
-                "roof": {"blocks": [{"rect": [-0.5, -12.5, 58.5, 19.5], "pitch": 8, "ridge": "x"}],
-                         # ljusgårdens glastak: glaset är borta, natthimlen syns
-                         "holes": [[37.0, 0.0, 45.0, 8.0]]}}},
+                "roof": {"blocks": [{"rect": [-0.5, -12.5, 58.5, 19.5], "pitch": 8, "ridge": "x"}]}}},
             {"use": "interior.furnish", "id": "inredning", "params": {
                 "building": "gallerian", "keep_clear_m": 0, "min_passage_m": 0, "by_type": {}, "everywhere": everywhere,
                 "by_room": by_room}},
@@ -221,8 +219,9 @@ def branches():
             {"go": P([(33.2, 4.0), (37.0, 2.6), (44.5, 1.8)]), "look": W(50, 0)},
             {"turn": W(50.6, 0.0), "s": 1.2},
             {"wait": 1.6},
-            {"encounter": [{"at": W(51.0, 0.0), "face": W(44.5, 1.8), "burst": W(50.0, 0.2), "start": "burst", "role": "larare",
-                            "time_s": 5.5, "warn": False, "params": {"outfit_mesh": "kofta"}}]},
+            # den står stilla bland dockorna innanför den öppna dörren (vrider inte ens huvudet) tills den kommer ut
+            {"encounter": [{"at": W(51.1, -0.5), "face": W(44.5, 1.8), "path": P([(50.6, -0.5), (49.2, -0.2)]), "role": "larare",
+                            "time_s": 5.5, "still": True, "params": {"outfit_mesh": "kofta"}}]},
             {"turn": W(46, 12), "s": 1.0},
             {"go": P([(44.5, 1.8), (45.4, 8.0), (46.0, 12.0)]), "look": W(47, 14)},
         ],

@@ -33,6 +33,25 @@
       "id": "k",
       "y": 0,
       "h": 2.05
+     },
+     {
+      "id": "kaj",
+      "y": 2.3499999999999996,
+      "h": 2.6
+     }
+    ],
+    "stairs": [
+     {
+      "id": "kajtrappan",
+      "from": "k",
+      "to": "kaj",
+      "rect": [
+       43.0,
+       19.6,
+       46.9,
+       22.2
+      ],
+      "entry": "-x"
      }
     ],
     "wall_t": 0.2,
@@ -181,6 +200,38 @@
       "name": "Trappan upp",
       "windows": "none",
       "ceiling": "flat"
+     },
+     {
+      "id": "trapphus",
+      "floor": "kaj",
+      "rect": [
+       42,
+       18,
+       47,
+       24
+      ],
+      "type": "corridor",
+      "scheme": "kulvert",
+      "decay": 0.35,
+      "name": "Trapphuset",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "kajgang",
+      "floor": "kaj",
+      "rect": [
+       36,
+       18,
+       42,
+       24
+      ],
+      "type": "corridor",
+      "scheme": "kulvert",
+      "decay": 0.35,
+      "name": "Mot lastkajen",
+      "windows": "none",
+      "ceiling": "flat"
      }
     ],
     "doors": [
@@ -273,6 +324,16 @@
       "w": 1.2,
       "type": "plain",
       "state": "gone"
+     },
+     {
+      "floor": "kaj",
+      "at": [
+       42,
+       22.8
+      ],
+      "w": 1.0,
+      "type": "plain",
+      "state": "closed"
      }
     ],
     "wall_mat": {
@@ -910,22 +971,11 @@
       {
        "kind": "ceiling_lamp",
        "at": [
-        0.5,
-        0.5
+        0.18,
+        0.167
        ],
        "place": "ceiling",
        "variant": 2
-      },
-      {
-       "kind": "attic_stair",
-       "at": [
-        0.9,
-        0.5
-       ],
-       "rot_deg": -90,
-       "data": {
-        "h": 2.05
-       }
       }
      ]
     }
