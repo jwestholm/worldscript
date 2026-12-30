@@ -68,8 +68,12 @@ class Overlay:
         return self
 
     def set_rects(self, rects) -> None:
-        """Synligt bara i dessa rektanglar (x, y, w, h i fönstrets bildpunkter); tom = osynligt."""
+        """Synligt bara i dessa rektanglar (x, y, w, h i fönstrets bildpunkter); tom = bara hörnpunkten."""
         rects = tuple((int(x), int(y), int(w), int(h)) for x, y, w, h in rects if w > 0 and h > 0)
+        if not rects:
+            # en helt tom form svärtar hela fönstret i fönsterhanteraren (mutter, provat 2026-12-30): en bildpunkt i
+            # fönstrets hörn (utanför spelytan) i stället
+            rects = ((0, 0, 1, 1),)
         if not self.ok or rects == self._rects:
             return
         self._rects = rects
