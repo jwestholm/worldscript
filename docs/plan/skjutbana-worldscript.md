@@ -65,6 +65,28 @@ använder, så skjutbanans kalibrering, kamera och detektor är orörda.
   En gående fiende flyttar sig så långt under spärrens fönster att även kroppens mitt räknas som rörd, så riktiga
   träffar ströks. **Av som standard**; kvar som tillval för en smartare spärr. Med 0,38 träffade provskotten på fiender
   12/12 (med 0,28: 5/6, 5/6, 6/6).
+- **Frysbilden som medelvärde och 0,35 s (eftermiddagen):** skjutbane-Claude visade att täthetssökningen bara
+  använder POST-bilder som är minst 0,35 s gamla, och då syns redan frysbilden. Det är alltså inte rörelse efter
+  smällen som ger de falska träffarna. Det är att PRE består av tre bilder över cirka 80 ms medan frysbilden är en
+  enda bild, och att 0,38 var något för tidigt: bildmatchningen gav −0,19 s mot PRE-snittet −0,15.
+  - `BLEND <s>`: frysbilden blir medelvärdet av de sparade bilderna inom ±s/2. Ett medelvärde ligger mellan bilderna,
+    så en kant som rör sig blir inte mörkare än PRE.
+  - FRAMRYCKNING, 16 prickar och 32 kontroller per omgång:
+
+    | Tillbakaspolning | Medelvärde | Falska träffar | Prickar hittade |
+    |---|---|---|---|
+    | 0,38 | 0,09 | 2/64 | 32/32 |
+    | 0,38 | 0 | 3/64 | 31/32 |
+    | 0,35 | 0,09 | 0/64 | 31/32 |
+
+    Alla dagens körningar med 0,38 utan medelvärde: 7/176 falska träffar. Bildmatchningen med 0,35 och medelvärde:
+    −0,145 och −0,139 s mot PRE −0,147 och −0,155, alltså mitt i.
+  - **Ny standard: 0,35 s och medelvärde 0,09 s** (alla sex `worldscript.json` och adapterns standard). Hela kontrollen
+    på alla sex spelen (10:46–11:01): 47/48 prickar, 0/96 falska träffar. Jämför med 0,28 (45/48, 2/96) och 0,38
+    (46/48, 1/96).
+- **Godots bildkö (`--present mailbox`) gav ingen mätbar vinst.** Bildmatchningen flyttade sig cirka 10 ms. I POP
+  syntes frysbilden 0,2 s senare, med en falsk träff och två missade prickar, troligen för att grafikkortet ritar så
+  fort det kan. Av som standard.
 - **DOT bär nu mörkheten** (`DOT x y b h r d`, svart med andelen d över bilden, som skjutbanans graderade provhål).
   Graderade känslighetsprov går alltså att göra på WorldScript-spelen.
 

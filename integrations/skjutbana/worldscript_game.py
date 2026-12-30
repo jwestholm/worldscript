@@ -18,12 +18,13 @@ Miljövariabler (alla frivilliga):
     WORLDSCRIPT_COLORSAFE  WorldScripts färglager: off | mild | medium | strong (standard off: banorna har
                            redan färger som kameran ser)
     WORLDSCRIPT_FREEZE_S   hur länge bilden står still efter skottljudet (standard 1.4, som hit_freeze)
-    WORLDSCRIPT_REWIND_S   hur långt före skottet den frysta bilden är (standard 0.38: skyttegravens 0,28 plus
-                           Godot-fönstrets längre väg till kameran, ca 0,22 s mot pygames 0,11; provet 30/12)
+    WORLDSCRIPT_REWIND_S   hur långt före skottet den frysta bilden är (standard 0.35: skjutbanans PRE-bilder, 0,12-0,20 s
+                           före smällen, visar det Godot ritade ca 0,35 s före; prov och bildmatchning 30/12)
     WORLDSCRIPT_GODOT_ARGS extra flaggor till godot före --path (t.ex. "--audio-driver Dummy" för tysta tester)
     WORLDSCRIPT_VOICE_TEXT      sätts av skjutbanans röststyrning ("skapa spel <mening>" i menyn, bekräftad med ja)
                            tillsammans med WORLDSCRIPT_VOICE_TEXT_TS; läses en gång och bara om den är färsk.
-    WORLDSCRIPT_REWIND_BLEND_S  frysbilden som medelvärdet av bilderna inom +-s/2 kring REWIND (standard 0 = en bild)
+    WORLDSCRIPT_REWIND_BLEND_S  frysbilden som medelvärdet av bilderna inom +-s/2 kring REWIND (standard 0.09: täcker
+                           PRE-bildernas ca 80 ms, så en fiende som går blir inget mörkt "hål"; 0 = en bild)
     WORLDSCRIPT_PRESENT    mailbox | off | on: Godots bildkö (standard: projektets vsync); WORLDSCRIPT_MAX_FPS taket
     WORLDSCRIPT_MOTION_REGIONS  1: rita målens konturer under fönstret (skjutbanans rörelsespärr; av som standard);
                            WORLDSCRIPT_MOTION_DELAY_S fördröjningen (0.11)
@@ -195,9 +196,9 @@ class WorldScriptGame:
         self._reader.start()
         os.set_blocking(self.process.stdin.fileno(), False)
         self._send("FREEZE %s\n" % self._opt("freeze_s", "1.4"))
-        self._send("REWIND %s\n" % self._opt("rewind_s", "0.38"))
+        self._send("REWIND %s\n" % self._opt("rewind_s", "0.35"))
         # frysbilden som medelvärdet av bilderna inom +-blend/2: skjutbanans PRE är 3 bilder över ca 80 ms
-        self._send("BLEND %s\n" % self._opt("rewind_blend_s", "0"))
+        self._send("BLEND %s\n" % self._opt("rewind_blend_s", "0.09"))
         print(f"[WORLDSCRIPT] startad i {window}: {demo} ({'worldscript.json' if self.cfg else 'standard'}); logg {self.log_path}", flush=True)
 
     def on_exit(self):
