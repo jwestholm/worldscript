@@ -201,6 +201,11 @@ def world():
         "soundscape": "abandoned_school",
         "layers": [
             {"use": "terrain.heightfield", "id": "terrain", "params": {"height_m": 0.0, "detail_m": 0.0, "edge_rise_m": 0}},
+            # torget utanför köket: fullt av dem (syns genom köksfönstren när Lena säger att gatan är stängd), i skenet
+            # från en gatlykta; de står och vaggar, vända mot skolan
+            {"use": "structure.place", "id": "horden", "params": {"kind": "zombie", "data": {"role": "kund"}, "at": HORDE}},
+            {"use": "structure.place", "id": "gatlykta", "params": {"kind": "lamp_post", "data": {"lit": "on"},
+                                                                    "at": [W(16.2, 43.2) + [0], W(21.0, 44.6) + [0]]}},
             {"use": "building.plan", "id": "skolan", "params": {
                 "origin": list(ORIGIN), "plinth_m": 0.3, "floors": [{"id": "1", "y": 0, "h": FLOOR_H}],
                 "wall_t": 0.2, "ext_t": 0.45, "rooms": rooms, "doors": doors,
@@ -218,6 +223,12 @@ def world():
 
 
 # --- rutten (planens koordinater; W() lägger dem i världen) ---
+
+# horden på torget söder om köket: [x, z, vridning, variant] i världen (180: vända mot skolan)
+HORDE = [[round(20.0 + x, 2), round(20.0 + z, 2), r, 0] for x, z, r in [
+    (15.0, 42.4, 170), (16.6, 44.0, 190), (17.9, 42.5, 175), (18.6, 45.6, 200), (14.4, 44.8, 165), (20.0, 43.6, 185),
+    (15.6, 46.4, 160), (17.2, 47.4, 195), (19.8, 47.0, 180), (13.4, 43.4, 170), (21.4, 45.8, 150)]]
+
 
 def P(pts):
     return [W(x, z) for x, z in pts]
@@ -279,8 +290,12 @@ def steps():
         {"encounter": [{"at": W(14.05, 36.7), "face": W(20, 37.5), "path": P([(14.6, 37.4), (16.6, 37.0)]), "role": "kund",
                         "start": "crouch", "time_s": 8}]},
         {"go": P([(20.5, 36.0), (17.0, 37.6)]), "look": W(15.4, 38.7)},
+        # genom köksfönstret: torget, och de som står där
+        {"turn": W(15.6, 41.0), "s": 1.3},
+        {"scare": "horde", "at": W(18, 45), "points": [W(15, 44), W(19, 46), W(22, 44), W(17, 48)], "n": 10, "db": -4.0},
         {"text": "LENA: Gå inte ut på gatan. Kamerorna visar torget. Det är fullt av dem.", "s": 4.0, "hold": 0.6,
          "voice": "lena_gata"},
+        {"turn": W(15.4, 38.7), "s": 1.2},
         {"text": "LENA: Luckan går ner i kulverten. Den går under torget, ända till Gallerian.", "s": 4.0, "hold": 1.0,
          "voice": "lena_kulvert"},
         {"turn": W(15.5, 38.75), "pitch": -48, "s": 1.6},

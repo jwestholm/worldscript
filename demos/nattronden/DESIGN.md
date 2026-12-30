@@ -49,7 +49,7 @@ Gallerians lastkaj och vidare till sjukhusets pumprum. Det är samma rör hela v
 *Varför skolan.* Du går sista ronden innan husen plomberas i gryningen. Larmet kommer från skolans kök: luckan
 ner till kulverten ska vara plomberad, men någon har öppnat den nerifrån.
 
-*Varför inte gatan.* När du står vid luckan säger Lena att torget är fullt av dem. Uppropet i högtalarna drog dit
+*Varför inte gatan.* När du står vid luckan tittar du ut genom köksfönstret: torget är fullt av dem, i skenet från gatlyktorna, och man hör dem. Lena säger att gatan är stängd. Uppropet i högtalarna drog dit
 dem (de går mot ljud). Vägen över torget är stängd. Kulverten är enda vägen till Gallerian.
 
 *Varför Gallerian.* Vaktbolagets larmcentral för hela kvarteret ligger i Gallerians vaktrum, med kamerorna. Där

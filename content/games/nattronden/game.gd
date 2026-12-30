@@ -16,6 +16,7 @@ extends CanvasLayer
 ##   {"turn": [x, z], "s": 1.2, "pitch": -50}               vänd blicken (pitch: grader upp/ned; gå-stegen rätar upp den)
 ##   {"scare": "flicker" | "lights_out" | "push" | "figure" | "knock", "at": [x, z], "to": [x, z], "s": 1.0}
 ##                                                      knock: slag i ett rör vid "at" ("times": sekunder, "y": höjd)
+##                                                      horde: stön och vrål från många ("points", "n", "db")
 ##   {"end": true, "text": ..., "voice": ..., "drop": true}  slutet; drop: hoppet ner (svart på en gång och en duns)
 ##   {"encounter": [{"at": [x, z], "path": [[x, z], ...], "role": "larare", "time_s": 12, "start": "stand" | "crouch" | "crawl" | "burst",
 ##                   "tough": false, "delay": 0, "id": "vakt", "face": [x, z], "start_at": [x, z]}]}
@@ -966,6 +967,12 @@ func _scare(s: Dictionary) -> void:
 			# slag i ett rör där nere: tre, en paus, tre till ("times": sekunder efter steget)
 			for t: Variant in s.get("times", [0.0, 0.4, 0.8, 1.9, 2.3, 2.7]):
 				_later.append([_clock + float(t), "knock", at, float(s.get("db", -4.0)), float(s.get("y", -0.8))])
+		"horde":
+			# många utanför (torget): stön och vrål från flera håll, utspritt över några sekunder ("points": [[x, z], ...])
+			var pts: Array = s.get("points", [[at.x, at.y]])
+			for k in int(s.get("n", 9)):
+				var hp := _v2(pts[k % pts.size()])
+				_later.append([_clock + 0.45 * float(k) + 0.2 * float(k % 3), "roar" if k % 4 == 1 else "groan", hp, float(s.get("db", -6.0)), 1.6])
 		"figure":
 			_sfx("figure", at, -6.0, 0.1)
 			if _by_id.has(String(s.get("zombie", ""))):
