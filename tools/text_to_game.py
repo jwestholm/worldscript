@@ -69,14 +69,15 @@ def understand(text):
     # inte allt-går-sönder ("krossa allt innan tiden ...") och inte skjutprylar med skott ("fem skott, snabbhet")
     popup = bool(re.search(POPUP, t)) and not rooms and not re.search(r"sönder|förstör|krossa|pang|vandalis", t) \
         and not re.search(NUM_RE + r"\s+skott", t)
-    if (popup or re.search(r"burk|skjutpryl|nallebjörn|pryljakt", t) or (not rooms and re.search(r"\bflask", t) and not re.search(r"sönder|förstör|krossa|pang|vandalis", t)) or
+    if (popup or re.search(r"burk|skjutpryl|nallebjörn|pryljakt|\bpryl", t) or (not rooms and re.search(r"\bflask", t) and not re.search(r"sönder|förstör|krossa|pang|vandalis", t)) or
             (not rooms and re.search(r"(?:flask|pryl|grej|sak|nalle)\w*\b.{0,30}\b(?:bord|hylla|planka)", t))) \
             and not re.search(ENEMY, t):
         popup = popup or "pryljakt" in t
         want["template"] = "pryljakt" if popup else "skjutprylar"
         want.update(understand_cans(t, notes, popup))
         return want, notes
-    if re.search(r"sönder|förstör|krossa|pang|vandalis", t) and not re.search(ENEMY, t):
+    # ett rum utan fiender är allt-går-sönder ("skjuta flaskor i köket", "ett rum med en tv och en lampa")
+    if (rooms or re.search(r"sönder|förstör|krossa|pang|vandalis", t)) and not re.search(ENEMY, t):
         want["template"] = "pang"
     m = re.search(NUM_RE + r"\s+(?:\w+\s+){0,2}" + ENEMY, t)
     if m:
@@ -91,7 +92,7 @@ def understand(text):
     m = re.search(NUM_RE + r"\s+liv", t)
     if m:
         want["lives"] = max(1, min(9, number(m.group(1))))
-    if re.search(r"snabb|stress|svår|aggressiv|hets|blixt", t):
+    if re.search(r"snabb|\bfort\b|kvick|stress|svår|aggressiv|hets|blixt", t):
         want["tempo"] = "fast"
     elif re.search(r"lugn|långsam|lätt|nybörjare|barn|enkel", t):
         want["tempo"] = "slow"
@@ -368,6 +369,12 @@ ROUTES = [
     ("Fiender som kommer ut ur sjukhuset i Säter", "framryckning"),
     ("Krossa alla flaskor", "pang"),
     ("Slå sönder flaskor i källaren", "pang"),
+    # som rösten hör dem ("skapa spel ..." i skjutbanans meny): korta, gemener, siffror
+    ("skjuta flaskor i köket", "pang"),
+    ("ett rum med en tv och en lampa", "pang"),
+    ("10 prylar på vintern", "skjutprylar"),
+    ("3 fiender som gömmer sig vid sjukhuset i säter", "framryckning"),
+    ("fem ballonger", "ballonger"),
 ]
 
 
