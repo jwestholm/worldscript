@@ -393,6 +393,8 @@ func _on_fell(info: Dictionary) -> void:
 		if not _alive(z) or String(z["state"]) in ["dormant", "wander"] and e < 30.0:
 			continue
 		var zp: Vector2 = z["pos"]
+		if _clock - float(z.get("burst_at", -9.0)) < 1.6:
+			continue # bråten den själv slog igenom
 		# en liggande zombie (kryper, har snubblat) är lång: det som faller kan träffa benen eller ryggen
 		var r_z := reach + (0.7 if String(z["state"]) in ["crawl", "trip"] else 0.0)
 		if zp.distance_to(Vector2(at.x, at.z)) > r_z or at.y > _floor + 2.1:
@@ -1082,6 +1084,7 @@ func _burst(z: Dictionary) -> void:
 	z["charged"] = true
 	z["speed"] = float(z["speed"]) * CHARGE_X
 	z["bump_t"] = 1.6 # bråten den slog igenom flyger framför den: snubbla inte på den direkt
+	z["burst_at"] = _clock
 	z["groan_t"] = 2.5
 	rig.set("rage", 1.0)
 	rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
@@ -1089,11 +1092,12 @@ func _burst(z: Dictionary) -> void:
 
 
 ## Fri väg på golvet mellan två punkter (inga väggar eller höga möbler i knä- till brösthöjd).
-func _clear(a: Vector2, b: Vector2) -> bool:
+## low: en krypare (glider under stolar och bord: bara väggar och det som står tätt vid golvet stoppar).
+func _clear(a: Vector2, b: Vector2, low: bool = false) -> bool:
 	var ctx: Object = main.get("ctx") if main != null else null
 	if ctx == null or ctx.get("structure") == null:
 		return true
-	return not bool(ctx.structure.call("blocked_line", a, b, _floor + 0.9, 0.8))
+	return not bool(ctx.structure.call("blocked_line", a, b, _floor + (0.15 if low else 0.9), 0.25 if low else 0.8))
 
 
 func _step_has(z: Dictionary) -> bool:
@@ -1227,8 +1231,13 @@ func _zstep(z: Dictionary, delta: float) -> void:
 		"grab":
 			z["t"] = float(z["t"]) - delta
 			if float(z["t"]) <= 0.0:
-				# släpper och raglar bakåt (en knuff som avtar, ingen teleport), kommer igen
-				z["push"] = _dir * 4.5
+				# släpper och raglar bakåt (en knuff som avtar, ingen teleport), kommer igen. Bort från skytten (inte i
+				# blickens riktning: den kan ha kommit från sidan); en krypare längre, så att den syns i bilden igen
+				# (vid fötterna ligger den under bildkanten)
+				var away := ((z["pos"] as Vector2) - _sp).normalized()
+				if away.length() < 0.5:
+					away = _dir
+				z["push"] = away * (7.5 if bool(z.get("crawling", false)) else 4.5)
 				z["state"] = "reel"
 				z["t"] = 1.3
 				if rig.has_method("stagger"):
@@ -1246,11 +1255,12 @@ func _zstep(z: Dictionary, delta: float) -> void:
 	var pv: Vector2 = z.get("push", Vector2.ZERO)
 	if pv.length() > 0.01:
 		var np: Vector2 = (z["pos"] as Vector2) + pv * delta
-		if _clear(z["pos"], np + pv.normalized() * 0.25):
+		if _clear(z["pos"], np + pv.normalized() * 0.25, String(z["state"]) in ["crawl", "trip"] or bool(z.get("crawling", false))):
 			z["pos"] = np
 			z["push"] = pv * exp(-3.0 * delta)
 		else:
 			z["push"] = Vector2.ZERO # mot väggen: stannar där, går inte in i den
+			_log("PUSH_BLOCKED zombie/%d" % zombies.find(z))
 	_placez(z)
 
 
