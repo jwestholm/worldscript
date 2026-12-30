@@ -9,69 +9,35 @@ huvudskott blir för svårt på en riktig skjutbana.
 
 ## Storyn
 
-**Stenvik, tre veckor efter Kulvertläckan.**
-- En läcka i det gamla fjärrvärmekulvertsystemet tömde stadsdelen på en natt. Kulverten går under Norrbacka skola,
-  Gallerian och gamla sjukhuset.
-- Alla räknades ut vid evakueringen, utom 31 personer.
-- Byggnaderna ska plomberas i gryningen.
+**Version 3 (natten till 31 december, efter Jimmys provspel; inte godkänd än).** Jimmy förstod Lena men inte
+mannen som läste upp namn i högtalarna. Han ville att Lena bär storyn: att det är bråttom, att det inte är vanliga
+människor, och panik när den första anfaller. Manuset bygger på ett förslag från Codex. Rörslagen och vändningen i
+kulverten är våra egna.
 
-**Du** är nattväktare och går den sista ronden. Kontakten i radion är Lena på larmcentralen. Larmtavlan tänds:
-Norrbacka skola, köket vid matsalen.
+1. **Skolan.**
+   - Larmet går i köket på Norrbacka skola. Lena på larmcentralen skickar in nattväktaren och följer honom på kamerorna.
+   - Den första vuxna i skolpersonalens kläder syns. Lena: "Vänta... vad är det där?" När den anfaller: "Skjut! Skjut
+     dem, de dödar dig annars!" Efteråt: "Det där... det är inga vanliga människor."
+   - Bakom väktaren slår entrédörren upp och man hör många komma in. Lena: "Skynda dig! De har kommit in i skolan
+     efter dig."
+   - Genom köksfönstret syns torget, fullt av dem. Luckan i köksgolvet går ner i kulverten, som går under torget
+     till Gallerian. Lena sitter i Gallerians vaktrum.
+2. **Pausen.** Lena: "Du klarade dig ut. Andas." Tavlan lappas.
+3. **Kulverten.**
+   - Lena har ingen bild där nere. Hon slår tre slag på värmeröret i vaktrummet och lotsar väktaren med ljudet.
+   - "De är där nere också."
+   - Vid trappan hörs slagen igen. Lena: "Det där var inte jag. Jag har inte slagit på en stund... Upp, fort!"
+4. **Pausen.** Under Gallerian: genom lagret, ut i ljusgården; Lena öppnar när hon ser honom.
+5. **Gallerian.**
+   - Lena har bild igen. Stängningsjingeln går fast centret är stängt.
+   - "Jag ser fler på skärmarna, de kommer ut ur butikerna."
+   - Slut: "Nu ser jag dig! Dörren är öppen, kom in, fort!"
 
-1. **Skolan (lätt).**
-   - Mitt i natten startar skolans högtalare ett upprop och läser namnen på dem som aldrig räknades ut. Den som
-     ropas upp rör sig.
-   - Du hittar källan i aulan: en bandspelare i ljudbåset, som någon har satt på.
-   - Bredvid scenen går en dörr till matsalen. I köket innanför står en lucka i golvet öppen ner till
-     servicegången (kulverten). Därnere slår någon tre slag i ett rör, en paus, tre till. Du hoppar ner.
-2. **Gallerian (mellan).**
-   - Stängningsjingeln spelas fast centret har varit stängt i tre veckor. Rulltrappan går igång av sig själv.
-   - Lenas röst börjar svara på saker du inte har sagt.
-   - **Vändningen:** i Gallerians vaktrum står en radio på samma kanal. Lenas röst är en inspelning från
-     evakueringsnatten. Hon var här inne.
-3. **Kulverten och sjukhuset (svår).**
-   - Ångan stiger. I pumprummet under sjukhuset sitter ventilen som aldrig stängdes.
-   - Den sista som ropas upp står vid ventilen i larmcentralens jacka.
-   - **Slut:** du skjuter sönder ventilen och går ut i gryningen.
-   - **Efter eftertexterna:** högtalaren i skolan läser ett nytt namn, ditt.
+Lenas reaktioner styrs av händelser (banans `cues`: `first_seen`, `first_charge`, `first_kill`, `grabbed`), inte
+av var i banan man är, så de kommer rätt oavsett vägval. Mannen i högtalarna och namnuppropet är borta.
 
-**Förslag 2 (30 december kväll, varför man går där man går; inte bestämt):**
-
-*Kartan.* Norrbacka skola och Gallerian ligger mitt emot varandra på var sin sida om Norrbacka torg, ungefär
-150 m isär. Gamla sjukhuset ligger bakom Gallerian. Fjärrvärmekulverten går från skolans kök, under torget, till
-Gallerians lastkaj och vidare till sjukhusets pumprum. Det är samma rör hela vägen.
-
-```
-   [Norrbacka skola]          Norrbacka torg           [Gallerian]        [Gamla sjukhuset]
-    köket ── lucka ═══════════ kulverten under torget ═══ lastkajen ═══════ pumprummet
-```
-
-*Varför skolan.* Du går sista ronden innan husen plomberas i gryningen. Larmet kommer från skolans kök: luckan
-ner till kulverten ska vara plomberad, men någon har öppnat den nerifrån.
-
-*Varför inte gatan.* När du står vid luckan tittar du ut genom köksfönstret: torget är fullt av dem, i skenet från gatlyktorna, och man hör dem. Lena säger att gatan är stängd. Uppropet i högtalarna drog dit
-dem (de går mot ljud). Vägen över torget är stängd. Kulverten är enda vägen till Gallerian.
-
-*Varför Gallerian.* Vaktbolagets larmcentral för hela kvarteret ligger i Gallerians vaktrum, med kamerorna. Där
-sitter Lena. Hon kan inte gå ut, för de står utanför hennes dörr (det är de som knackar på dörren i slutet).
-
-*Slagen i röret.* Tre slag, paus, tre slag: det är Lena som slår på värmeröret som går genom vaktrummet. Ljudet
-går genom hela kulverten. Hon lotsar dig med det: gå mot ljudet.
-
-*Det som kan komma sedan (om Codex vändning väljs):* i vaktrummet finns bara radion. Lenas röst är hennes logg från
-evakueringsnatten, och slagen i röret kommer från någon annan.
-
-I spelet säger Lena det här i tre repliker: vid luckan ("Gå inte ut på gatan..." och "Luckan går ner i
-kulverten..."), och i kulvertens början ("Hör du slagen i röret? Det är jag som slår...").
-
-Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspersonal. Inga barn.
-
-**Arbetsförslag (30 december, AI-kollega via Codex, inte bestämt):**
-- Lenas repliker är hennes gamla röstlogg från evakueringsnatten, som rullar på i vaktrummet. Därför låter
-  radion som ett samtal som inte riktigt svarar.
-- Uppropet läser de 31 vuxna. Det sista namnet, i pumprummet, är Lenas.
-- Rörslagen (tre, paus, tre) är hennes signal. Den drar väktaren ner i kulverten.
-- Slutet: motvikten faller och ventilen stängs. Sist hörs skolans högtalare läsa väktarens namn.
+**Kvar från tidigare versioner (inte i spelet):** uppropet av de 31 som aldrig räknades ut, Lenas röst som en
+inspelning från evakueringsnatten, och sjukhuset med ventilen. De kan bli en fortsättning (bana 4).
 
 ## Ett pass, cirka 5 minuter
 

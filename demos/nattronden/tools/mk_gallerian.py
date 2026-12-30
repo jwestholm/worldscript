@@ -180,7 +180,7 @@ def world():
 def steps():
     return [
         {"wait": 1.0},
-        {"text": "LENA: Du är uppe på lastkajen. Gå rakt igenom lagret, mot ljusgården.", "s": 3.5, "hold": 1.0,
+        {"text": "LENA: Nu har jag bild igen. Rakt in genom lagret.", "s": 3.5, "hold": 1.0,
          "voice": "lena_g1"},
         {"go": P([(1.5, 4.0), (6.0, 4.0), (11.6, 4.0)]), "mps": 0.9, "look": W(22, 4)},
         # en kund går omkring längst bort i lagret, vid tvärgången; den vänder sig mot dig och kommer längs gången
@@ -200,7 +200,7 @@ def steps():
         {"scare": "flicker", "at": W(30, 4), "s": 1.2},
         {"go": P([(25.0, 4.0), (29.0, 4.0), (31.0, 4.0), (33.2, 4.0)]), "mps": 0.9, "look": W(44, 4)},
         # torget: två som går omkring långt bort; de vänder sig mot dig och kommer, en i taget
-        {"text": "LENA: Nu är du i ljusgården. Vaktrummet ligger på andra sidan. Gå mitt på golvet.", "s": 6.0, "hold": 0.8,
+        {"text": "LENA: Jag ser fler på skärmarna, de kommer ut ur butikerna. Dörren på andra sidan ljusgården, där sitter jag.", "s": 6.0, "hold": 0.8,
          "voice": "lena_g2"},
         {"encounter": [{"at": W(45.0, -2.0), "face": W(33, 4), "path": P([(40.0, 1.0), (35.0, 3.6)]), "role": "vaktmastare",
                         "time_s": 8}]},
@@ -210,13 +210,13 @@ def steps():
         {"turn": W(44, 4), "s": 1.0},
         {"choose": {"left": {"label": "Längs butikerna", "branch": "A"}, "right": {"label": "Rakt över", "branch": "B"},
                     "default": "right", "s": 8, "voice": "lena_gval",
-                    "text": "LENA: Längs butikerna, eller rakt över ljusgården. Du väljer."}},
+                    "text": "LENA: Vänster längs butikerna. Höger rakt över ljusgården."}},
         # vid vaktrummets dörr: det knackar inifrån
         {"turn": W(47, 14), "s": 1.0},
         {"go": P([(46.0, 12.0), (47.0, 13.0)]), "look": W(47, 14)},
         {"scare": "knock", "at": W(47, 14.1), "y": 1.2, "times": [0.0, 0.35]},
         {"wait": 1.5},
-        {"end": True, "text": "LENA: Jag ser dig på skärmen. Dörren är öppen. Kom in, fort.", "voice": "lena_g3"},
+        {"end": True, "text": "LENA: Nu ser jag dig! Dörren är öppen, kom in, fort!", "voice": "lena_g3"},
     ]
 
 

@@ -79,7 +79,7 @@
     "mps": 0.9
    },
    {
-    "text": "LENA (radion): Larmet kommer från köket vid matsalen. Gå in och titta. Jag är kvar på linjen.",
+    "text": "LENA (radion): Larmet gick i köket vid matsalen. Jag följer dig på kamerorna. Gå in.",
     "s": 4.0,
     "hold": 2.0,
     "voice": "lena_01"
@@ -172,7 +172,7 @@
      "default": "right",
      "s": 9,
      "voice": "lena_val",
-     "text": "LENA: Vänster går skåpkorridoren, höger lärarrummet. Du väljer."
+     "text": "LENA: Vänster är skåpkorridoren, höger lärarrummet. Båda leder mot matsalen."
     }
    },
    {
@@ -270,7 +270,7 @@
     "wait": 1.0
    },
    {
-    "text": "LENA: ...hör du mig? Det brusar.",
+    "text": "LENA: Bilden försvann... Jag är kvar, hör du mig?",
     "s": 2.5,
     "hold": 1.0,
     "voice": "lena_02"
@@ -321,10 +321,33 @@
     ]
    },
    {
-    "text": "HÖGTALARNA: ...Anna Berg. Olof Strand. Karin Lund...",
+    "scare": "horde",
+    "at": [
+     21.5,
+     37.0
+    ],
+    "points": [
+     [
+      20.8,
+      36.0
+     ],
+     [
+      22.0,
+      37.5
+     ],
+     [
+      21.0,
+      38.5
+     ]
+    ],
+    "n": 5,
+    "db": -9.0
+   },
+   {
+    "text": "LENA: Skynda dig! De har kommit in i skolan efter dig, entrén står öppen.",
     "s": 3.5,
-    "hold": 1.5,
-    "voice": "upprop_01"
+    "hold": 1.0,
+    "voice": "lena_skynda"
    },
    {
     "scare": "figure",
@@ -438,7 +461,7 @@
     ]
    },
    {
-    "text": "LENA: Köket ligger innanför matsalen. Därifrån kom larmet.",
+    "text": "LENA: Genom matsalen. Köket ligger längst in.",
     "s": 3.0,
     "hold": 1.5,
     "voice": "lena_kok"
@@ -635,7 +658,7 @@
     "db": -4.0
    },
    {
-    "text": "LENA: Gå inte ut på gatan. Kamerorna visar torget. Det är fullt av dem.",
+    "text": "LENA: Gå inte ut! Hela torget är fullt av dem.",
     "s": 4.0,
     "hold": 0.6,
     "voice": "lena_gata"
@@ -648,7 +671,7 @@
     "s": 1.2
    },
    {
-    "text": "LENA: Luckan går ner i kulverten. Den går under torget, ända till Gallerian.",
+    "text": "LENA: Luckan i golvet går ner i kulverten. Den går under torget, ända hit till Gallerian.",
     "s": 4.0,
     "hold": 1.0,
     "voice": "lena_kulvert"
@@ -676,8 +699,8 @@
     "end": true,
     "drop": true,
     "next": true,
-    "text": "LENA: Om ni hör mig, lämna radion på.",
-    "voice": "lena_lamna"
+    "text": "LENA: Ner där, nu! Jag är kvar på radion.",
+    "voice": "lena_ner"
    }
   ],
   "branches": {
@@ -728,7 +751,7 @@
      "wait": 2.2
     },
     {
-     "text": "LENA: Vad var det där? Allt väl?",
+     "text": "LENA: Vad var det? Var försiktig, det rör sig där inne.",
      "s": 2.0,
      "hold": 1.0,
      "voice": "lena_skap"
@@ -863,7 +886,31 @@
   },
   "levels": [
    {
-    "world": "skolan.json"
+    "world": "skolan.json",
+    "cues": {
+     "first_seen": {
+      "voice": "lena_sett",
+      "s": 2.5,
+      "text": "LENA: Vänta... vad är det där? Det står någon där inne."
+     },
+     "first_charge": {
+      "voice": "lena_skjut",
+      "s": 2.5,
+      "urgent": true,
+      "text": "LENA: Skjut! Skjut dem, de dödar dig annars!"
+     },
+     "first_kill": {
+      "voice": "lena_vanliga",
+      "s": 3.5,
+      "text": "LENA: Det där... det är inga vanliga människor. Fortsätt mot matsalen."
+     },
+     "grabbed": {
+      "voice": "lena_loss",
+      "s": 2.0,
+      "urgent": true,
+      "text": "LENA: Slå dig loss! Skjut!"
+     }
+    }
    },
    {
     "world": "kulvert.json",
@@ -879,7 +926,7 @@
       "wait": 1.2
      },
      {
-      "text": "LENA: Det är lågt i tak där nere. Följ värmerören bort från skolan.",
+      "text": "LENA: Jag har ingen bild där nere. Håll dig vid rören, och se upp med huvudet.",
       "s": 3.5,
       "hold": 1.0,
       "voice": "lena_k1"
@@ -981,10 +1028,10 @@
       "mps": 1.0
      },
      {
-      "text": "HÖGTALARNA: ...Ove Lund...",
+      "text": "LENA: De är där nere också... Fortsätt mot slagen.",
       "s": 2.5,
       "hold": 1.0,
-      "voice": "upprop_02"
+      "voice": "lena_k_ocksa"
      },
      {
       "go": [
@@ -1058,7 +1105,7 @@
        "default": "right",
        "s": 9,
        "voice": "lena_kval",
-       "text": "LENA: Den smala gången går rakt fram. Den andra går runt. Du väljer."
+       "text": "LENA: Vänster är den smala gången. Höger går runt. Båda kommer till trappan."
       }
      },
      {
@@ -1115,7 +1162,7 @@
       ]
      },
      {
-      "text": "LENA: Luften är bättre uppe vid lastkajen. Fortsätt uppför trappan.",
+      "text": "LENA: Där framme är trappan upp till lastkajen.",
       "s": 3.0,
       "hold": 1.0,
       "voice": "lena_k2"
@@ -1139,8 +1186,8 @@
      {
       "end": true,
       "next": true,
-      "text": "LENA: Vaktrummet ligger på andra sidan ljusgården. Jag sitter där.",
-      "voice": "lena_k3"
+      "text": "LENA: Det där var inte jag. Jag har inte slagit på en stund... Upp, fort!",
+      "voice": "lena_k_intejag"
      }
     ],
     "branches": {
@@ -1394,7 +1441,7 @@
     "brief": {
      "voice": "lena_brief_2",
      "s": 14.0,
-     "text": "LENA (radion): Du kom ut. Andas, ladda om. Nästa väg är kulverten under skolan. Det är trångt och mörkt där nere, håll huvudet lågt. Säg till när du är redo."
+     "text": "LENA (radion): Du klarade dig ut. Andas. Jag sitter i vaktrummet i Gallerian, på andra sidan torget. Följ värmerören hela vägen hit. Säg till när du är redo."
     }
    },
    {
@@ -1411,7 +1458,7 @@
       "wait": 1.0
      },
      {
-      "text": "LENA: Du är uppe på lastkajen. Gå rakt igenom lagret, mot ljusgården.",
+      "text": "LENA: Nu har jag bild igen. Rakt in genom lagret.",
       "s": 3.5,
       "hold": 1.0,
       "voice": "lena_g1"
@@ -1599,7 +1646,7 @@
       ]
      },
      {
-      "text": "LENA: Nu är du i ljusgården. Vaktrummet ligger på andra sidan. Gå mitt på golvet.",
+      "text": "LENA: Jag ser fler på skärmarna, de kommer ut ur butikerna. Dörren på andra sidan ljusgården, där sitter jag.",
       "s": 6.0,
       "hold": 0.8,
       "voice": "lena_g2"
@@ -1683,7 +1730,7 @@
        "default": "right",
        "s": 8,
        "voice": "lena_gval",
-       "text": "LENA: Längs butikerna, eller rakt över ljusgården. Du väljer."
+       "text": "LENA: Vänster längs butikerna. Höger rakt över ljusgården."
       }
      },
      {
@@ -1726,7 +1773,7 @@
      },
      {
       "end": true,
-      "text": "LENA: Jag ser dig på skärmen. Dörren är öppen. Kom in, fort.",
+      "text": "LENA: Nu ser jag dig! Dörren är öppen, kom in, fort!",
       "voice": "lena_g3"
      }
     ],
@@ -1917,7 +1964,7 @@
     "brief": {
      "voice": "lena_brief_3",
      "s": 14.0,
-     "text": "LENA (radion): Kulverten slutar vid lastkajen under Gallerian. Ta en minut. Butikerna är släckta, men någon har varit där i natt. Säg till när du är redo."
+     "text": "LENA (radion): Du är under Gallerian nu. Genom lagret, sen ut i ljusgården. Jag sitter på andra sidan, jag öppnar när jag ser dig. Säg till när du är redo."
     }
    }
   ]

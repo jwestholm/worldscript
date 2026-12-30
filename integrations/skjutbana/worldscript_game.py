@@ -158,7 +158,9 @@ class WorldScriptGame:
     SCAN_MAX_MASS = 30.0
 
     def illum_wants_measure(self, peak_ts):
-        return True   # varje skott skannas (pausen är en del av spelet; referensen hålls aktuell)
+        # varje skott skannas (pausen är en del av spelet; referensen hålls aktuell); inte i pausen mellan banorna
+        # (tejp som rivs och slag mot tavlan låter som skott)
+        return not getattr(self, "_board_pause", False)
 
     # ---------------------------------------------------------------- livscykel
     def on_enter(self):
@@ -529,7 +531,13 @@ class WorldScriptGame:
                 # paus mellan banorna: tavlan lappas; Enter (skjutbanans tangentbord) eller handen upp fortsätter
                 self._board_pause = True
                 print("[WORLDSCRIPT] paus: tavlan kan lappas (Enter eller handen upp fortsätter)", flush=True)
+            elif ev.startswith("PATCH light"):
+                # radion har sagt sitt: duken lyser vit så att man ser att lappa, och hålen ringas in
+                if self._overlay is None:
+                    self._start_overlay()
+                self._patch = dict(phase="white", t=time.time(), holes=[], n=-1)
             elif ev.startswith("RESUME board"):
+                self._patch = None
                 self._board_pause = False
                 self._shot = None
                 self._ref_prev = None
@@ -550,6 +558,7 @@ class WorldScriptGame:
         if self.scan:
             self._scan_step()
         self._holes_check_step()
+        self._patch_step()
         self._forward_test_holes()
         self._send_lean()
         if self.process is not None and self.process.poll() is not None:
@@ -557,6 +566,60 @@ class WorldScriptGame:
             from src.engine.scenes.menu import MenuScene
             return SceneSwitch(MenuScene())
         return None
+
+    # ---------------------------------------------------------------- lappningen (pausen mellan banorna)
+    # Duken lyser vit (överlägget ovanpå Godot). Var 2:e sekund: vit en stund medan kameran letar hål (bara tydliga:
+    # PATCH_MIN_D gråsteg), sedan röda ringar runt dem, pausikonen och en uppsträckt hand (= räck upp handen när du är
+    # klar). Ett lappat hål syns inte längre och ringen försvinner vid nästa varv.
+    PATCH_WHITE_S = 0.7
+    PATCH_MARK_S = 1.3
+    PATCH_MIN_D = 6.0
+
+    def _patch_step(self):
+        p = getattr(self, "_patch", None)
+        if p is None:
+            return
+        now = time.time()
+        if p["phase"] == "white" and now - p["t"] >= self.PATCH_WHITE_S:
+            try:
+                holes = self._find_holes(p["t"] + 0.35, now, 20, min_d=self.PATCH_MIN_D)
+            except Exception as exc:
+                holes = p["holes"]
+                if not p.get("err"):
+                    p["err"] = True
+                    print(f"[WORLDSCRIPT] lappningen: hålen gick inte att hitta: {exc!r}", flush=True)
+            if len(holes) != p["n"]:
+                print(f"[WORLDSCRIPT] lappningen: {len(holes)} hål att lappa", flush=True)
+            p.update(phase="marks", t=now, holes=holes, n=len(holes))
+        elif p["phase"] == "marks" and now - p["t"] >= self.PATCH_MARK_S:
+            p.update(phase="white", t=now)
+
+    def _draw_patch(self, screen, vr):
+        x0, y0, w, h = vr
+        screen.fill((self.HC_GREY,) * 3, vr)
+        p = self._patch
+        if p["phase"] != "marks":
+            return
+        r = max(10, int(0.035 * h))
+        for x, y, _d in p["holes"]:
+            c = (int(x0 + x), int(y0 + y))
+            pygame.draw.circle(screen, (0, 0, 0), c, r + 3, 7)
+            pygame.draw.circle(screen, (230, 20, 20), c, r, 4)
+        # pausikonen (som i skanningen) uppe till höger
+        bw, bh = max(6, int(0.022 * h)), int(0.09 * h)
+        px, py = x0 + w - int(0.06 * h) - 3 * bw, y0 + int(0.05 * h)
+        for k in (0, 2):
+            pygame.draw.rect(screen, (40, 40, 40), (px + k * bw, py, bw, bh))
+        # en uppsträckt hand nederst i mitten: räck upp handen (eller Enter) när tavlan är lappad
+        u = max(3, int(0.012 * h))
+        hx, hy = x0 + w // 2, y0 + h - int(0.06 * h)
+        col = (40, 40, 40)
+        pygame.draw.rect(screen, col, (hx - 4 * u, hy - 6 * u, 8 * u, 6 * u), border_radius=2 * u)
+        for k, ln in enumerate((7, 9, 8.5, 6.5)):
+            pygame.draw.rect(screen, col, (hx - 4 * u + k * 2 * u, hy - 6 * u - int(ln * u), int(1.6 * u), int(ln * u) + u),
+                             border_radius=u)
+        pygame.draw.polygon(screen, col, [(hx - 4 * u, hy - 4 * u), (hx - 7 * u, hy - 8 * u), (hx - 5.6 * u, hy - 8.8 * u),
+                                          (hx - 3 * u, hy - 5.5 * u)])
 
     # ---------------------------------------------------------------- hålkontrollen (H)
     # Spelet fryses, skjutbanan lägger en jämnt grå yta över spelytan (ovanpå Godot, x11_overlay) och kameran letar
@@ -601,7 +664,7 @@ class WorldScriptGame:
             self._send(f"MARK {x:.1f} {y:.1f} {self.viewport.width} {self.viewport.height}\n")
         print(f"[WORLDSCRIPT] hålkontrollen: {len(holes)} hål " + ", ".join(f"({x:.0f},{y:.0f} {d:.0f})" for x, y, d in holes), flush=True)
 
-    def _find_holes(self, t0, t1, n_max=10):
+    def _find_holes(self, t0, t1, n_max=10, min_d=2.0):
         """Hål i duken: de n_max mörkaste fläckarna (minst 25 kamerapunkter isär) i kamerans bilder av den ljusa ytan
         -> spelytans punkter (x, y, kontrast). Nya hål i rena papper är svaga (4-20 gråsteg; bruset ~2,5)."""
         import numpy as np
@@ -631,7 +694,7 @@ class WorldScriptGame:
             tries += 1
             yy, xx = np.unravel_index(int(loc.argmin()), loc.shape)
             d = -float(loc[yy, xx])
-            if d < 2.0:
+            if d < min_d:
                 break
             # bara själva fläcken spärras (två hål kan sitta tätt: 30/12 missades ett hål 25 punkter från ett annat)
             loc[max(0, yy - 7):yy + 8, max(0, xx - 7):xx + 8] = 0.0
@@ -883,7 +946,11 @@ class WorldScriptGame:
         if self.motion_regions and self._motion_hist:
             self._draw_motion(screen)
         hc = getattr(self, "_hc", None)
-        if self._overlay is not None and hc is not None and hc["phase"] == "grey":
+        if self._overlay is not None and getattr(self, "_patch", None) is not None:
+            vr = (self.viewport.left, self.viewport.top, self.viewport.width, self.viewport.height)
+            self._draw_patch(screen, vr)
+            self._overlay.set_rects((vr,))
+        elif self._overlay is not None and hc is not None and hc["phase"] == "grey":
             vr = (self.viewport.left, self.viewport.top, self.viewport.width, self.viewport.height)
             screen.fill((self.HC_GREY,) * 3, vr)
             self._overlay.set_rects((vr,))

@@ -237,7 +237,7 @@ def P(pts):
 def steps():
     return [
         {"go": P([(0.8, 17), (3.6, 17)]), "mps": 0.9},
-        {"text": "LENA (radion): Larmet kommer från köket vid matsalen. Gå in och titta. Jag är kvar på linjen.", "s": 4.0, "hold": 2.0,
+        {"text": "LENA (radion): Larmet gick i köket vid matsalen. Jag följer dig på kamerorna. Gå in.", "s": 4.0, "hold": 2.0,
          "voice": "lena_01"},
         {"go": P([(3.6, 17), (8.6, 17)])},
         {"scare": "push", "at": W(8.6, 12.4), "to": W(8.6, 14.5), "energy": 80, "impulse": 9, "y": 1.2},
@@ -248,7 +248,7 @@ def steps():
         {"go": P([(8.6, 17), (12.0, 17), (14.0, 17), (15.4, 16.6)]), "look": W(19, 16.6)},
         {"choose": {"left": {"label": "Skåpkorridoren", "branch": "B"}, "right": {"label": "Lärarrummet", "branch": "A"},
                     "default": "right", "s": 9, "voice": "lena_val",
-                    "text": "LENA: Vänster går skåpkorridoren, höger lärarrummet. Du väljer."}},
+                    "text": "LENA: Vänster är skåpkorridoren, höger lärarrummet. Båda leder mot matsalen."}},
         {"turn": W(37.4, 21.0), "s": 1.2},
         {"scare": "push", "at": W(33.6, 17.6), "to": W(35, 18.3), "energy": 50, "impulse": 7, "y": 0.4},
         {"wait": 1.5},
@@ -258,12 +258,14 @@ def steps():
         {"go": P([(41, 21), (41, 23.6)])},
         {"scare": "lights_out", "at": W(41, 27), "s": 1.0},
         {"wait": 1.0},
-        {"text": "LENA: ...hör du mig? Det brusar.", "s": 2.5, "hold": 1.0, "voice": "lena_02"},
+        {"text": "LENA: Bilden försvann... Jag är kvar, hör du mig?", "s": 2.5, "hold": 1.0, "voice": "lena_02"},
         {"encounter": [{"at": W(41, 32.6), "role": "personal", "start": "crawl", "time_s": 9}]},
         {"go": P([(41, 27), (41, 31)]), "look": W(30, 31)},
         {"go": P([(39.8, 31), (36.5, 31.8)]), "look": W(27, 31)},
-        {"text": "HÖGTALARNA: ...Anna Berg. Olof Strand. Karin Lund...", "s": 3.5, "hold": 1.5,
-         "voice": "upprop_01"},
+        # bakom en: entrédörren slår upp och många kommer in (de följde efter)
+        {"scare": "horde", "at": W(1.5, 17), "points": [W(0.8, 16), W(2.0, 17.5), W(1.0, 18.5)], "n": 5, "db": -9.0},
+        {"text": "LENA: Skynda dig! De har kommit in i skolan efter dig, entrén står öppen.", "s": 3.5, "hold": 1.0,
+         "voice": "lena_skynda"},
         {"scare": "figure", "zombie": "vakt_aula", "at": W(24.65, 29.2), "to": W(24.7, 38.3), "s": 5.0},
         {"wait": 2.0},
         {"encounter": [{"at": W(27.5, 30.8), "role": "personal", "start": "crawl", "time_s": 8}]},
@@ -273,7 +275,7 @@ def steps():
         # matsalen: dörren bredvid scenen
         {"go": P([(33.5, 32.2), (28.6, 32.2), (26.4, 28.6), (25.6, 27.3)]), "look": W(20, 27.3)},
         {"go": P([(25.6, 27.3), (22.6, 27.3), (20.5, 28.4)]), "look": W(16, 31)},
-        {"text": "LENA: Köket ligger innanför matsalen. Därifrån kom larmet.", "s": 3.0, "hold": 1.5, "voice": "lena_kok"},
+        {"text": "LENA: Genom matsalen. Köket ligger längst in.", "s": 3.0, "hold": 1.5, "voice": "lena_kok"},
         {"encounter": [{"at": W(14.3, 30.3), "path": P([(15.6, 30.3), (18.4, 30.3), (19.6, 29.6)]), "role": "personal", "start": "crawl",
                         "time_s": 9}]},
         # plankdörren till köket: något rör sig där bakom (syns genom glipan)
@@ -293,15 +295,15 @@ def steps():
         # genom köksfönstret: torget, och de som står där
         {"turn": W(15.6, 41.0), "s": 1.3},
         {"scare": "horde", "at": W(18, 45), "points": [W(15, 44), W(19, 46), W(22, 44), W(17, 48)], "n": 10, "db": -4.0},
-        {"text": "LENA: Gå inte ut på gatan. Kamerorna visar torget. Det är fullt av dem.", "s": 4.0, "hold": 0.6,
+        {"text": "LENA: Gå inte ut! Hela torget är fullt av dem.", "s": 4.0, "hold": 0.6,
          "voice": "lena_gata"},
         {"turn": W(15.4, 38.7), "s": 1.2},
-        {"text": "LENA: Luckan går ner i kulverten. Den går under torget, ända till Gallerian.", "s": 4.0, "hold": 1.0,
+        {"text": "LENA: Luckan i golvet går ner i kulverten. Den går under torget, ända hit till Gallerian.", "s": 4.0, "hold": 1.0,
          "voice": "lena_kulvert"},
         {"turn": W(15.5, 38.75), "pitch": -48, "s": 1.6},
         {"scare": "knock", "at": W(15.4, 38.7), "y": -1.5},
         {"wait": 3.6},
-        {"end": True, "drop": True, "next": True, "text": "LENA: Om ni hör mig, lämna radion på.", "voice": "lena_lamna"},
+        {"end": True, "drop": True, "next": True, "text": "LENA: Ner där, nu! Jag är kvar på radion.", "voice": "lena_ner"},
     ]
 
 
@@ -311,7 +313,7 @@ def branches():
             {"go": P([(17.0, 19.0), (18.0, 19.0), (19.9, 19.0), (22.0, 20.3), (24.0, 20.8)]), "look": W(27, 25.2)},
             {"scare": "push", "at": W(26.8, 25.6), "to": W(26.8, 24.0), "energy": 70, "impulse": 8, "y": 1.4},
             {"wait": 2.2},
-            {"text": "LENA: Vad var det där? Allt väl?", "s": 2.0, "hold": 1.0, "voice": "lena_skap"},
+            {"text": "LENA: Vad var det? Var försiktig, det rör sig där inne.", "s": 2.0, "hold": 1.0, "voice": "lena_skap"},
             {"go": P([(26.5, 21.2), (29.4, 21.0), (31.6, 19.6)])},
         ],
         "B": [  # Skåpkorridoren: vaktmästaren
@@ -339,15 +341,25 @@ def _kulvert_level():
     return mk_kulvert.level()
 
 
+# Lenas reaktioner i skolan (game.gd _cue): första zombien syns, anfaller, dör; första gången den greppar en.
+CUES = {
+    "first_seen": {"voice": "lena_sett", "s": 2.5, "text": "LENA: Vänta... vad är det där? Det står någon där inne."},
+    "first_charge": {"voice": "lena_skjut", "s": 2.5, "urgent": True, "text": "LENA: Skjut! Skjut dem, de dödar dig annars!"},
+    "first_kill": {"voice": "lena_vanliga", "s": 3.5,
+                   "text": "LENA: Det där... det är inga vanliga människor. Fortsätt mot matsalen."},
+    "grabbed": {"voice": "lena_loss", "s": 2.0, "urgent": True, "text": "LENA: Slå dig loss! Skjut!"},
+}
+
+
 # Paus mellan banorna (game.gd _brief_start): Lena på radion medan tavlan lappas; Enter eller handen upp fortsätter.
 # TILLFÄLLIGA repliker: storyn är inte godkänd än (byts när den är det).
 BRIEF = {
     2: {"voice": "lena_brief_2", "s": 14.0,
-        "text": "LENA (radion): Du kom ut. Andas, ladda om. Nästa väg är kulverten under skolan. Det är trångt och "
-                "mörkt där nere, håll huvudet lågt. Säg till när du är redo."},
+        "text": "LENA (radion): Du klarade dig ut. Andas. Jag sitter i vaktrummet i Gallerian, på andra sidan torget. "
+                "Följ värmerören hela vägen hit. Säg till när du är redo."},
     3: {"voice": "lena_brief_3", "s": 14.0,
-        "text": "LENA (radion): Kulverten slutar vid lastkajen under Gallerian. Ta en minut. Butikerna är släckta, "
-                "men någon har varit där i natt. Säg till när du är redo."},
+        "text": "LENA (radion): Du är under Gallerian nu. Genom lagret, sen ut i ljusgården. Jag sitter på andra "
+                "sidan, jag öppnar när jag ser dig. Säg till när du är redo."},
 }
 
 
@@ -372,7 +384,7 @@ def demo():
                       "lost": {"text": "LENA: Hallå? Svara! Hör du mig?", "voice": "lena_tyst"},
                       "steps": st, "branches": branches(),
                       # banorna i följd: skolan (stegen ovan), kulverten (mk_kulvert.py), Gallerian (mk_gallerian.py); liven följer med
-                      "levels": [{"world": "skolan.json"}, dict(_kulvert_level(), brief=BRIEF[2]), dict(_gallerian_level(), brief=BRIEF[3])]},
+                      "levels": [{"world": "skolan.json", "cues": CUES}, dict(_kulvert_level(), brief=BRIEF[2]), dict(_gallerian_level(), brief=BRIEF[3])]},
     }
 
 

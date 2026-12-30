@@ -166,7 +166,7 @@ def steps():
     return [
         # landningen under luckan: man reser sig, lamporna bakom slocknar
         {"wait": 1.2},
-        {"text": "LENA: Det är lågt i tak där nere. Följ värmerören bort från skolan.", "s": 3.5, "hold": 1.0,
+        {"text": "LENA: Jag har ingen bild där nere. Håll dig vid rören, och se upp med huvudet.", "s": 3.5, "hold": 1.0,
          "voice": "lena_k1"},
         {"scare": "knock", "at": W(18.5, 1.5), "y": 1.8, "times": [0.0, 0.35, 0.7, 1.6, 1.95, 2.3]},
         {"text": "LENA: Hör du slagen i röret? Det är jag som slår. Gå mot ljudet.", "s": 3.5, "hold": 0.5, "voice": "lena_k1b"},
@@ -177,7 +177,7 @@ def steps():
         {"encounter": [{"at": W(20.0, 0.55), "face": W(19, 1.5), "path": P([(19.6, 1.5), (16.0, 1.5)]), "role": "vaktmastare",
                         "start": "crouch", "time_s": 7}]},
         {"go": P([(8.5, 1.5), (14.0, 1.5)]), "mps": 1.0},
-        {"text": "HÖGTALARNA: ...Ove Lund...", "s": 2.5, "hold": 1.0, "voice": "upprop_02"},
+        {"text": "LENA: De är där nere också... Fortsätt mot slagen.", "s": 2.5, "hold": 1.0, "voice": "lena_k_ocksa"},
         {"go": P([(14.0, 1.5), (19.8, 1.5), (20.8, 2.6)]), "look": W(24, 3.5)},
         # pumprummet: lådorna i hörnet (bakhåll)
         {"turn": W(20.2, 6.0), "s": 1.2},
@@ -187,7 +187,7 @@ def steps():
         {"turn": W(24, 3.5), "s": 1.0},
         {"choose": {"left": {"label": "Smala gången", "branch": "A"}, "right": {"label": "Runt", "branch": "B"},
                     "default": "right", "s": 9, "voice": "lena_kval",
-                    "text": "LENA: Den smala gången går rakt fram. Den andra går runt. Du väljer."}},
+                    "text": "LENA: Vänster är den smala gången. Höger går runt. Båda kommer till trappan."}},
         # korsningen före trappan
         {"turn": W(42.2, 22.6), "s": 1.0},
         # kryparen ligger i korsningens hörn (syns snett framför, tre meter bort) och släpar sig fram
@@ -195,11 +195,11 @@ def steps():
                         "time_s": 13}]},
         {"wait": 3.5},
         {"go": P([(39.0, 21.0), (42.4, 21.0), (42.6, 21.6)]), "look": W(46.5, 21.6)},
-        {"text": "LENA: Luften är bättre uppe vid lastkajen. Fortsätt uppför trappan.", "s": 3.0, "hold": 1.0,
+        {"text": "LENA: Där framme är trappan upp till lastkajen.", "s": 3.0, "hold": 1.0,
          "voice": "lena_k2"},
         {"scare": "knock", "at": W(44.0, 19.9), "y": KAJ_Y + 1.6, "times": [0.0, 0.4, 0.8]},
         {"wait": 2.0},
-        {"end": True, "next": True, "text": "LENA: Vaktrummet ligger på andra sidan ljusgården. Jag sitter där.", "voice": "lena_k3"},
+        {"end": True, "next": True, "text": "LENA: Det där var inte jag. Jag har inte slagit på en stund... Upp, fort!", "voice": "lena_k_intejag"},
     ]
 
 

@@ -161,6 +161,8 @@ def lines():
                 out[sub["voice"]] = sub["text"]
     for b in getattr(mk_skolan, "BRIEF", {}).values():   # pauserna mellan banorna
         out[b["voice"]] = b["text"]
+    for b in getattr(mk_skolan, "CUES", {}).values():    # Lenas reaktioner
+        out[b["voice"]] = b["text"]
     return out
 
 

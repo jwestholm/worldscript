@@ -99,6 +99,8 @@ var _choice_armed := 0      # sidan man klivit ut åt (väntar på att man klive
 var _choice_centred := false # har stått i mitten sedan valet började (den som redan står åt sidan väljer inte)
 var _brief_pending := false # nästa bana börjar med en paus: briefing på radion, tavlan lappas, Enter/handen upp
 var _brief_t := 0.0
+var _brief_said := 0.0
+var _pause_icon: Control = null
 # bild
 var _feed: Control
 var _flash: ColorRect
@@ -127,6 +129,9 @@ const TURN_W := 1.8       # blickens högsta vridfart i gången (rad/s)
 const TURN_ACC := 4.0     # och hur fort vridfarten ändras (rad/s²)
 const LOW_PAD_M := 0.07  # liggande/krypande: så mycket tjockare träffytor
 const NEAR_M := 0.3     # så nära kroppen räknas en sådan träff
+var _cue_done := {}    # Lenas reaktioner som redan sagts på banan
+var _cue_q: Array = []  # [senast, meddelande] som väntar på att radion blir tyst
+var _radio_until := 0.0 # klockan när radions replik är slut
 var _gate := 1.0       # rutten: 1 = går, 0 = står (glider mjukt, inga ryck när den stannar och går igen)
 var _seen_ago := 9.0   # sekunder sedan en vaken zombie senast syntes i bild (hysteres: blicken släpper först efter 1,2 s)
 var _spd := 0.0        # gångfarten just nu (m/s): tar fart och bromsar in före stopp
@@ -225,7 +230,31 @@ func shot(_hit: Dictionary) -> void:
 func _radio(s: Dictionary) -> float:
 	var said := _say(String(s.get("voice", "")))
 	_pop_center(String(s["text"]), "", maxf(float(s.get("s", 2.5)), said + 0.5), 26)
+	_radio_until = _clock + maxf(said, 1.5)
 	return said
+
+
+## Lenas reaktioner (banans "cues": {first_seen, first_charge, first_kill, grabbed: {text, voice, urgent}}): var och
+## en en gång per bana. De väntar tills radion är tyst (högst 5 s, sedan är de för sena), "urgent" avbryter.
+func _cue(name: String) -> void:
+	var cues: Dictionary = data.get("cues", {})
+	if not cues.has(name) or _cue_done.has(name):
+		return
+	_cue_done[name] = true
+	var msg: Dictionary = cues[name]
+	_log("CUE %s" % name)
+	if bool(msg.get("urgent", false)):
+		_radio(msg)
+	else:
+		_cue_q.append([_clock + 5.0, msg])
+
+
+func _cue_step() -> void:
+	if _cue_q.is_empty() or _clock < _radio_until:
+		return
+	var c: Array = _cue_q.pop_front()
+	if _clock <= float(c[0]):
+		_radio(c[1])
 
 
 func _say(voice: String) -> float:
@@ -563,6 +592,7 @@ func _start_crawl(z: Dictionary, slow: bool = true) -> void:
 
 
 func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
+	_cue("first_kill")
 	var rig: Node3D = z["node"]
 	var was_crawl := String(z["state"]) in ["crawl", "trip"]
 	z["state"] = "down"
@@ -603,10 +633,15 @@ func _process(delta: float) -> void:
 				return
 			_begin()
 		"brief":
+			var was := _brief_t
 			_brief_t += delta
+			if was < _brief_said + 0.6 and _brief_t >= _brief_said + 0.6:
+				# Lena har sagt sitt (texten borta): värden tänder duken och visar hålen som ska lappas
+				print("[WS] PATCH light")
 			# Enter (värden skickar KEY ENTER, även när Kinect ser en hand upp); inte de första sekunderna
 			if _brief_t > 2.0 and (Input.is_action_just_pressed("ui_accept") or Input.is_physical_key_pressed(KEY_ENTER)):
 				_brief_pending = false
+				_pause_icon.visible = false
 				print("[WS] RESUME board")
 				_log("BRIEF_END efter %.1f s" % _brief_t)
 				_begin()
@@ -625,6 +660,9 @@ func _process(delta: float) -> void:
 					_dark_step(z)
 					if String(z["state"]) in ["walk", "crawl", "grab"]:
 						near = minf(near, (z["pos"] as Vector2).distance_to(_sp))
+			if _cue_done.has("first_seen") and (near < 5.5 or _eyes_t > 3.0):
+				_cue("first_charge")
+			_cue_step()
 			for i: int in range(_later.size() - 1, -1, -1):
 				var lt: Array = _later[i]
 				if _clock >= float(lt[0]):
@@ -647,10 +685,13 @@ func _brief_start() -> void:
 		_black.color.a = 1.0
 	print("[WS] PAUSE board")
 	_log("BRIEF bana %d" % [_level + 1])
+	_pause_icon.visible = true
+	_brief_said = 0.0
 	var b: Dictionary = data.get("brief", {})
 	if b.has("text"):
 		var said := _say(String(b.get("voice", "")))
-		_pop_center(String(b["text"]), "", maxf(float(b.get("s", 12.0)), said + 0.5), 26)
+		_brief_said = maxf(said, 3.0)
+		_pop_center(String(b["text"]), "", _brief_said + 0.4, 26)
 
 
 func _begin() -> void:
@@ -670,6 +711,8 @@ func _begin() -> void:
 	_down = 0.0
 	_eyes_t = 0.0
 	_gate = 1.0
+	_cue_done = {}
+	_cue_q = []
 	_seen_ago = 9.0
 	_tw = 0.0
 	_spd = 0.0
@@ -760,6 +803,8 @@ func _run_steps(delta: float) -> void:
 	# Hysteres: en zombie som glider ut i bildkanten en stund (den går, man kikar) räknas som kvar i 1,2 s; annars
 	# blev det stopp-gå-stopp och blicken ryckte (30/12).
 	_seen_ago = 0.0 if _enemy_in_view() else _seen_ago + delta
+	if _seen_ago == 0.0:
+		_cue("first_seen")
 	var eyes := _seen_ago < 1.2
 	_eyes_t = _eyes_t + delta if eyes else 0.0
 	var moving := s.has("go") or s.has("turn")
@@ -1734,6 +1779,7 @@ func _grab(z: Dictionary) -> void:
 	var rig: Node3D = z["node"]
 	z["crawling"] = String(z["state"]) == "crawl"
 	z["state"] = "grab"
+	_cue("grabbed")
 	z["t"] = 1.1
 	z["grabbed"] = true
 	rig.call("set_anim", "grab", 0.0)
@@ -1962,6 +2008,22 @@ func _build_ui() -> void:
 	_meter_fill = ColorRect.new()
 	_meter_fill.color = Color(0.95, 0.85, 0.3, 0.85)
 	_meter.add_child(_meter_fill)
+	# pausen mellan banorna: två feta streck uppe till höger (som skanningens pausikon)
+	_pause_icon = Control.new()
+	_pause_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pause_icon.visible = false
+	add_child(_pause_icon)
+	for k: int in 2:
+		var bar := ColorRect.new()
+		bar.color = Color(0.92, 0.92, 0.92, 0.9)
+		bar.anchor_left = 1.0
+		bar.anchor_right = 1.0
+		bar.offset_left = -78.0 + k * 30.0
+		bar.offset_right = bar.offset_left + 16.0
+		bar.offset_top = 28.0
+		bar.offset_bottom = 82.0
+		_pause_icon.add_child(bar)
 
 
 func _label(size: int) -> Label:
