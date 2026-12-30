@@ -651,6 +651,17 @@ func _run_steps(delta: float) -> void:
 	var s: Dictionary = _steps[_si]
 	# en zombie anfaller (utanför sitt möte, t.ex. väckt av ett skott): man stannar och vänder sig mot den
 	var th := _threat()
+	if not th.is_empty():
+		# kommer den inte närmare på 5 s (fast bakom en vägg eller en möbel) går man vidare: rutten får aldrig stå still
+		var dth := (th["pos"] as Vector2).distance_to(_sp)
+		if dth < float(th.get("threat_best", 1e9)) - 0.3:
+			th["threat_best"] = dth
+			th["threat_t"] = 0.0
+		th["threat_t"] = float(th.get("threat_t", 0.0)) + delta
+		if float(th["threat_t"]) > 5.0:
+			th["chase"] = false
+			_log("THREAT_GIVEUP zombie/%d" % zombies.find(th))
+			th = {}
 	if not th.is_empty() and (s.has("go") or s.has("turn") or s.has("wait")):
 		var tp: Vector2 = th["pos"]
 		var want := atan2(tp.x - _sp.x, tp.y - _sp.y)

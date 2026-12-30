@@ -55,7 +55,7 @@
   "kind": "zombie",
   "move_mps": 1.25,
   "time_s": 8,
-  "body_hits": 2,
+  "body_hits": 1,
   "peek_m": 0.7,
   "peek_deg": 7,
   "grab_m": 0.9,

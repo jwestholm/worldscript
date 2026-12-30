@@ -107,9 +107,8 @@ Zombierna är vuxna: vaktmästaren, lärare, personal, kunder, vakter, sjukhuspe
   | Zon | Verkan |
   |---|---|
   | Huvud | dör direkt |
-  | Kropp | 2 träffar fäller (3 på "tunga" zombier, svår bana). Varje träff ger en tydlig knuff bakåt. |
-  | Ben | faller och kryper i en fjärdedel av farten. Räknas som en träff. Nästa träff fäller. |
-  | Arm | armen lossnar, zombien går vidare. Räknas som en kroppsträff. |
+  | Kropp | 1 träff fäller (Jimmy 30 december, på riktiga banan: en träff måste räcka; `body_hits`). |
+  | Ben, arm | fäller också (med `body_hits` 2: benet fäller till krypande, armen lossnar). |
 
 - **När zombien når fram:** den greppar dig, bilden blir röd och skakar, och du förlorar ett liv. Sedan raglar den
   bakåt ett par meter och kommer igen, först långsamt (man hinner skjuta) och utan att rusa igen på 2,6 s. Du har 3 liv.
