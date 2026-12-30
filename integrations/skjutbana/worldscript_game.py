@@ -144,7 +144,9 @@ class WorldScriptGame:
             # långsammare svep och större marginal vid randens kant än PANG: fler belysta bilder per punkt och färre
             # falska rader i randens kant (NATTRONDEN 2026-12-30: rader av 0,07-blobbar i samma höjd trängde undan hålet)
             self.illum_scan_s = float(self._opt("scan_s", "1.0"))
-            self.illum_scan_band = float(self._opt("scan_band", "0.85"))
+            # randen högre än spelytan (1,3): mitt i svepet är hela ytan grå på en gång, så varje punkt ända ut i
+            # kanterna får flera belysta bilder (30/12: låga krypare vid nederkanten var svåra att hitta)
+            self.illum_scan_band = float(self._opt("scan_band", "1.3"))
             self.illum_level = int(self._opt("scan_level", "200"))
             self.illum_select_margin = float(self._opt("scan_margin", "0.08"))
             self.scan_min_dark = float(self._opt("scan_min_dark", "0.09"))
@@ -685,7 +687,7 @@ class WorldScriptGame:
         if on.size == 0:
             return None
         lv = 0.6 * float(np.median(on))
-        lit = cv2.erode(((old > lv) & (new > lv)).astype(np.uint8), np.ones((25, 25), np.uint8)).astype(bool)
+        lit = cv2.erode(((old > lv) & (new > lv)).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
         if lit.sum() < 1000:
             return None
         r = cv2.GaussianBlur(new.astype(np.float32), (0, 0), 1.2) / np.maximum(cv2.GaussianBlur(old.astype(np.float32), (0, 0), 1.2), 1.0)
@@ -873,8 +875,9 @@ class WorldScriptGame:
         x, y, w, h = (int(round(v)) for v in r)
         seed = int((self._shot or {}).get("peak", 0.0) * 1000)
         rnd = random.Random(seed * 7919 + pygame.time.get_ticks() // 50)
-        screen.fill((10, 14, 10), (x, y, w, h))
-        hue = random.Random(seed).choice(((90, 200, 110), (150, 210, 160), (200, 190, 120), (140, 170, 220)))
+        # grått med ljusa och mörka linjer (inte svart: ett svart parti på duken döljer hål där)
+        screen.fill((150, 150, 150), (x, y, w, h))
+        hue = random.Random(seed).choice(((215, 215, 215), (200, 205, 210), (210, 205, 195), (95, 95, 95)))
         for _ in range(26):
             yy = y + rnd.randrange(max(1, h))
             xx = x + rnd.randrange(max(1, w))
