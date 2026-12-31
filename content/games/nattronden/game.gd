@@ -285,7 +285,7 @@ func _radio(s: Dictionary) -> float:
 	if String(s.get("cams", "")) == "off":
 		_cams_off() # hon säger att hon inte ser en längre: kamerorna slutar blinka
 	var said := _say(String(s.get("voice", "")))
-	_pop_center(String(s["text"]), "", maxf(float(s.get("s", 2.5)), said + 0.5), 26)
+	_subtitles(String(s["text"]), said, maxf(float(s.get("s", 2.5)), said + 0.5), 26)
 	_radio_until = _clock + maxf(said, 1.5)
 	return said
 
@@ -5572,6 +5572,56 @@ func _hurt() -> void:
 	var tw := _flash.create_tween()
 	tw.tween_property(_flash, "color:a", 0.45, 0.06)
 	tw.tween_property(_flash, "color:a", 0.0, 0.9)
+
+
+## Radions undertext i delar, en eller två meningar i taget i takt med rösten (längden efter antalet tecken), som i en
+## film. Hela repliken på en gång täckte halva bilden på projektorn (pilotens genomgång var fem rader över staden).
+const SUB_CHARS := 95
+var _sub_tw: Tween = null
+
+
+func _subtitles(text: String, said: float, hold: float, font: int) -> void:
+	if _sub_tw != null and _sub_tw.is_valid():
+		_sub_tw.kill()
+	_sub_tw = null
+	var head := ""
+	var body := text
+	var k := text.find("): ")
+	if k > 0 and k < 40:
+		head = text.substr(0, k + 3)
+		body = text.substr(k + 3)
+	var sentences: Array[String] = []
+	var start := 0
+	for i: int in body.length():
+		var ch := body[i]
+		if (ch == "." or ch == "!" or ch == "?") and i + 1 < body.length() and body[i + 1] == " ":
+			sentences.append(body.substr(start, i + 1 - start))
+			start = i + 2
+	if start < body.length():
+		sentences.append(body.substr(start))
+	var parts: Array[String] = []
+	var cur := ""
+	for snt: String in sentences:
+		if cur != "" and cur.length() + 1 + snt.length() > SUB_CHARS:
+			parts.append(cur)
+			cur = snt
+		else:
+			cur = snt if cur == "" else cur + " " + snt
+	if cur != "":
+		parts.append(cur)
+	if parts.size() <= 1 or said <= 0.0:
+		_pop_center(text, "", hold, font)
+		return
+	var total := 0
+	for p: String in parts:
+		total += p.length()
+	_sub_tw = create_tween()
+	for j: int in parts.size():
+		var dur := said * float(parts[j].length()) / float(total)
+		var last := j == parts.size() - 1
+		_sub_tw.tween_callback(_pop_center.bind(head + parts[j], "", maxf(hold - said, 0.0) + dur if last else dur + 0.4, font))
+		if not last:
+			_sub_tw.tween_interval(dur)
 
 
 func _pop_center(title: String, sub: String, hold: float = 1.8, font: int = 34) -> void:
