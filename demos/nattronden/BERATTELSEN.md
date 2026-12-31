@@ -4,12 +4,12 @@ Spelet visar ingen text utom radions repliker, så allt berättas genom röstern
 
 ## Läget
 
-- För två år sedan slutade Norrbacka svara. Ingen kom ut, och ingen som åkte in kom tillbaka. Alla trodde att det
-  inte fanns någon kvar. Skolans skick visar hur länge sedan det var.
-- I förrgår kom ett anrop. Det var **Lena**, som var väktare i Gallerian. Hon har klarat sig i vaktrummet där i två
-  år. Gallerian har ström från reservaggregatet, och hon kommer åt kamerorna.
+- För två månader sedan slutade Norrbacka svara. Ingen kom ut, och ingen som åkte in kom tillbaka. Alla trodde att det
+  inte fanns någon kvar.
+- I förrgår kom ett anrop. Det var **Lena**, som var väktare i Gallerian. Hon har klarat sig i vaktrummet där sedan dess. Gallerian har ström från reservaggregatet, och hon kommer åt kamerorna. Dieseln tar slut i natt,
+  därför ropade hon på hjälp nu.
 - Spelaren har ingen röst och inget namn. Hen flygs in med helikopter för att ta sig till Lena och få ut henne.
-- Vad som hände för två år sedan förklaras aldrig.
+- Vad som hände för två månader sedan förklaras aldrig.
 
 ## Kartan
 
@@ -22,8 +22,8 @@ Spelet visar ingen text utom radions repliker, så allt berättas genom röstern
 
 ## Intro: helikoptern
 
-- Man flyger in och cirklar över skolan medan piloten gör genomgången i headsetet: två års tystnad, och sedan
-  anropet.
+- Man flyger in och cirklar över skolan medan piloten gör genomgången i headsetet: två månaders tystnad, ingen som åkt in
+  har kommit ut, och sedan anropet. Dieseln tar slut i natt.
 - "Där borta, bakom parken, det är Gallerian": just då ligger Gallerian bakom skolan i bild. Det är fullt av dem
   runt hela huset, så de kan inte landa där.
 - Piloten kan inte landa vid skolan heller: "Du får fira dig ner. In genom skolan, hon kontaktar dig på radion."
@@ -38,7 +38,7 @@ Spelet visar ingen text utom radions repliker, så allt berättas genom röstern
 - Lena hör av sig: "Hallå? Hör du mig? Det är Lena." Parken är full av dem, så vägen går genom skolan till köket.
   Där leder en lucka ner i kulverten, som går under parken.
 - Genom köksfönstret ser man skolgården full av dem. Lena säger åt en att vara stilla och inte skjuta.
-- **Mamman och Emma:** de har också klarat sig i två år. I kväll gick mamman till skolan för att leta mat. Långt
+- **Mamman och Emma:** de har också klarat sig sedan dess. I kväll gick mamman till skolan för att leta mat. Långt
   inne i skolan ropar hon efter sin dotter Emma. Senare skriker hon på hjälp, och
   till sist skriker hon och tystnar.
 - I lärarrummet viskar någon bakom en dörr: "Gå härifrån... de hör dig."
@@ -68,4 +68,4 @@ Spelet visar ingen text utom radions repliker, så allt berättas genom röstern
 - Hur många fler har klarat sig utan att höras av? Mannen i kyrkans källare, kvinnan med barnen och Emma tyder
   på det.
 - Ska helikoptern hämta dem på taket, och klarar sig de fyra i kyrkans källare?
-- Vad hände för två år sedan?
+- Vad hände för två månader sedan?

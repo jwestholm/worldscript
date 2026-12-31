@@ -390,7 +390,7 @@
      "radio"
     ]
    ],
-   "text": "[exhales, shaky] Du klarade dig ut... Andas. Andas bara. [tired] Jag sitter i vaktrummet i Gallerian, på andra sidan parken. Följ värmerören hela vägen hit. Säg till när du är redo."
+   "text": "[exhales, shaky] Du klarade dig ut... Andas. Andas bara. [tired] Jag sitter i vaktrummet i Gallerian, på andra sidan parken. Följ värmerören hela vägen hit. Räck upp handen när du är redo."
   },
   {
    "id": "lena_brief_3",
@@ -401,7 +401,7 @@
      "radio"
     ]
    ],
-   "text": "[low, tense] Du är under Gallerian nu. Genom lagret... sen ut i ljusgården. Jag sitter på andra sidan. Jag öppnar när jag ser dig. [exhales] Säg till när du är redo."
+   "text": "[low, tense] Du är under Gallerian nu. Genom lagret... sen ut i ljusgården. Jag sitter på andra sidan. Jag öppnar när jag ser dig. [exhales] Räck upp handen när du är redo."
   },
   {
    "id": "lena_sett",
@@ -730,7 +730,7 @@
      "radio"
     ]
    ],
-   "text": "[shouting over the rotor noise] Hör du mig? Bra. [tense] Lyssna nu, jag säger det bara en gång. Norrbacka har varit tyst i två år. Vi trodde att alla var borta. [pause] Men i förrgår... fick vi ett anrop. En kvinna. Lena. [tense] Hon har klarat sig i vaktrummet i Gallerian.",
+   "text": "[shouting over the rotor noise] Hör du mig? Bra. [tense] Lyssna nu, jag säger det bara en gång. Norrbacka har varit tyst i två månader. Ingen som har åkt in har kommit ut. [pause] Men i förrgår... fick vi ett anrop. En kvinna. Lena. Hon har klarat sig i vaktrummet i Gallerian. [urgent] Dieseln till aggregatet tar slut i natt.",
    "settings": {
     "stability": 0.5
    }
@@ -758,7 +758,7 @@
      "radio"
     ]
    ],
-   "text": "[shouting] Jag kan inte landa här! Du får fira dig ner! [urgent] In genom skolan... hon kontaktar dig på radion! Gå, gå!",
+   "text": "[shouting, alarmed] Nej... de reser på sig! Jag kan inte sätta ner den! [urgent] Repet är ute, fira dig ner! In genom skolan, fort... innan de är vid dörren!",
    "settings": {
     "stability": 0.0
    }
@@ -829,6 +829,34 @@
     "stability": 0.0
    },
    "text": "[shouting, furious] Vad i helvete gör du?! [panicked] Skjut inte på helikoptern, din idiot!"
+  },
+  {
+   "id": "lena_vanta",
+   "voice": "lena",
+   "seed": 650,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "settings": {
+    "stability": 0.0
+   },
+   "text": "[urgent whisper] Vänta! [scared] Skjut inte nu... [whispering] de står precis utanför fönstren."
+  },
+  {
+   "id": "lena_hangt",
+   "voice": "lena",
+   "seed": 651,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "settings": {
+    "stability": 0.0
+   },
+   "text": "[whispering, tired] Lyssna inte på den. [sighs] Den har hängt sig... samma femton minuter, sen den natten."
   }
  ]
 }

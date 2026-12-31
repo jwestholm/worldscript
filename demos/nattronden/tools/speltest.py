@@ -103,6 +103,17 @@ def main():
                 hf = os.environ.get("NR_HOLD_FIRE", "")
                 if hf and " STEP " in ln:
                     hold_fire = ln.rstrip().endswith(" " + hf)
+                # NR_HOLD_ON="början|slut": håll elden från loggraden med "början" till den med "slut" (som en
+                # spelare som lyder Lena: "SAY lena_vanta|HUSH ")
+                ho = os.environ.get("NR_HOLD_ON", "")
+                if ho and "|" in ho:
+                    h0, h1 = ho.split("|", 1)
+                    if h0 in ln:
+                        hold_fire = True
+                        print(f"{now - t0:6.1f} håller elden")
+                    elif h1 in ln and hold_fire:
+                        hold_fire = False
+                        print(f"{now - t0:6.1f} skjuter igen")
                 if " BRIEF bana" in ln:
                     enter_at = now + float(os.environ.get("NR_PAUSE_S", "3"))  # pausen mellan banorna: "Enter" efter en stund (NR_PAUSE_S)
                 if " END " in ln:
@@ -127,6 +138,8 @@ def main():
                 regions = {}
                 for i in range(n):
                     rid, x, y, w, h = f[5 + 5 * i: 10 + 5 * i]
+                    if not rid.startswith("zombie/"):
+                        continue  # (introts "helikopter" är hela bilden: inget mål för boten)
                     regions[rid] = (int(x), int(y), int(w), int(h))
                     seen.setdefault(rid, now)
             elif ln.startswith("Project FPS") or ln.startswith("  frame ") or ln.startswith("BREAK ") or ln.startswith("AUDIO "):

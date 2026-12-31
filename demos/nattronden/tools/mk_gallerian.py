@@ -217,6 +217,8 @@ def steps():
         {"go": P([(18.4, 4.0), (21.4, 4.0), (22.8, 4.0), (25.0, 4.0)]), "look": W(32, 4)},
         {"text": "HÖGTALARNA: ...Kära kunder. Gallerian stänger om femton minuter. Välkommen åter...", "s": 5.5, "hold": 1.0,
          "voice": "upprop_03", "alt": [{"flag": "power_out", "skip": True}]},   # ingen ström: högtalarna tiger
+        {"text": "LENA: Lyssna inte på den. Den har hängt sig... samma femton minuter, sen den natten.", "s": 3.0, "hold": 0.3,
+         "voice": "lena_hangt", "alt": [{"flag": "power_out", "skip": True}]},
         {"scare": "flicker", "at": W(30, 4), "s": 1.2},
         # bakom en dörr i servicegången: Emma, som gömt sig, ringer sin mamma (31/12, ElevenLabs)
         {"cry": "emma_telefon", "at": W(28.0, 6.0), "unit_m": 8, "db": 0},   # Emma: mamman som ropade i skolan

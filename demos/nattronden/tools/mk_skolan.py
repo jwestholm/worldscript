@@ -324,6 +324,71 @@ def _wav_s(vid, default=4.0):
         return default
 
 
+def grounds():
+    """Skolgården runt skolan (bara utseende, ingen fysik): asfalt runt huset och på gården framför entrén, vägen och
+    cykelbanan västerut mot parken och Gallerian, parkeringen, träd längs vägen, häckar, lekparken söder om huset,
+    skylten vid entrén. Häckar och träd längs världens kant så att markrutan inte syns uppifrån."""
+    import random
+    rnd = random.Random(31)
+
+    def w(x, z):
+        return [round(x + 20.0, 2), round(z + 20.0, 2)]
+    road = [w(-14, 17), w(-48, 14), w(-95, 7)]
+    bike = [w(-12, 29), w(-48, 26), w(-95, 19)]
+    trees, bushes = [], []
+    for (a, b) in ((road[0], road[1]), (road[1], road[2])):        # trädrad mellan vägen och cykelbanan
+        ax, az, bx, bz = a[0], a[1] + 6.0, b[0], b[1] + 6.0
+        n = int(abs(bx - ax) / 9.0)
+        for i in range(n):
+            u = (i + 0.5) / n
+            trees.append([round(ax + (bx - ax) * u + rnd.uniform(-1, 1), 2), round(az + (bz - az) * u + rnd.uniform(-0.6, 0.6), 2),
+                          round(rnd.uniform(0.8, 1.25), 2)])
+    for i in range(16):                                         # dungen öster om huset och vid lekparken
+        trees.append([round(rnd.uniform(70, 106), 2), round(rnd.uniform(-10, 70), 2), round(rnd.uniform(0.8, 1.4), 2)])
+    for i in range(9):
+        trees.append([round(rnd.uniform(-2, 40), 2), round(rnd.uniform(-14, -4), 2), round(rnd.uniform(0.8, 1.3), 2)])
+    # häckar längs asfaltens kant (öppningar för vägen, cykelbanan och lekparken)
+    def hedge(x0, z0, x1, z1, gaps=()):
+        n = int(max(abs(x1 - x0), abs(z1 - z0)) / 1.6)
+        for i in range(n + 1):
+            u = i / max(n, 1)
+            x, z = x0 + (x1 - x0) * u, z0 + (z1 - z0) * u
+            if any(g[0] <= (x if abs(x1 - x0) > abs(z1 - z0) else z) <= g[1] for g in gaps):
+                continue
+            bushes.append([round(x + rnd.uniform(-0.3, 0.3), 2), round(z + rnd.uniform(-0.3, 0.3), 2), round(rnd.uniform(0.8, 1.3), 2)])
+    hedge(5.0, 72.5, 71.5, 72.5)                                 # norr om gården
+    hedge(71.5, 21.0, 71.5, 72.5)                                # öster
+    hedge(5.0, 21.0, 71.5, 21.0, gaps=((16.0, 38.0),))           # söder (öppning mot lekparken)
+    hedge(5.0, 21.0, 5.0, 72.5, gaps=((31.0, 51.0),))            # väster (vägen och cykelbanan in)
+    # världens kant (markrutan -20..110): buskar och träd tätt, utom där vägen och cykelbanan går ut
+    for i in range(70):
+        u = i / 69.0
+        x = -20.0 + 130.0 * u
+        for z in (-20.0, 110.0):
+            bushes.append([round(x + rnd.uniform(-1.5, 1.5), 2), round(z + rnd.uniform(-2.0, 2.0), 2), round(rnd.uniform(1.0, 1.8), 2)])
+        zz = -20.0 + 130.0 * u
+        for x2 in (-20.0, 110.0):
+            if x2 < 0 and 18.0 < zz < 50.0:
+                continue
+            bushes.append([round(x2 + rnd.uniform(-2.0, 2.0), 2), round(zz + rnd.uniform(-1.5, 1.5), 2), round(rnd.uniform(1.0, 1.8), 2)])
+        if i % 3 == 0:
+            for z in (-23.0, 113.0):
+                trees.append([round(x + rnd.uniform(-2, 2), 2), round(z + rnd.uniform(-2, 2), 2), round(rnd.uniform(0.9, 1.4), 2)])
+            if not 14.0 < zz < 54.0:
+                trees.append([round(-23.0 + rnd.uniform(-2, 2), 2), round(zz, 2), round(rnd.uniform(0.9, 1.4), 2)])
+            trees.append([round(113.0 + rnd.uniform(-2, 2), 2), round(zz, 2), round(rnd.uniform(0.9, 1.4), 2)])
+    return {
+        "lawn": [-20.0, -20.0, 110.0, 110.0],
+        "asphalt": [w(-14, 3) + w(50, 52)],
+        "roads": [[road, 7.0, "asphalt"], [bike, 3.0, "bike"], [[w(-24, 15.5), w(-24, 3)], 6.0, "asphalt"]],
+        "parking": w(-36, -10) + w(-16, 4), "cars": 5,
+        "trees": trees, "bushes": bushes,
+        "playground": w(14, -9) + [0.0],
+        "sign": w(-1.6, 20.2) + [-115.0, "NORRBACKA SKOLA"],   # i bild när man landat och går mot entrén
+        "lamps": [w(-30, 20.5), w(-52, 17.5), w(-74, 14.5)],
+    }
+
+
 def intro():
     """Helikoptern kommer in över staden, cirklar över skolan (dörren mot skolan) medan piloten gör genomgången,
     sjunker och svävar över skolgården; man firar ner sig och snurrar ett varv; den lyfter och försvinner västerut."""
@@ -413,21 +478,30 @@ def intro():
         "hold": [round(r0 - 0.05, 2)], "land": land, "face": face, "sound": "heli", "rope_sound": "rope",
         "lines": [
             [t_b1, "pilot_brief_1", "PILOTEN (radion): Hör du mig? Bra. Lyssna nu, jag säger det bara en gång. Norrbacka "
-                   "har varit tyst i två år. Vi trodde att alla var borta. Men i förrgår fick vi ett anrop. En kvinna, "
-                   "Lena. Hon har klarat sig i vaktrummet i Gallerian."],
+                   "har varit tyst i två månader. Ingen som har åkt in har kommit ut. Men i förrgår fick vi ett anrop. En "
+                   "kvinna, Lena. Hon har klarat sig i vaktrummet i Gallerian. Dieseln till aggregatet tar slut i natt."],
             [round(t_b2, 2), "pilot_brief_2", "PILOTEN (radion): Ditt uppdrag är att ta dig dit och få ut henne. Där "
                    "borta, bakom parken, det är Gallerian. Vi kan inte landa där, det är fullt av dem runt hela huset. "
                    "Vi släpper dig vid gamla skolan."],
-            [round(t_ner, 2), "pilot_ner", "PILOTEN (radion): Jag kan inte landa här! Du får fira dig ner! In genom "
-                   "skolan, hon kontaktar dig på radion. Gå, gå!"],
+            [round(t_ner, 2), "pilot_ner", "PILOTEN (radion): Nej... de reser på sig! Jag kan inte sätta ner den! Repet är "
+                   "ute, fira dig ner! In genom skolan, fort, innan de är vid dörren!"],
             [round(t_b3, 2), "pilot_3", "PILOTEN (radion): Jag kan inte stanna här! Lycka till där nere!"],
         ],
         # rörelser i mörkret: bakom skolan (syns från cirkeln) och i skolgårdens kant (syns när man snurrar)
         "walkers": [[W(47.5, 14), W(46.5, 34), "personal"], [W(50, 30), W(46.0, 18), "kund"],
                     [W(53, 22), W(48, 40), "vaktmastare"], [W(-14, 3), W(-9, 9), "kund"], [W(-16, 30), W(-12, 25), "personal"]],
+        # skolgården vaknar när helikoptern sjunker ("de reser på sig"): ur mörkret mot landningsplatsen, stannar
+        # några meter ifrån (inte mellan landningen och dörren). [från, till, start_s, gångtid_s, roll]
+        "grounds": grounds(),
+        "rush": [[W(-27, 4), W(-14.5, 11.5), round(th - 4.0, 2), 15.0, "kund"],
+                 [W(-30, 19), W(-15.5, 17.5), round(th - 3.2, 2), 14.0, "personal"],
+                 [W(-25, 33), W(-13.5, 23.5), round(th - 2.5, 2), 14.5, "vaktmastare"],
+                 [W(-21, -2), W(-11.5, 9.0), round(th - 1.5, 2), 13.0, "larare"],
+                 [W(-33, 11), W(-17.5, 14.0), round(th - 0.5, 2), 16.0, "kund"]],
         "skyline": {"center": [cx, cz], "forest": [105, 200], "trees": 420, "r": [215, 430], "n": 95,
                     "city_deg": [35, 165], "church": [120, 255, 52], "seed": 11,
                     # vägen till Gallerian: bakom skolan just när piloten säger "där borta, bakom parken"
+                    "moon": [round((town_deg + 38.0) % 360.0, 1), 21.0], "cloud_y": 190,
                     "town": {"deg": round(town_deg, 1), "w_deg": 24, "mall_r": 300, "park": [72, 236], "park_w": 120,
                              "park_trees": 46, "horde": 360}},
     }
@@ -436,12 +510,15 @@ def intro():
 def steps():
     return [
         {"intro": intro()},
-        {"go": P([(0.8, 17), (3.6, 17)]), "mps": 0.9},
+        # Lena hör av sig när man har landat; man smyger fram och in medan hon pratar (stod man kvar i dörröppningen
+        # lyste dörrbladen som två vita pelare på projektorn, och "gå in" kom när man redan var inne)
         {"text": "LENA (radion): Hallå? Hör du mig? Det är Lena, jag ser dig på kamerorna. Gå inte över parken, där är fullt "
-                 "av dem. Gå genom skolan, till köket längst in. Gå in.", "s": 4.0, "hold": 2.0, "voice": "lena_hej"},
+                 "av dem. Gå genom skolan, till köket längst in. Gå in.", "s": 4.0, "voice": "lena_hej", "nowait": True},
+        {"go": P([(0.8, 17), (6.6, 17)]), "mps": 0.5},
+        {"quiet": True},
         # en mamma ropar efter sin dotter långt inne i skolan (31/12, ElevenLabs): rösterna berättar, ingen text
         {"cry": "kv_emma", "at": W(18, 36), "unit_m": 25, "db": 2},
-        {"go": P([(3.6, 17), (8.6, 17)])},
+        {"go": P([(6.6, 17), (8.6, 17)])},
         {"scare": "push", "at": W(8.6, 12.4), "to": W(8.6, 14.5), "energy": 80, "impulse": 9, "y": 1.2},
         {"turn": W(8.6, 12.5), "s": 0.6},
         {"wait": 1.2},
@@ -510,6 +587,9 @@ def steps():
         # köket: den sista kommer bakom det höga skåpet (skjut skåpet så att det välter över den)
         {"encounter": [{"at": W(14.05, 36.7), "face": W(20, 37.5), "path": P([(14.6, 37.4), (16.6, 37.0)]), "role": "kund",
                         "start": "crouch", "time_s": 8}]},
+        # (31/12) Lena varnar innan fönstren syns: utan varning sköt alla (också boten) på flocken genom glaset
+        {"text": "LENA: Vänta! Skjut inte nu... de står precis utanför fönstren.", "s": 3.0, "hold": 0.3,
+         "voice": "lena_vanta"},
         {"go": P([(20.5, 36.0), (17.0, 37.6)]), "look": W(15.4, 38.7)},
         # genom köksfönstret: torget, och de som står där
         {"turn": W(15.6, 41.0), "s": 1.3},
@@ -596,10 +676,10 @@ CUES = {
 BRIEF = {
     2: {"voice": "lena_brief_2", "s": 14.0,
         "text": "LENA (radion): Du klarade dig ut. Andas. Jag sitter i vaktrummet i Gallerian, på andra sidan parken. "
-                "Följ värmerören hela vägen hit. Säg till när du är redo."},
+                "Följ värmerören hela vägen hit. Räck upp handen när du är redo."},
     3: {"voice": "lena_brief_3", "s": 14.0,
         "text": "LENA (radion): Du är under Gallerian nu. Genom lagret, sen ut i ljusgården. Jag sitter på andra "
-                "sidan, jag öppnar när jag ser dig. Säg till när du är redo."},
+                "sidan, jag öppnar när jag ser dig. Räck upp handen när du är redo."},
 }
 
 
@@ -617,7 +697,7 @@ def demo():
         "range": {"wall_distance_m": 6.3, "screen_w_cm": 90, "screen_h_cm": 70, "screen_bottom_cm": 105, "eye_cm": 165,
                   "scale": SCALE, "view_m": VIEW_M, "screen_on_floor": True, "screen_bottom_m": 1.4,
                   "_note": "skjutbanans mått; scale 0,8 och view_m 0,68: ca 56 grader brett och duken bara 0,72 m bred i världen, så att den går genom dörrarna utan att skära väggarna (kameran står 0,68 m bakom); screen_bottom_m 1,4: horisonten mitt i bilden"},
-        "views": [{"name": "Entré", "screen": st[1]["go"][0], "toward": st[1]["go"][1]}],
+        "views": [{"name": "Entré", "screen": st[2]["go"][0], "toward": st[2]["go"][1]}],
         "game": "res://content/games/nattronden/game.gd",
         "game_data": {"title": "NATTRONDEN", "subtitle": "Bana 1: Norrbacka skola", "lives": 3, "kind": "zombie",
                       "move_mps": 1.25, "time_s": 8, "body_hits": 1, "peek_m": 0.7, "peek_deg": 7, "grab_m": GRAB_M, "voice_dir": "res://demos/nattronden/audio/",

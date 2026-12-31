@@ -353,6 +353,13 @@ var _heli_jolt := 0.0           # träffad: den kränger till och skakar
 var _intro_react := ""          # pilotens svar på ett skott (när radion är tyst)
 var _intro_shots := 0
 var _intro_exp := 0.0
+var _intro_sky: Node3D = null
+var _beam: MeshInstance3D = null      # strålkastarens kägla i luften
+var _wash: CPUParticles3D = null      # rotorvinden: damm och löv under helikoptern
+var _neon: Label3D = null
+var _neon_l: OmniLight3D = null
+var _exp_tw: Tween = null
+var _react_done := {}
 const HELI_SEAT := Vector3(0.1, 0.35, 0.15)   # ögat inne i kabinen, vid den öppna dörren (höger sida)
 const HELI_DOOR := Vector3(1.15, -0.05, 0.15)  # dörrkanten där man kliver ut
 const HELI_ANCHOR := Vector3(1.0, 1.0, -0.25)  # där repet sitter fast
@@ -367,9 +374,11 @@ func _intro_step(d: Dictionary, delta: float, first: bool) -> bool:
 	var lines: Array = d.get("lines", [])
 	var talking := _voice != null and _voice.playing
 	if _intro_react != "" and not talking:
-		_radio({"voice": _intro_react, "text": String(INTRO_REACT.get(_intro_react, "")), "s": 2.5})
+		if not _react_done.has(_intro_react):
+			_react_done[_intro_react] = true
+			_radio({"voice": _intro_react, "text": String(INTRO_REACT.get(_intro_react, "")), "s": 2.5})
+			talking = true
 		_intro_react = ""
-		talking = true
 	if _intro_li < lines.size() and _it >= float((lines[_intro_li] as Array)[0]) and not talking:
 		var ln: Array = lines[_intro_li]
 		_radio({"voice": String(ln[1]), "text": String(ln[2]), "s": 2.5})
@@ -491,14 +500,22 @@ func _intro_next() -> bool:
 
 func _intro_begin(d: Dictionary) -> void:
 	_intro = d
+	_react_done = {}
+	_intro_far = 0.0
 	_it = 0.0
 	_intro_li = 0
 	_landed = false
 	_log("INTRO")
 	_heli = _heli_build()
 	_root.add_child(_heli)
+	_beam = _beam_build()
+	_heli_spot.add_child(_beam)
+	_wash = _wash_build()
+	_root.add_child(_wash)
 	# natten uppifrån är för mörk på en projektor: ljusare bild under introt (som en filmkamera i mörker)
 	var env: Variant = main.get("env")
+	if _exp_tw != null and _exp_tw.is_valid():
+		_exp_tw.kill()
 	if env is Environment:
 		_intro_exp = (env as Environment).tonemap_exposure
 		(env as Environment).tonemap_exposure = _intro_exp * float(d.get("exposure", 2.6))
@@ -508,9 +525,14 @@ func _intro_begin(d: Dictionary) -> void:
 		_intro_torch = (tn as Node3D).visible
 		(tn as Node3D).visible = false
 	if d.has("skyline"):
-		_root.add_child(_skyline_build(d["skyline"] as Dictionary))
+		_intro_sky = _skyline_build(d["skyline"] as Dictionary)
+		_root.add_child(_intro_sky)
 	for w: Array in d.get("walkers", []):
 		_figure(_v2(w[0]), _v2(w[1]), float(d.get("s", 40.0)) + 6.0, String(w[2]) if w.size() > 2 else "kund")
+	# skolgården vaknar när helikoptern sjunker: de står i mörkret och går sedan mot landningsplatsen (och stannar
+	# några meter ifrån, så man hinner in). [från, till, start_s, gångtid_s, roll]
+	for w: Array in d.get("rush", []):
+		_figure(_v2(w[0]), _v2(w[1]), float(w[3]), String(w[4]), float(w[2]), 40.0)
 	var dir := String(data.get("voice_dir", ""))
 	_heli_snd = AudioStreamPlayer3D.new()
 	_heli_snd.stream = _loop_wav(dir.path_join(String(d.get("sound", "heli")) + ".wav"))
@@ -620,6 +642,21 @@ func _heli_update(d: Dictionary, delta: float) -> void:
 		if absf(sd.y) < 0.999:
 			_heli_spot.look_at(gt, Vector3.UP)
 		_heli_spot.light_energy = 9.0 * (1.0 - smoothstep(r1 + 1.0, r1 + 3.0, _it))
+		if _beam != null:
+			(_beam.material_override as ShaderMaterial).set_shader_parameter("power", _heli_spot.light_energy / 9.0)
+	if _wash != null and is_instance_valid(_wash):
+		var alt := xf.origin.y - _floor
+		_wash.emitting = alt < 24.0 and _it < r1 + 2.0
+		_wash.global_position = Vector3(xf.origin.x, _floor + 0.15, xf.origin.z)
+		_wash.speed_scale = clampf(1.6 - alt / 24.0, 0.5, 1.4)
+	if _neon != null and is_instance_valid(_neon):
+		# neonskylten: surrar och slår ibland av helt ett ögonblick
+		var nf := 0.82 + 0.18 * sin(_clock * 37.0) * sin(_clock * 3.1)
+		if fmod(_clock * 0.37, 1.0) > 0.93 or fmod(_clock * 1.7, 1.0) < 0.04:
+			nf = 0.12
+		_neon.modulate = Color(1.0, 0.25, 0.2, 1.0) * Color(nf, nf, nf, 1.0)
+		if _neon_l != null:
+			_neon_l.light_energy = 1.5 * nf
 	if _heli_rope != null:
 		# repet kastas ut (r0 - 2,5) och hänger från dörrens överkant ned till marken; man åker längs det
 		var ax := _rope_axis(d)
@@ -652,7 +689,8 @@ func _intro_cam(cam: Camera3D) -> void:
 	var d := _intro
 	if cam.projection != Camera3D.PROJECTION_PERSPECTIVE or cam.far < 950.0:
 		# en vanlig kamera i introt: skjutbanans klipper bort allt närmare än duken (kabinen, repet framför en)
-		_intro_far = cam.far
+		if _intro_far <= 0.0 or cam.far < 950.0:
+			_intro_far = cam.far # (en gång: ett storleksbyte mitt i introt sätter skjutbanans kamera igen)
 		RangeView.clear(cam, 72.0)
 		cam.near = 0.03
 		cam.far = 950.0 # staden och himlen långt bort syns uppifrån
@@ -736,7 +774,31 @@ func _intro_end(d: Dictionary) -> void:
 	var env: Variant = main.get("env")
 	if env is Environment and _intro_exp > 0.0:
 		var e := env as Environment
-		create_tween().tween_property(e, "tonemap_exposure", _intro_exp, 4.0) # (ögonen vänjer sig: mörkare igen)
+		_exp_tw = create_tween()
+		_exp_tw.tween_property(e, "tonemap_exposure", _intro_exp, 4.0) # (ögonen vänjer sig: mörkare igen)
+	# staden: ljusen släcks på en gång (bakom en nu), resten tas bort när man är inne
+	if _intro_sky != null and is_instance_valid(_intro_sky):
+		for l: Node in _intro_sky.find_children("*", "Light3D", true, false):
+			(l as Light3D).visible = false
+		var wr: WeakRef = weakref(_intro_sky)
+		get_tree().create_timer(25.0).timeout.connect(func() -> void:
+			var n: Object = wr.get_ref()
+			if n != null:
+				(n as Node).queue_free())
+	_intro_sky = null
+	_neon = null
+	_neon_l = null
+	if _heli_rope != null and is_instance_valid(_heli_rope):
+		_heli_rope.queue_free()
+	if _wash != null and is_instance_valid(_wash):
+		_wash.emitting = false
+		var ww: WeakRef = weakref(_wash)
+		get_tree().create_timer(3.0).timeout.connect(func() -> void:
+			var n: Object = ww.get_ref()
+			if n != null:
+				(n as Node).queue_free())
+	_wash = null
+	_beam = null
 	if _rope_snd != null:
 		_rope_snd.queue_free()
 		_rope_snd = null
@@ -755,6 +817,142 @@ func _intro_end(d: Dictionary) -> void:
 	_heli_beacon = null
 	_heli_spot = null
 	_heli_rotor = null
+
+
+## Strålkastarens kägla i luften (damm och fukt som lyses upp): en lång kon från lampan, additiv, mjuk mot kanterna och
+## svagare längre bort, med korn som driver. Barn till strålkastaren (pekar längs dess -z).
+const BEAM_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+uniform float power = 1.0;
+uniform vec3 tint : source_color = vec3(0.85, 0.9, 1.0);
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
+}
+void fragment() {
+	float along = 1.0 - UV.y;                    // 0 vid lampan, 1 längst bort
+	float edge = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.6);
+	float fade = (1.0 - smoothstep(0.15, 1.0, along)) * smoothstep(0.0, 0.03, along);
+	float grain = 0.75 + 0.5 * n(vec2(UV.x * 40.0, UV.y * 30.0 - TIME * 0.6)) * n(vec2(UV.x * 9.0 + TIME * 0.1, UV.y * 6.0));
+	ALBEDO = tint * power * 0.16 * edge * fade * grain;
+}
+"""
+
+
+func _beam_build() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	var ln := 70.0
+	cm.height = ln
+	cm.top_radius = ln * tan(deg_to_rad(9.0))   # (det vida änden hamnar långt bort, -z)
+	cm.bottom_radius = 0.18
+	cm.radial_segments = 24
+	cm.rings = 1
+	cm.cap_top = false
+	cm.cap_bottom = false
+	m.mesh = cm
+	var sh := Shader.new()
+	sh.code = BEAM_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0, -ln * 0.5))
+	return m
+
+
+## Rotorvinden: damm, gräs och löv som blåser ut från marken under helikoptern när den är låg (lyses upp av
+## strålkastaren och lyktorna; i mörker syns de knappt).
+func _wash_build() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 220
+	p.lifetime = 1.8
+	p.emitting = false
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	p.emission_ring_radius = 6.0
+	p.emission_ring_inner_radius = 1.5
+	p.emission_ring_height = 0.2
+	p.direction = Vector3(1, 0.35, 0)
+	p.spread = 180.0
+	p.flatness = 0.85
+	p.initial_velocity_min = 5.0
+	p.initial_velocity_max = 11.0
+	p.radial_accel_min = 4.0
+	p.radial_accel_max = 9.0
+	p.gravity = Vector3(0, -2.0, 0)
+	p.damping_min = 1.5
+	p.damping_max = 3.0
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 2.6
+	p.angle_max = 360.0
+	p.angular_velocity_min = -200.0
+	p.angular_velocity_max = 200.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 0.0))
+	ramp.add_point(0.15, Color(1, 1, 1, 0.55))
+	ramp.set_color(1, Color(1, 1, 1, 0.0))
+	p.color_ramp = ramp
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.35, 0.35)
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 32
+	gt.height = 32
+	var mt := StandardMaterial3D.new()
+	mt.albedo_texture = gt
+	mt.albedo_color = Color(0.55, 0.47, 0.36)
+	mt.vertex_color_use_as_albedo = true
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mt.roughness = 1.0
+	qm.material = mt
+	p.mesh = qm
+	return p
+
+
+## Introt avbrutet (världen byggs om mitt i det): kameran, ficklampan, exponeringen och ljuden tillbaka, inget
+## blir kvar. Nästa start börjar vid entrén (_intro_played).
+func _intro_abort() -> void:
+	_intro = {}
+	_log("INTRO aborted")
+	var cam := get_viewport().get_camera_3d()
+	if cam != null and _intro_far > 0.0:
+		cam.far = _intro_far
+	var tn: Variant = main.get("torch")
+	if tn is Node3D and _intro_torch:
+		(tn as Node3D).visible = true
+	var env: Variant = main.get("env")
+	if env is Environment and _intro_exp > 0.0:
+		(env as Environment).tonemap_exposure = _intro_exp
+	for n: Variant in [_heli, _heli_rope, _rope_snd, _intro_sky, _wash]:
+		if n != null and is_instance_valid(n):
+			(n as Node).queue_free()
+	_heli = null
+	_heli_rope = null
+	_rope_snd = null
+	_intro_sky = null
+	_wash = null
+	_beam = null
+	_neon = null
+	_neon_l = null
+	_heli_snd = null
+	_heli_beacon = null
+	_heli_spot = null
+	_heli_rotor = null
+	if _black != null:
+		_black.color.a = 0.0
+	if main.has_method("_apply_range"):
+		main.call("_apply_range")
 
 
 ## Helikoptern av enkla former: kabinen (golv, tak, väggar, den öppna dörren på höger sida), nosen, stjärtbommen,
@@ -818,9 +1016,9 @@ func _heli_build() -> Node3D:
 		bl.rotation.y = k * PI * 0.5
 		_heli_rotor.add_child(bl)
 	var cab := OmniLight3D.new()
-	cab.light_color = Color(1.0, 0.14, 0.08)
-	cab.light_energy = 1.3
-	cab.omni_range = 3.2
+	cab.light_color = Color(0.55, 0.72, 0.78)
+	cab.light_energy = 0.55
+	cab.omni_range = 3.0
 	cab.position = Vector3(0, 0.95, 0.2)
 	h.add_child(cab)
 	_heli_beacon = OmniLight3D.new()
@@ -891,8 +1089,8 @@ func _skyline_build(sd: Dictionary) -> Node3D:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(1600, 1600)
 	ground.mesh = pm
-	ground.material_override = mat.call(Color(0.2, 0.15, 0.07), false) # som parkens höstmark i månljuset
-	ground.position = Vector3(c.x, -0.35, c.y)
+	ground.material_override = _ground_mat(Color(0.2, 0.16, 0.07), Color(0.08, 0.095, 0.04), 0.07)
+	ground.position = Vector3(c.x, -0.04, c.y) # (strax under världens mark: kanten syns inte uppifrån)
 	root.add_child(ground)
 	# himlen: en ring långt ut, ljusast vid horisonten (moln som lyses upp av staden), svart uppåt
 	var sky := MeshInstance3D.new()
@@ -917,6 +1115,7 @@ func _skyline_build(sd: Dictionary) -> Node3D:
 	sky.material_override = skm
 	sky.position = Vector3(c.x, 110.0, c.y)
 	root.add_child(sky)
+	_moon_clouds(root, sd, c)
 	var trees := int(sd.get("trees", 400))
 	var fr: Array = sd.get("forest", [100, 200])
 	var tm := MultiMesh.new()
@@ -1012,6 +1211,396 @@ func _skyline_build(sd: Dictionary) -> Node3D:
 	return root
 
 
+## Månen: en skiva med mjuk kant, lite mörkare hav och ett svagt sken runt (billboard, inga texturer).
+const MOON_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.0;
+	float r = length(p);
+	float disc = 1.0 - smoothstep(0.17, 0.185, r);
+	float maria = 0.82 + 0.18 * n(p * 9.0 + 3.0) - 0.12 * smoothstep(0.45, 0.7, n(p * 4.0 + 11.0));
+	float limb = 0.85 + 0.15 * sqrt(max(0.0, 1.0 - (r / 0.18) * (r / 0.18)));
+	vec3 mc = vec3(0.93, 0.92, 0.86) * maria * limb;
+	float glow = exp(-r * 7.0) * 0.55 + exp(-r * 2.6) * 0.12;
+	ALBEDO = mix(vec3(0.55, 0.6, 0.7), mc, disc);
+	ALPHA = clamp(disc + glow * (1.0 - disc), 0.0, 1.0) * (1.0 - smoothstep(0.85, 1.0, r));
+}
+"""
+
+
+## Marken: brus mellan två färger (gräs och jord, asfalt med lagningar, sand), utan texturer.
+const GROUND_SHADER := """
+shader_type spatial;
+render_mode cull_disabled;
+uniform vec3 col_a : source_color = vec3(0.16, 0.13, 0.06);
+uniform vec3 col_b : source_color = vec3(0.07, 0.09, 0.04);
+uniform float scale = 0.12;
+uniform float rough = 0.95;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
+}
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 q = wp.xz * scale;
+	float v = n(q) * 0.55 + n(q * 3.1 + 7.0) * 0.3 + n(q * 11.0 + 3.0) * 0.15;
+	ALBEDO = mix(col_a, col_b, smoothstep(0.3, 0.75, v));
+	ROUGHNESS = rough;
+}
+"""
+
+
+func _ground_mat(a: Color, b: Color, scale: float, rough: float = 0.95) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = GROUND_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("col_a", a)
+	m.set_shader_parameter("col_b", b)
+	m.set_shader_parameter("scale", scale)
+	m.set_shader_parameter("rough", rough)
+	return m
+
+
+## Skolgården (bara utseende): asfalt runt huset, vägen och cykelbanan mot staden, parkeringen med bilar som står
+## kvar, träd, häckar, lekparken och skolans skylt vid entrén.
+func _grounds_build(gd: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Skolgarden"
+	var asphalt := _ground_mat(Color(0.075, 0.075, 0.08), Color(0.045, 0.045, 0.05), 0.35, 0.8)
+	var bike := _ground_mat(Color(0.11, 0.07, 0.065), Color(0.07, 0.05, 0.05), 0.35, 0.8)
+	var sand := _ground_mat(Color(0.3, 0.25, 0.17), Color(0.22, 0.18, 0.12), 0.8)
+	var rect := func(r: Array, y: float, m: Material) -> void:
+		var mi := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(absf(float(r[2]) - float(r[0])), absf(float(r[3]) - float(r[1])))
+		mi.mesh = pm
+		mi.material_override = m
+		mi.position = Vector3((float(r[0]) + float(r[2])) * 0.5, y, (float(r[1]) + float(r[3])) * 0.5)
+		root.add_child(mi)
+	var strip := func(a: Vector2, b: Vector2, wd: float, y: float, m: Material) -> void:
+		var mi := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(wd, a.distance_to(b) + wd * 0.5)
+		mi.mesh = pm
+		mi.material_override = m
+		var dv := b - a
+		mi.transform = Transform3D(Basis(Vector3.UP, atan2(dv.x, dv.y)), Vector3((a.x + b.x) * 0.5, y, (a.y + b.y) * 0.5))
+		root.add_child(mi)
+	if gd.has("lawn"):
+		# gräsmattan över hela världens markruta: samma mark som utanför (rutans kant syntes uppifrån)
+		rect.call(gd["lawn"], 0.012, _ground_mat(Color(0.2, 0.16, 0.07), Color(0.08, 0.095, 0.04), 0.07))
+	for r: Array in gd.get("asphalt", []):
+		rect.call(r, 0.02, asphalt)
+	for rd: Array in gd.get("roads", []):
+		var pts: Array = rd[0]
+		for i: int in pts.size() - 1:
+			strip.call(_v2(pts[i]), _v2(pts[i + 1]), float(rd[1]), 0.025 + 0.002 * i, bike if String(rd[2]) == "bike" else asphalt)
+	if gd.has("parking"):
+		var pk: Array = gd["parking"]
+		rect.call(pk, 0.022, asphalt)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 77
+		var cols := [Color(0.25, 0.04, 0.03), Color(0.1, 0.12, 0.16), Color(0.45, 0.45, 0.45), Color(0.05, 0.05, 0.05), Color(0.35, 0.33, 0.25)]
+		for i: int in int(gd.get("cars", 4)):
+			var car := Node3D.new()
+			var x := lerpf(float(pk[0]) + 3.0, float(pk[2]) - 3.0, (float(i) + 0.5) / float(gd.get("cars", 4)))
+			car.position = Vector3(x, 0.0, (float(pk[1]) + float(pk[3])) * 0.5 + rng.randf_range(-2.0, 2.0))
+			car.rotation.y = rng.randf_range(-0.3, 0.3)
+			var cm := StandardMaterial3D.new()
+			cm.albedo_color = cols[i % cols.size()]
+			cm.roughness = 0.45
+			cm.metallic = 0.3
+			for part: Array in [[Vector3(1.8, 0.75, 4.3), 0.6], [Vector3(1.6, 0.55, 2.3), 1.22]]:
+				var b := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = part[0]
+				b.mesh = bm
+				b.material_override = cm
+				b.position = Vector3(0, float(part[1]), -0.2 if float(part[1]) > 1.0 else 0.0)
+				car.add_child(b)
+			root.add_child(car)
+	# träden: stam och krona (MultiMesh), buskarna: tillplattade klot
+	var trees: Array = gd.get("trees", [])
+	if not trees.is_empty():
+		var crowns := MultiMesh.new()
+		crowns.transform_format = MultiMesh.TRANSFORM_3D
+		var sm := SphereMesh.new()
+		sm.radial_segments = 10
+		sm.rings = 5
+		crowns.mesh = sm
+		crowns.instance_count = trees.size() * 2
+		var trunks := MultiMesh.new()
+		trunks.transform_format = MultiMesh.TRANSFORM_3D
+		var cy := CylinderMesh.new()
+		cy.top_radius = 0.12
+		cy.bottom_radius = 0.2
+		cy.height = 1.0
+		cy.radial_segments = 6
+		trunks.mesh = cy
+		trunks.instance_count = trees.size()
+		for i: int in trees.size():
+			var t: Array = trees[i]
+			var k := float(t[2]) if t.size() > 2 else 1.0
+			var p := Vector3(float(t[0]), 0.0, float(t[1]))
+			trunks.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(k, 4.2 * k, k)), p + Vector3(0, 2.1 * k, 0)))
+			crowns.set_instance_transform(i * 2, Transform3D(Basis.from_scale(Vector3(5.2, 4.4, 5.2) * k), p + Vector3(0, 5.6 * k, 0)))
+			crowns.set_instance_transform(i * 2 + 1, Transform3D(Basis.from_scale(Vector3(3.6, 3.2, 3.6) * k),
+				p + Vector3(0.9 * k, 7.4 * k, -0.6 * k)))
+		var ci := MultiMeshInstance3D.new()
+		ci.multimesh = crowns
+		var crm := StandardMaterial3D.new()
+		crm.albedo_color = Color(0.12, 0.1, 0.04) # höstlöv i mörkret
+		crm.roughness = 1.0
+		ci.material_override = crm
+		root.add_child(ci)
+		var ti := MultiMeshInstance3D.new()
+		ti.multimesh = trunks
+		var tm := StandardMaterial3D.new()
+		tm.albedo_color = Color(0.07, 0.06, 0.05)
+		ti.material_override = tm
+		root.add_child(ti)
+	var bushes: Array = gd.get("bushes", [])
+	if not bushes.is_empty():
+		var bm2 := MultiMesh.new()
+		bm2.transform_format = MultiMesh.TRANSFORM_3D
+		var bs := SphereMesh.new()
+		bs.radial_segments = 8
+		bs.rings = 4
+		bm2.mesh = bs
+		bm2.instance_count = bushes.size()
+		for i: int in bushes.size():
+			var b: Array = bushes[i]
+			var k := float(b[2]) if b.size() > 2 else 1.0
+			bm2.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(1.9, 1.3, 1.9) * k), Vector3(float(b[0]), 0.45 * k, float(b[1]))))
+		var bi := MultiMeshInstance3D.new()
+		bi.multimesh = bm2
+		var bmm := StandardMaterial3D.new()
+		bmm.albedo_color = Color(0.05, 0.07, 0.035)
+		bmm.roughness = 1.0
+		bi.material_override = bmm
+		root.add_child(bi)
+	for lp: Array in gd.get("lamps", []):
+		# gatlyktor som inte lyser längre
+		var post := MeshInstance3D.new()
+		var pc := CylinderMesh.new()
+		pc.top_radius = 0.06
+		pc.bottom_radius = 0.09
+		pc.height = 6.5
+		post.mesh = pc
+		var pmat := StandardMaterial3D.new()
+		pmat.albedo_color = Color(0.2, 0.21, 0.22)
+		pmat.metallic = 0.5
+		post.material_override = pmat
+		post.position = Vector3(float(lp[0]), 3.25, float(lp[1]))
+		root.add_child(post)
+		var head := MeshInstance3D.new()
+		var hb := BoxMesh.new()
+		hb.size = Vector3(0.35, 0.18, 0.9)
+		head.mesh = hb
+		head.material_override = pmat
+		head.position = Vector3(float(lp[0]), 6.5, float(lp[1]) - 0.4)
+		root.add_child(head)
+	if gd.has("playground"):
+		root.add_child(_playground_build(gd["playground"] as Array, sand))
+	if gd.has("sign"):
+		root.add_child(_school_sign(gd["sign"] as Array))
+	return root
+
+
+## Lekparken: sandplan, gungställning (en gunga hänger snett, en kedja av), rutschkana, klätterställning, sandlåda,
+## en fjädergunga, staket runt. Färgerna har bleknat.
+func _playground_build(pg: Array, sand: Material) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Lekpark"
+	n.position = Vector3(float(pg[0]), 0.0, float(pg[1]))
+	n.rotation.y = deg_to_rad(float(pg[2]) if pg.size() > 2 else 0.0)
+	var ground := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(18, 13)
+	ground.mesh = pm
+	ground.material_override = sand
+	ground.position.y = 0.03
+	n.add_child(ground)
+	var paint := func(c: Color) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.roughness = 0.7
+		return m
+	var red: StandardMaterial3D = paint.call(Color(0.45, 0.1, 0.07))
+	var yellow: StandardMaterial3D = paint.call(Color(0.55, 0.45, 0.1))
+	var blue: StandardMaterial3D = paint.call(Color(0.1, 0.2, 0.35))
+	var steel: StandardMaterial3D = paint.call(Color(0.35, 0.35, 0.36))
+	steel.metallic = 0.6
+	var wood: StandardMaterial3D = paint.call(Color(0.28, 0.2, 0.12))
+	var box := func(sz: Vector3, at: Vector3, m: Material, rot: Vector3 = Vector3.ZERO) -> void:
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = sz
+		b.mesh = bm
+		b.material_override = m
+		b.position = at
+		b.rotation = rot
+		n.add_child(b)
+	var bar := func(a: Vector3, b: Vector3, r: float, m: Material) -> void:
+		var c := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = r
+		cm.bottom_radius = r
+		cm.height = a.distance_to(b)
+		cm.radial_segments = 6
+		c.mesh = cm
+		c.material_override = m
+		var y := (b - a).normalized()
+		var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+		c.transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
+		n.add_child(c)
+	# gungställningen: två A-ben och en bom, två gungor (den ena hänger i en kedja)
+	for sx: float in [-3.0, 1.0]:
+		bar.call(Vector3(sx, 0, -6.0), Vector3(sx, 2.5, -5.0), 0.05, red)
+		bar.call(Vector3(sx, 0, -4.0), Vector3(sx, 2.5, -5.0), 0.05, red)
+	bar.call(Vector3(-3.0, 2.5, -5.0), Vector3(1.0, 2.5, -5.0), 0.05, red)
+	for g: Array in [[-2.0, 0.0, 0.0], [0.0, 0.5, 0.35]]:
+		var gx := float(g[0])
+		bar.call(Vector3(gx - 0.25, 2.5, -5.0), Vector3(gx - 0.25 + float(g[2]) * 0.3, 0.55, -5.0 + float(g[1]) * 0.2), 0.008, steel)
+		if float(g[2]) == 0.0:
+			bar.call(Vector3(gx + 0.25, 2.5, -5.0), Vector3(gx + 0.25, 0.55, -5.0), 0.008, steel)
+		box.call(Vector3(0.6, 0.05, 0.22), Vector3(gx + float(g[2]) * 0.2, 0.52 - float(g[2]) * 0.3, -5.0), blue, Vector3(0, 0, float(g[2]) * 1.2))
+	# rutschkanan: trappa, plattform, kanan
+	box.call(Vector3(1.0, 0.08, 1.0), Vector3(4.5, 1.6, 0.0), wood)
+	for cx: float in [4.05, 4.95]:
+		for cz: float in [-0.45, 0.45]:
+			bar.call(Vector3(cx, 0, cz), Vector3(cx, 2.4, cz), 0.04, yellow)
+	for k: int in 5:
+		box.call(Vector3(0.6, 0.04, 0.18), Vector3(4.5, 0.3 + 0.3 * k, -0.7 - 0.22 * k * 0.4), wood)
+	box.call(Vector3(0.6, 0.06, 3.2), Vector3(4.5, 0.85, 2.0), red, Vector3(deg_to_rad(31.0), 0, 0))
+	# klätterställningen
+	for cx2: float in [-6.0, -4.0]:
+		for cz2: float in [1.0, 3.0]:
+			bar.call(Vector3(cx2, 0, cz2), Vector3(cx2, 2.0, cz2), 0.04, blue)
+	for yy: float in [0.7, 1.35, 2.0]:
+		bar.call(Vector3(-6.0, yy, 1.0), Vector3(-4.0, yy, 1.0), 0.03, steel)
+		bar.call(Vector3(-6.0, yy, 3.0), Vector3(-4.0, yy, 3.0), 0.03, steel)
+		bar.call(Vector3(-6.0, yy, 1.0), Vector3(-6.0, yy, 3.0), 0.03, steel)
+	# sandlådan och en fjädergunga (en häst som lutar)
+	for e: Array in [[Vector3(2.4, 0.25, 0.12), Vector3(-1.0, 0.12, 4.0)], [Vector3(2.4, 0.25, 0.12), Vector3(-1.0, 0.12, 5.9)],
+			[Vector3(0.12, 0.25, 2.0), Vector3(-2.2, 0.12, 4.95)], [Vector3(0.12, 0.25, 2.0), Vector3(0.2, 0.12, 4.95)]]:
+		box.call(e[0], e[1], wood)
+	bar.call(Vector3(2.5, 0, 4.5), Vector3(2.6, 0.45, 4.5), 0.06, steel)
+	box.call(Vector3(0.3, 0.35, 0.8), Vector3(2.62, 0.62, 4.5), yellow, Vector3(0.25, 0, 0.12))
+	# staketet runt
+	var posts := MultiMesh.new()
+	posts.transform_format = MultiMesh.TRANSFORM_3D
+	posts.mesh = BoxMesh.new()
+	var pts: Array[Transform3D] = []
+	for i: int in 37:
+		var u := float(i) / 36.0 * 4.0
+		var side := int(u)
+		var f := u - float(side)
+		var p := Vector3.ZERO
+		match side:
+			0: p = Vector3(-9 + 18 * f, 0, -6.5)
+			1: p = Vector3(9, 0, -6.5 + 13 * f)
+			2: p = Vector3(9 - 18 * f, 0, 6.5)
+			_: p = Vector3(-9, 0, 6.5 - 13 * f)
+		if side == 3 and f > 0.35 and f < 0.65:
+			continue # grinden står öppen
+		pts.append(Transform3D(Basis.from_scale(Vector3(0.06, 0.9, 0.06)), p + Vector3(0, 0.45, 0)))
+	posts.instance_count = pts.size()
+	for i: int in pts.size():
+		posts.set_instance_transform(i, pts[i])
+	var pi := MultiMeshInstance3D.new()
+	pi.multimesh = posts
+	pi.material_override = steel
+	n.add_child(pi)
+	return n
+
+
+## Skolans skylt vid entrén: kommunblå skiva på två stolpar, vit text, lite sned och smutsig.
+func _school_sign(sg: Array) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Skylt"
+	n.position = Vector3(float(sg[0]), 0.0, float(sg[1]))
+	n.rotation.y = deg_to_rad(float(sg[2]))
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.3, 0.3, 0.32)
+	steel.metallic = 0.6
+	for sx: float in [-1.05, 1.05]:
+		var post := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.04
+		cm.bottom_radius = 0.04
+		cm.height = 2.3
+		post.mesh = cm
+		post.material_override = steel
+		post.position = Vector3(sx, 1.15, -0.04)
+		n.add_child(post)
+	var board := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(2.5, 0.85, 0.05)
+	board.mesh = bm
+	var blue := StandardMaterial3D.new()
+	blue.albedo_color = Color(0.06, 0.14, 0.3)
+	blue.roughness = 0.6
+	board.material_override = blue
+	board.position = Vector3(0, 1.85, 0)
+	board.rotation.z = deg_to_rad(2.5)
+	n.add_child(board)
+	var t := Label3D.new()
+	t.text = String(sg[3]) if sg.size() > 3 else "SKOLA"
+	t.font_size = 72
+	t.pixel_size = 0.0042
+	t.outline_size = 0
+	t.modulate = Color(0.85, 0.86, 0.82)
+	t.position = Vector3(0, 1.88, 0.031)
+	t.rotation.z = deg_to_rad(2.5)
+	n.add_child(t)
+	var sub := Label3D.new()
+	sub.text = "F–9   Norrbacka kommun"
+	sub.font_size = 30
+	sub.pixel_size = 0.0042
+	sub.outline_size = 0
+	sub.modulate = Color(0.75, 0.77, 0.74)
+	sub.position = Vector3(0.02, 1.6, 0.031)
+	sub.rotation.z = deg_to_rad(2.5)
+	n.add_child(sub)
+	return n
+
+
+## Månen över staden (en skiva med sken, MOON_SHADER).
+func _moon_clouds(root: Node3D, sd: Dictionary, c: Vector2) -> void:
+	var mv: Array = sd.get("moon", [])
+	if mv.size() < 2:
+		return
+	var az := deg_to_rad(float(mv[0]))
+	var el := deg_to_rad(float(mv[1]))
+	var dir := Vector3(cos(az) * cos(el), sin(el), sin(az) * cos(el))
+	var mp := Vector3(c.x, 0.0, c.y) + dir * 560.0
+	var moon := MeshInstance3D.new()
+	var mq := QuadMesh.new()
+	mq.size = Vector2(70, 70)
+	moon.mesh = mq
+	var msh := Shader.new()
+	msh.code = MOON_SHADER
+	var mmat := ShaderMaterial.new()
+	mmat.shader = msh
+	moon.material_override = mmat
+	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	moon.position = mp
+	root.add_child(moon)
+
+
 ## Vägen till Gallerian, sedd från helikoptern: parken (gräsmatta, lövträd, grusgångar med några lyktor som
 ## fortfarande lyser), gatan bredvid med gatlyktor, tvärgatan, parkeringen full av dem i natriumljuset och Gallerian
 ## själv med en neonskylt där en bokstav har slocknat. Allt i en riktning (town.deg) från skolan; bara i introt.
@@ -1032,7 +1621,7 @@ func _town_build(root: Node3D, td: Dictionary, c: Vector2, rng: RandomNumberGene
 		m.mesh = pm
 		m.material_override = mat.call(col, unshaded)
 		root.add_child(m)
-		m.global_transform = Transform3D(bs, at.call(f, s, y))
+		m.transform = Transform3D(bs, at.call(f, s, y))
 	var lamp := func(p: Vector3, col: Color, h: float, light: bool, rng_l: float) -> void:
 		var head := MeshInstance3D.new()
 		var sm := SphereMesh.new()
@@ -1044,7 +1633,7 @@ func _town_build(root: Node3D, td: Dictionary, c: Vector2, rng: RandomNumberGene
 		var hm: StandardMaterial3D = mat.call(col, true)
 		head.material_override = hm
 		root.add_child(head)
-		head.global_position = p + Vector3(0, h, 0)
+		head.position = p + Vector3(0, h, 0)
 		if light:
 			var l := OmniLight3D.new()
 			l.light_color = col
@@ -1052,7 +1641,7 @@ func _town_build(root: Node3D, td: Dictionary, c: Vector2, rng: RandomNumberGene
 			l.omni_range = rng_l
 			l.omni_attenuation = 1.2
 			root.add_child(l)
-			l.global_position = p + Vector3(0, h - 0.6, 0)
+			l.position = p + Vector3(0, h - 0.6, 0)
 	# parken: gräsmattan, grusgångarna i kryss, lyktor längs gångarna
 	var p0 := float((td.get("park", [70, 240]) as Array)[0])
 	var p1 := float((td.get("park", [70, 240]) as Array)[1])
@@ -1073,7 +1662,7 @@ func _town_build(root: Node3D, td: Dictionary, c: Vector2, rng: RandomNumberGene
 		m.material_override = mat.call(path_col, false)
 		root.add_child(m)
 		var ang := atan2(dv.y, dv.x)          # i (f, s)-planet, från fw mot sd
-		m.global_transform = Transform3D(Basis(Vector3.UP, yaw - ang), at.call(mid.x, mid.y, -0.27))
+		m.transform = Transform3D(Basis(Vector3.UP, yaw - ang), at.call(mid.x, mid.y, -0.27))
 		for k: int in 3:
 			var u := (float(k) + 0.5) / 3.0
 			var q := q0 + dv * u
@@ -1148,7 +1737,7 @@ func _town_build(root: Node3D, td: Dictionary, c: Vector2, rng: RandomNumberGene
 	glow.omni_range = 70.0
 	glow.omni_attenuation = 0.8
 	root.add_child(glow)
-	glow.global_position = at.call(pk_f, 0.0, 22.0)
+	glow.position = at.call(pk_f, 0.0, 22.0)
 	# Gallerian: ett stort lågt hus, tak, entrén med lite ljus kvar, neonskylten
 	var mall_f := mr + 36.0
 	var body := MeshInstance3D.new()
@@ -1157,21 +1746,21 @@ func _town_build(root: Node3D, td: Dictionary, c: Vector2, rng: RandomNumberGene
 	body.mesh = bm
 	body.material_override = mat.call(Color(0.1, 0.095, 0.09), false)
 	root.add_child(body)
-	body.global_transform = Transform3D(bs, at.call(mall_f, 0.0, 6.7))
+	body.transform = Transform3D(bs, at.call(mall_f, 0.0, 6.7))
 	var roof := MeshInstance3D.new()
 	var rb := BoxMesh.new()
 	rb.size = Vector3(110.0, 1.2, 60.0)
 	roof.mesh = rb
 	roof.material_override = mat.call(Color(0.16, 0.16, 0.17), false)
 	root.add_child(roof)
-	roof.global_transform = Transform3D(bs, at.call(mall_f + 2.0, 0.0, 14.2))
+	roof.transform = Transform3D(bs, at.call(mall_f + 2.0, 0.0, 14.2))
 	var glass := MeshInstance3D.new()
 	var gb := BoxMesh.new()
 	gb.size = Vector3(24.0, 5.0, 0.3)
 	glass.mesh = gb
 	glass.material_override = mat.call(Color(0.55, 0.45, 0.3), true)
 	root.add_child(glass)
-	glass.global_transform = Transform3D(bs, at.call(mall_f - 35.1, 0.0, 2.5))
+	glass.transform = Transform3D(bs, at.call(mall_f - 35.1, 0.0, 2.5))
 	var sign := Label3D.new()
 	sign.text = "GALLER AN"                     # I:et har slocknat
 	sign.font_size = 160
@@ -1183,13 +1772,29 @@ func _town_build(root: Node3D, td: Dictionary, c: Vector2, rng: RandomNumberGene
 	sign.no_depth_test = false
 	root.add_child(sign)
 	# texten läses från +z: vänd den mot skolan (-fw)
-	sign.global_transform = Transform3D(Basis(Vector3.UP, yaw + PI), at.call(mall_f - 35.3, 0.0, 10.0))
+	sign.transform = Transform3D(Basis(Vector3.UP, yaw + PI), at.call(mall_f - 35.3, 0.0, 10.0))
 	var sl := OmniLight3D.new()
 	sl.light_color = Color(1.0, 0.3, 0.25)
 	sl.light_energy = 1.5
 	sl.omni_range = 16.0
 	root.add_child(sl)
-	sl.global_position = at.call(mall_f - 38.0, 0.0, 9.0)
+	sl.position = at.call(mall_f - 38.0, 0.0, 9.0)
+	_neon = sign
+	_neon_l = sl
+	# vaktrummet: ett litet varmt fönster högt upp på Gallerians gavel (där Lena sitter; ingen pekar på det)
+	var vw := MeshInstance3D.new()
+	var vb := BoxMesh.new()
+	vb.size = Vector3(3.2, 1.6, 0.2)
+	vw.mesh = vb
+	vw.material_override = mat.call(Color(1.0, 0.78, 0.45), true)
+	root.add_child(vw)
+	vw.transform = Transform3D(bs, at.call(mall_f - 35.1, -44.0, 9.6))
+	var vl := OmniLight3D.new()
+	vl.light_color = Color(1.0, 0.75, 0.4)
+	vl.light_energy = 0.8
+	vl.omni_range = 9.0
+	root.add_child(vl)
+	vl.position = at.call(mall_f - 37.5, -44.0, 9.6)
 	# husen runt Gallerian (mörka, några fönster)
 	var hm2 := MultiMesh.new()
 	hm2.transform_format = MultiMesh.TRANSFORM_3D
@@ -1279,6 +1884,7 @@ func _say(voice: String) -> float:
 	var st := AudioStreamWAV.load_from_buffer(FileAccess.get_file_as_bytes(path))
 	if st == null:
 		return 0.0
+	_log("SAY %s" % voice)
 	if _voice == null:
 		_voice = AudioStreamPlayer.new()
 		_voice.name = "Radio"
@@ -2067,9 +2673,9 @@ func _crawl_light(rig: Node3D) -> void:
 	if l == null or l.has_meta("crawl"):
 		return
 	l.set_meta("crawl", true)
-	l.position = Vector3(0, 0.85, 0.75)
+	l.position = Vector3(0, 0.6, 0.75)
 	l.light_energy *= 1.6
-	l.omni_range = 2.6
+	l.omni_range = 1.8
 
 
 func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
@@ -2232,6 +2838,7 @@ func _process(delta: float) -> void:
 				_log("BRIEF_END efter %.1f s" % _brief_t)
 				_begin()
 		"play":
+			_zlight_step()
 			_snap_step(delta)
 			_lean_step(delta)
 			_blackout_step(delta)
@@ -2339,6 +2946,11 @@ func _begin() -> void:
 			ids.append(_snd(r))
 		_audio().call("require", ids)
 	_place_all()
+	# skolgården (introts "grounds"): står hela banan, också när man börjar om vid entrén utan intro
+	for st0: Variant in _steps:
+		var ig: Dictionary = (st0 as Dictionary).get("intro", {})
+		if ig.has("grounds"):
+			_root.add_child(_grounds_build(ig["grounds"] as Dictionary))
 	_si = 0
 	_step_t = 0.0
 	_go_i = 0
@@ -2474,7 +3086,13 @@ func _run_steps(delta: float) -> void:
 	elif s.has("text"):
 		if first:
 			s["_said"] = _radio(s)
-		if _step_t >= maxf(float(s.get("hold", 0.0)), float(s.get("_said", 0.0)) + 0.3):
+		if bool(s.get("nowait", false)):
+			_next() # (radion pratar medan nästa steg går, t.ex. man går fram medan Lena pratar)
+		elif _step_t >= maxf(float(s.get("hold", 0.0)), float(s.get("_said", 0.0)) + 0.3):
+			_next()
+	elif s.has("quiet"):
+		# vänta tills radion är tyst (efter en text med "nowait")
+		if (_voice == null or not _voice.playing) and _clock >= _radio_until:
 			_next()
 	elif s.has("cry"):
 		_cry(s)
@@ -2533,7 +3151,7 @@ func _run_steps(delta: float) -> void:
 				_steps.insert(at, (st as Dictionary).duplicate(true))
 				at += 1
 			_next(false)
-		elif _step_t >= float(hu.get("s", 8.0)):
+		elif _step_t >= maxf(float(hu.get("s", 8.0)), _say_len(String(hu.get("voice", ""))) + 1.0):
 			_log("HUSH kept")
 			_next()
 	else:
@@ -3561,16 +4179,24 @@ func _flicker(at: Vector2, dur: float, off: bool) -> void:
 			_lights_off.append(lt)
 
 
-func _figure(from: Vector2, to: Vector2, dur: float, role: String) -> void:
+func _figure(from: Vector2, to: Vector2, dur: float, role: String, wait: float = 0.0, stay: float = 0.0) -> void:
 	if _kind == null:
 		return
 	var rig: Node3D = _kind.call("node", {"id": "skugga"}, {"role": role}, main.get("style"), main.get("ctx"))
 	_root.add_child(rig)
-	rig.call("set_anim", "shamble", from.distance_to(to) / maxf(dur, 0.1))
+	var v := from.distance_to(to) / maxf(dur, 0.1)
+	rig.call("set_anim", "idle" if wait > 0.0 else "shamble", 0.0 if wait > 0.0 else v)
 	rig.position = Vector3(from.x, _floor, from.y)
 	rig.rotation.y = atan2(to.x - from.x, to.y - from.y)
 	var tw := rig.create_tween()
+	if wait > 0.0:
+		# står och vankar tills något väcker den (helikoptern), sedan går den
+		tw.tween_interval(wait)
+		tw.tween_callback(func() -> void: rig.call("set_anim", "shamble", v))
 	tw.tween_property(rig, "position", Vector3(to.x, _floor, to.y), dur)
+	if stay > 0.0:
+		tw.tween_callback(func() -> void: rig.call("set_anim", "idle", 0.0))
+		tw.tween_interval(stay)
 	tw.tween_callback(rig.queue_free)
 
 
@@ -3885,14 +4511,39 @@ func _dark_step(z: Dictionary) -> void:
 	_log("JUMPSCARE zombie/%d" % zombies.find(z))
 
 
+## Zombieljuset (skjutbanans kamera ska se kulhålen) ska se ut som ficklampan som fångar dem, inte som en egen lampa
+## (Jimmy 31/12): det sitter mellan zombien och kameran, nära kroppen, med kort räckvidd och brant avtagande, så
+## att golvet och väggarna runt den inte får en ljuspöl som följer med.
+func _zlight_step() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var cp := cam.global_position
+	for z: Dictionary in zombies:
+		var rig: Node3D = z["node"]
+		if not is_instance_valid(rig):
+			continue
+		var l := rig.get_node_or_null("ZombieLight") as OmniLight3D
+		if l == null:
+			continue
+		var hy := 0.6 if l.has_meta("crawl") else 1.3
+		var c := rig.global_position + Vector3(0, hy, 0)
+		var tw := cp - c
+		tw.y *= 0.3
+		if tw.length() < 0.05:
+			continue
+		l.global_position = c + tw.normalized() * minf(0.85, tw.length() * 0.5)
+
+
 func _light(rig: Node3D) -> void:
 	var e := float(data.get("zombie_light", 0.9))
 	if e <= 0.0:
 		return
 	var l := OmniLight3D.new()
 	l.name = "ZombieLight"
-	l.position = Vector3(0, 1.45, 1.1)
-	l.omni_range = 3.2
+	l.position = Vector3(0, 1.3, 0.85)
+	l.omni_range = 2.0
+	l.omni_attenuation = 2.2
 	l.light_energy = e
 	l.light_color = Color(0.9, 0.94, 1.0)
 	l.shadow_enabled = false
@@ -4296,6 +4947,7 @@ func _rewind_step(delta: float) -> void:
 	# historiken efter målet gäller inte längre
 	_snaps.resize(b + 1)
 	_rw = {}
+	_last_grab = _clock # (andrummet räknas från när man kan skjuta igen, inte från greppet)
 	_rw_fx.visible = false
 	_rw_icon.visible = false
 	_state = "play"
@@ -4372,6 +5024,12 @@ func _regions() -> Array:
 	if cam == null:
 		return out
 	var vr := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	if not _intro.is_empty():
+		# introt: hela bilden är helikoptern (kabinen runt en, dörrkarmen, rotorn) eller mörkret där nere: värdens
+		# objektfråga ska skicka varje skott som HIT, så att _heli_shot avgör (annars blir det MISS och piloten
+		# märker aldrig att man skjuter)
+		out.append(["helikopter", vr])
+		return out
 	for i: int in zombies.size():
 		var z: Dictionary = zombies[i]
 		if not _alive(z) or not (z["node"] as Node3D).visible or not (z["node"] as Node).has_method("hit_segments"):
@@ -4607,6 +5265,8 @@ func _door_open_step(s: Dictionary, delta: float, first: bool) -> void:
 
 
 func _clear_zombies() -> void:
+	if not _intro.is_empty():
+		_intro_abort()
 	zombies.clear()
 	_imp_q.clear()
 	_queue.clear()
