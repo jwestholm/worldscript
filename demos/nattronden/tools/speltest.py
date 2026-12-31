@@ -65,6 +65,7 @@ def main():
     vs = (800, 600)
     choosing_until = 0.0
     choose_out = float('inf')
+    fired_on = set()
     enter_at = 0.0
     lean_v = {"left": -0.9, "right": 0.9}.get(a.lean, 0.0)
     result = None
@@ -88,6 +89,13 @@ def main():
                     choose_out = float("inf")
                 if " CHOSE " in ln:
                     choosing_until = 0.0
+                # NR_SHOTS_ON="mönster|s|x|y;...": skott mot punkten s sekunder efter att loggraden med mönstret kom
+                for spec in [q for q in os.environ.get("NR_SHOTS_ON", "").split(";") if q]:
+                    pat, dl, sx_, sy_ = spec.split("|")
+                    if pat in ln and spec not in fired_on:
+                        fired_on.add(spec)
+                        planned.append((now - t0 + float(dl), float(sx_), float(sy_)))
+                        planned.sort()
                 if " BRIEF bana" in ln:
                     enter_at = now + 3.0   # pausen mellan banorna: "Enter" efter en stund
                 if " END " in ln:

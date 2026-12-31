@@ -1,0 +1,24 @@
+{
+ "catalog": 1,
+ "id": "ceiling_tile",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "variants": 4,
+ "summary": "En lös takplatta (mineralull, 60 x 60 cm) som släppt ur undertakets skenor och hänger snett ner i ena kanten. Skjuts den lossnar den och rasar ner.",
+ "tags": ["ceiling", "tile", "dropped", "decay", "interior", "building", "school", "office"],
+ "footprint_m": [0.6, 0.6],
+ "solid": false,
+ "height_m": 0.6,
+ "params": {
+  "ceiling_h": {"type": "num", "min": 1.8, "max": 6.0, "default": 2.6, "doc": "undertakets höjd över golvet (där plattan hänger fast)"}
+ },
+ "break": {
+  "material": "cardboard",
+  "anchor": "ceiling",
+  "hang": {"node": "Hang", "strength": 1},
+  "mass_kg": 0.6,
+  "value_sek": 0,
+  "name": "Takplatta"
+ }
+}

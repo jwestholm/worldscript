@@ -633,11 +633,44 @@ func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
 
 # --- spelets gång ---
 
+## Felsökning (NR_SHOOT_KIND=kind): skjuter en gång i sekunden mot närmaste synliga föremål av den sorten inom 7 m,
+## som om man siktat på det, och loggar vad som hände. Bara för speltest; spelaren har ingen sådan väg.
+var _dbg_t := 0.0
+func _debug_shoot_kind(kind: String) -> void:
+	var world_root: Node = main.get("world_root")
+	if _clock - _dbg_t < 1.0 or brk == null or world_root == null:
+		return
+	_dbg_t = _clock
+	var cam := main.get_viewport().get_camera_3d()
+	var best: Node3D = null
+	var bd := 7.0
+	for n: Node in world_root.find_children("*", "Node3D", true, false):
+		var e: Variant = n.get_meta("entity", null)
+		if e is Dictionary and String((e as Dictionary).get("kind", "")) == kind and (n as Node3D).is_visible_in_tree():
+			var c := (n as Node3D).global_position
+			for h: Node in n.find_children("Hang", "Node3D", true, false):
+				c = (h as Node3D).global_position + Vector3(0, -0.15, 0.2)
+			var d := cam.global_position.distance_to(c)
+			if d < bd and not cam.is_position_behind(c):
+				bd = d
+				best = n
+	if best == null:
+		return
+	var aim := best.global_position
+	for mi: Node in best.find_children("*", "MeshInstance3D", true, false):
+		aim = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb().get_center()
+	var o := cam.global_position
+	var r: Dictionary = brk.call("shoot", o, (aim - o).normalized(), {})
+	_log("DBG_SHOT %s at %.1f m -> %s" % [best.name, bd, str(r.get("kind", r.get("entity", "?")))])
+
+
 func _process(delta: float) -> void:
 	if main == null:
 		return
 	_clock += delta
 	_duck_step(delta)
+	if OS.has_environment("NR_SHOOT_KIND") and _state == "play":
+		_debug_shoot_kind(OS.get_environment("NR_SHOOT_KIND"))
 	match _state:
 		"load":
 			if brk != null and brk.has_method("is_ready") and not bool(brk.call("is_ready")):

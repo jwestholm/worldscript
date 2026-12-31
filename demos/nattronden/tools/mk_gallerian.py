@@ -147,6 +147,9 @@ def furniture():
     vakt = [lamp("vakt", 47, 16.5, 1)]
     by_room = {"kaj": kaj, "lager": lager, "gang": gang, "torget": torget, "klader": klader, "apotek": apotek,
                "kiosk": kiosk, "skor": skor, "vakt": vakt}
+    for rid, _r, _t, _sc, _nm, ce in ROOMS:
+        if ce == "dropped":   # undertakets lösa plattor rasar när de skjuts (ceiling_tile)
+            by_room.setdefault(rid, []).append({"kind": "ceiling_tile", "count": [1, 3], "place": "ceiling_scatter", "variants": 4})
     everywhere = [{"kind": "litter", "chance": 0.4, "place": "floor", "variants": 3},
                   {"kind": "cobweb", "count": [1, 3], "place": "ceiling_corner", "variants": 6, "data": {"scale": 1.6}}]
     return by_room, everywhere
@@ -155,7 +158,8 @@ def furniture():
 def world():
     by_room, everywhere = furniture()
     rooms = [{"id": rid, "floor": "g", "rect": r, "type": t, "scheme": sc, "decay": 0.3 if rid == "torget" else 0.5,
-              "name": nm, "windows": "none", "ceiling": ce} for rid, r, t, sc, nm, ce in ROOMS]
+              "name": nm, "windows": "none", "ceiling": ce, **({"loose_tiles": True} if ce == "dropped" else {})}
+             for rid, r, t, sc, nm, ce in ROOMS]
     doors = [{"floor": "g", "at": list(at), "w": w, "type": ty, "state": st} for at, w, ty, st in DOORS]
     return {
         "schema_version": 3, "world_id": "nattronden_gallerian", "title": "NATTRONDEN: Gallerian", "seed": "0x6a11",

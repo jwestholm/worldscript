@@ -183,7 +183,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 			for part: Rect2 in ceil_parts:
 				_hquad(walls, part, y + h, false, ccol, cu, Vector2(y, y + h), Vector2(cmode, soot), O)
 			if ceil_kind == "dropped":
-				_dropped(trim, dark, rect, y + h - 0.5, choles, rs, O)
+				_dropped(trim, dark, rect, y + h - 0.5, choles, rs, O, bool(r.get("loose_tiles", false)))
 		# Samma takhöjd för kamera, inredning och händelser även efter scenbygget.
 		ctx.structure.ceilings["%s:%s" % [e["data"]["building"], r["id"]]] = {"rect": rect, "y0": y, "y1": y + h, "at": ceiling_at}
 		# vindsbjälklag ovanpå översta våningen (syns genom takhålen)
@@ -673,7 +673,9 @@ static func _vault(m: Mesher, r: Rect2, top_y: float, col: Color, cu: Color, uv:
 
 
 ## Undertak (60-talsrenovering): plattor i raster, några saknas eller hänger snett.
-static func _dropped(trim: SurfaceTool, dark: SurfaceTool, r: Rect2, y: float, holes: Array, rs: Rng.Stream, O: Vector3) -> void:
+## loose: de snedhängande plattorna ritas inte (rummet "loose_tiles": de läggs in som egna ceiling_tile, som rasar
+## när de skjuts); hålen efter dem blir kvar.
+static func _dropped(trim: SurfaceTool, dark: SurfaceTool, r: Rect2, y: float, holes: Array, rs: Rng.Stream, O: Vector3, loose: bool = false) -> void:
 	var s := 0.6
 	var nx := int(r.size.x / s)
 	var nz := int(r.size.y / s)
@@ -693,7 +695,10 @@ static func _dropped(trim: SurfaceTool, dark: SurfaceTool, r: Rect2, y: float, h
 			var tilt := Basis()
 			var yy := y
 			if k < 0.22:
-				tilt = Basis(Vector3(1, 0, 0), rs.rng(0.3, 0.9))
+				var a := rs.rng(0.3, 0.9)
+				if loose:
+					continue
+				tilt = Basis(Vector3(1, 0, 0), a)
 				yy -= 0.25
 			var shade := Color(0.72, 0.70, 0.64).darkened(rs.rng(0.0, 0.3))
 			Geo.box(trim, Vector3(cx, yy, cz) - O, Vector3(r.size.x / nx * 0.49, 0.008, r.size.y / nz * 0.49), shade, tilt)

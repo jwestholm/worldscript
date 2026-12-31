@@ -181,6 +181,8 @@ def furniture():
                 {"kind": "debris", "at": rel("kok", 17.0, 36.5), "variant": 0}],
         "forrad2": [{"kind": "bookshelf", "at": rel("forrad2", 33, 24.3), "variant": 2}],
     }
+    for rid in ("klassrum", "expedition", "lararrum"):
+        by_room.setdefault(rid, []).append({"kind": "ceiling_tile", "count": [2, 4], "place": "ceiling_scatter", "variants": 4})
     everywhere = [{"kind": "cobweb", "count": [2, 4], "place": "ceiling_corner", "variants": 6, "data": {"scale": 1.7}},
                   {"kind": "ceiling_peel", "count": [0, 2], "place": "ceiling_scatter", "variants": 6},
                   {"kind": "litter", "chance": 0.4, "place": "floor", "variants": 3}]
@@ -192,6 +194,8 @@ def world():
     rooms = [{"id": rid, "floor": "1", "rect": r, "type": t, "scheme": sc, "decay": 0.55, "name": nm,
               "windows": "none" if t in ("corridor", "storage") or rid in ("kapprum", "expedition") else "auto",
               "ceiling": "dropped" if rid in ("klassrum", "expedition", "lararrum") else "flat",
+              # undertakets lösa plattor är egna föremål (ceiling_tile) som rasar när de skjuts
+              **({"loose_tiles": True} if rid in ("klassrum", "expedition", "lararrum") else {}),
               **({"wall_mat": STUD_ROOMS[rid]} if rid in STUD_ROOMS else {})}
              for rid, r, t, sc, nm in ROOMS]
     doors = [{"floor": "1", "at": list(at), "w": w, "type": ty, "state": st} for at, w, ty, st in DOORS]

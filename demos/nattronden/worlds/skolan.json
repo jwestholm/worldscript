@@ -185,6 +185,7 @@
       "name": "Expedition",
       "windows": "none",
       "ceiling": "dropped",
+      "loose_tiles": true,
       "wall_mat": "stud"
      },
      {
@@ -235,6 +236,7 @@
       "name": "Lärarrum",
       "windows": "auto",
       "ceiling": "dropped",
+      "loose_tiles": true,
       "wall_mat": "stud"
      },
      {
@@ -251,7 +253,8 @@
       "decay": 0.55,
       "name": "Klassrum",
       "windows": "auto",
-      "ceiling": "dropped"
+      "ceiling": "dropped",
+      "loose_tiles": true
      },
      {
       "id": "forrad2",
@@ -1067,6 +1070,15 @@
         0.833
        ],
        "rot_deg": 90
+      },
+      {
+       "kind": "ceiling_tile",
+       "count": [
+        2,
+        4
+       ],
+       "place": "ceiling_scatter",
+       "variants": 4
       }
      ],
      "skapkorr": [
@@ -1355,6 +1367,15 @@
         0.833
        ],
        "variant": 0
+      },
+      {
+       "kind": "ceiling_tile",
+       "count": [
+        2,
+        4
+       ],
+       "place": "ceiling_scatter",
+       "variants": 4
       }
      ],
      "klassrum": [
@@ -1629,6 +1650,15 @@
         0.5
        ],
        "variant": 2
+      },
+      {
+       "kind": "ceiling_tile",
+       "count": [
+        2,
+        4
+       ],
+       "place": "ceiling_scatter",
+       "variants": 4
       }
      ],
      "korridor": [
