@@ -36,6 +36,7 @@ var _dead_to := {}      # liggande: lederna på golvet
 ## elva delar med leder och gränser (knän och armbågar böjs bara åt rätt håll), mot golv, väggar och möbler. När den
 ## ligger still fryses den (delarna tas bort, posen ligger kvar). ragdoll = false: den gamla glidningen till en pose.
 var ragdoll := true
+const BODY_LAYER := 1 << 3 # kroppens synlager: spelets sår (decals) målar bara det
 ## Rörelseklippen (ADR 0010, anim/clips.json): inspelade rörelser i stället för sinuskurvor. clips = false: de gamla.
 var clips := true
 var _rag_ghost := {}   # ragdollens delar som började inne i något fast (krockar när de är fria)
@@ -126,6 +127,7 @@ func _use_body() -> void:
 	_skel.add_child(mi)
 	mi.skin = _skel.create_skin_from_rest_transforms()
 	mi.skeleton = NodePath("..")
+	mi.layers = BODY_LAYER # (bara sårens decals målar kroppen, inte väggarnas klotter)
 	_mouth_cavity(rest)
 
 

@@ -72,6 +72,8 @@ var _state := "load" # load | play | over | done
 var _clock := 0.0
 var _started := false
 var _root: Node3D = null
+var _splats: Array = []   # blodstänken på väggar och golv (de äldsta tas bort)
+static var _blood_texs: Array = []
 var _kind: Object = null
 # kameran
 var _sp := Vector2.ZERO # dukens punkt
@@ -748,8 +750,210 @@ func _hit(z: Dictionary, zone: String, at: Vector3, d: Vector3) -> void:
 			z["push"] = (z.get("push", Vector2.ZERO) as Vector2) + Vector2(d.x, d.z).normalized() * 1.05
 	z["first"] = false
 	_sfx("hit", Vector2(at.x, at.z), -6.0, at.y - _floor)
+	_gore(z, zone, at, d)
 	if int(z["hp"]) <= 0:
 		_kill(z, zone, d)
+
+
+## Blod där kulan tog (31/12: träffarna syntes inte, zombiefilm): en mörk puff ut ur ingångshålet mot skytten, ett
+## sår som sitter kvar på kroppen (följer leden närmast träffen), och vid huvudskott eller dödande skott går kulan
+## ut på andra sidan: en puff bakåt och ett stänk på väggen eller golvet bakom.
+func _gore(z: Dictionary, zone: String, at: Vector3, d: Vector3) -> void:
+	var rig: Node3D = z["node"]
+	var dn := d.normalized()
+	_blood_puff(at - dn * 0.02, -dn, 16 if zone == "head" else 10, 1.6)
+	_wound(rig, at, dn, 0.055 if zone == "head" else 0.075)
+	if zone == "head" or int(z["hp"]) <= 0:
+		_blood_puff(at + dn * 0.18, dn, 30 if zone == "head" else 18, 3.2)
+		_splat_behind(at + dn * 0.2, dn, 0.55 if zone == "head" else 0.38)
+
+
+func _blood_mat() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.26, 0.015, 0.015)
+	m.roughness = 0.35
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	return m
+
+
+func _blood_puff(at: Vector3, dir: Vector3, n: int, v: float) -> void:
+	# dimman: några mjuka klickar som sprids, växer och bleknar (syns på 10 m), sedan dropparna
+	var side := dir.cross(Vector3.UP).normalized() if absf(dir.y) < 0.9 else Vector3.RIGHT
+	for i: int in maxi(3, n / 5):
+		var k := float(i) * 2.39996 + float(shots)
+		var mi := MeshInstance3D.new()
+		var q0 := QuadMesh.new()
+		q0.size = Vector2(0.18, 0.18)
+		mi.mesh = q0
+		var mm := StandardMaterial3D.new()
+		mm.albedo_texture = _blood_tex(3)
+		mm.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
+		mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mm.billboard_keep_scale = true # (annars växer den inte)
+		mm.roughness = 0.6
+		mi.material_override = mm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_root.add_child(mi)
+		var off := (dir * (0.6 + 0.4 * sin(k * 1.3)) + side * sin(k) * 0.5 + Vector3.UP * cos(k) * 0.4) * v * 0.09
+		mi.global_position = at
+		mi.scale = Vector3.ONE * 0.6
+		var tw := mi.create_tween().set_parallel(true)
+		tw.tween_property(mi, "global_position", at + off, 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(mi, "scale", Vector3.ONE * (1.9 + 0.5 * cos(k * 0.7)), 0.45)
+		tw.tween_property(mm, "albedo_color:a", 0.0, 0.45).set_delay(0.08)
+		tw.chain().tween_callback(mi.queue_free)
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.amount = n
+	p.lifetime = 0.6
+	p.explosiveness = 0.95
+	p.direction = dir
+	p.spread = 28.0
+	p.initial_velocity_min = v * 0.4
+	p.initial_velocity_max = v
+	p.gravity = Vector3(0, -9.8, 0)
+	p.damping_min = 1.5
+	p.damping_max = 3.0
+	var q := QuadMesh.new()
+	q.size = Vector2(0.025, 0.025)
+	p.mesh = q
+	p.material_override = _blood_mat()
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 2.2
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_root.add_child(p)
+	p.global_position = at
+	p.emitting = true
+	get_tree().create_timer(1.4).timeout.connect(p.queue_free)
+
+
+## Basis vars y är y (en decal projicerar längs sin -y), vriden ang runt y. Med ang 0 pekar bildens överkant (lokala
+## -z) uppåt, så att det som rinner i bilden rinner nedåt på en vägg eller kropp.
+func _decal_basis(y: Vector3, ang: float) -> Basis:
+	var yy := y.normalized()
+	var x := Vector3.UP.cross(yy).normalized() if absf(yy.y) < 0.9 else Vector3.RIGHT
+	var zz := x.cross(yy)
+	return Basis(yy, ang) * Basis(x, yy, zz)
+
+
+## Såret: en decal som bara målar zombiekroppar (riggens lager), under leden närmast träffen.
+func _wound(rig: Node3D, at: Vector3, d: Vector3, size: float) -> void:
+	var jd: Dictionary = rig.get("j") if rig.get("j") is Dictionary else {}
+	var best: Node3D = rig
+	var bd := INF
+	for n: String in jd:
+		var nd := jd[n] as Node3D
+		var dd := nd.global_position.distance_squared_to(at)
+		if dd < bd:
+			bd = dd
+			best = nd
+	var dc := Decal.new()
+	dc.texture_albedo = _blood_tex(1 + shots % 2)
+	dc.size = Vector3(size, 0.22, size)
+	dc.cull_mask = int(rig.get("BODY_LAYER")) if rig.get("BODY_LAYER") != null else 1 << 3
+	dc.albedo_mix = 1.0
+	dc.normal_fade = 0.2
+	dc.upper_fade = 0.0
+	dc.lower_fade = 0.0
+	best.add_child(dc)
+	dc.global_transform = Transform3D(_decal_basis(-d, sin(float(shots)) * 0.3), at)
+
+
+## Stänket bakom: på det kulan och blodet når först (vägg, golv, möbel) inom 2,5 m.
+func _splat_behind(at: Vector3, d: Vector3, size: float) -> void:
+	if brk == null or not brk.has_method("pick"):
+		return
+	var h: Dictionary = brk.call("pick", at, d, 2.5)
+	if h.is_empty() or not h.has("pos"):
+		_log("SPLAT inget inom 2,5 m")
+		return
+	var root: Node = main.get("world_root") if main != null else null
+	if root == null:
+		return
+	var nrm: Vector3 = h.get("normal", -d)
+	var dc := Decal.new()
+	dc.texture_albedo = _blood_tex(0)
+	var dist := at.distance_to(h["pos"] as Vector3)
+	var s := size * (0.8 + dist * 0.25)
+	dc.size = Vector3(s, 0.3, s)
+	dc.cull_mask = 1
+	dc.albedo_mix = 1.0
+	dc.normal_fade = 0.3
+	dc.upper_fade = 0.0
+	dc.lower_fade = 0.0
+	root.add_child(dc)
+	dc.global_transform = Transform3D(_decal_basis(nrm, float(shots) * 2.39996), (h["pos"] as Vector3) + nrm * 0.05)
+	_splats.append(dc)
+	_log("SPLAT %.2f m %.2f" % [dist, s])
+	while _splats.size() > 40:
+		var o: Variant = _splats.pop_front()
+		if is_instance_valid(o):
+			(o as Node).queue_free()
+
+
+## Blodets bilder (målas en gång): 0 = stänk på en vägg (en klick med droppar och rännilar utåt), 1-2 = ett sår
+## (mörkt hål, blod runt om som rinner nedåt).
+func _blood_tex(k: int) -> Texture2D:
+	if _blood_texs.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1931
+		for v: int in 4:
+			var sz := 64
+			var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+			if v == 3:
+				# dimman: en mjuk rund klick, ljusare röd (fint blod i luften)
+				for y3: int in sz:
+					for x3: int in sz:
+						var rr3 := Vector2((float(x3) + 0.5) / float(sz) - 0.5, (float(y3) + 0.5) / float(sz) - 0.5).length() * 2.0
+						var a3 := pow(clampf(1.0 - rr3, 0.0, 1.0), 0.9) * (0.8 + 0.2 * sin(float(x3) * 0.9) * sin(float(y3) * 1.1))
+						img.set_pixel(x3, y3, Color(0.48, 0.05, 0.045, clampf(a3, 0.0, 1.0)))
+				img.generate_mipmaps()
+				_blood_texs.append(ImageTexture.create_from_image(img))
+				continue
+			var shapes: Array = [] # [cx, cy, rx, ry, rot] i 0..1
+			var lobes: Array = []
+			for i: int in 7:
+				lobes.append(rng.randf_range(0.75, 1.25))
+			if v == 0:
+				shapes.append([0.5, 0.5, 0.2, 0.2, 0.0])
+				for i: int in 14:
+					var a := rng.randf() * TAU
+					var r := rng.randf_range(0.22, 0.44)
+					var dl := rng.randf_range(0.015, 0.045)
+					shapes.append([0.5 + cos(a) * r, 0.5 + sin(a) * r, dl * rng.randf_range(1.0, 2.6), dl, a])
+			else:
+				shapes.append([0.5, 0.5, 0.16, 0.16, 0.0])
+				shapes.append([0.5, 0.66, 0.16, 0.05, PI * 0.5]) # rinner nedåt
+				for i: int in 5:
+					var a2 := rng.randf() * TAU
+					shapes.append([0.5 + cos(a2) * 0.22, 0.5 + sin(a2) * 0.22, 0.03, 0.025, a2])
+			for y: int in sz:
+				for x: int in sz:
+					var u := (float(x) + 0.5) / float(sz)
+					var w := (float(y) + 0.5) / float(sz)
+					var al := 0.0
+					for si: int in shapes.size():
+						var sh: Array = shapes[si]
+						var dx := u - float(sh[0])
+						var dy := w - float(sh[1])
+						var ca := cos(float(sh[4]))
+						var sa := sin(float(sh[4]))
+						var lx := (dx * ca + dy * sa) / float(sh[2])
+						var ly := (-dx * sa + dy * ca) / float(sh[3])
+						var rr := sqrt(lx * lx + ly * ly)
+						if si == 0:
+							var ang := atan2(dy, dx)
+							rr /= lerpf(float(lobes[int((ang + PI) / TAU * 7.0) % 7]), 1.0, 0.3)
+						al = maxf(al, clampf((1.0 - rr) * 6.0, 0.0, 1.0))
+					var cd := Vector2(u - 0.5, w - 0.5).length()
+					var dark := clampf(1.0 - cd * 3.0, 0.0, 1.0)
+					var col := Color(0.3, 0.025, 0.02).lerp(Color(0.12, 0.01, 0.01), dark if v > 0 else dark * 0.5)
+					col.a = al * (0.95 if v > 0 else 0.9)
+					img.set_pixel(x, y, col)
+			img.generate_mipmaps()
+			_blood_texs.append(ImageTexture.create_from_image(img))
+	return _blood_texs[k % _blood_texs.size()]
 
 
 ## Benskottet fäller zombien (slow: den kryper långsammare än den gick); en krypare från början kryper i sin fart.
@@ -982,6 +1186,8 @@ func _begin() -> void:
 	_bo_rng.seed = 7919 + _level
 	_dust_setup()
 	_life_reset()
+	_blood_tex(0) # (målas en gång, när banan börjar: inte vid första träffen)
+	_splats = []
 	_seen_ago = 9.0
 	_tw = 0.0
 	_spd = 0.0
