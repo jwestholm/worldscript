@@ -30,13 +30,16 @@ Spelet visar ingen text utom radions repliker, så allt berättas genom röstern
 - Man flyger in och cirklar över skolan medan piloten gör genomgången i headsetet: två månaders tystnad, ingen som åkt in
   har kommit ut, och sedan anropet. Dieseln tar slut i natt.
 - Strålkastaren lyser ner, och dess kägla syns i luften. Neonskylten på Gallerian flimrar, och vaktrummets fönster
-  lyser.
+  lyser. Medan piloten säger "Vi kan inte landa där" slocknar skylten helt en stund, och bara vaktrummets fönster
+  lyser i kvarteret.
 - "Där borta, bakom parken, det är Gallerian": just då ligger Gallerian bakom skolan i bild. Det är fullt av dem
   runt hela huset, så de kan inte landa där.
-- Rotorvinden blåser upp damm och löv, och de som ligger på skolgården reser sig och går mot landningsplatsen.
+- Rotorvinden blåser upp damm och löv, och de som ligger i strålkastarens ljus vid entrén reser sig och går mot
+  landningsplatsen. Skolgården vid köket ligger på andra sidan skolan, och de som står där blir kvar.
   Piloten: "Nej... de reser på sig! Jag kan inte sätta ner den! Repet är ute, fira dig ner! In genom skolan, fort,
   innan de är vid dörren!"
-- Man firar ner sig längs repet och snurrar ett varv. Helikoptern lyfter: "Lycka till där nere!"
+- Man firar ner sig längs repet och snurrar ett varv. Mitt i firningen tittar man upp mot helikopterns buk, rotorn
+  och strålkastaren mot stjärnorna. Helikoptern lyfter: "Lycka till där nere!"
 - **Skjuter man i introt:**
   - Skott ut i mörkret: piloten ropar "Spara ammunitionen, du kommer att behöva den där nere!"
   - Skott i helikoptern eller rotorn: gnistor, metall, helikoptern kränger och sjunker till, och han blir rasande:
@@ -48,7 +51,8 @@ Spelet visar ingen text utom radions repliker, så allt berättas genom röstern
 
 ## Bana 1: skolan
 
-- Lena hör av sig när man landat: "Hallå? Hör du mig? Det är Lena." Man smyger in genom entrén medan hon pratar.
+- Lena hör av sig när man kommit ner: "Hallå? Hör du mig? Det är Lena." Hon ser skolan för att kommunens kameror
+  (skolan, gatorna, Gallerian) går på samma nät som Gallerians aggregat. I kulverten finns inga kameror. Man smyger in genom entrén medan hon pratar.
   Parken är full av dem, så vägen går genom skolan till köket. Där leder en lucka ner i kulverten, som går under
   parken.
 - Innan man kommer till köket varnar Lena: "Vänta! Skjut inte nu... de står precis utanför fönstren." Genom

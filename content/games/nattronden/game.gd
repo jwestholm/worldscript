@@ -683,6 +683,10 @@ func _heli_update(d: Dictionary, delta: float) -> void:
 		var nf := 0.82 + 0.18 * sin(_clock * 37.0) * sin(_clock * 3.1)
 		if fmod(_clock * 0.37, 1.0) > 0.93 or fmod(_clock * 1.7, 1.0) < 0.04:
 			nf = 0.12
+		# "neon_out": [t, s]: skylten slocknar helt en stund och bara vaktrummets fönster lyser i kvarteret (agy)
+		var no: Array = d.get("neon_out", [])
+		if no.size() >= 2 and _it >= float(no[0]) and _it < float(no[0]) + float(no[1]):
+			nf = 0.0
 		_neon.modulate = Color(1.0, 0.25, 0.2, 1.0) * Color(nf, nf, nf, 1.0)
 		if _neon_l != null:
 			_neon_l.light_energy = 1.5 * nf

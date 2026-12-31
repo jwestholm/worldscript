@@ -494,6 +494,7 @@ def intro():
         # några meter ifrån (inte mellan landningen och dörren). [från, till, start_s, gångtid_s, roll]
         "cockpit": [5.5, 9.0],                # öppningsbilden: in i cockpit (piloten), sedan mot dörren
         "rope_look_up": 1.2,                  # mitt i firningen: blicken upp mot helikopterns buk och rotorn
+        "neon_out": [42.0, 1.8],              # "vi kan inte landa där": neonskylten slocknar, vaktrummets fönster lyser
         "grounds": grounds(),
         "rush": [[W(-27, 4), W(-14.5, 11.5), round(th - 4.0, 2), 15.0, "kund"],
                  [W(-30, 19), W(-15.5, 17.5), round(th - 3.2, 2), 14.0, "personal"],
