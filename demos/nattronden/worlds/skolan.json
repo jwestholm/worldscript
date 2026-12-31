@@ -149,7 +149,7 @@
       ],
       "type": "hall",
       "scheme": "korridor",
-      "decay": 0.55,
+      "decay": 0.4,
       "name": "Entré",
       "windows": "auto",
       "ceiling": "flat"
@@ -165,7 +165,7 @@
       ],
       "type": "room",
       "scheme": "korridor",
-      "decay": 0.55,
+      "decay": 0.4,
       "name": "Kapprum",
       "windows": "none",
       "ceiling": "flat"
@@ -181,7 +181,7 @@
       ],
       "type": "office",
       "scheme": "expedition",
-      "decay": 0.55,
+      "decay": 0.3,
       "name": "Expedition",
       "windows": "none",
       "ceiling": "dropped",
@@ -199,7 +199,7 @@
       ],
       "type": "corridor",
       "scheme": "korridor",
-      "decay": 0.55,
+      "decay": 0.4,
       "name": "Skåpkorridor",
       "windows": "none",
       "ceiling": "flat"
@@ -215,7 +215,7 @@
       ],
       "type": "storage",
       "scheme": "forrad",
-      "decay": 0.55,
+      "decay": 0.6,
       "name": "Förråd",
       "windows": "none",
       "ceiling": "flat",
@@ -232,7 +232,7 @@
       ],
       "type": "room",
       "scheme": "lararrum",
-      "decay": 0.55,
+      "decay": 0.38,
       "name": "Lärarrum",
       "windows": "auto",
       "ceiling": "dropped",
@@ -250,7 +250,7 @@
       ],
       "type": "room",
       "scheme": "klassrum",
-      "decay": 0.55,
+      "decay": 0.32,
       "name": "Klassrum",
       "windows": "auto",
       "ceiling": "dropped",
@@ -267,7 +267,7 @@
       ],
       "type": "storage",
       "scheme": "forrad",
-      "decay": 0.55,
+      "decay": 0.6,
       "name": "Förråd",
       "windows": "none",
       "ceiling": "flat",
@@ -284,7 +284,7 @@
       ],
       "type": "corridor",
       "scheme": "korridor",
-      "decay": 0.55,
+      "decay": 0.4,
       "name": "Korridor",
       "windows": "none",
       "ceiling": "flat"
@@ -300,7 +300,7 @@
       ],
       "type": "hall",
       "scheme": "aula",
-      "decay": 0.55,
+      "decay": 0.45,
       "name": "Aula",
       "windows": "auto",
       "ceiling": "flat"
@@ -316,7 +316,7 @@
       ],
       "type": "hall",
       "scheme": "matsal",
-      "decay": 0.55,
+      "decay": 0.42,
       "name": "Matsal",
       "windows": "auto",
       "ceiling": "flat"
@@ -332,7 +332,7 @@
       ],
       "type": "room",
       "scheme": "kok",
-      "decay": 0.55,
+      "decay": 0.5,
       "name": "Kök",
       "windows": "auto",
       "ceiling": "flat"
@@ -520,18 +520,18 @@
        ]
       },
       "korridor": {
-       "mode": "paint",
+       "mode": "tile",
        "lower": [
-        0.42,
-        0.55,
-        0.46
+        0.3,
+        0.48,
+        0.38
        ],
        "upper": [
+        0.84,
         0.82,
-        0.8,
-        0.72
+        0.74
        ],
-       "dado": 1.2,
+       "dado": 1.5,
        "floor": "linoleum",
        "floor_color": [
         0.45,
@@ -570,11 +570,17 @@
        ]
       },
       "lararrum": {
-       "mode": "paint",
+       "mode": "wallpaper",
+       "pattern": 2,
        "lower": [
-        0.66,
-        0.58,
-        0.5
+        0.55,
+        0.45,
+        0.32
+       ],
+       "paper": [
+        0.82,
+        0.76,
+        0.62
        ],
        "upper": [
         0.8,
@@ -620,18 +626,18 @@
        ]
       },
       "aula": {
-       "mode": "paint",
+       "mode": "beadboard",
        "lower": [
-        0.5,
-        0.36,
-        0.3
+        0.52,
+        0.38,
+        0.24
        ],
        "upper": [
+        0.8,
         0.76,
-        0.7,
-        0.6
+        0.64
        ],
-       "dado": 1.4,
+       "dado": 1.2,
        "floor": "wood",
        "floor_color": [
         0.5,
@@ -645,16 +651,16 @@
        ]
       },
       "matsal": {
-       "mode": "paint",
+       "mode": "beadboard",
        "lower": [
-        0.62,
         0.6,
-        0.42
+        0.62,
+        0.5
        ],
        "upper": [
+        0.86,
         0.84,
-        0.82,
-        0.72
+        0.74
        ],
        "dado": 1.1,
        "floor": "linoleum",
@@ -670,18 +676,18 @@
        ]
       },
       "kok": {
-       "mode": "paint",
+       "mode": "tile",
        "lower": [
-        0.5,
-        0.56,
-        0.54
+        0.86,
+        0.86,
+        0.82
        ],
        "upper": [
-        0.66,
-        0.66,
-        0.62
+        0.7,
+        0.7,
+        0.66
        ],
-       "dado": 1.5,
+       "dado": 2.0,
        "floor": "concrete",
        "floor_color": [
         0.46,
@@ -695,7 +701,7 @@
        ]
       },
       "forrad": {
-       "mode": "paint",
+       "mode": "brick",
        "lower": [
         0.55,
         0.55,
@@ -1352,12 +1358,24 @@
       {
        "kind": "picture",
        "at": [
-        0.4,
+        0.22,
         0.006
        ],
        "variant": 2,
        "data": {
         "hang_y": 1.6
+       }
+      },
+      {
+       "kind": "school_board",
+       "at": [
+        0.6,
+        0.002
+       ],
+       "variant": 2,
+       "data": {
+        "hang_y": 1.5,
+        "blood": false
        }
       },
       {
@@ -1607,10 +1625,22 @@
        "kind": "bookshelf",
        "at": [
         0.975,
-        0.9
+        0.945
        ],
        "rot_deg": -90,
        "variant": 0
+      },
+      {
+       "kind": "school_board",
+       "at": [
+        0.998,
+        0.72
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "hang_y": 1.45
+       }
       },
       {
        "kind": "picture",
@@ -2102,14 +2132,6 @@
        "variant": 0
       },
       {
-       "kind": "curtains",
-       "at": [
-        0.007,
-        0.5
-       ],
-       "rot_deg": 90
-      },
-      {
        "kind": "picture",
        "at": [
         0.5,
@@ -2311,6 +2333,198 @@
        ],
        "variant": 0,
        "rot_deg": 0
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.155,
+        0.308
+       ],
+       "variant": 2,
+       "rot_deg": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.209,
+        0.308
+       ],
+       "variant": 0,
+       "rot_deg": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.155,
+        0.648
+       ],
+       "variant": 3,
+       "rot_deg": 180,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.155,
+        0.686
+       ],
+       "variant": 2,
+       "rot_deg": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.209,
+        0.648
+       ],
+       "variant": 1,
+       "rot_deg": 180,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.273,
+        0.27
+       ],
+       "variant": 3,
+       "rot_deg": 180,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.327,
+        0.27
+       ],
+       "variant": 1,
+       "rot_deg": 180,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.327,
+        0.308
+       ],
+       "variant": 0,
+       "rot_deg": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.273,
+        0.648
+       ],
+       "variant": 3,
+       "rot_deg": 180,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.273,
+        0.686
+       ],
+       "variant": 2,
+       "rot_deg": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.327,
+        0.686
+       ],
+       "variant": 0,
+       "rot_deg": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.391,
+        0.308
+       ],
+       "variant": 2,
+       "rot_deg": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.445,
+        0.27
+       ],
+       "variant": 1,
+       "rot_deg": 180,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.445,
+        0.308
+       ],
+       "variant": 0,
+       "rot_deg": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.391,
+        0.648
+       ],
+       "variant": 3,
+       "rot_deg": 180,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.445,
+        0.648
+       ],
+       "variant": 1,
+       "rot_deg": 180,
+       "data": {
+        "y_off": 0.75
+       }
       },
       {
        "kind": "chair",

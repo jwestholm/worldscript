@@ -703,6 +703,7 @@ func _process(delta: float) -> void:
 			_snap_step(delta)
 			_lean_step(delta)
 			_blackout_step(delta)
+			_life_step(delta)
 			_dust_follow()
 			_run_steps(delta)
 			_kick_step(delta)
@@ -780,6 +781,7 @@ func _begin() -> void:
 	_bo_lights = []
 	_bo_rng.seed = 7919 + _level
 	_dust_setup()
+	_life_reset()
 	_seen_ago = 9.0
 	_tw = 0.0
 	_spd = 0.0
@@ -944,11 +946,45 @@ func _run_steps(delta: float) -> void:
 			for zd: Dictionary in s["encounter"]:
 				if _by_id.has(String(zd.get("id", ""))):
 					_queue.append(_by_id[String(zd["id"])])
+			if bool(s.get("all", false)):
+				# alla på en gång (en stormning genom fönstren), var och en med sin "delay"
+				for z: Dictionary in _queue:
+					if _alive(z):
+						_wake(z)
+				_queue = []
 		if _encounter_step():
 			_next()
 	elif s.has("choose"):
 		if _choose(s["choose"] as Dictionary, delta, first):
 			_next(false)
+	elif s.has("hush"):
+		# håll tyst: en flock utanför har inte sett en. Ett skott under tiden (eller en av dem som dör) väcker dem:
+		# grenen "branch" läggs in (de bryter sig in). Annars går man vidare när tiden gått.
+		var hu: Dictionary = s["hush"]
+		if first:
+			s["_shots"] = shots
+			s["_killed"] = killed
+			if hu.has("text") or hu.has("voice"):
+				_radio(hu)
+		var woke := false
+		if first:
+			# någon i flocken redan skjuten (före steget, medan man stod vid fönstret): de vet redan
+			for id: Variant in _by_id:
+				for pre: Variant in hu.get("watch", []):
+					if String(id).begins_with(String(pre)) and not _alive(_by_id[id] as Dictionary):
+						woke = true
+		if woke or shots > int(s["_shots"]) or killed > int(s["_killed"]):
+			_log("HUSH broken -> %s" % String(hu.get("branch", "")))
+			var br: Array = (data.get("branches", {}) as Dictionary).get(String(hu.get("branch", "")), [])
+			_steps.remove_at(_si)
+			var at := _si
+			for st: Variant in br:
+				_steps.insert(at, (st as Dictionary).duplicate(true))
+				at += 1
+			_next(false)
+		elif _step_t >= float(hu.get("s", 8.0)):
+			_log("HUSH kept")
+			_next()
 	else:
 		_next()
 
@@ -1387,6 +1423,361 @@ func _blackout_step(delta: float) -> void:
 
 
 ## Damm i luften: små korn som svävar runt skytten och syns där ljuset faller (ficklampan, taklamporna).
+# ---------- liv: små händelser som inte är spöken (en råtta, en sten genom ett fönster, en fågel, droppar ...) ----------
+## game_data.life = {"every": [min, max] s, "range": m, "events": [{type, at, to, ...}]}: när det är lugnt (ingen vaken
+## zombie, ingen setts på 3 s) och ett ställe ligger framför kameran inom range, händer det som står där en gång.
+## Punkter: [x, z] på golvet eller [x, y, z] (y över golvet). Typer: rat, stone, bird, drip, steam, moth, lights.
+var _life_rng := RandomNumberGenerator.new()
+var _life_next := 0.0
+var _life_done := {}
+var _life_act: Array = [] # [{node, t, dur, step: Callable}]
+
+
+func _life_reset() -> void:
+	for a: Dictionary in _life_act:
+		if is_instance_valid(a["node"]):
+			(a["node"] as Node).queue_free()
+	_life_act = []
+	_life_done = {}
+	_life_next = 0.0
+	_life_rng.seed = 104729 + _level
+
+
+func _lp(v: Variant, y_default: float = 0.0) -> Vector3:
+	var a: Array = v
+	if a.size() >= 3:
+		return Vector3(float(a[0]), _floor + float(a[1]), float(a[2]))
+	return Vector3(float(a[0]), _floor + y_default, float(a[1]))
+
+
+func _life_step(delta: float) -> void:
+	for a: Dictionary in _life_act.duplicate():
+		a["t"] = float(a["t"]) + delta
+		if not is_instance_valid(a["node"]) or float(a["t"]) >= float(a["dur"]):
+			if is_instance_valid(a["node"]):
+				(a["node"] as Node).queue_free()
+			_life_act.erase(a)
+			continue
+		(a["step"] as Callable).call(a, delta)
+	var life: Dictionary = data.get("life", {})
+	var evs: Array = life.get("events", [])
+	if evs.is_empty() or _state != "play":
+		return
+	var every: Array = life.get("every", [14.0, 28.0])
+	if _life_next <= 0.0:
+		_life_next = _clock + _life_rng.randf_range(float(every[0]) * 0.4, float(every[1]) * 0.6)
+	if _clock < _life_next:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or _seen_ago < 3.0 or _bo_t > 0.0:
+		return
+	for z: Dictionary in zombies:
+		if _alive(z) and String(z["state"]) in ACTIVE:
+			return
+	var fwd := -cam.global_transform.basis.z
+	var cands: Array = []
+	for i: int in evs.size():
+		if _life_done.has(i):
+			continue
+		var e: Dictionary = evs[i]
+		var p := _lp(e["at"], 0.1 if String(e.get("type", "")) == "rat" else 1.0)
+		if e.has("to") and String(e.get("type", "")) == "rat":
+			p = p.lerp(_lp(e["to"], 0.1), 0.5) # råttans mitt på sträckan ska synas
+		var d := cam.global_position.distance_to(p)
+		# i bild (inte bara framåt: en råtta på golvet under bildkanten ser ingen), lite innanför kanterna
+		var inside := cam.is_position_in_frustum(p) and fwd.dot((p - cam.global_position).normalized()) > 0.6
+		if d < float(e.get("range", life.get("range", 10.0))) and d > 1.0 and inside \
+				and (String(e.get("type", "")) == "lights" or _life_visible(cam.global_position, p)):
+			cands.append(i)
+	if cands.is_empty():
+		_life_next = _clock + 1.0 # försök igen snart: kanske syns ett ställe om en stund
+		return
+	var pick: int = cands[_life_rng.randi() % cands.size()]
+	_life_done[pick] = true
+	_life_next = 0.0
+	_life_start(evs[pick] as Dictionary)
+
+
+## Närmaste fönsterruta längs väggen kring g (dir: från utsidan in genom väggen), inom 2 m åt sidorna och i
+## höjderna 1,0-1,95 m; tom Vector3 om ingen. Fönstrens lägen räknas ut av skalet, inte av banan.
+func _find_glass(g: Vector3, dir: Vector3) -> Variant:
+	if brk == null or not brk.has_method("trace"):
+		return null
+	var tan := dir.cross(Vector3.UP).normalized()
+	for o2: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0]:
+		for hy: float in [1.4, 1.1, 1.7, 1.95]:
+			var q := Vector3(g.x, _floor + hy, g.z) + tan * o2
+			var tr: Dictionary = brk.call("trace", q + dir * 0.8, -dir, 1.6, 100.0)
+			var ly: Array = tr.get("layers", [])
+			if not ly.is_empty() and "glass" in String((ly[0] as Dictionary).get("material", "")):
+				return (ly[0] as Dictionary).get("at", q)
+	return null
+
+
+## Syns stället härifrån? Fritt, eller bara glas emellan (en fågel utanför fönstret, rutan stenen ska krossa).
+func _life_visible(from: Vector3, to: Vector3) -> bool:
+	if brk == null or not brk.has_method("trace"):
+		return true
+	var d := from.distance_to(to)
+	var tr: Dictionary = brk.call("trace", from, (to - from) / maxf(d, 0.001), maxf(d - 0.3, 0.1), 100.0)
+	for l: Dictionary in tr.get("layers", []):
+		# det som sitter alldeles vid stället (röret droppen kommer ur, lampan fjärilen fladdrar runt) skymmer inte
+		if from.distance_to(l.get("at", to) as Vector3) > d - 0.8:
+			continue
+		if not "glass" in String(l.get("material", "")):
+			return false
+	return true
+
+
+func _sfx_glass(at: Vector3) -> void:
+	_life_sfx("glass_break", at, 0.0)
+
+
+func _life_sfx(id: String, at: Vector3, db: float) -> void:
+	var a := _audio()
+	if a != null:
+		a.call("play", id, [at.x, at.y, at.z], db)
+
+
+func _life_mat(c: Color, rough: float = 0.8, unshaded: bool = false) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	if unshaded:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if c.a < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return m
+
+
+func _life_mesh(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, scl: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	mi.scale = scl
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("ws_no_pick", true)
+	parent.add_child(mi)
+	return mi
+
+
+func _life_start(e: Dictionary) -> void:
+	var root: Node3D = main.get("world_root")
+	if root == null:
+		return
+	var n := Node3D.new()
+	root.add_child(n)
+	var typ := String(e.get("type", ""))
+	var a := {"node": n, "t": 0.0, "dur": 3.0, "e": e}
+	_log("LIFE %s" % typ)
+	match typ:
+		"rat":
+			# en råtta kilar längs golvet: kropp, huvud, svans; små skutt och en zickzack, ett pip och krafsande
+			var p0 := _lp(e["at"], 0.0)
+			var p1 := _lp(e.get("to", e["at"]), 0.0)
+			var fur := _life_mat(Color(0.16, 0.13, 0.11), 0.95)
+			var sph := SphereMesh.new()
+			sph.radius = 0.5
+			sph.height = 1.0
+			_life_mesh(n, sph, fur, Vector3(0, 0.035, 0), Vector3(0.075, 0.06, 0.16))
+			_life_mesh(n, sph, fur, Vector3(0, 0.04, 0.09), Vector3(0.045, 0.04, 0.07))
+			var tail := CylinderMesh.new()
+			tail.top_radius = 0.002
+			tail.bottom_radius = 0.006
+			tail.height = 0.17
+			var tm := _life_mesh(n, tail, _life_mat(Color(0.45, 0.33, 0.3), 0.6), Vector3(0, 0.02, -0.15))
+			tm.rotation.x = PI * 0.5 - 0.15
+			n.global_position = p0
+			n.look_at(p1, Vector3.UP, true)
+			a["dur"] = p0.distance_to(p1) / 2.4
+			a["p0"] = p0
+			a["p1"] = p1
+			a["step"] = func(s: Dictionary, _d: float) -> void:
+				var k := float(s["t"]) / float(s["dur"])
+				var side := (s["p1"] - s["p0"]).cross(Vector3.UP).normalized() as Vector3
+				(s["node"] as Node3D).global_position = (s["p0"] as Vector3).lerp(s["p1"], k) + side * sin(k * 19.0) * 0.05 \
+					+ Vector3.UP * absf(sin(k * 60.0)) * 0.012
+			_life_sfx("nail_scratch", p0, -20.0)
+			_life_sfx("wheel_squeak", p0.lerp(p1, 0.3), -24.0)
+		"stone":
+			# någon utanför kastar en sten: rutan krossas inåt och stenen studsar över golvet
+			var g := _lp(e["at"], 1.4)
+			var from := _lp(e.get("from", e["at"]), 1.2)
+			var dir := (g - from).normalized()
+			# träffa en ruta: leta glas längs väggen kring "at"
+			var fg: Variant = _find_glass(g, dir)
+			if fg != null:
+				g = fg
+			else:
+				_log("LIFE stone: inget glas nära")
+			if brk != null and brk.has_method("impact"):
+				brk.call("impact", g, dir, 60.0, 4.0, "scare")
+			_life_sfx("glass_break", g, -6.0)
+			var rock := SphereMesh.new()
+			rock.radius = 0.5
+			rock.height = 1.0
+			_life_mesh(n, rock, _life_mat(Color(0.4, 0.38, 0.35)), Vector3.ZERO, Vector3(0.06, 0.045, 0.05))
+			n.global_position = g
+			a["v"] = dir * 5.0 + Vector3.UP * 1.2
+			a["bounce"] = 0
+			a["dur"] = 2.2
+			a["step"] = func(s: Dictionary, d: float) -> void:
+				var nd := s["node"] as Node3D
+				var v: Vector3 = s["v"]
+				v.y -= 9.8 * d
+				var p := nd.global_position + v * d
+				if p.y < _floor + 0.025 and v.y < 0.0:
+					p.y = _floor + 0.025
+					v = Vector3(v.x * 0.55, -v.y * 0.35, v.z * 0.55)
+					if int(s["bounce"]) < 3:
+						_life_sfx("stone_tap", p, -10.0 - 4.0 * int(s["bounce"]))
+					s["bounce"] = int(s["bounce"]) + 1
+				nd.global_position = p
+				nd.rotate_x(d * v.length() * 4.0)
+				s["v"] = v
+		"bird":
+			# en fågel flyger förbi utanför fönstret: mörk siluett med vingslag
+			var p0 := _lp(e["at"], 2.5)
+			var p1 := _lp(e.get("to", e["at"]), 2.5)
+			var dark := _life_mat(Color(0.05, 0.05, 0.06), 1.0)
+			var bx := BoxMesh.new()
+			_life_mesh(n, bx, dark, Vector3.ZERO, Vector3(0.05, 0.04, 0.16))
+			var wl := _life_mesh(n, bx, dark, Vector3(-0.1, 0, 0), Vector3(0.2, 0.008, 0.07))
+			var wr := _life_mesh(n, bx, dark, Vector3(0.1, 0, 0), Vector3(0.2, 0.008, 0.07))
+			n.global_position = p0
+			n.look_at(p1, Vector3.UP, true)
+			a["dur"] = p0.distance_to(p1) / float(e.get("speed", 7.0))
+			a["p0"] = p0
+			a["p1"] = p1
+			a["wl"] = wl
+			a["wr"] = wr
+			a["step"] = func(s: Dictionary, _d: float) -> void:
+				var k := float(s["t"]) / float(s["dur"])
+				(s["node"] as Node3D).global_position = (s["p0"] as Vector3).lerp(s["p1"], k) + Vector3.UP * sin(k * 5.0) * 0.15
+				var f := sin(float(s["t"]) * 26.0) * 0.6
+				(s["wl"] as Node3D).rotation.z = f
+				(s["wl"] as Node3D).position.y = -f * 0.06
+				(s["wr"] as Node3D).rotation.z = -f
+				(s["wr"] as Node3D).position.y = -f * 0.06
+			_life_sfx(String(e.get("sound", "bird_small")), p0.lerp(p1, 0.4), -14.0)
+		"drip":
+			# droppar ur ett rör: blänker till i ficklampan och plingar i en pöl
+			var top := _lp(e["at"], 2.4)
+			var drop := SphereMesh.new()
+			drop.radius = 0.5
+			drop.height = 1.0
+			_life_mesh(n, drop, _life_mat(Color(0.75, 0.8, 0.85, 0.75), 0.05), Vector3.ZERO, Vector3(0.012, 0.02, 0.012))
+			n.global_position = top
+			a["dur"] = 3.2
+			a["top"] = top
+			a["step"] = func(s: Dictionary, _d: float) -> void:
+				var t := fmod(float(s["t"]), 1.05)
+				var fall := sqrt(2.0 * maxf((s["top"] as Vector3).y - _floor, 0.1) / 9.8)
+				var nd := s["node"] as Node3D
+				nd.visible = t < fall
+				nd.global_position = (s["top"] as Vector3) - Vector3.UP * 4.9 * t * t
+				if t >= fall and not s.has("pl%d" % int(float(s["t"]) / 1.05)):
+					s["pl%d" % int(float(s["t"]) / 1.05)] = true
+					_life_sfx("drip", Vector3((s["top"] as Vector3).x, _floor, (s["top"] as Vector3).z), -12.0)
+		"steam":
+			# en puff ånga ur en rörskarv med ett kort pys
+			var at := _lp(e["at"], 2.0)
+			var pp := GPUParticles3D.new()
+			pp.amount = 60
+			pp.lifetime = 1.4
+			pp.one_shot = true
+			pp.explosiveness = 0.85
+			var pm := ParticleProcessMaterial.new()
+			var dv: Array = e.get("dir", [0, -1, 0])
+			pm.direction = Vector3(float(dv[0]), float(dv[1]), float(dv[2])).normalized()
+			pm.spread = 18.0
+			pm.initial_velocity_min = 1.2
+			pm.initial_velocity_max = 2.4
+			pm.gravity = Vector3(0, 0.4, 0)
+			pm.damping_min = 1.5
+			pm.damping_max = 2.5
+			pm.scale_min = 0.6
+			pm.scale_max = 1.6
+			var grow := Curve.new()
+			grow.add_point(Vector2(0, 0.3))
+			grow.add_point(Vector2(1, 1.8))
+			var gc := CurveTexture.new()
+			gc.curve = grow
+			pm.scale_curve = gc
+			var fade := Gradient.new()
+			fade.set_color(0, Color(1, 1, 1, 0.35))
+			fade.set_color(1, Color(1, 1, 1, 0.0))
+			var ft := GradientTexture1D.new()
+			ft.gradient = fade
+			pm.color_ramp = ft
+			pp.process_material = pm
+			var q := QuadMesh.new()
+			q.size = Vector2(0.18, 0.18)
+			var sm := _life_mat(Color(0.9, 0.9, 0.9, 1.0), 1.0)
+			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			sm.vertex_color_use_as_albedo = true
+			sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+			q.material = sm
+			pp.draw_pass_1 = q
+			pp.fixed_fps = 30
+			pp.seed = 77
+			n.add_child(pp)
+			n.global_position = at
+			pp.emitting = true
+			a["dur"] = 2.0
+			a["step"] = func(_s: Dictionary, _d: float) -> void:
+				pass
+			_life_sfx("water_spray", at, -14.0)
+		"moth":
+			# en nattfjäril fladdrar runt lampan och slår mot glaset
+			var c := _lp(e["at"], 2.2)
+			var q2 := QuadMesh.new()
+			q2.size = Vector2(0.06, 0.04)
+			var mm := _life_mat(Color(0.75, 0.7, 0.6), 1.0)
+			mm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			_life_mesh(n, q2, mm, Vector3.ZERO)
+			n.global_position = c
+			a["dur"] = 4.5
+			a["c"] = c
+			a["step"] = func(s: Dictionary, _d: float) -> void:
+				var t := float(s["t"])
+				(s["node"] as Node3D).global_position = (s["c"] as Vector3) + Vector3(cos(t * 3.1) * 0.22 + sin(t * 11.0) * 0.04,
+					sin(t * 7.3) * 0.08, sin(t * 2.6) * 0.22 + cos(t * 13.0) * 0.04)
+				var k := int(t / 1.3)
+				if fmod(t, 1.3) > 1.2 and not s.has("tk%d" % k):
+					s["tk%d" % k] = true
+					_life_sfx("glass_tink", s["c"], -26.0)
+		"lights":
+			# en bil utanför: strålkastarna sveper genom fönstret över väggen medan motorn tonar bort
+			var p0 := _lp(e["at"], 1.2)
+			var p1 := _lp(e.get("to", e["at"]), 1.2)
+			var sp := SpotLight3D.new()
+			sp.light_color = Color(1.0, 0.95, 0.82)
+			sp.spot_range = 25.0
+			sp.spot_angle = 14.0
+			sp.shadow_enabled = false
+			n.add_child(sp)
+			n.global_position = _lp(e.get("src", e["at"]), 1.0)
+			a["dur"] = 2.8
+			a["p0"] = p0
+			a["p1"] = p1
+			a["sp"] = sp
+			a["step"] = func(s: Dictionary, _d: float) -> void:
+				var k := float(s["t"]) / float(s["dur"])
+				var tgt := (s["p0"] as Vector3).lerp(s["p1"], k)
+				var nd := s["node"] as Node3D
+				if nd.global_position.distance_to(tgt) > 0.1:
+					nd.look_at(tgt, Vector3.UP)
+				(s["sp"] as SpotLight3D).light_energy = 6.0 * sin(k * PI)
+			_life_sfx("city_rumble", n.global_position, -14.0)
+		_:
+			n.queue_free()
+			return
+	_life_act.append(a)
+
+
 ## game_data.dust: antal korn (0 = inget).
 func _dust_setup() -> void:
 	var n := int(data.get("dust", 0))
@@ -1630,6 +2021,15 @@ func _burst(z: Dictionary) -> void:
 		_log("TEAR zombie/%d" % zombies.find(z))
 		return
 	var bp := _v2(zd.get("burst", [(z["pos"] as Vector2).x, (z["pos"] as Vector2).y]))
+	if bool(zd.get("window", false)):
+		# genom ett fönster: närmaste ruta i väggen vid "burst"; zombien går in genom den
+		var wd3 := Vector3(bp.x - (z["pos"] as Vector2).x, 0.0, bp.y - (z["pos"] as Vector2).y).normalized()
+		var fg: Variant = _find_glass(Vector3(bp.x, _floor, bp.y), wd3)
+		if fg != null:
+			bp = Vector2((fg as Vector3).x, (fg as Vector3).z)
+		var pth: Array = z["path"]
+		pth.insert(0, bp + Vector2(wd3.x, wd3.z) * 0.4)
+		_sfx_glass(Vector3(bp.x, _floor + 1.4, bp.y))
 	var dir2 := (_sp - bp).normalized()
 	if brk != null and brk.has_method("impact"):
 		for y: float in [0.42, 1.0, 1.55, 1.8, 0.7]:

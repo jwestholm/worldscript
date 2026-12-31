@@ -24,6 +24,7 @@
    "light_radius_m": {"type": "num", "min": 1, "max": 30, "default": 6},
    "rewind_s": {"type": "num", "min": 0, "max": 10, "default": 0, "doc": "biten: bilden blir ett VHS-band som spolas bakåt och zombierna (och kameran, om den gick på samma sträcka) hoppar tillbaka så många sekunder; 0 = av (zombien raglar bakåt som förut)"},
    "dust": {"type": "int", "min": 0, "max": 3000, "default": 0, "doc": "dammkorn som svävar runt skytten och syns i ljuset (0 = inget)"},
+   "life": {"type": "object", "default": {}, "doc": "små levande händelser (inte spöken): {every: [min, max] s, range: m, events: [{type: rat|stone|bird|drip|steam|moth|lights, at, to, from, src, dir, sound}]}; var och en händer en gång, när det är lugnt och stället syns framför kameran"},
    "blackout_every": {"type": "array", "default": [], "doc": "mörkerglapp då och då: [min, max] sekunder mellan dem (alla ljus och ficklampan slocknar 0,7-1,6 s; aldrig när en vaken zombie syns). Tom = inga; steget {\"scare\": \"blackout\", \"s\": 1.2} ger ett på plats"},
    "cues": {"type": "object", "default": {}, "doc": "radiorepliker på händelser, en gång per bana: {first_seen, first_charge, first_kill, grabbed: {text, voice, s, urgent}}"},
    "brief": {"type": "object", "default": {}, "doc": "pausen före banan (efter en vunnen bana): {text, voice, s}; tavlan lappas, Enter (eller handen upp) fortsätter"},

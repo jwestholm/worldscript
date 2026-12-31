@@ -236,7 +236,24 @@ def level():
     """Banan som den läggs i demo.json (game_data.levels)."""
     st = steps()
     return {"world": "kulvert.json", "subtitle": "Bana 2: Kulverten", "eye_m": 1.62, "time_s": 7,
-            "start": W(1.5, 1.5), "steps": st, "branches": branches(), "ducks": ducks()}
+            "start": W(1.5, 1.5), "steps": st, "branches": branches(), "ducks": ducks(), "life": life()}
+
+
+def life():
+    """Små levande händelser i kulverten: droppar ur rören, en råtta, ånga ur en skarv, en nattfjäril."""
+    def W3(x, y, z):
+        w = W(x, z)
+        return [w[0], y, w[1]]
+    return {"every": [12, 24], "range": 10, "events": [
+        {"type": "drip", "at": W3(9.5, 2.3, 1.1)},
+        {"type": "rat", "at": W(12.6, 2.25), "to": W(13.8, 0.75)},
+        {"type": "steam", "at": W3(16.5, 2.1, 2.3), "dir": [0, -0.3, -1]},
+        {"type": "drip", "at": W3(22.7, 2.3, 13.0)},
+        {"type": "moth", "at": W3(22.7, 2.2, 9.0), "range": 6},
+        {"type": "rat", "at": W(31.0, 4.25), "to": W(32.6, 2.75)},
+        {"type": "steam", "at": W3(29.0, 2.2, 20.9), "dir": [0, -0.2, -1]},
+        {"type": "drip", "at": W3(34.0, 2.3, 20.0)},
+    ]}
 
 
 def check():

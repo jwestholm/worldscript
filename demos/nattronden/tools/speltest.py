@@ -66,6 +66,7 @@ def main():
     choosing_until = 0.0
     choose_out = float('inf')
     fired_on = set()
+    hold_fire = False
     enter_at = 0.0
     lean_v = {"left": -0.9, "right": 0.9}.get(a.lean, 0.0)
     result = None
@@ -96,6 +97,10 @@ def main():
                         fired_on.add(spec)
                         planned.append((now - t0 + float(dl), float(sx_), float(sy_)))
                         planned.sort()
+                # NR_HOLD_FIRE=hush: skjut inte under ett steg med det namnet (prova att hålla tyst vid fönstret)
+                hf = os.environ.get("NR_HOLD_FIRE", "")
+                if hf and " STEP " in ln:
+                    hold_fire = ln.rstrip().endswith(" " + hf)
                 if " BRIEF bana" in ln:
                     enter_at = now + 3.0   # pausen mellan banorna: "Enter" efter en stund
                 if " END " in ln:
@@ -138,7 +143,7 @@ def main():
             send(f"LEAN {lean_v if choose_out <= now < choose_out + 6.0 else 0.0:.2f}")
         elif a.lean_hold is not None:
             send(f"LEAN {a.lean_hold:.2f}")
-        if a.aim != "none" and regions and now - last_shot >= a.gap:
+        if a.aim != "none" and regions and now - last_shot >= a.gap and not hold_fire:
             for rid, (x, y, w, h) in regions.items():
                 if now - seen.get(rid, now) < a.react:
                     continue

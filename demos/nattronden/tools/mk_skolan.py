@@ -52,21 +52,21 @@ DOORS = [
 SCHEMES = {
     "exterior": {"lower": [0.62, 0.55, 0.48], "upper": [0.66, 0.6, 0.52], "dado": 0, "mode": "paint", "floor": "concrete",
                  "floor_color": [0.5, 0.5, 0.5], "ceiling": [0.8, 0.8, 0.78]},
-    "korridor": {"mode": "paint", "lower": [0.42, 0.55, 0.46], "upper": [0.82, 0.8, 0.72], "dado": 1.2, "floor": "linoleum",
+    "korridor": {"mode": "tile", "lower": [0.3, 0.48, 0.38], "upper": [0.84, 0.82, 0.74], "dado": 1.5, "floor": "linoleum",
                  "floor_color": [0.45, 0.4, 0.33], "ceiling": [0.78, 0.77, 0.72]},
     "klassrum": {"mode": "paint", "lower": [0.7, 0.66, 0.5], "upper": [0.84, 0.82, 0.74], "dado": 1.0, "floor": "linoleum",
                  "floor_color": [0.5, 0.38, 0.3], "ceiling": [0.82, 0.81, 0.76]},
-    "lararrum": {"mode": "paint", "lower": [0.66, 0.58, 0.5], "upper": [0.8, 0.76, 0.66], "dado": 0, "floor": "wood",
+    "lararrum": {"mode": "wallpaper", "pattern": 2, "lower": [0.55, 0.45, 0.32], "paper": [0.82, 0.76, 0.62], "upper": [0.8, 0.76, 0.66], "dado": 0, "floor": "wood",
                  "floor_color": [0.55, 0.42, 0.3], "ceiling": [0.82, 0.81, 0.76]},
     "expedition": {"mode": "paint", "lower": [0.6, 0.64, 0.66], "upper": [0.8, 0.8, 0.76], "dado": 0, "floor": "linoleum",
                    "floor_color": [0.38, 0.4, 0.42], "ceiling": [0.82, 0.81, 0.76]},
-    "aula": {"mode": "paint", "lower": [0.5, 0.36, 0.3], "upper": [0.76, 0.7, 0.6], "dado": 1.4, "floor": "wood",
+    "aula": {"mode": "beadboard", "lower": [0.52, 0.38, 0.24], "upper": [0.8, 0.76, 0.64], "dado": 1.2, "floor": "wood",
              "floor_color": [0.5, 0.36, 0.24], "ceiling": [0.7, 0.68, 0.62]},
-    "matsal": {"mode": "paint", "lower": [0.62, 0.6, 0.42], "upper": [0.84, 0.82, 0.72], "dado": 1.1, "floor": "linoleum",
+    "matsal": {"mode": "beadboard", "lower": [0.6, 0.62, 0.5], "upper": [0.86, 0.84, 0.74], "dado": 1.1, "floor": "linoleum",
                "floor_color": [0.42, 0.44, 0.4], "ceiling": [0.8, 0.79, 0.74]},
-    "kok": {"mode": "paint", "lower": [0.5, 0.56, 0.54], "upper": [0.66, 0.66, 0.62], "dado": 1.5, "floor": "concrete",
+    "kok": {"mode": "tile", "lower": [0.86, 0.86, 0.82], "upper": [0.7, 0.7, 0.66], "dado": 2.0, "floor": "concrete",
             "floor_color": [0.46, 0.44, 0.4], "ceiling": [0.78, 0.78, 0.76]},
-    "forrad": {"mode": "paint", "lower": [0.55, 0.55, 0.52], "upper": [0.65, 0.65, 0.62], "dado": 0, "floor": "concrete",
+    "forrad": {"mode": "brick", "lower": [0.55, 0.55, 0.52], "upper": [0.65, 0.65, 0.62], "dado": 0, "floor": "concrete",
                "floor_color": [0.45, 0.45, 0.44], "ceiling": [0.7, 0.7, 0.68]},
     "room": {"mode": "paint", "lower": [0.7, 0.7, 0.66], "upper": [0.8, 0.8, 0.76], "dado": 0, "floor": "linoleum",
              "floor_color": [0.45, 0.42, 0.38], "ceiling": [0.82, 0.81, 0.76]},
@@ -127,7 +127,9 @@ def furniture():
                      {"kind": "kitchen_sink", "at": rel("lararrum", 21.0, 25.6), "rot_deg": 180},
                      {"kind": "old_sofa", "at": rel("lararrum", 19.5, 22.5), "rot_deg": 90, "variant": 0},
                      {"kind": "mora_clock", "at": rel("lararrum", 28.6, 17.5), "rot_deg": -90},
-                     {"kind": "picture", "at": rel("lararrum", 23, 17.05), "variant": 2, "data": {"hang_y": 1.6}},
+                     {"kind": "picture", "at": rel("lararrum", 21.2, 17.05), "variant": 2, "data": {"hang_y": 1.6}},
+                     # whiteboarden med veckans schema (tusch), ingen blodig hand här
+                     {"kind": "school_board", "at": rel("lararrum", 25.0, 17.02), "variant": 2, "data": {"hang_y": 1.5, "blood": False}},
                      {"kind": "potted_plant", "at": rel("lararrum", 28.5, 24.5), "variant": 0}],
         "klassrum": [lamp("klassrum", 32, 17), lamp("klassrum", 36, 17, 1), lamp("klassrum", 32, 21.5), lamp("klassrum", 36, 21.5, 3)]
         + [{"kind": "table", "at": rel("klassrum", x, z), "variant": 0, "rot_deg": 90} for x in (31.0, 32.8, 34.6) for z in (15.6, 16.9, 22.4, 23.4)]
@@ -135,7 +137,9 @@ def furniture():
         + [{"kind": "table", "at": rel("klassrum", 37.2, 22.0), "variant": 1, "rot_deg": 90},
            {"kind": "chair", "at": rel("klassrum", 38.4, 20.2), "variant": 1, "rot_deg": 40},
            {"kind": "abacus", "at": rel("klassrum", 38.5, 16), "rot_deg": -90},
-           {"kind": "bookshelf", "at": rel("klassrum", 38.75, 23), "rot_deg": -90, "variant": 0},
+           {"kind": "bookshelf", "at": rel("klassrum", 38.75, 23.45), "rot_deg": -90, "variant": 0},
+           # svarta tavlan (grön krita) bakom katedern, bredvid dörren ut till korridoren
+           {"kind": "school_board", "at": rel("klassrum", 38.98, 21.2), "rot_deg": -90, "variant": 0, "data": {"hang_y": 1.45}},
            {"kind": "picture", "at": rel("klassrum", 38.95, 18.0), "rot_deg": -90, "variant": 3, "data": {"hang_y": 1.7}},
            {"kind": "table_ornament", "at": rel("klassrum", 37.0, 21.8), "variant": 3, "data": {"y_off": 0.75}},
            {"kind": "papers", "at": rel("klassrum", 34, 19.5), "variant": 1}, {"kind": "papers", "at": rel("klassrum", 30.5, 19), "variant": 2}],
@@ -154,7 +158,6 @@ def furniture():
         + [{"kind": "chair", "at": rel("aula", x, z), "variant": 0, "rot_deg": -90} for x in (30.0, 31.2, 32.4) for z in (28.0, 28.7, 29.4, 30.1, 34.3, 35.0, 35.7, 36.4, 37.1)]
         + [{"kind": "table", "at": rel("aula", 25.5, 33), "variant": 1, "rot_deg": 90},
            {"kind": "potted_plant", "at": rel("aula", 24.6, 27), "variant": 1}, {"kind": "potted_plant", "at": rel("aula", 24.6, 39.2), "variant": 0},
-           {"kind": "curtains", "at": rel("aula", 24.1, 33), "rot_deg": 90},
            {"kind": "picture", "at": rel("aula", 31.5, 39.95), "rot_deg": 180, "variant": 1, "data": {"hang_y": 1.8}},
            {"kind": "papers", "at": rel("aula", 33, 32), "variant": 2}],
         "forrad1": [{"kind": "bookshelf", "at": rel("forrad1", 22, 14.3), "variant": 2}],
@@ -163,6 +166,12 @@ def furniture():
         + [{"kind": "table", "at": rel("matsal", x, z), "variant": 0, "rot_deg": 0} for x in (15.0, 16.3, 17.6) for z in (28.6, 32.0)]
         + [{"kind": "chair", "at": rel("matsal", x, z + dz), "variant": 0, "rot_deg": 180 if dz < 0 else 0}
            for x in (15.0, 16.3, 17.6) for z in (28.6, 32.0) for dz in (-0.55, 0.55) if (x, z, dz) not in ((16.3, 32.0, -0.55), (15.0, 28.6, 0.55))]
+        # dukat: brickor med tallrikar och matrester där eleverna satt (lunchen avbröts), några platser tomma
+        + [{"kind": "canteen_tray", "at": rel("matsal", x + dx, z + 0.17 * sz), "variant": (i * 7 + 3) % 4,
+            "rot_deg": 180 if sz < 0 else 0, "data": {"y_off": 0.75}}
+           for i, (x, z, dx, sz) in enumerate([(x, z, dx, sz) for x in (15.0, 16.3, 17.6) for z in (28.6, 32.0)
+                                               for dx in (-0.3, 0.3) for sz in (-1, 1)])
+           if (i * 5) % 7 not in (0, 3)]
         + [{"kind": "chair", "at": rel("matsal", 16.8, 31.0), "variant": 0, "rot_deg": 70},
            {"kind": "chair", "at": rel("matsal", 21.6, 33.6), "variant": 1, "rot_deg": 130},
            {"kind": "papers", "at": rel("matsal", 19, 31), "variant": 0}, {"kind": "debris", "at": rel("matsal", 14, 34.2), "variant": 1},
@@ -189,9 +198,30 @@ def furniture():
     return by_room, everywhere
 
 
+# förfallet per rumstyp (förr 0,55 överallt: alla väggar flagnade som på ett mentalsjukhus)
+DECAY = {"korridor": 0.4, "klassrum": 0.32, "lararrum": 0.38, "expedition": 0.3, "aula": 0.45, "matsal": 0.42,
+         "kok": 0.5, "forrad": 0.6}
+
+
+def W3(x, y, z):
+    """Planens punkt med höjd över golvet: [x, y, z] i världen."""
+    w = W(x, z)
+    return [w[0], y, w[1]]
+
+
+# små levande händelser (game_data.life): var och en en gång, när det är lugnt och stället syns
+LIFE = {"every": [16, 30], "range": 11, "events": [
+    {"type": "rat", "at": W(12.4, 15.4), "to": W(13.7, 18.6)},          # kapprummet: över golvet framför en
+    {"type": "moth", "at": W3(41, 2.3, 24.5), "range": 6},                        # korridoren vid lampan
+    {"type": "stone", "at": W3(13.0, 1.5, 30.5), "from": W3(8.0, 1.3, 30.0)},   # matsalens fönster mot gården
+    {"type": "bird", "at": W3(11.2, 2.4, 25.5), "to": W3(11.0, 2.0, 36.0), "sound": "bird_small"},
+    {"type": "rat", "at": W(31.5, 39.4), "to": W(26.5, 39.5)},          # aulan längs väggen
+]}
+
+
 def world():
     by_room, everywhere = furniture()
-    rooms = [{"id": rid, "floor": "1", "rect": r, "type": t, "scheme": sc, "decay": 0.55, "name": nm,
+    rooms = [{"id": rid, "floor": "1", "rect": r, "type": t, "scheme": sc, "decay": DECAY.get(sc, 0.5), "name": nm,
               "windows": "none" if t in ("corridor", "storage") or rid in ("kapprum", "expedition") else "auto",
               "ceiling": "dropped" if rid in ("klassrum", "expedition", "lararrum") else "flat",
               # undertakets lösa plattor är egna föremål (ceiling_tile) som rasar när de skjuts
@@ -306,6 +336,9 @@ def steps():
         {"scare": "horde", "at": W(18, 45), "points": [W(15, 44), W(19, 46), W(22, 44), W(17, 48)], "n": 10, "db": -4.0},
         {"text": "LENA: Gå inte ut! Hela torget är fullt av dem.", "s": 4.0, "hold": 0.6,
          "voice": "lena_gata"},
+        # håll tyst: flocken utanför har inte sett en. Ett skott, och de närmaste kommer in genom fönstren (STORM)
+        {"hush": {"s": 7.5, "branch": "STORM", "voice": "lena_tyst", "watch": ["torg_", "storm_"],
+                  "text": "LENA: Stilla nu... skjut inte. De har inte sett dig. Gå bort till luckan, tyst."}},
         {"turn": W(15.4, 38.7), "s": 1.2},
         {"text": "LENA: Luckan i golvet går ner i kulverten. Den går under torget, ända hit till Gallerian.", "s": 4.0, "hold": 1.0,
          "voice": "lena_kulvert"},
@@ -316,8 +349,23 @@ def steps():
     ]
 
 
+# flocken på torget (köksfönstret): står och vankar, vaknar aldrig (CROWD läggs aldrig in i rutten). De tre närmast
+# fönstren bryter sig in om man skjuter (STORM).
+CROWD = [(13.5, 44.0, "personal"), (16.0, 46.5, "kund"), (19.0, 44.5, "vaktmastare"), (21.5, 47.0, "personal"),
+         (14.5, 48.5, "kund"), (18.0, 49.5, "larare"), (23.0, 44.0, "kund")]
+STORMERS = [(14.6, 41.3, "kund", 0.0), (17.4, 41.1, "personal", 0.9), (20.0, 41.5, "larare", 1.8)]
+
+
 def branches():
     return {
+        "CROWD": [{"encounter": [{"id": "torg_%d" % k, "at": W(x, z), "face": W(16, 38), "role": r, "start": "stand"}
+                                  for k, (x, z, r) in enumerate(CROWD)]}],
+        "STORM": [
+            {"text": "LENA: Nej! De hörde dig... de kommer genom fönstren!", "s": 2.0, "hold": 0.2, "voice": "lena_fonster"},
+            {"encounter": [{"id": "storm_%d" % k, "at": W(x, z), "face": W(x, 38), "burst": W(x, 40.0), "window": True,
+                            "start": "burst", "warn": False, "delay": d, "role": r, "time_s": 4.5}
+                           for k, (x, z, r, d) in enumerate(STORMERS)], "all": True},
+        ],
         "A": [  # Lärarrummet: porslin, falsk skrämsel, ingen zombie
             {"go": P([(17.0, 19.0), (18.0, 19.0), (19.9, 19.0), (22.0, 20.3), (24.0, 20.8)]), "look": W(27, 25.2)},
             {"scare": "push", "at": W(26.8, 25.6), "to": W(26.8, 24.0), "energy": 70, "impulse": 8, "y": 1.4},
@@ -400,7 +448,10 @@ def demo():
                       "rewind_s": 4.0,
                       "steps": st, "branches": branches(),
                       # banorna i följd: skolan (stegen ovan), kulverten (mk_kulvert.py), Gallerian (mk_gallerian.py); liven följer med
-                      "levels": [{"world": "skolan.json", "cues": CUES}, dict(_kulvert_level(), brief=BRIEF[2]), dict(_gallerian_level(), brief=BRIEF[3])]},
+                      "levels": [{"world": "skolan.json", "cues": CUES, "dust": 70, "life": LIFE},
+                                 # dammet: tätt i kulverten (källaren), lite i skolan och Gallerian
+                                 dict(_kulvert_level(), brief=BRIEF[2], dust=600),
+                                 dict(_gallerian_level(), brief=BRIEF[3], dust=140)]},
     }
 
 
@@ -566,7 +617,11 @@ def check():
     g0 = next(s_ for s_ in st if "go" in s_)
     start = (g0["go"][0][0] - ORIGIN[0], g0["go"][0][1] - ORIGIN[1])
     d0 = (1.0, 0.0)
-    ways = [("väg " + b, st[:choose_i] + br + st[choose_i + 1:]) for b, br in branches().items()] if choose_i >= 0 else [("vägen", st)]
+    # bara grenarna som vägvalet pekar på är vägar (CROWD läggs aldrig in, STORM bara när man skjuter vid fönstret:
+    # de zombierna går genom ett fönster, inte en dörr)
+    picks = {st[choose_i]["choose"][k]["branch"] for k in ("left", "right")} if choose_i >= 0 else set()
+    ways = [("väg " + b, st[:choose_i] + br + st[choose_i + 1:]) for b, br in branches().items() if b in picks] \
+        if choose_i >= 0 else [("vägen", st)]
     for name, seq in ways:
         frames, meets, _sp, _d = simulate(seq, start, d0)
         seen = set()

@@ -162,6 +162,8 @@ void fragment() {
 		float th2 = hash12(cell + 11.0);
 		float grout = 1.0 - smoothstep(0.035, 0.06, t.x) * smoothstep(0.035, 0.06, t.y) * smoothstep(0.035, 0.06, 1.0 - t.x) * smoothstep(0.035, 0.06, 1.0 - t.y);
 		vec3 glaze = mix(vec3(0.8, 0.79, 0.72), vec3(0.74, 0.74, 0.7), th) * (0.92 + 0.1 * th2);
+		// kaklets kulör från schemats "lower" (badrummets vita 0,9/0,9/0,88 ger det gamla vita; en skolkorridor grönt)
+		glaze *= clamp(COLOR.rgb / vec3(0.787, 0.787, 0.745), vec3(0.0), vec3(1.3));
 		glaze = mix(glaze, glaze * vec3(0.93, 0.88, 0.76), smoothstep(0.6, 0.9, fbm2(p * 0.8 + 2.0)) * decay);
 		// smutsfilm över allt (tvål, kalk, damm i decennier), tätast nedåt och i fläckar; kalkränder uppifrån
 		float film = 0.3 + 0.45 * fbm4(p * 1.3 + 8.0) + 0.25 * (1.0 - smoothstep(0.0, 1.0, above));

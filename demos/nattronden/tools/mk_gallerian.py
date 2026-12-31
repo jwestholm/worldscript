@@ -251,7 +251,22 @@ def branches():
 def level():
     """Banan som den läggs i demo.json (game_data.levels)."""
     return {"world": "gallerian.json", "subtitle": "Bana 3: Gallerian", "eye_m": 1.65, "time_s": 7,
-            "start": W(1.5, 4.0), "steps": steps(), "branches": branches(), "ducks": DUCKS}
+            "start": W(1.5, 4.0), "steps": steps(), "branches": branches(), "ducks": DUCKS, "life": life()}
+
+
+def life():
+    """Små levande händelser i Gallerian: en bil utanför lastkajen, en råtta i lagret, en duva i ljusgården."""
+    def W3(x, y, z):
+        w = W(x, z)
+        return [w[0], y, w[1]]
+    return {"every": [14, 26], "range": 14, "events": [
+        {"type": "lights", "at": W3(2.0, 1.4, 7.9), "to": W3(9.0, 1.2, 7.9), "src": W3(-9.0, 1.0, 1.0)},
+        {"type": "rat", "at": W(14.0, 6.8), "to": W(15.6, 1.4)},
+        {"type": "steam", "at": W3(27.0, 2.6, 3.1), "dir": [0, -0.2, 1]},
+        {"type": "bird", "at": W3(35.0, 5.5, -3.0), "to": W3(48.0, 6.5, 11.0), "sound": "bird_small", "speed": 5.0},
+        {"type": "rat", "at": W(38.0, 13.0), "to": W(42.0, 12.6)},
+        {"type": "moth", "at": W3(46.5, 2.3, 16.0), "range": 6},
+    ]}
 
 
 def check():

@@ -1,0 +1,27 @@
+{
+ "catalog": 1,
+ "id": "school_board",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "variants": 3,
+ "summary": "Skoltavla på väggen i en lektionssal: 0 grön kritttavla, 1 svart kritttavla, 2 whiteboard. Träram (whiteboard: aluminium), hylla med kritbitar och en tavelsudd, krita eller tusch i rader som handstil, ett räknetal i ett hörn, ett suddat fält och (ibland) en blodig handavtryckning. Origo i väggens yta, +z ut i rummet; data.hang_y = tavlans mitt över golvet.",
+ "tags": ["blackboard", "chalkboard", "whiteboard", "school", "classroom", "wall", "interior"],
+ "footprint_m": [3.0, 0.12],
+ "solid": false,
+ "height_m": 1.3,
+ "params": {
+  "hang_y": {"type": "num", "min": 0.8, "max": 2.5, "default": 1.45, "doc": "tavlans mitt över golvet"},
+  "blood": {"type": "bool", "default": true, "doc": "en blodig handavtryckning och ett drag nedåt över tavlan"}
+ },
+ "break": {
+  "material": "board",
+  "surfaces": {"frame": "wood", "alu": "metal", "chalk": "plaster", "sponge": "fabric", "ink": "plastic", "blood": "board"},
+  "loose": ["chalk", "sponge"],
+  "anchor": "wall",
+  "mass_kg": 25.0,
+  "value_sek": 0,
+  "name_by_variant": ["Kritttavla", "Kritttavla", "Whiteboard"],
+  "name": "Skoltavla"
+ }
+}

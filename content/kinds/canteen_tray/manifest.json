@@ -1,0 +1,23 @@
+{
+ "catalog": 1,
+ "id": "canteen_tray",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "variants": 4,
+ "summary": "Skolmatsalens bricka (brun plast) med en vit porslinstallrik, matrester (potatis, sås, ärtor, en bit knäckebröd), ett dricksglas och bestick. 0 halväten, 1 glaset vält och mjölken utspilld, 2 tom tallrik med besticken i kors, 3 bara tallriken (brickan borta). Läggs på ett bord med data.y_off.",
+ "tags": ["tray", "plate", "food", "canteen", "school", "tableware", "interior"],
+ "footprint_m": [0.45, 0.35],
+ "solid": false,
+ "height_m": 0.1,
+ "params": {},
+ "break": {
+  "material": "plastic",
+  "surfaces": {"porcelain": "porcelain", "glass": "glass", "food": "food", "metal": "metal", "milk": "food"},
+  "loose": ["porcelain", "glass", "food", "metal"],
+  "anchor": "rest",
+  "mass_kg": 0.9,
+  "value_sek": 0,
+  "name": "Matbricka"
+ }
+}

@@ -156,7 +156,7 @@ def lines():
                 + [mk_kulvert.steps()] + list(mk_kulvert.branches().values())
                 + [mk_gallerian.steps()] + list(mk_gallerian.branches().values())):
         for st in seq:
-            sub = st.get("choose", st)
+            sub = st.get("choose", st.get("hush", st))
             if "voice" in sub and "text" in sub:
                 out[sub["voice"]] = sub["text"]
     for b in getattr(mk_skolan, "BRIEF", {}).values():   # pauserna mellan banorna
