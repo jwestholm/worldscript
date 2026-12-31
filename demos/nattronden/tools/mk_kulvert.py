@@ -238,7 +238,12 @@ def level():
     """Banan som den läggs i demo.json (game_data.levels)."""
     st = steps()
     return {"world": "kulvert.json", "subtitle": "Bana 2: Kulverten", "eye_m": 1.62, "crouch_m": 0.22, "look_down_deg": 7.0, "time_s": 7,
-            "start": W(1.5, 1.5), "steps": st, "branches": branches(), "ducks": ducks(), "life": life()}
+            "start": W(1.5, 1.5), "steps": st, "branches": branches(), "ducks": ducks(), "life": life(), "on_break": ON_BREAK}
+
+
+# proppskåpen (schaktet, pumprummet): ljuset där nere går (Lena har ingen bild här, hon hör bara smällen)
+ON_BREAK = [{"kind": "fuse_box", "do": {"lights": "off", "set": "power_out", "delay_s": 1.8, "s": 4.0, "voice": "lena_strom_kulvert",
+                                        "text": "LENA: Vad var det som small? Är ljuset borta där nere? Håll ficklampan framför dig."}}]
 
 
 def life():

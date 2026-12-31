@@ -280,7 +280,14 @@
     "text": "LENA: Bilden försvann... Jag är kvar, hör du mig?",
     "s": 2.5,
     "hold": 1.0,
-    "voice": "lena_02"
+    "voice": "lena_02",
+    "alt": [
+     {
+      "flag": "power_out",
+      "text": "LENA: Jag har fortfarande ingen bild... Är du kvar? Hör du mig?",
+      "voice": "lena_02_morkt"
+     }
+    ]
    },
    {
     "encounter": [
@@ -1230,7 +1237,20 @@
        ]
       }
      ]
-    }
+    },
+    "on_break": [
+     {
+      "kind": "fuse_box",
+      "do": {
+       "lights": "off",
+       "set": "power_out",
+       "delay_s": 1.8,
+       "s": 4.0,
+       "voice": "lena_strom_skola",
+       "text": "LENA: Vad hände? Allt blev svart på skärmarna... Jag ser dig inte längre. Använd ficklampan."
+      }
+     }
+    ]
    },
    {
     "world": "kulvert.json",
@@ -1861,6 +1881,19 @@
       }
      ]
     },
+    "on_break": [
+     {
+      "kind": "fuse_box",
+      "do": {
+       "lights": "off",
+       "set": "power_out",
+       "delay_s": 1.8,
+       "s": 4.0,
+       "voice": "lena_strom_kulvert",
+       "text": "LENA: Vad var det som small? Är ljuset borta där nere? Håll ficklampan framför dig."
+      }
+     }
+    ],
     "brief": {
      "voice": "lena_brief_2",
      "s": 14.0,
@@ -2034,7 +2067,13 @@
       "text": "HÖGTALARNA: ...Kära kunder. Gallerian stänger om femton minuter. Välkommen åter...",
       "s": 5.5,
       "hold": 1.0,
-      "voice": "upprop_03"
+      "voice": "upprop_03",
+      "alt": [
+       {
+        "flag": "power_out",
+        "skip": true
+       }
+      ]
      },
      {
       "scare": "flicker",
@@ -2073,7 +2112,14 @@
       "text": "LENA: Jag ser fler på skärmarna, de kommer ut ur butikerna. Dörren på andra sidan ljusgården, där sitter jag.",
       "s": 6.0,
       "hold": 0.8,
-      "voice": "lena_g2"
+      "voice": "lena_g2",
+      "alt": [
+       {
+        "flag": "power_out",
+        "voice": "lena_g2_morkt",
+        "text": "LENA: Jag hör dem därute, de kommer ut ur butikerna. Dörren på andra sidan ljusgården, där sitter jag."
+       }
+      ]
      },
      {
       "encounter": [
@@ -2199,7 +2245,14 @@
       "text": "LENA: Nu ser jag dig! Dörren är öppen, kom in, fort!",
       "voice": "lena_g3",
       "s": 2.0,
-      "hold": 0.4
+      "hold": 0.4,
+      "alt": [
+       {
+        "flag": "power_out",
+        "text": "LENA: Jag hör dig! Dörren är öppen, kom in, fort!",
+        "voice": "lena_g3_morkt"
+       }
+      ]
      },
      {
       "door_open": [
@@ -2505,6 +2558,19 @@
       }
      ]
     },
+    "on_break": [
+     {
+      "kind": "fuse_box",
+      "do": {
+       "lights": "off",
+       "set": "power_out",
+       "delay_s": 1.8,
+       "s": 4.5,
+       "voice": "lena_strom",
+       "text": "LENA: Nej... alla skärmar slocknade. Jag ser dig inte längre. Du får lita på ficklampan."
+      }
+     }
+    ],
     "brief": {
      "voice": "lena_brief_3",
      "s": 14.0,

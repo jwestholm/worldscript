@@ -83,6 +83,7 @@ var _end_hold := 0.0
 var painter: Node # målar graffiti, skyltar m.m. på grafikkortet efter bygget
 var sun: DirectionalLight3D
 var env: Environment
+var ambient_k := 1.0 ## spelet kan dämpa omgivningsljuset (strömmen går); 1 = som världen säger
 var hud: Label
 var msg_label: Label
 var hud_visible := true
@@ -576,7 +577,7 @@ func _indoor_fog(inside: bool, dt: float) -> void:
 	if ia.size() >= 4:
 		env.ambient_light_sky_contribution = lerpf(float(_fog_base[6]), 0.0, k)
 		env.ambient_light_color = (_fog_base[7] as Color).lerp(Color(ia[0], ia[1], ia[2]), k)
-		env.ambient_light_energy = lerpf(float(_fog_base[8]), float(ia[3]), k)
+		env.ambient_light_energy = lerpf(float(_fog_base[8]), float(ia[3]), k) * ambient_k
 	# inne: tätare kontaktskuggor (möbler står på golvet) och lite mindre färg, tyngre
 	env.ssao_intensity = lerpf(float(_fog_base[4]), 2.6, k)
 	env.ssao_radius = lerpf(float(_fog_base[5]), 0.9, k)

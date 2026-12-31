@@ -590,6 +590,19 @@
         0.825
        ],
        "variant": 0
+      },
+      {
+       "kind": "security_camera",
+       "at": [
+        0.98,
+        0.025
+       ],
+       "place": "ceiling",
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "pan_deg": 0
+       }
       }
      ],
      "lager": [
@@ -792,6 +805,19 @@
        "rot_deg": 30
       },
       {
+       "kind": "security_camera",
+       "at": [
+        0.983,
+        0.025
+       ],
+       "place": "ceiling",
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "pan_deg": 0
+       }
+      },
+      {
        "kind": "ceiling_tile",
        "count": [
         1,
@@ -843,6 +869,19 @@
         0.975
        ],
        "rot_deg": 180
+      },
+      {
+       "kind": "security_camera",
+       "at": [
+        0.98,
+        0.1
+       ],
+       "place": "ceiling",
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "pan_deg": -30
+       }
       },
       {
        "kind": "ceiling_tile",
@@ -1056,6 +1095,32 @@
         0.833,
         0.2
        ]
+      },
+      {
+       "kind": "security_camera",
+       "at": [
+        0.011,
+        0.01
+       ],
+       "place": "ceiling",
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "pan_deg": 0
+       }
+      },
+      {
+       "kind": "security_camera",
+       "at": [
+        0.989,
+        0.99
+       ],
+       "place": "ceiling",
+       "rot_deg": 180,
+       "variant": 0,
+       "data": {
+        "pan_deg": 0
+       }
       }
      ],
      "klader": [

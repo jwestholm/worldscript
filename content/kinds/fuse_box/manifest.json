@@ -1,1 +1,35 @@
-{"catalog": 1, "id": "fuse_box", "type": "kind", "script": "kind.gd", "render": "node", "summary": "Elcentral på väggen: säkringar och mätare.", "tags": ["electric", "fuse", "wall", "interior", "building"], "footprint_m": [1.0, 0.25], "solid": false, "height_m": 1.8, "variants": 1, "params": {}}
+{
+ "catalog": 1,
+ "id": "fuse_box",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Elcentral på väggen: plåtskåp med luckan öppen, säkringar och mätare. Skjuts säkringarna sönder kortsluter de (gnistor och rök); ett spel kan knyta en händelse till det (NATTRONDEN: strömmen går).",
+ "tags": [
+  "electric",
+  "fuse",
+  "wall",
+  "interior",
+  "building",
+  "breakable"
+ ],
+ "footprint_m": [
+  1.0,
+  0.25
+ ],
+ "solid": false,
+ "height_m": 1.8,
+ "variants": 1,
+ "params": {},
+ "break": {
+  "material": "metal",
+  "surfaces": {
+   "body": "metal",
+   "fuses": "screen"
+  },
+  "anchor": "fixed",
+  "mass_kg": 18,
+  "value_sek": 0,
+  "name": "Elcentral"
+ }
+}

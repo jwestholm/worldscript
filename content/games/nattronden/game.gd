@@ -147,6 +147,8 @@ const TURN_ACC := 4.0     # och hur fort vridfarten ändras (rad/s²)
 const LOW_PAD_M := 0.07  # liggande/krypande: så mycket tjockare träffytor
 const NEAR_M := 0.3     # så nära kroppen räknas en sådan träff
 var _cue_done := {}    # Lenas reaktioner som redan sagts på banan
+var _flags := {}       # banans lägen som händelser satt (power_out: strömmen gick); repliker kan ha "alt" efter dem
+var _ev_done := {}     # händelser (on_break) som redan hänt på banan
 var _cue_q: Array = []  # [senast, meddelande] som väntar på att radion blir tyst
 var _radio_until := 0.0 # klockan när radions replik är slut
 var _gate := 1.0       # rutten: 1 = går, 0 = står (glider mjukt, inga ryck när den stannar och går igen)
@@ -268,6 +270,14 @@ func shot(_hit: Dictionary) -> void:
 ## Ett radiomeddelande: texten mitt i bilden (den enda text spelet visar) och repliken som ljud.
 ## Ger hur länge repliken låter (s); steget väntar tills den är klar.
 func _radio(s: Dictionary) -> float:
+	for a: Dictionary in s.get("alt", []):
+		# en annan replik när banan är i ett visst läge (strömmen gick: hon ser inget på skärmarna)
+		if _flags.has(String(a.get("flag", ""))):
+			s = s.duplicate()
+			s.merge(a, true)
+			break
+	if bool(s.get("skip", false)):
+		return 0.0 # (alt: "skip": högtalarna har ingen ström)
 	var said := _say(String(s.get("voice", "")))
 	_pop_center(String(s["text"]), "", maxf(float(s.get("s", 2.5)), said + 0.5), 26)
 	_radio_until = _clock + maxf(said, 1.5)
@@ -455,6 +465,103 @@ func _on_broke(info: Dictionary) -> void:
 	var id := String(info.get("entity", ""))
 	if id != "" and String(info.get("cause", "")) == "shot" and _state == "play":
 		_broken[id] = true
+	if _state == "play":
+		_break_events(info)
+
+
+## Händelser när något går sönder (banans "on_break"): [{"kind": "fuse_box", "near": [x, z], "r": 2.0, "entity": id,
+## "do": {...}}]: kind, near och entity väljer vad (alla som anges måste stämma); var och en händer en gång per bana.
+## do: "lights": "off" (strömmen går: allt ljus i banan slocknar för gott, kamerorna också, bara ficklampan kvar),
+## "set": "flagga" (repliker med "alt" byter till sin variant), "text"/"voice" (radion, efter "delay_s"), "sfx".
+func _break_events(info: Dictionary) -> void:
+	var evs: Array = data.get("on_break", [])
+	for i: int in evs.size():
+		if _ev_done.has(i):
+			continue
+		var ev: Dictionary = evs[i]
+		if ev.has("entity") and String(ev["entity"]) != String(info.get("entity", "")):
+			continue
+		if ev.has("kind") and String(ev["kind"]) != String(info.get("kind", "")):
+			continue
+		if ev.has("near"):
+			var at: Vector3 = info.get("at", Vector3.INF)
+			if not at.is_finite() or Vector2(at.x, at.z).distance_to(_v2(ev["near"])) > float(ev.get("r", 2.0)):
+				continue
+		_ev_done[i] = true
+		_log("EVENT on_break %d %s" % [i, String(info.get("entity", ""))])
+		_do_event(ev.get("do", {}) as Dictionary)
+
+
+func _do_event(d: Dictionary) -> void:
+	if d.has("set"):
+		_flags[String(d["set"])] = true
+	if String(d.get("lights", "")) == "off":
+		_power_out()
+	if d.has("sfx"):
+		_sfx(String(d["sfx"]), "near", float(d.get("db", -6.0)))
+	if d.has("text"):
+		var msg := d.duplicate()
+		msg.erase("alt")
+		var tw := create_tween()
+		tw.tween_interval(float(d.get("delay_s", 0.0)))
+		tw.tween_callback(func() -> void:
+			if _state == "play":
+				_radio(msg))
+
+
+## Strömmen går: lamporna fladdrar och slocknar för gott (glödtrådarna och skärmarna också, kamerornas lampor), det
+## svaga ljuset i rummet dämpas. Ficklampan och zombiernas ljus (ficklampan som fångar dem) är kvar.
+func _power_out() -> void:
+	if _flags.has("_power_out_done"):
+		return
+	_flags["_power_out_done"] = true
+	_flags["power_out"] = true
+	_sfx("flicker", "near", -4.0)
+	if main.has_method("torch_event"):
+		main.call("torch_event", "flicker", 0.6)
+	var root: Node = main.get("world_root")
+	var tw := create_tween()
+	for k: int in 3:
+		tw.tween_callback(_power_flick.bind(root, false))
+		tw.tween_interval(0.07 + 0.05 * k)
+		tw.tween_callback(_power_flick.bind(root, true))
+		tw.tween_interval(0.12)
+	tw.tween_callback(func() -> void:
+		_power_flick(root, false)
+		var owners := {}
+		for l: Node in (root.find_children("*", "Light3D", true, false) if root != null else []):
+			if l.name == "Torch" or l.name == "ZombieLight":
+				continue
+			var n: Node = l
+			while n != null and n != root and not n.has_meta("entity"):
+				n = n.get_parent()
+			if n != null and n != root and brk != null and brk.has_method("_lights_off"):
+				owners[n.get_instance_id()] = n
+			(l as Light3D).visible = false
+		for n: Node in owners.values():
+			brk.call("_lights_off", n)
+		_bo_lights = []
+		main.set("ambient_k", float(data.get("power_out_ambient", 0.25)))
+		# rummens prober: deras eget omgivningsljus och speglingen (infångad med lamporna tända) dämpas också
+		for pr: Node in (root.find_children("*", "ReflectionProbe", true, false) if root != null else []):
+			(pr as ReflectionProbe).ambient_color_energy *= float(data.get("power_out_ambient", 0.25))
+			(pr as ReflectionProbe).intensity *= 0.3
+		var env: Environment = main.get("env")
+		if env != null and (main.get("demo") as Dictionary).get("player", {}).get("indoor_ambient", []).size() < 4:
+			env.ambient_light_energy *= float(data.get("power_out_ambient", 0.25))
+		_log("POWER_OUT"))
+
+
+func _power_flick(root: Node, on: bool) -> void:
+	if root == null:
+		return
+	for l: Node in root.find_children("*", "Light3D", true, false):
+		if l.name != "Torch" and l.name != "ZombieLight":
+			if not on:
+				l.set_meta("pf_was", (l as Light3D).visible)
+				(l as Light3D).visible = false
+			elif bool(l.get_meta("pf_was", false)):
+				(l as Light3D).visible = true
 
 
 func _on_struck(info: Dictionary) -> void:
@@ -700,8 +807,19 @@ func _debug_shoot_kind(kind: String) -> void:
 	if best == null:
 		return
 	var aim := best.global_position
+	var surf := OS.get_environment("NR_SHOOT_SURF") # en namngiven yta (fuse_box: fuses), annars hela meshens mitt
 	for mi: Node in best.find_children("*", "MeshInstance3D", true, false):
-		aim = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb().get_center()
+		var m3 := mi as MeshInstance3D
+		aim = m3.global_transform * m3.get_aabb().get_center()
+		var am := m3.mesh as ArrayMesh
+		if surf != "" and am != null:
+			for si: int in am.get_surface_count():
+				if am.surface_get_name(si) == surf:
+					var pts: PackedVector3Array = am.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+					var bb := AABB(pts[0], Vector3.ZERO)
+					for q: Vector3 in pts:
+						bb = bb.expand(q)
+					aim = m3.global_transform * bb.get_center()
 	var o := cam.global_position
 	var r: Dictionary = brk.call("shoot", o, (aim - o).normalized(), {})
 	_log("DBG_SHOT %s at %.1f m -> %s" % [best.name, bd, str(r.get("kind", r.get("entity", "?")))])
@@ -820,6 +938,10 @@ func _begin() -> void:
 	_eyes_t = 0.0
 	_gate = 1.0
 	_cue_done = {}
+	if main != null and "ambient_k" in main:
+		main.set("ambient_k", 1.0)
+	_flags = {}
+	_ev_done = {}
 	_cue_q = []
 	_bo_t = 0.0
 	_bo_next = 0.0
@@ -1982,6 +2104,11 @@ func _flicker(at: Vector2, dur: float, off: bool) -> void:
 		var p := lt.global_position
 		if Vector2(p.x, p.z).distance_to(at) > float(data.get("light_radius_m", 6.0)):
 			continue
+		if lt.name == "LedLight":
+			# en övervakningskamera (den blinkar själv): dör med lamporna (Lena tappar bilden)
+			if off:
+				lt.visible = false
+			continue
 		var e0 := lt.light_energy
 		var tw := lt.create_tween()
 		var n := int(dur / 0.09)
@@ -2379,7 +2506,7 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				else:
 					_grab(z)
 			else:
-				z["pos"] = pos + to.normalized() * step
+				z["pos"] = _wall_slide(z, pos, pos + to.normalized() * step)
 				z["yaw"] = _turn(float(z["yaw"]), atan2(to.x, to.y), 4.0 * delta)
 				_open_doors(z["pos"], to.normalized(), delta, 0.32, 3)
 		"tear":
@@ -2460,6 +2587,22 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			z["push"] = Vector2.ZERO # mot väggen: stannar där, går inte in i den
 			_log("PUSH_BLOCKED zombie/%d" % zombies.find(z))
 	_placez(z)
+
+
+## Ingen går in i en vägg: en zombie som stod fri glider längs väggen i stället för in i den (riktiga väggar, inte
+## möbler; inte genom fönstret, där klättrar den). Stod den redan i en vägg (en rutt genom en öppning) rörs den inte.
+func _wall_slide(z: Dictionary, from: Vector2, to: Vector2) -> Vector2:
+	var ctx: Object = main.get("ctx") if main != null else null
+	if ctx == null or ctx.get("structure") == null or _vault_t(z) >= 0.0:
+		return to
+	var r := 0.22
+	if ctx.structure.call("push_out", from, _floor, r, 1.6, 0.08).distance_to(from) > 0.005:
+		return to
+	var q: Vector2 = ctx.structure.call("push_out", to, _floor, r, 1.6, 0.08)
+	if q.distance_to(to) > 0.005 and not bool(z.get("slid", false)):
+		z["slid"] = true
+		_log("WALL_SLIDE zombie/%d %.2f" % [zombies.find(z), q.distance_to(to)])
+	return q
 
 
 ## Hur långt zombien har kvar längs sin väg.

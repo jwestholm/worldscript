@@ -1,0 +1,18 @@
+{
+ "catalog": 1,
+ "id": "security_camera",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Övervakningskamera i ett takhörn (origo i hörnet på golvet, lokala +x och +z in i rummet; sätts med place \"ceiling\", som får takhöjden): ett vitt hus på en arm, riktat snett ner över rummet, med en röd lampa som blinkar (den filmar). Variant 1: död, hänger i sin sladd utan lampa. Skjuts den sönder slocknar lampan; när strömmen går (spelets händelse) slocknar den också.",
+ "tags": ["camera", "surveillance", "cctv", "ceiling", "corner", "interior", "building", "breakable", "light"],
+ "footprint_m": [0.4, 0.4],
+ "solid": false,
+ "height_m": 0.3,
+ "variants": 2,
+ "params": {
+  "ceiling_h": {"type": "num", "min": 2.0, "max": 8.0, "default": 3.0, "doc": "takhöjden (m; interior.furnish sätter den för place ceiling)"},
+  "pan_deg": {"type": "num", "min": -50, "max": 50, "default": 0, "doc": "vridning från hörnets diagonal (grader); -45: längs väggen på lokala -x (en kamera på en vägg, inte i ett hörn)"}
+ },
+ "break": {"material": "plastic", "surfaces": {"body": "plastic", "lens": "glass", "bracket": "metal"}, "light_requires": ["plastic", "glass", "body", "lens"], "anchor": "fixed", "mass_kg": 1.4, "value_sek": 0, "name": "Övervakningskamera"}
+}

@@ -88,6 +88,14 @@ def lamp(room, x, z, v=0):
     return {"kind": "ceiling_lamp", "at": rel(room, x, z), "place": "ceiling", "variant": v}
 
 
+def cam(room, x, z, rot, pan=0, v=0):
+    """Övervakningskamera (security_camera): Lena följer en på kamerorna. I ett takhörn: lokala +x och +z in i rummet
+    (rot 0: hörnet vid min x, min z; -90: max x, min z; 180: max x, max z; 90: min x, max z). pan -45: på en vägg,
+    tittar längs den."""
+    return {"kind": "security_camera", "at": rel(room, x, z), "place": "ceiling", "rot_deg": rot, "variant": v,
+            "data": {"pan_deg": pan}}
+
+
 def furniture():
     by_room = {
         "entre": [lamp("entre", 2.5, 17), {"kind": "potted_plant", "at": rel("entre", 0.5, 14.5), "variant": 0},
@@ -192,6 +200,15 @@ def furniture():
     }
     for rid in ("klassrum", "expedition", "lararrum"):
         by_room.setdefault(rid, []).append({"kind": "ceiling_tile", "count": [2, 4], "place": "ceiling_scatter", "variants": 4})
+    # kamerorna Lena följer en på (31/12: "Jag följer dig på kamerorna"); korridorens dör när lamporna där slocknar
+    # ("Bilden försvann..."). Kulverten har inga ("Jag har ingen bild där nere").
+    # (spelets bild är bara ca 56 grader bred: kamerorna sitter framför i gångriktningen, vid dörren man går mot)
+    for rid, c in (("entre", cam("entre", 4.8, 15.4, -90, -25)), ("kapprum", cam("kapprum", 12.8, 18.8, 180, 25)),
+                   ("skapkorr", cam("skapkorr", 34.8, 11.2, -90)), ("lararrum", cam("lararrum", 28.8, 25.8, 180)),
+                   ("klassrum", cam("klassrum", 29.2, 14.2, 0)), ("korridor", cam("korridor", 42.8, 26.5, 180, -45)),
+                   ("matsal", cam("matsal", 13.2, 26.2, 0)), ("aula", cam("aula", 24.2, 39.8, 90)),
+                   ("kok", cam("kok", 23.8, 39.8, 180))):
+        by_room.setdefault(rid, []).append(c)
     everywhere = [{"kind": "cobweb", "count": [2, 4], "place": "ceiling_corner", "variants": 6, "data": {"scale": 1.7}},
                   {"kind": "ceiling_peel", "count": [0, 2], "place": "ceiling_scatter", "variants": 6},
                   {"kind": "litter", "chance": 0.4, "place": "floor", "variants": 3}]
@@ -208,6 +225,11 @@ def W3(x, y, z):
     w = W(x, z)
     return [w[0], y, w[1]]
 
+
+# händelser när något skjuts sönder (game.gd on_break): proppskåpet (elcentralen i expeditionen) -> strömmen går,
+# kamerorna dör, bara ficklampan lyser
+ON_BREAK = [{"kind": "fuse_box", "do": {"lights": "off", "set": "power_out", "delay_s": 1.8, "s": 4.0, "voice": "lena_strom_skola",
+                                        "text": "LENA: Vad hände? Allt blev svart på skärmarna... Jag ser dig inte längre. Använd ficklampan."}}]
 
 # små levande händelser (game_data.life): var och en en gång, när det är lugnt och stället syns
 LIFE = {"every": [16, 30], "range": 11, "events": [
@@ -294,7 +316,8 @@ def steps():
         {"go": P([(41, 21), (41, 23.6)])},
         {"scare": "lights_out", "at": W(41, 27), "s": 1.0},
         {"wait": 1.0},
-        {"text": "LENA: Bilden försvann... Jag är kvar, hör du mig?", "s": 2.5, "hold": 1.0, "voice": "lena_02"},
+        {"text": "LENA: Bilden försvann... Jag är kvar, hör du mig?", "s": 2.5, "hold": 1.0, "voice": "lena_02",
+         "alt": [{"flag": "power_out", "text": "LENA: Jag har fortfarande ingen bild... Är du kvar? Hör du mig?", "voice": "lena_02_morkt"}]},
         {"encounter": [{"at": W(41, 32.6), "role": "personal", "start": "crawl", "time_s": 9}]},
         {"go": P([(41, 27), (41, 31)]), "look": W(30, 31)},
         {"go": P([(39.8, 31), (36.5, 31.8)]), "look": W(27, 31)},
@@ -453,7 +476,7 @@ def demo():
                       "rewind_s": 4.0,
                       "steps": st, "branches": branches(),
                       # banorna i följd: skolan (stegen ovan), kulverten (mk_kulvert.py), Gallerian (mk_gallerian.py); liven följer med
-                      "levels": [{"world": "skolan.json", "cues": CUES, "dust": 70, "life": LIFE},
+                      "levels": [{"world": "skolan.json", "cues": CUES, "dust": 70, "life": LIFE, "on_break": ON_BREAK},
                                  # dammet: tätt i kulverten (källaren), lite i skolan och Gallerian
                                  dict(_kulvert_level(), brief=BRIEF[2], dust=600),
                                  dict(_gallerian_level(), brief=BRIEF[3], dust=140)]},

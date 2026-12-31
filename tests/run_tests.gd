@@ -970,6 +970,7 @@ func _test_interaction(style: Object) -> void:
 	_test_penetration()
 	_test_wall_shots()
 	_test_zombie_body()
+	_test_nattronden_events()
 	_test_ricochet_rule()
 	_test_break_helpers()
 	_test_host_protocol()
@@ -1184,6 +1185,33 @@ func _test_wall_shots() -> void:
 	var box := AABB(Vector3(-0.3, 0.0, -0.2), Vector3(0.6, 0.42, 0.4))
 	var cb: float = preload("res://engine/damage/breakables.gd")._through(mats["cardboard"], box, Vector3(0.0, 0.2, -0.2), Vector3.BACK)[0]
 	_ok(cb < 40.0, "en papplåda tar knappt något av kulan (%.0f J)" % cb)
+
+
+func _test_nattronden_events() -> void:
+	# NATTRONDEN: händelser när något går sönder (on_break): kind, near och entity måste stämma, en gång var
+	var g: Node = load("res://content/games/nattronden/game.gd").new()
+	g.set("data", {"on_break": [{"kind": "fuse_box", "near": [10.0, 5.0], "r": 2.0, "do": {"set": "nara"}},
+		{"kind": "fuse_box", "do": {"set": "alla"}}, {"entity": "x/1", "do": {"set": "en"}}]})
+	g.call("_break_events", {"kind": "plank_door", "entity": "p", "at": Vector3(10, 1, 5)})
+	var f0: Dictionary = (g.get("_flags") as Dictionary).duplicate()
+	g.call("_break_events", {"kind": "fuse_box", "entity": "f1", "at": Vector3(20, 1, 5)})
+	var f1: Dictionary = (g.get("_flags") as Dictionary).duplicate()
+	g.call("_break_events", {"kind": "fuse_box", "entity": "f2", "at": Vector3(10.5, 1, 5.5)})
+	var f2: Dictionary = (g.get("_flags") as Dictionary).duplicate()
+	g.call("_break_events", {"kind": "chair", "entity": "x/1", "at": Vector3(0, 0, 0)})
+	var f3: Dictionary = g.get("_flags")
+	_ok(f0.is_empty() and f1.has("alla") and not f1.has("nara") and f2.has("nara") and f3.has("en") and (g.get("_ev_done") as Dictionary).size() == 3,
+		"NATTRONDEN on_break: rätt föremål (sort, nära en punkt, ett id) sätter sitt läge, en gång var")
+	g.free()
+	# rörelseklippen (ADR 0010): de klipp riggen spelar finns, med bildrutor och alla delar
+	var cj := _read_json("res://content/kinds/zombie/anim/clips.json")
+	var bad: Array[String] = []
+	for c: String in ["idle", "walk", "jog", "scratch", "crouch", "hit_chest", "knock"]:
+		var cl: Dictionary = (cj.get("clips", {}) as Dictionary).get(c, {})
+		var fr: Array = cl.get("frames", [])
+		if fr.size() < 5 or not (fr[0] as Dictionary).has("l_shin") or not (fr[0] as Dictionary).has("chest"):
+			bad.append(c)
+	_ok(bad.is_empty() and float(cj["clips"]["walk"]["speed"]) > 0.5, "zombiens rörelseklipp: gång, lopp, stå, klösa, huka, träffar (%s)" % ", ".join(bad))
 
 
 func _test_zombie_body() -> void:

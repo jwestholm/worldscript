@@ -157,10 +157,16 @@ def lines():
                 + [mk_gallerian.steps()] + list(mk_gallerian.branches().values())):
         for st in seq:
             sub = st.get("choose", st.get("hush", st))
-            if "voice" in sub and "text" in sub:
-                if out.get(sub["voice"], sub["text"]) != sub["text"]:
-                    sys.exit("röst-id %s har två olika repliker" % sub["voice"])   # 31/12: viskningen fick fel text
-                out[sub["voice"]] = sub["text"]
+            for x in [sub] + list(sub.get("alt", [])):   # alt: repliken när banan är i ett annat läge (strömmen gick)
+                if "voice" in x and "text" in x:
+                    if out.get(x["voice"], x["text"]) != x["text"]:
+                        sys.exit("röst-id %s har två olika repliker" % x["voice"])   # 31/12: viskningen fick fel text
+                    out[x["voice"]] = x["text"]
+    for m in (mk_skolan, mk_kulvert, mk_gallerian):   # händelserna (on_break): proppskåpen
+        for ev in getattr(m, "ON_BREAK", []):
+            d = ev.get("do", {})
+            if "voice" in d and "text" in d:
+                out[d["voice"]] = d["text"]
     for b in getattr(mk_skolan, "BRIEF", {}).values():   # pauserna mellan banorna
         out[b["voice"]] = b["text"]
     for b in getattr(mk_skolan, "CUES", {}).values():    # Lenas reaktioner

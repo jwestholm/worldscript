@@ -72,6 +72,14 @@ def P(pts):
     return [W(x, z) for x, z in pts]
 
 
+def cam(room, x, z, rot, pan=0, v=0):
+    """Övervakningskamera (security_camera): Lena följer en på kamerorna. I ett takhörn: lokala +x och +z in i rummet
+    (rot 0: hörnet vid min x, min z; -90: max x, min z; 180: max x, max z; 90: min x, max z). pan -45: på en vägg,
+    tittar längs den."""
+    return {"kind": "security_camera", "at": rel(room, x, z), "place": "ceiling", "rot_deg": rot, "variant": v,
+            "data": {"pan_deg": pan}}
+
+
 def lamp(room, x, z, v=0):
     return {"kind": "ceiling_lamp", "at": rel(room, x, z), "place": "ceiling", "variant": v}
 
@@ -147,6 +155,11 @@ def furniture():
     vakt = [lamp("vakt", 47, 16.5, 1)]
     by_room = {"kaj": kaj, "lager": lager, "gang": gang, "torget": torget, "klader": klader, "apotek": apotek,
                "kiosk": kiosk, "skor": skor, "vakt": vakt}
+    # kamerorna Lena ser en på ("Nu har jag bild igen", "Jag ser fler på skärmarna", "Nu ser jag dig!" vid dörren)
+    kaj.append(cam("kaj", 9.8, 0.2, -90))
+    lager.append(cam("lager", 21.8, 0.2, -90))
+    gang.append(cam("gang", 31.8, 3.2, -90, -30))
+    torget += [cam("torget", 32.2, -5.8, 0), cam("torget", 49.8, 13.8, 180)]
     for rid, _r, _t, _sc, _nm, ce in ROOMS:
         if ce == "dropped":   # undertakets lösa plattor rasar när de skjuts (ceiling_tile)
             by_room.setdefault(rid, []).append({"kind": "ceiling_tile", "count": [1, 3], "place": "ceiling_scatter", "variants": 4})
@@ -201,12 +214,14 @@ def steps():
         {"turn": W(24, 4), "s": 1.0},
         {"go": P([(18.4, 4.0), (21.4, 4.0), (22.8, 4.0), (25.0, 4.0)]), "look": W(32, 4)},
         {"text": "HÖGTALARNA: ...Kära kunder. Gallerian stänger om femton minuter. Välkommen åter...", "s": 5.5, "hold": 1.0,
-         "voice": "upprop_03"},
+         "voice": "upprop_03", "alt": [{"flag": "power_out", "skip": True}]},   # ingen ström: högtalarna tiger
         {"scare": "flicker", "at": W(30, 4), "s": 1.2},
         {"go": P([(25.0, 4.0), (29.0, 4.0), (31.0, 4.0), (33.2, 4.0)]), "mps": 0.9, "look": W(44, 4)},
         # torget: två som går omkring långt bort; de vänder sig mot dig och kommer, en i taget
         {"text": "LENA: Jag ser fler på skärmarna, de kommer ut ur butikerna. Dörren på andra sidan ljusgården, där sitter jag.", "s": 6.0, "hold": 0.8,
-         "voice": "lena_g2"},
+         "voice": "lena_g2",
+         "alt": [{"flag": "power_out", "voice": "lena_g2_morkt",
+                  "text": "LENA: Jag hör dem därute, de kommer ut ur butikerna. Dörren på andra sidan ljusgården, där sitter jag."}]},
         {"encounter": [{"at": W(45.0, -2.0), "face": W(33, 4), "path": P([(40.0, 1.0), (35.0, 3.6)]), "role": "vaktmastare",
                         "time_s": 8}]},
         {"turn": W(45, 9), "s": 1.0},
@@ -221,7 +236,8 @@ def steps():
         {"go": P([(46.0, 12.0), (47.0, 13.0)]), "look": W(47, 14)},
         {"scare": "knock", "at": W(47, 14.1), "y": 1.2, "times": [0.0, 0.35]},
         {"wait": 1.5},
-        {"text": "LENA: Nu ser jag dig! Dörren är öppen, kom in, fort!", "voice": "lena_g3", "s": 2.0, "hold": 0.4},
+        {"text": "LENA: Nu ser jag dig! Dörren är öppen, kom in, fort!", "voice": "lena_g3", "s": 2.0, "hold": 0.4,
+         "alt": [{"flag": "power_out", "text": "LENA: Jag hör dig! Dörren är öppen, kom in, fort!", "voice": "lena_g3_morkt"}]},
         # slutet: dörren glider upp (knarrar), man går in i trapphusets mörker (som dörrarna i Resident Evil), sedan
         # slutkortet (DU ÖVERLEVDE!, omgångens siffror, Grattis, du vann!)
         {"door_open": W(47, 14), "s": 2.6, "deg": 100},
@@ -256,7 +272,13 @@ def branches():
 def level():
     """Banan som den läggs i demo.json (game_data.levels)."""
     return {"world": "gallerian.json", "subtitle": "Bana 3: Gallerian", "eye_m": 1.65, "time_s": 7,
-            "start": W(1.5, 4.0), "steps": steps(), "branches": branches(), "ducks": DUCKS, "life": life()}
+            "start": W(1.5, 4.0), "steps": steps(), "branches": branches(), "ducks": DUCKS, "life": life(), "on_break": ON_BREAK}
+
+
+# proppskåpen (lastkajen, servicegången mellan lagret och ljusgården): strömmen går i hela Gallerian, skärmarna i
+# vaktrummet slocknar (Lena ser en inte längre: hennes repliker byter till "alt"), bara ficklampan lyser
+ON_BREAK = [{"kind": "fuse_box", "do": {"lights": "off", "set": "power_out", "delay_s": 1.8, "s": 4.5, "voice": "lena_strom",
+                                        "text": "LENA: Nej... alla skärmar slocknade. Jag ser dig inte längre. Du får lita på ficklampan."}}]
 
 
 def life():

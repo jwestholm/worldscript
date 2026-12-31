@@ -54,6 +54,7 @@ Rader som börjar med `[WS] ` är svar; allt annat är vanlig logg.
 | `[WS] DOTS <n>` | antal testhål som visas |
 | `[WS] PAUSE board` | spelet pausar mellan två banor (NATTRONDEN): tavlan kan lappas. Värden räknar inga skott och skannar inte; Enter (`KEY ENTER`) eller en uppsträckt hand (Kinect) går vidare; efter 3 min (`brief_timeout_s`) går den vidare av sig själv. Värden skickar `SCAN 0` och `MARKS CLEAR` vid både PAUSE och RESUME |
 | `[WS] PATCH light` | i pausen, när radion sagt sitt: värden kan lysa upp duken och visa hålen som ska lappas (skjutbanan: vit duk, röda ringar, en hand-ikon) |
+| `[WS] VICTORY` | spelet är vunnet och slutkortet visas (NATTRONDEN: "DU ÖVERLEVDE!", omgångens siffror, "Grattis, du vann!"); inga fler skott räknas. Ett skott när kortet stått 9 s startar om spelet (kortet stängs) |
 | `[WS] RESUME board` | spelet går vidare; tavlan kan ha ändrats, så värden tar en ny jämförelsebild innan nästa skott mäts |
 | `[WS] REGIONS <w> <h> <n> [<id> <x> <y> <bredd> <höjd>]...` | spelets mål som syns och kan träffas nu, i fönstrets bildpunkter (spel med `regions()`: skjutprylar; pryljakt, som lägger den utpekade prylen först; framryckning, som lägger fienderna som siktar först); skrivs när de ändras, `n` = 0 utanför skjuttiden. En värd kan låta sin hålsökning leta där först (skjutbanans objektfråga); träffen skickas ändå som `HIT` |
 
