@@ -894,15 +894,130 @@ func _splat_behind(at: Vector3, d: Vector3, size: float) -> void:
 			(o as Node).queue_free()
 
 
+## Blodet som dekor (5 = ett handavtryck, 6 = ett släpspår, en bit som går att lägga i följd, 7 = en hand som dragits
+## nedför väggen): fläckigt, inte jämnt blod.
+static func _blood_decor_tex(v: int, img: Image) -> void:
+	var sz := img.get_width()
+	var szh := img.get_height()
+	var fingers := [[0.36, 0.43, 0.33, 0.17, 0.042], [0.45, 0.42, 0.44, 0.11, 0.045], [0.55, 0.42, 0.57, 0.13, 0.044],
+		[0.64, 0.45, 0.68, 0.22, 0.04], [0.33, 0.62, 0.2, 0.47, 0.05]]
+	for y: int in szh:
+		for x: int in sz:
+			var u := (float(x) + 0.5) / float(sz)
+			var w := (float(y) + 0.5) / float(szh)
+			var a := 0.0
+			var col := Color(0.24, 0.025, 0.02)
+			var mot := 0.55 + 0.45 * (0.5 + 0.5 * sin(u * 41.0 + sin(w * 23.0) * 2.0) * sin(w * 37.0 + u * 9.0))
+			match v:
+				5:
+					a = clampf((1.0 - Vector2((u - 0.5) / 0.17, (w - 0.6) / 0.19).length()) * 6.0, 0.0, 1.0)
+					for f: Array in fingers:
+						var fa := Vector2(float(f[0]), float(f[1]))
+						var fb := Vector2(float(f[2]), float(f[3]))
+						var t := clampf((Vector2(u, w) - fa).dot(fb - fa) / (fb - fa).length_squared(), 0.0, 1.0)
+						a = maxf(a, clampf((1.0 - Vector2(u, w).distance_to(fa.lerp(fb, t)) / float(f[4])) * 5.0, 0.0, 1.0))
+					if absf(u - 0.52) < 0.013 and w > 0.75: # en droppe har runnit ned
+						a = maxf(a, clampf((0.97 - w) * 8.0, 0.0, 1.0))
+					a *= mot * 0.92
+				6:
+					# kladdigt: tät mörk mitt med strimmor längs släpet, ojämna kanter, tunnare och rödare ut mot dem
+					var l := 0.2 + 0.06 * sin(w * TAU * 2.0 + 1.0) + 0.03 * sin(w * TAU * 5.0 + 0.3) + 0.015 * sin(w * TAU * 11.0)
+					var r := 0.8 + 0.06 * sin(w * TAU * 3.0 + 2.0) + 0.03 * sin(w * TAU * 7.0 + 1.1) + 0.015 * sin(w * TAU * 13.0)
+					var e := minf(u - l, r - u)
+					var streak := (0.5 + 0.5 * sin(u * 53.0 + sin(w * TAU * 2.0) * 2.0 + sin(w * TAU * 5.0) * 0.6)) * (0.6 + 0.4 * sin(u * 17.0 + 1.3))
+					a = clampf(e * 10.0, 0.0, 1.0) * (0.7 + 0.25 * streak) * (0.82 + 0.18 * sin(w * TAU + u * 3.0))
+					col = Color(0.34, 0.045, 0.03).lerp(Color(0.19, 0.016, 0.012), clampf(e * 6.0, 0.0, 1.0))
+				7:
+					a = clampf((1.0 - Vector2((u - 0.5) / 0.17, (w - 0.15) / 0.09).length()) * 5.0, 0.0, 1.0) * mot
+					for i: int in 4:
+						if w > 0.1:
+							var cx := float([0.37, 0.46, 0.55, 0.63][i]) + 0.022 * sin(w * 7.0 + float(i))
+							var wid := 0.034 * (1.0 - 0.5 * w)
+							var fade := clampf((1.0 - w) * 1.6, 0.0, 1.0)
+							a = maxf(a, clampf((1.0 - absf(u - cx) / wid) * 4.0, 0.0, 1.0) * fade * (0.6 + 0.4 * sin(w * 31.0 + float(i) * 2.0)))
+					a *= 0.92
+			col.a = clampf(a, 0.0, 1.0)
+			img.set_pixel(x, y, col)
+
+
+## Blod i banan (banans "blood"): släpspår på golvet ("trail": [[x, z], ...], "w" bredd), blodiga handavtryck på en
+## vägg ("hand": [x, höjd, z], "dir": [dx, dz] mot väggen, "rot" grader) och händer som dragits nedför väggen
+## ("smear", "len"). Dekor: läggs en gång när banan börjar.
+func _place_blood(list: Array) -> void:
+	var root: Node = main.get("world_root") if main != null else null
+	if root == null or list.is_empty():
+		return
+	var n := 0
+	for b: Dictionary in list:
+		if b.has("trail"):
+			var pts: Array = b["trail"]
+			var w := float(b.get("w", 0.45))
+			if pts.size() >= 2:
+				var p0 := _v2(pts[0])
+				var pd := _blood_decal(4, Vector3(w * 1.5, 0.6, w * 1.3))
+				root.add_child(pd)
+				pd.global_transform = Transform3D(Basis(Vector3.UP, float(n) * 2.39996), Vector3(p0.x, _floor + 0.1, p0.y))
+			for i: int in pts.size() - 1:
+				var a := _v2(pts[i])
+				var c := _v2(pts[i + 1])
+				var dv := c - a
+				if dv.length() < 0.05:
+					continue
+				var dc := _blood_decal(6, Vector3(w, 0.6, dv.length() + w * 0.3))
+				root.add_child(dc)
+				var mid := (a + c) * 0.5
+				dc.global_transform = Transform3D(Basis(Vector3.UP, atan2(dv.x, dv.y)), Vector3(mid.x, _floor + 0.1, mid.y))
+				n += 1
+		elif b.has("hand") or b.has("smear"):
+			var hv: Array = b.get("hand", b.get("smear", []))
+			var dr := _v2(b.get("dir", [1.0, 0.0])).normalized()
+			var d3 := Vector3(dr.x, 0.0, dr.y)
+			var from := Vector3(float(hv[0]), _floor + float(hv[1]), float(hv[2])) - d3 * 0.4
+			var h: Dictionary = brk.call("pick", from, d3, 2.0) if brk != null and brk.has_method("pick") else {}
+			if h.is_empty() or not h.has("pos"):
+				_log("BLOOD ingen vägg vid %s" % str(hv))
+				continue
+			var nrm: Vector3 = h.get("normal", -d3)
+			var smear := b.has("smear")
+			var size := Vector3(0.36, 0.2, float(b.get("len", 0.9))) if smear else Vector3(0.21, 0.2, 0.21)
+			var dc := _blood_decal(7 if smear else 5, size)
+			root.add_child(dc)
+			var cpos := (h["pos"] as Vector3) + nrm * 0.03
+			if smear:
+				cpos += Vector3.DOWN * (size.z * 0.5 - 0.1) # handen överst, strecken nedåt
+			dc.global_transform = Transform3D(_decal_basis(nrm, deg_to_rad(float(b.get("rot", 0.0)))), cpos)
+			n += 1
+	_log("BLOOD %d" % n)
+
+
+func _blood_decal(k: int, size: Vector3) -> Decal:
+	var dc := Decal.new()
+	dc.texture_albedo = _blood_tex(k)
+	dc.texture_orm = _wet_orm()
+	dc.size = size
+	dc.cull_mask = 1
+	dc.albedo_mix = 1.0
+	dc.normal_fade = 0.3
+	dc.upper_fade = 0.0
+	dc.lower_fade = 0.0
+	return dc
+
+
 ## Blodets bilder (målas en gång): 0 = stänk på en vägg (en klick med droppar och rännilar utåt), 1-2 = ett sår
 ## (mörkt hål, blod runt om som rinner nedåt).
 func _blood_tex(k: int) -> Texture2D:
 	if _blood_texs.is_empty():
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 1931
-		for v: int in 5:
+		for v: int in 8:
 			var sz := 64
 			var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+			if v >= 5:
+				img = Image.create(sz, sz * 2 if v == 6 else sz, false, Image.FORMAT_RGBA8)
+				_blood_decor_tex(v, img)
+				img.generate_mipmaps()
+				_blood_texs.append(ImageTexture.create_from_image(img))
+				continue
 			if v == 3:
 				# dimman: en mjuk rund klick, ljusare röd (fint blod i luften)
 				for y3: int in sz:
@@ -2529,6 +2644,7 @@ func _place_all() -> void:
 				_by_id[String(zd["id"])] = _spawn(zd)
 	for cd: Dictionary in data.get("dead", []):
 		_corpse(cd)
+	_place_blood(data.get("blood", []))
 
 
 ## Ett lik (banans "dead": at, face, role, back): en människa som dog här och aldrig reser sig. Ligger bland zombierna

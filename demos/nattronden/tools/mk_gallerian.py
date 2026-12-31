@@ -273,7 +273,7 @@ def branches():
 def level():
     """Banan som den läggs i demo.json (game_data.levels)."""
     return {"world": "gallerian.json", "subtitle": "Bana 3: Gallerian", "eye_m": 1.65, "time_s": 7,
-            "start": W(1.5, 4.0), "steps": steps(), "branches": branches(), "ducks": DUCKS, "life": life(), "on_break": ON_BREAK, "dead": DEAD}
+            "start": W(1.5, 4.0), "steps": steps(), "branches": branches(), "ducks": DUCKS, "life": life(), "on_break": ON_BREAK, "dead": DEAD, "blood": BLOOD}
 
 
 # proppskåpen (lastkajen, servicegången mellan lagret och ljusgården): strömmen går i hela Gallerian, skärmarna i
@@ -281,6 +281,24 @@ def level():
 # lik bland zombierna (lagret, ljusgården): de reser sig aldrig, men man vet inte det
 DEAD = [{"at": W(16.5, 6.1), "face": W(15.2, 6.9), "role": "personal", "back": True},
         {"at": W(39.5, 5.6), "face": W(40.8, 6.3), "role": "kund", "back": False}]
+
+
+def H(x, h, z):
+    """En punkt på en vägg: [x, höjd över golvet, z] i världen."""
+    w = W(x, z)
+    return [w[0], h, w[1]]
+
+
+# blod som dekor (31/12): händer i karmen till servicegången, ett släpspår genom gången (man ser det framför sig), en
+# hand nedför väggen, och ett spår från fontänen (där en äter) bort mot apoteket
+BLOOD = [
+    {"hand": H(21.6, 1.3, 2.9), "dir": [1, 0], "rot": -15},
+    {"smear": H(21.6, 1.95, 5.15), "dir": [1, 0], "len": 1.0},
+    {"trail": [W(x, z) for x, z in [(31.4, 4.1), (29.2, 3.85), (26.8, 4.05), (24.0, 4.25), (22.6, 4.1)]], "w": 0.5},
+    {"smear": H(27.6, 1.9, 3.3), "dir": [0, -1], "len": 1.1},
+    {"hand": H(29.9, 1.15, 4.7), "dir": [0, 1], "rot": 10},
+    {"trail": [W(x, z) for x, z in [(49.4, 9.6), (47.6, 9.1), (45.6, 8.4)]], "w": 0.55},
+]
 ON_BREAK = [{"kind": "fuse_box", "do": {"lights": "off", "set": "power_out", "delay_s": 1.8, "s": 4.5, "voice": "lena_strom", "cams": "off",
                                         "text": "LENA: Nej... alla skärmar slocknade. Jag ser dig inte längre. Du får lita på ficklampan."}}]
 

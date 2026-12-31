@@ -228,6 +228,26 @@ def W3(x, y, z):
 # lik: människor som dog här och aldrig reser sig, bland zombierna som spelar döda (man vet aldrig vilken som rör sig)
 DEAD = [{"at": W(19.6, 26.9), "face": W(18.2, 27.4), "role": "personal", "back": False},
         {"at": W(41.9, 24.6), "face": W(41.6, 26.2), "role": "larare", "back": True}]
+
+
+def H(x, h, z):
+    """En punkt på en vägg: [x, höjd över golvet, z] i världen."""
+    w = W(x, z)
+    return [w[0], h, w[1]]
+
+
+# blod som dekor (31/12, zombiefilm): någon släpades in i klassrummet (där läraren äter av eleven), händer som tog
+# tag i dörrkarmen, en hand som drogs nedför korridorväggen, ett spår fram till liket i korridoren, händer på väggen
+# vid köksdörren
+BLOOD = [
+    {"trail": [W(x, z) for x, z in [(39.4, 19.25), (38.5, 19.5), (37.7, 20.4), (37.0, 21.4), (36.7, 21.85)]], "w": 0.55},
+    {"hand": H(38.6, 1.25, 18.25), "dir": [1, 0], "rot": -12},
+    {"hand": H(38.6, 0.95, 18.15), "dir": [1, 0], "rot": 20},
+    {"smear": H(42.6, 1.95, 27.0), "dir": [1, 0], "len": 1.1},
+    {"trail": [W(x, z) for x, z in [(41.0, 31.6), (41.4, 28.6), (41.7, 26.9), (41.85, 25.2)]], "w": 0.5},
+    {"hand": H(19.8, 1.4, 34.6), "dir": [0, 1], "rot": 8},
+    {"smear": H(21.3, 1.3, 34.6), "dir": [0, 1], "len": 0.85},
+]
 ON_BREAK = [{"kind": "fuse_box", "do": {"lights": "off", "set": "power_out", "delay_s": 1.8, "s": 4.0, "voice": "lena_strom_skola", "cams": "off",
                                         "text": "LENA: Vad hände? Allt blev svart på skärmarna... Jag ser dig inte längre. Använd ficklampan."}}]
 
@@ -480,7 +500,7 @@ def demo():
                       "rewind_s": 4.0,
                       "steps": st, "branches": branches(),
                       # banorna i följd: skolan (stegen ovan), kulverten (mk_kulvert.py), Gallerian (mk_gallerian.py); liven följer med
-                      "levels": [{"world": "skolan.json", "cues": CUES, "dust": 70, "life": LIFE, "on_break": ON_BREAK, "dead": DEAD},
+                      "levels": [{"world": "skolan.json", "cues": CUES, "dust": 70, "life": LIFE, "on_break": ON_BREAK, "dead": DEAD, "blood": BLOOD},
                                  # dammet: tätt i kulverten (källaren), lite i skolan och Gallerian
                                  dict(_kulvert_level(), brief=BRIEF[2], dust=600),
                                  dict(_gallerian_level(), brief=BRIEF[3], dust=140)]},
