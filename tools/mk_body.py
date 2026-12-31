@@ -404,6 +404,24 @@ def blob(pm, center, r, soft=0.5):
     return 1.0 - smooth(r * (1 - soft), r, d)
 
 
+def rag(pm, center, r, rng, stretch=(1.0, 1.0, 1.0), rough=0.5, soft=0.25):
+    """Ett sår med trasig kant (inte en rund skiva): radien varierar med brus, utdraget efter stretch."""
+    d = np.linalg.norm((pm - v3(center)) / v3(stretch), axis=2)
+    rr = r * (1.0 - 0.5 * rough + rough * fbm(pm, r * 0.7, rng, 2))
+    return 1.0 - smooth(rr * (1 - soft), rr, d)
+
+
+def wound(img, pm, center, r, rng, stretch=(1.0, 1.0, 1.0), depth=0.9):
+    """Rått kött: svartnad, trasig kant runt mörkröd, flammig vävnad (mörkare gropar, en ljusare sena)."""
+    img = mix(img, (0.09, 0.03, 0.03), rag(pm, center, r * 1.3, rng, stretch, 0.6, 0.4) * 0.85 * depth)
+    meat = rag(pm, center, r, rng, stretch, 0.55, 0.2)
+    tone = fbm(pm, r * 0.25, rng, 2)
+    img = mix(img, (0.28, 0.05, 0.045), meat * depth)
+    img = mix(img, (0.14, 0.02, 0.02), meat * smooth(0.55, 0.7, tone) * 0.8)
+    img = mix(img, (0.55, 0.36, 0.3), meat * smooth(0.72, 0.8, tone) * 0.5)
+    return img
+
+
 def streak(pm, top, bottom, width, rng_w=None):
     """En rinnande rand från top nedåt till bottom (blod): smal, lite slingrig i x."""
     top, bottom = v3(top), v3(bottom)
@@ -444,7 +462,7 @@ def paint_skin(z, body: Mesh, dmg="rot", seed=1951):
     # ögonen: stora mörka hålor, röda kanter, mjölkvita ögon
     for s_ in (1, -1):
         img = mix(img, (0.22, 0.14, 0.18), blob(pm, (s_ * 0.034, 1.64, 0.14), 0.045, 0.8) * 0.85)
-        img = mix(img, (0.45, 0.1, 0.1), blob(pm, (s_ * 0.032, 1.643, 0.145), 0.022, 0.5) * 0.8)
+        img = mix(img, (0.36, 0.1, 0.1), blob(pm, (s_ * 0.032, 1.643, 0.145), 0.019, 0.5) * 0.6)
         img = mix(img, (0.08, 0.05, 0.05), blob(pm, (s_ * 0.032, 1.645, 0.14), 0.018, 0.5) * 0.9)
         img = mix(img, (0.92, 0.92, 0.84), blob(pm, (s_ * 0.032, 1.645, 0.15), 0.009, 0.35))
     # munnen: svart blod runt läpparna, rinner över hakan och ner på halsen
@@ -452,25 +470,21 @@ def paint_skin(z, body: Mesh, dmg="rot", seed=1951):
     for x, ln, w in ((0.008, 1.42, 0.012), (-0.014, 1.45, 0.009), (0.02, 1.38, 0.008), (-0.004, 1.33, 0.01)):
         img = mix(img, (0.32, 0.04, 0.03), streak(pm, (x, 1.57, 0.16), (x * 1.5, ln, 0.1), w) * 0.9)
     # sönderriven vänster kind: rått kött med mörk kant
-    ck = (0.052, 1.585, 0.115)
-    img = mix(img, (0.12, 0.04, 0.04), blob(pm, ck, 0.032, 0.35) * 0.9)
-    img = mix(img, (0.55, 0.12, 0.1), blob(pm, ck, 0.024, 0.5) * (0.7 + 0.3 * fbm(pm, 0.006, rng)))
+    # (31/12: en smal reva bakåt från mungipan, inte en rund fläck på kinden som såg ut som rouge)
+    img = wound(img, pm, (0.042, 1.576, 0.132), 0.011, rng, (2.8, 0.5, 1.8), 0.85)
     # Day of the Dead: underläppen bortsliten (mörkt kött ner mot hakan), ett jack i pannan med blod nedför ansiktet,
     # stora bett ur underarmarna
-    img = mix(img, (0.1, 0.02, 0.02), blob(pm, (0.0, 1.555, 0.155), 0.026, 0.4) * 0.95)
-    img = mix(img, (0.45, 0.08, 0.07), blob(pm, (0.006, 1.552, 0.158), 0.016, 0.5) * 0.85)
-    img = mix(img, (0.14, 0.03, 0.03), blob(pm, (-0.03, 1.72, 0.13), 0.022, 0.3) * 0.9)
+    img = wound(img, pm, (0.004, 1.553, 0.156), 0.018, rng, (1.4, 0.8, 1.0))
+    img = wound(img, pm, (-0.03, 1.72, 0.13), 0.014, rng, (1.6, 0.6, 1.0), 0.8)
     img = mix(img, (0.36, 0.05, 0.04), streak(pm, (-0.03, 1.71, 0.14), (-0.045, 1.6, 0.14), 0.008) * 0.9)
     for c in ((-0.36, 1.0, 0.08), (0.34, 1.05, 0.05)):
-        img = mix(img, (0.08, 0.02, 0.02), blob(pm, c, 0.05, 0.35) * 0.9)
-        img = mix(img, (0.42, 0.08, 0.07), blob(pm, c, 0.034, 0.5) * 0.85)
+        img = wound(img, pm, c, 0.034, rng, (0.8, 1.4, 0.8))
     # bett på halsen, blod nedåt
-    img = mix(img, (0.2, 0.03, 0.03), blob(pm, (0.05, 1.47, 0.03), 0.04, 0.5))
+    img = wound(img, pm, (0.05, 1.47, 0.03), 0.028, rng, (1.0, 0.8, 1.0))
     img = mix(img, (0.4, 0.06, 0.05), streak(pm, (0.05, 1.46, 0.04), (0.07, 1.25, 0.06), 0.02) * 0.9)
     # sår på armarna och blodiga händer
     for c, r in (((-0.37, 1.15, 0.1), 0.035), ((0.3, 1.25, 0.06), 0.03), ((-0.28, 1.28, 0.02), 0.025)):
-        img = mix(img, (0.12, 0.03, 0.03), blob(pm, c, r * 1.3, 0.4) * 0.8)
-        img = mix(img, (0.5, 0.1, 0.08), blob(pm, c, r, 0.5) * 0.9)
+        img = wound(img, pm, c, r, rng, (0.8, 1.5, 0.8))
     for s_ in (1, -1):
         hand = blob(pm, (s_ * 0.45, 1.02, 0.25), 0.12, 0.6) * smooth(0.55, 0.7, fbm(pm, 0.02, rng))
         img = mix(img, (0.3, 0.05, 0.04), hand * 0.85)
@@ -512,16 +526,17 @@ def paint_cloth(z, mesh: Mesh, member, lift, size, seed, shoes=False):
         bl = np.maximum(bl, streak(pm, (0.12, 1.4, 0.06), (0.14, 1.05, 0.1), 0.02))
         bl = np.maximum(bl, blob(pm, (-0.13, 1.1, 0.06), 0.045, 0.7) * 0.8)
         bl = np.maximum(bl, blob(pm, (-0.37, 1.15, 0.1), 0.05, 0.6))
-        spl = smooth(0.64, 0.72, fbm(pm, 0.06, rng, 2)) * smooth(0.9, 1.45, y)
-        bl = np.maximum(bl, spl * 0.8)
+        spl = smooth(0.7, 0.76, fbm(pm, 0.06, rng, 2)) * smooth(0.9, 1.45, y)
+        bl = np.maximum(bl, spl * 0.6)
         # kragen och axlarna genomdränkta (munnen och bettet), torkat blod längs sidorna och nertill
-        bl = np.maximum(bl, smooth(1.36, 1.46, y) * smooth(0.04, 0.09, np.abs(pm[:, :, 0])))
-        bl = np.maximum(bl, smooth(0.62, 0.7, fbm(pm, 0.1, rng)) * smooth(0.13, 0.2, np.abs(pm[:, :, 0])) * 0.9)
+        bl = np.maximum(bl, smooth(1.38, 1.47, y) * smooth(0.04, 0.09, np.abs(pm[:, :, 0])) * smooth(0.3, 0.5, fbm(pm, 0.03, rng, 2)))
+        bl = np.maximum(bl, smooth(0.7, 0.78, fbm(pm, 0.1, rng)) * smooth(0.13, 0.2, np.abs(pm[:, :, 0])) * 0.6)
         # 31/12: bröstets mitt hölls ren för kameran; skjutbanan lyser nu upp duken vid skottet (skanningen), så
         # färgen spelar ingen roll. Day of the Dead: framsidan nedsölad från munnen, mörkt och vått.
         keep = 1.0
-        front = smooth(0.0, 0.06, pm[:, :, 2]) * smooth(0.95, 1.45, y) * (1.0 - smooth(0.1, 0.22, np.abs(pm[:, :, 0])))
-        bl = np.maximum(bl, front * smooth(0.35, 0.55, fbm(pm, 0.07, rng, 2)))
+        # 31/12 eftermiddag: mindre (kläderna var helt röda, färgen och mönstret syntes inte): kragen och droppar ner
+        front = smooth(0.0, 0.06, pm[:, :, 2]) * smooth(1.15, 1.45, y) * (1.0 - smooth(0.08, 0.18, np.abs(pm[:, :, 0])))
+        bl = np.maximum(bl, front * smooth(0.5, 0.65, fbm(pm, 0.07, rng, 2)) * 0.85)
         for x0, y1, w_, a_ in ((-0.045, 1.12, 0.02, 0.9), (0.035, 0.98, 0.014, 0.75), (0.085, 1.22, 0.017, 0.85)):
             bl = np.maximum(bl, streak(pm, (x0, 1.4, 0.13), (x0 * 1.2 + 0.01, y1, 0.14), w_)
                             * a_ * smooth(0.25, 0.5, fbm(pm, 0.02, rng, 2)))
