@@ -153,7 +153,7 @@ def world():
                 "style": {"interior_ambient": 0.16, "room_ambient": 0.3, "window_fill": 0.0, "broken_glass": 0.0,
                           "facade_decay": 0.8, "interior_ambient_color": [0.6, 0.58, 0.52]},
                 "shell_data": {"schemes": SCHEMES},
-                "roof": {"blocks": [{"rect": [-0.5, -0.5, 47.5, 24.5], "pitch": 20, "ridge": "x"}]}}},
+                "roof": {"blocks": [{"rect": [-0.5, -0.5, 47.5, 24.5], "pitch": 0.36, "ridge": "x"}]}}},
             {"use": "decor.pipes", "id": "ror", "params": {"building": "kulvert", "room_types": ["corridor", "boiler", "storage"],
                                                           "wall_gap_m": 0.2, "data": {"pipes": pipes, "condition": 0.85}}},
             {"use": "interior.furnish", "id": "inredning", "params": {

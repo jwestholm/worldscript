@@ -187,7 +187,7 @@ def world():
                 "style": {"interior_ambient": 0.14, "room_ambient": 0.28, "window_fill": 0.0, "broken_glass": 0.0,
                           "facade_decay": 0.6, "interior_ambient_color": [0.55, 0.58, 0.62]},
                 "shell_data": {"schemes": SCHEMES},
-                "roof": {"blocks": [{"rect": [-0.5, -12.5, 58.5, 19.5], "pitch": 8, "ridge": "x"}]}}},
+                "roof": {"blocks": [{"rect": [-0.5, -12.5, 58.5, 19.5], "pitch": 0.14, "ridge": "x"}]}}},
             {"use": "interior.furnish", "id": "inredning", "params": {
                 "building": "gallerian", "keep_clear_m": 0, "min_passage_m": 0, "by_type": {}, "everywhere": everywhere,
                 "by_room": by_room}},
@@ -218,8 +218,8 @@ def steps():
         {"text": "HÖGTALARNA: ...Kära kunder. Gallerian stänger om femton minuter. Välkommen åter...", "s": 5.5, "hold": 1.0,
          "voice": "upprop_03", "alt": [{"flag": "power_out", "skip": True}]},   # ingen ström: högtalarna tiger
         {"scare": "flicker", "at": W(30, 4), "s": 1.2},
-        # bakom en dörr i servicegången: en kvinna som gömt sig ringer sin mamma (31/12, ElevenLabs)
-        {"cry": "kv_telefon", "at": W(28.0, 6.0), "unit_m": 8, "db": 0},
+        # bakom en dörr i servicegången: Emma, som gömt sig, ringer sin mamma (31/12, ElevenLabs)
+        {"cry": "emma_telefon", "at": W(28.0, 6.0), "unit_m": 8, "db": 0},   # Emma: mamman som ropade i skolan
         {"go": P([(25.0, 4.0), (29.0, 4.0), (31.0, 4.0), (33.2, 4.0)]), "mps": 0.9, "look": W(44, 4)},
         # torget: två som går omkring långt bort; de vänder sig mot dig och kommer, en i taget
         {"text": "LENA: Jag ser fler på skärmarna, de kommer ut ur butikerna. Dörren på andra sidan ljusgården, där sitter jag.", "s": 6.0, "hold": 0.8,
@@ -254,7 +254,9 @@ def steps():
         # slutkortet (DU ÖVERLEVDE!, omgångens siffror, Grattis, du vann!)
         {"door_open": W(47, 14), "s": 2.6, "deg": 100},
         {"go": P([(47.0, 13.0), (47.0, 14.6), (47.0, 16.4)]), "mps": 0.75, "look": W(47, 19)},
-        {"end": True, "victory": True},
+        {"end": True, "victory": True, "voice": "lena_seger",
+         "text": "LENA: Du klarade det... du klarade det! Kom in, kom in. Stäng dörren.",
+         "then": {"voice": "pilot_slut", "text": "PILOTEN (radion): Vi ser er! Ta er upp på taket, vi är där om två minuter!"}},
     ]
 
 

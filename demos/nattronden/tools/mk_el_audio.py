@@ -34,8 +34,10 @@ SRC = os.path.expanduser("~/ljudprov/nattronden/omgang2/manus")
 WORLD_SR = 22050
 # rösterna i världen: kedjan som läggs på (avstånd/rum/dörr), radioanropen: radio + avbrott
 WORLD = {"kv_emma": ["far"], "kv_hjalp": ["far"], "kv_skrik": ["far"], "kv_grat": ["door"], "kv_telefon": ["door"],
-         "man_dorr": ["door"], "man_eko": ["far"], "man_ber": ["door"], "man_slapp": ["far"], "man_spring": ["far"]}
+         "man_dorr": ["door"], "emma_telefon": ["door"], "man_eko": ["far"], "man_ber": ["door"], "man_slapp": ["far"], "man_spring": ["far"]}
 CALLS = ["man_radio", "kv_radio"]
+# introts repliker (piloten i headsetet) står i introt, inte i stegens "voice": de räknas upp här
+EXTRA = ["pilot_brief_1", "pilot_brief_2", "pilot_ner", "pilot_3", "pilot_slut"]
 PA = ["upprop_03"]
 
 
@@ -92,7 +94,7 @@ def main() -> int:
     ap.add_argument("--src", default=SRC)
     ap.add_argument("--only", default="")
     a = ap.parse_args()
-    ids = sorted(set(mk_radio.lines()) | set(WORLD) | set(CALLS))
+    ids = sorted(set(mk_radio.lines()) | set(WORLD) | set(CALLS) | set(EXTRA))
     missing = []
     for i, vid in enumerate(ids):
         if a.only and vid != a.only:

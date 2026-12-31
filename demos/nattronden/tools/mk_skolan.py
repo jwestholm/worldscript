@@ -293,7 +293,7 @@ def world():
                 "style": {"interior_ambient": 0.28, "room_ambient": 0.5, "window_fill": 0.55, "broken_glass": 0.35,
                           "facade_decay": 0.5, "interior_ambient_color": [0.62, 0.66, 0.72]},
                 "shell_data": {"schemes": SCHEMES},
-                "roof": {"blocks": [{"rect": [-0.5, 10.5, 43.5, 40.5], "pitch": 8, "ridge": "x"}]}}},
+                "roof": {"blocks": [{"rect": [-0.5, 10.5, 43.5, 40.5], "pitch": 0.14, "ridge": "x"}]}}},
             {"use": "interior.furnish", "id": "inredning", "params": {
                 "building": "skolan", "keep_clear_m": 0, "min_passage_m": 0, "by_type": {}, "everywhere": everywhere,
                 "by_room": by_room}},
@@ -312,11 +312,126 @@ def P(pts):
     return [W(x, z) for x, z in pts]
 
 
+# --- introt (31/12): helikoptern, genomgången, nedfirningen (game.gd _intro_step) ---
+
+def _wav_s(vid, default=4.0):
+    """Hur lång en replik är (introts tider följer rösterna)."""
+    import wave
+    try:
+        with wave.open(os.path.join(HERE, "..", "audio", vid + ".wav")) as w:
+            return w.getnframes() / w.getframerate()
+    except (OSError, EOFError):
+        return default
+
+
+def intro():
+    """Helikoptern kommer in över staden, cirklar över skolan (dörren mot skolan) medan piloten gör genomgången,
+    sjunker och svävar över skolgården; man firar ner sig och snurrar ett varv; den lyfter och försvinner västerut."""
+    import math
+    cx, cz = 41.5, 45.5                      # skolans mitt (världen)
+    land, face = W(-7.5, 17), W(0.8, 17)
+    b1, b2, bn, b3 = (_wav_s(v) for v in ("pilot_brief_1", "pilot_brief_2", "pilot_ner", "pilot_3"))
+    t_b1 = 2.5
+    t_b2 = t_b1 + b1 + 0.7
+    ta = 9.0                                 # framme vid cirkeln
+    to = max(28.0, t_b2 + b2 + 0.5)          # cirkeln klar
+    th = to + 9.0                            # svävar
+    t_ner = th - 1.2
+    door = t_ner + max(bn - 2.6, 0.5 * bn)  # fram till dörren medan han säger det sista
+    r0 = t_ner + bn + 0.4
+    r1 = r0 + 7.0
+    t_b3 = r1 + 0.7
+    end = t_b3 + b3 + 1.2
+    R, alt = 64.0, 44.0
+    th0, th1 = math.radians(205.0), math.radians(205.0 + 270.0)
+    hov = (land[0] - 1.15, 13.0, land[1] - 0.15)
+    th_h = math.atan2(hov[2] - cz, hov[0] - cx) + 2 * math.pi * 2
+    while th_h - th1 > 2 * math.pi:
+        th_h -= 2 * math.pi
+    while th_h < th1:
+        th_h += 2 * math.pi
+    r_h = math.hypot(hov[0] - cx, hov[2] - cz)
+
+    def orbit(a, r, y):
+        return (cx + r * math.cos(a), y, cz + r * math.sin(a))
+
+    def yaw_of(dx, dz):
+        return math.degrees(math.atan2(-dx, -dz))
+
+    e = orbit(th0, R, alt)
+    d0 = (-math.sin(th0), math.cos(th0))
+    keys, look = [], []
+    gate = [face[0] + 13.0, 2.5, face[1]]
+    t = 0.0
+    while t <= end + 0.01:
+        if t < ta:                           # inflygningen: rakt mot cirkeln, sjunker
+            u = t / ta
+            dist = 125.0 * (1.0 - u)
+            p = (e[0] - d0[0] * dist, alt + 20.0 * (1.0 - u) ** 2, e[2] - d0[1] * dist)
+            yaw, bank = yaw_of(*d0), 12.0 * u * u
+        elif t < to:                         # cirkeln: dörren mot skolan, krängd
+            u = (t - ta) / (to - ta)
+            a = th0 + (th1 - th0) * u
+            p = orbit(a, R, alt)
+            yaw, bank = yaw_of(-math.sin(a), math.cos(a)), 12.0
+        elif t < th:                         # sjunker in mot skolgården och bromsar
+            u = (t - to) / (th - to)
+            ue = 1.0 - (1.0 - u) ** 2.2
+            a = th1 + (th_h - th1) * ue
+            p = orbit(a, R + (r_h - R) * ue, alt + (hov[1] - alt) * (u * u * (3 - 2 * u)))
+            tyaw = yaw_of(-math.sin(a), math.cos(a))
+            yaw, bank = tyaw + (0.0 - tyaw) * ue, 12.0 * (1.0 - ue)
+        elif t < r1 + 0.8:                   # svävar
+            p, yaw, bank = hov, 0.0, 0.0
+        else:                                # lyfter, svänger västerut och försvinner
+            u = min(1.0, (t - r1 - 0.8) / 7.0)
+            p = (hov[0] - 45.0 * u * u, hov[1] + 22.0 * u, hov[2] - 12.0 * u * u)
+            yaw, bank = 75.0 * (u * (2 - u)), -8.0 * math.sin(math.pi * u)
+        keys.append([round(t, 2), round(p[0], 2), round(p[1], 2), round(p[2], 2), round(yaw, 1), round(bank, 1)])
+        # blicken inifrån: ut genom dörren, över skolan mot horisonten (skolan i bildens nedre del, staden ovanför)
+        fx, fz = -math.sin(math.radians(yaw)), -math.cos(math.radians(yaw))
+        rx, rz = -fz, fx
+        if t < ta:
+            lx, lz = 0.85 * rx + 0.5 * fx, 0.85 * rz + 0.5 * fz
+        else:
+            lx, lz = cx - p[0], cz - p[2]
+        ln = math.hypot(lx, lz) or 1.0
+        if t < th - 2.0:
+            look.append([round(t, 2), round(p[0] + lx / ln * 170.0, 2), 0.0, round(p[2] + lz / ln * 170.0, 2)])
+        t += 0.75
+    for i in range(1, len(keys)):            # giren utan hopp (359 -> 1)
+        while keys[i][4] - keys[i - 1][4] > 180:
+            keys[i][4] -= 360
+        while keys[i][4] - keys[i - 1][4] < -180:
+            keys[i][4] += 360
+    look += [[round(th, 2)] + gate, [round(r1, 2)] + gate]
+    return {
+        "heli": keys, "look": look, "door": round(door, 2), "rope": [round(r0, 2), round(r1, 2)], "s": round(end, 2),
+        "hold": [round(r0 - 0.05, 2)], "land": land, "face": face, "sound": "heli", "rope_sound": "rope",
+        "lines": [
+            [t_b1, "pilot_brief_1", "PILOTEN (radion): Hör du mig? Bra. Lyssna nu, jag säger det bara en gång. Norrbacka "
+                   "slutade svara för två timmar sedan. Vi har kontakt med en enda person: väktaren Lena. Hon sitter "
+                   "instängd i vaktrummet i Gallerian."],
+            [round(t_b2, 2), "pilot_brief_2", "PILOTEN (radion): Ditt uppdrag är att ta dig till henne och få ut henne. "
+                   "Vid Gallerian kan vi inte landa, taket är fullt av dem. Vi släpper dig vid skolan."],
+            [round(t_ner, 2), "pilot_ner", "PILOTEN (radion): Jag kan inte landa här! Du får fira dig ner! In genom "
+                   "skolan, hon kontaktar dig på radion. Gå, gå!"],
+            [round(t_b3, 2), "pilot_3", "PILOTEN (radion): Jag kan inte stanna här! Lycka till där nere!"],
+        ],
+        # rörelser i mörkret: bakom skolan (syns från cirkeln) och i skolgårdens kant (syns när man snurrar)
+        "walkers": [[W(47.5, 14), W(46.5, 34), "personal"], [W(50, 30), W(46.0, 18), "kund"],
+                    [W(53, 22), W(48, 40), "vaktmastare"], [W(-14, 3), W(-9, 9), "kund"], [W(-16, 30), W(-12, 25), "personal"]],
+        "skyline": {"center": [cx, cz], "forest": [105, 200], "trees": 420, "r": [215, 430], "n": 95,
+                    "city_deg": [35, 165], "church": [120, 255, 52], "seed": 11},
+    }
+
+
 def steps():
     return [
+        {"intro": intro()},
         {"go": P([(0.8, 17), (3.6, 17)]), "mps": 0.9},
-        {"text": "LENA (radion): Larmet gick i köket vid matsalen. Jag följer dig på kamerorna. Gå in.", "s": 4.0, "hold": 2.0,
-         "voice": "lena_01"},
+        {"text": "LENA (radion): Hallå? Hör du mig? Det är Lena, jag ser dig på kamerorna. Torget är fullt av dem. Du måste "
+                 "ta dig genom skolan, till köket längst in. Gå in.", "s": 4.0, "hold": 2.0, "voice": "lena_hej"},
         # en mamma ropar efter sin dotter långt inne i skolan (31/12, ElevenLabs): rösterna berättar, ingen text
         {"cry": "kv_emma", "at": W(18, 36), "unit_m": 25, "db": 2},
         {"go": P([(3.6, 17), (8.6, 17)])},
@@ -495,7 +610,7 @@ def demo():
         "range": {"wall_distance_m": 6.3, "screen_w_cm": 90, "screen_h_cm": 70, "screen_bottom_cm": 105, "eye_cm": 165,
                   "scale": SCALE, "view_m": VIEW_M, "screen_on_floor": True, "screen_bottom_m": 1.4,
                   "_note": "skjutbanans mått; scale 0,8 och view_m 0,68: ca 56 grader brett och duken bara 0,72 m bred i världen, så att den går genom dörrarna utan att skära väggarna (kameran står 0,68 m bakom); screen_bottom_m 1,4: horisonten mitt i bilden"},
-        "views": [{"name": "Entré", "screen": st[0]["go"][0], "toward": st[0]["go"][1]}],
+        "views": [{"name": "Entré", "screen": st[1]["go"][0], "toward": st[1]["go"][1]}],
         "game": "res://content/games/nattronden/game.gd",
         "game_data": {"title": "NATTRONDEN", "subtitle": "Bana 1: Norrbacka skola", "lives": 3, "kind": "zombie",
                       "move_mps": 1.25, "time_s": 8, "body_hits": 1, "peek_m": 0.7, "peek_deg": 7, "grab_m": GRAB_M, "voice_dir": "res://demos/nattronden/audio/",

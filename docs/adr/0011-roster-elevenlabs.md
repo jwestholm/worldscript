@@ -13,6 +13,10 @@
   - Stakningar, upprepningar och "..." ger en människa som är rädd och inte läser innantill.
   - `[whispers]` används inte, eftersom den låter som ASMR.
   - v3 gör pauser till sekunder av tyst luft. `mk_el_audio.py` kortar dem till högst 0,9 s på radion.
+- **Introt (31/12 kväll):**
+  - Piloten (biblioteksrösten "Peter") gör genomgången. Emma, mammans dotter, har biblioteksrösten "Olivia".
+  - Kontot har plats för tre egna röster, och alla tre används redan.
+  - Helikoptern och repet är syntetiserade lokalt (`mk_heli.py`) och kostar inga krediter.
 - **Röster i världen:**
   - Steget `{"cry": id, "at": [x, z]}` i banorna (`game.gd` `_cry`) spelar en röst på en plats. Exempel är ett rop långt
     bort, ett skrik som tystnar, en viskning bakom en dörr och någon som bankar på en låst dörr.

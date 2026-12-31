@@ -30,6 +30,16 @@
    "voice_id": "4Ct5uMEndw4cJ7q0Jx0l",
    "name": "Elin - Neutral and Clear",
    "roll": "Gallerians högtalarutrop (ska låta inövat och lugnt)"
+  },
+  "pilot": {
+   "voice_id": "oJEeOXECH9V31Oci9WHK",
+   "name": "Peter - Natural and Engaging (röstbiblioteket)",
+   "roll": "helikopterpiloten i headsetet: van men pressad, ropar över rotorn"
+  },
+  "emma": {
+   "voice_id": "cLAH1kXlkAivJHxCW601",
+   "name": "Olivia - Bright, Youthful and Engaging (röstbiblioteket)",
+   "roll": "Emma, mammans dotter (tonåring), gömmer sig i Gallerian"
   }
  },
  "lines": [
@@ -646,6 +656,151 @@
     ]
    ],
    "text": "[shaky, close to tears] Jag kan inte hjälpa dem... [swallows] jag kan inte. [exhales] Fortsätt."
+  },
+  {
+   "id": "pilot_1",
+   "voice": "pilot",
+   "seed": 600,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[shouting over the rotor noise] Trettio sekunder! [tense] Skolan ligger rakt fram... vid torget!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_heli",
+   "voice": "lena",
+   "seed": 601,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[tense] Jag hör er... [nervous] Jag har bild på skolgården nu. Den ser tom ut. [pause] Tror jag."
+  },
+  {
+   "id": "pilot_2",
+   "voice": "pilot",
+   "seed": 602,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[shouting] Jag kan inte landa, det är för trångt! Ni får fira er ner! [urgent] Repet är ute... gå, gå!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "pilot_3",
+   "voice": "pilot",
+   "seed": 603,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[shouting, strained] Jag kan inte stanna här! [pause] Lycka till där nere!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_seger",
+   "voice": "lena",
+   "seed": 604,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[crying with relief] Du klarade det... du klarade det! [breathless] Kom in, kom in... [exhales] Stäng dörren."
+  },
+  {
+   "id": "pilot_brief_1",
+   "voice": "pilot",
+   "seed": 610,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[shouting over the rotor noise] Hör du mig? Bra. [tense] Lyssna nu, jag säger det bara en gång. Norrbacka slutade svara för två timmar sedan. Vi har kontakt med en enda person... väktaren Lena. Hon sitter instängd i vaktrummet i Gallerian.",
+   "settings": {
+    "stability": 0.5
+   }
+  },
+  {
+   "id": "pilot_brief_2",
+   "voice": "pilot",
+   "seed": 611,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[shouting] Ditt uppdrag är att ta dig till henne och få ut henne. [tense] Vid Gallerian kan vi inte landa... taket är fullt av dem. Vi släpper dig vid skolan.",
+   "settings": {
+    "stability": 0.5
+   }
+  },
+  {
+   "id": "pilot_ner",
+   "voice": "pilot",
+   "seed": 612,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[shouting] Jag kan inte landa här! Du får fira dig ner! [urgent] In genom skolan... hon kontaktar dig på radion! Gå, gå!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_hej",
+   "voice": "lena",
+   "seed": 620,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[nervous, breathless] Hallå? Hör du mig? [exhales] Det är Lena... jag ser dig på kamerorna. [tense] Torget är fullt av dem. Du måste ta dig genom skolan... till köket, längst in. Gå in."
+  },
+  {
+   "id": "pilot_slut",
+   "voice": "pilot",
+   "seed": 630,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "settings": {
+    "stability": 0.0
+   },
+   "text": "[shouting over the rotor noise] Vi ser er! [urgent] Ta er upp på taket... vi är där om två minuter!"
+  },
+  {
+   "id": "emma_telefon",
+   "voice": "emma",
+   "seed": 631,
+   "fx": [
+    [
+     "door"
+    ]
+   ],
+   "settings": {
+    "stability": 0.0
+   },
+   "text": "[hushed, crying] Mamma? Det är Emma... [sniffles] jag är kvar i Gallerian. Jag gömmer mig i förrådet. [scared, whispering] Mamma, du sa att du skulle komma... var är du?"
   }
  ]
 }

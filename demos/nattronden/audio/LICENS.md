@@ -9,6 +9,10 @@ radio, avstånd, dörr och högtalarklang lokalt.
 - **Lena** (`lena_*.wav`), **mannen** (`man_*.wav`) och **kvinnan** (`kv_*.wav`) har egna röster, designade med
   ElevenLabs Voice Design (`eleven_ttv_v3`) efter en beskrivning: vanliga, otränade och rädda människor.
 - **Högtalarna** (`upprop_*.wav`) har rösten "Elin - Neutral and Clear" ur ElevenLabs röstbibliotek.
+- **Piloten** (`pilot_*.wav`) har rösten "Peter - Natural and Engaging" ur ElevenLabs röstbibliotek.
+- **Emma** (`emma_*.wav`) har rösten "Olivia - Bright, Youthful and Engaging" ur ElevenLabs röstbibliotek.
+- **Helikoptern och repet** (`heli.wav`, `rope.wav`) är syntetiserade lokalt av `demos/nattronden/tools/mk_heli.py`,
+  utan inspelningar.
 - **Licens:** gratisplanen. Den ger ingen kommersiell licens och kräver namnangivelse: "Röster: ElevenLabs
   (elevenlabs.io)". Före kommersiell användning krävs en betald plan eller andra röster.
 

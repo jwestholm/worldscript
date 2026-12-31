@@ -319,6 +319,571 @@ func _cry(s: Dictionary) -> void:
 	_log("CRY %s" % String(s["cry"]))
 
 
+# --- introt: helikoptern ---
+
+## Introt (banans första steg {"intro": {...}}, en gång per körning). Helikoptern flyger in över staden och cirklar
+## över skolan medan piloten gör genomgången i headsetet. Den svävar över skolgården, och man firar ner sig längs
+## repet: repet glider uppåt framför en, man snurrar ett varv och ser staden, skogen och rörelser i mörkret. Sedan
+## lyfter helikoptern och försvinner, och rutten börjar. Nycklarna:
+##   "heli": [[t, x, y, z, gir°, krängning°], ...] helikopterns väg (mjuk kurva genom punkterna)
+##   "look": [[t, x, y, z], ...] vart man tittar inifrån kabinen
+##   "lines": [[t, röst, text], ...] radion; var och en när tiden kommit och radion är tyst
+##   "hold": [t, ...] där står tiden still (helikoptern svävar) tills replikerna före är sagda
+##   "door": t (fram till dörren), "rope": [t0, t1] (nedfirningen), "land": [x, z], "face": [x, z], "s": slut
+##   "walkers": [[[x, z], [x, z], roll], ...] gestalter som går i mörkret medan introt pågår
+##   "skyline": {...} staden och skogen runt världen (_skyline_build)
+##   "sound": "heli", "rope_sound": "rope" (slingor i voice_dir)
+static var _intro_played := false
+var _intro: Dictionary = {}
+var _it := 0.0
+var _intro_li := 0
+var _heli: Node3D = null
+var _heli_rope: MeshInstance3D = null
+var _heli_snd: AudioStreamPlayer3D = null
+var _rope_snd: AudioStreamPlayer = null
+var _heli_beacon: OmniLight3D = null
+var _heli_spot: SpotLight3D = null
+var _heli_rotor: Node3D = null
+var _rope_y := 0.0
+var _landed := false
+var _intro_far := 0.0
+var _intro_torch := false
+const HELI_SEAT := Vector3(0.1, 0.35, 0.15)   # ögat inne i kabinen, vid den öppna dörren (höger sida)
+const HELI_DOOR := Vector3(1.15, -0.05, 0.15)  # dörrkanten där man kliver ut
+const HELI_ANCHOR := Vector3(1.0, 1.0, -0.25)  # där repet sitter fast
+
+
+func _intro_step(d: Dictionary, delta: float, first: bool) -> bool:
+	if first:
+		if _intro_played:
+			return true # (en gång: en ny omgång efter att ha dött börjar vid entrén)
+		_intro_played = true
+		_intro_begin(d)
+	var lines: Array = d.get("lines", [])
+	var talking := _voice != null and _voice.playing
+	if _intro_li < lines.size() and _it >= float((lines[_intro_li] as Array)[0]) and not talking:
+		var ln: Array = lines[_intro_li]
+		_radio({"voice": String(ln[1]), "text": String(ln[2]), "s": 2.5})
+		_intro_li += 1
+		talking = true
+	var held := false
+	for h: Variant in d.get("hold", []):
+		var ht := float(h)
+		if _it <= ht and _it + delta > ht:
+			held = talking
+			for k: int in range(_intro_li, lines.size()):
+				held = held or float((lines[k] as Array)[0]) < ht
+	if not held:
+		_it += delta
+	_heli_update(d, delta)
+	if _it >= float(d.get("s", 40.0)):
+		_intro_end(d)
+		return true
+	return false
+
+
+func _intro_begin(d: Dictionary) -> void:
+	_intro = d
+	_it = 0.0
+	_intro_li = 0
+	_landed = false
+	_log("INTRO")
+	_heli = _heli_build()
+	_root.add_child(_heli)
+	# ingen ficklampa i helikoptern (den satt framför ögat: skjutbanans kamera klipper bort den, introts inte)
+	var tn: Variant = main.get("torch")
+	if tn is Node3D:
+		_intro_torch = (tn as Node3D).visible
+		(tn as Node3D).visible = false
+	if d.has("skyline"):
+		_root.add_child(_skyline_build(d["skyline"] as Dictionary))
+	for w: Array in d.get("walkers", []):
+		_figure(_v2(w[0]), _v2(w[1]), float(d.get("s", 40.0)) + 6.0, String(w[2]) if w.size() > 2 else "kund")
+	var dir := String(data.get("voice_dir", ""))
+	_heli_snd = AudioStreamPlayer3D.new()
+	_heli_snd.stream = _loop_wav(dir.path_join(String(d.get("sound", "heli")) + ".wav"))
+	if AudioServer.get_bus_index("WS_World") >= 0:
+		_heli_snd.bus = "WS_World"
+	_heli_snd.unit_size = 40.0
+	_heli_snd.max_distance = 600.0
+	_heli_snd.attenuation_filter_db = 0.0
+	_heli_snd.volume_db = -30.0
+	_heli.add_child(_heli_snd)
+	_heli_snd.position = Vector3(0, 0.8, 0)
+	_heli_snd.play()
+	var tw := _heli_snd.create_tween()
+	tw.tween_property(_heli_snd, "volume_db", 0.0, 2.5) # rotorn kommer upp ur tystnaden med bilden
+	_rope_snd = AudioStreamPlayer.new()
+	_rope_snd.stream = _loop_wav(dir.path_join(String(d.get("rope_sound", "rope")) + ".wav"))
+	_rope_snd.volume_db = -80.0
+	add_child(_rope_snd)
+	_rope_snd.play()
+	if _black != null:
+		_black.color.a = 1.0
+		_black.create_tween().tween_property(_black, "color:a", 0.0, 2.5)
+	_heli_update(d, 0.0)
+
+
+func _loop_wav(path: String) -> AudioStreamWAV:
+	if not FileAccess.file_exists(path):
+		return null
+	var st := AudioStreamWAV.load_from_buffer(FileAccess.get_file_as_bytes(path))
+	if st != null:
+		st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		st.loop_begin = 0
+		st.loop_end = int(st.get_length() * st.mix_rate)
+	return st
+
+
+## Värdena i nyckelbilderna [[t, a, b, ...], ...] vid tiden t (Catmull-Rom genom punkterna).
+func _keys_at(keys: Array, t: float) -> Array:
+	var n := keys.size()
+	if n == 0:
+		return []
+	if t <= float((keys[0] as Array)[0]):
+		return (keys[0] as Array).slice(1)
+	if t >= float((keys[n - 1] as Array)[0]):
+		return (keys[n - 1] as Array).slice(1)
+	var i := 0
+	while i < n - 2 and t >= float((keys[i + 1] as Array)[0]):
+		i += 1
+	var a: Array = keys[maxi(i - 1, 0)]
+	var b: Array = keys[i]
+	var c: Array = keys[i + 1]
+	var e: Array = keys[mini(i + 2, n - 1)]
+	var u := (t - float(b[0])) / maxf(float(c[0]) - float(b[0]), 0.001)
+	var out: Array = []
+	for k: int in range(1, b.size()):
+		var p0 := float(a[k])
+		var p1 := float(b[k])
+		var p2 := float(c[k])
+		var p3 := float(e[k])
+		out.append(0.5 * (2.0 * p1 + (p2 - p0) * u + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u * u
+			+ (3.0 * p1 - p0 - 3.0 * p2 + p3) * u * u * u))
+	return out
+
+
+func _heli_xf(d: Dictionary, t: float) -> Transform3D:
+	var v := _keys_at(d.get("heli", []), t)
+	if v.size() < 3:
+		return Transform3D()
+	var yaw := deg_to_rad(float(v[3])) if v.size() > 3 else 0.0
+	var bank := deg_to_rad(float(v[4])) if v.size() > 4 else 0.0
+	# krängning: positiv = höger sida ned (svänger höger); den står aldrig helt still i luften
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3(0, 0, 1), -bank) * Basis(Vector3(1, 0, 0), sin(t * 1.1) * 0.012)
+	var hov := Vector3(sin(t * 0.9) * 0.16, sin(t * 1.3 + 1.0) * 0.1, sin(t * 0.7 + 2.0) * 0.13)
+	return Transform3D(b, Vector3(float(v[0]), float(v[1]), float(v[2])) + hov)
+
+
+func _rope_axis(d: Dictionary) -> Vector2:
+	var land := _v2(d.get("land", [0, 0]))
+	var face := _v2(d.get("face", [land.x + 1.0, land.y]))
+	return land + (face - land).normalized() * 0.4
+
+
+func _heli_update(d: Dictionary, delta: float) -> void:
+	if _heli == null or not is_instance_valid(_heli):
+		return
+	var xf := _heli_xf(d, _it)
+	_heli.global_transform = xf
+	if _heli_rotor != null:
+		_heli_rotor.rotate_y(delta * 30.0)
+	if _heli_beacon != null:
+		_heli_beacon.light_energy = 5.0 if fmod(_clock, 1.2) < 0.09 else 0.0
+	var land := _v2(d.get("land", [0, 0]))
+	var r: Array = d.get("rope", [1e9, 1e9])
+	var r0 := float(r[0])
+	var r1 := float(r[1])
+	if _heli_spot != null:
+		# strålkastaren: framför helikoptern när den flyger, sveper över skolgården när den svävar
+		var gt := Vector3(land.x + 7.0 * sin(_it * 0.45), _floor, land.y + 5.0 * sin(_it * 0.31))
+		if _it < r0 - 9.0:
+			var fw := Vector3(-xf.basis.z.x, 0.0, -xf.basis.z.z).normalized()
+			gt = Vector3(xf.origin.x, _floor, xf.origin.z) + fw * 26.0 + Vector3(fw.z, 0.0, -fw.x) * 8.0 * sin(_it * 0.5)
+		var sd := (gt - _heli_spot.global_position).normalized()
+		if absf(sd.y) < 0.999:
+			_heli_spot.look_at(gt, Vector3.UP)
+		_heli_spot.light_energy = 9.0 * (1.0 - smoothstep(r1 + 1.0, r1 + 3.0, _it))
+	if _heli_rope != null:
+		# repet kastas ut (r0 - 2,5) och hänger från dörrens överkant ned till marken; man åker längs det
+		var ax := _rope_axis(d)
+		var top := xf * HELI_ANCHOR
+		var fall := smoothstep(r0 - 2.6, r0 - 1.6, _it)
+		var bot := Vector3(ax.x, lerpf(top.y - 0.5, _floor, fall), ax.y)
+		var yv := top - bot
+		var ln := maxf(yv.length(), 0.05)
+		var yn := yv / ln
+		var xv := yn.cross(Vector3.FORWARD).normalized() if absf(yn.z) < 0.99 else Vector3.RIGHT
+		var zv := xv.cross(yn).normalized()
+		_heli_rope.global_transform = Transform3D(Basis(xv, yn * ln, zv), (top + bot) * 0.5)
+		(_heli_rope.material_override as StandardMaterial3D).uv1_scale = Vector3(1.0, ln / 0.07, 1.0)
+		_heli_rope.visible = _it > r0 - 2.6 and _it < r1 + 1.2
+	# ljudet: rotorn tonar bort när man firar ner sig, repets surr tar över (följer farten), en duns vid marken
+	if _heli_snd != null and _it > r0:
+		_heli_snd.volume_db = lerpf(0.0, -7.0, smoothstep(r0, r0 + 2.5, _it))
+	if _rope_snd != null:
+		var f := clampf((_it - r0) / maxf(r1 - r0, 0.1), 0.0, 1.0)
+		var spd := 6.0 * f * (1.0 - f) if _it > r0 and _it < r1 else 0.0
+		_rope_snd.volume_db = linear_to_db(clampf(spd / 1.5, 0.0, 1.0) * 0.9 + 1e-4)
+		_rope_snd.pitch_scale = 0.75 + 0.35 * clampf(spd / 1.5, 0.0, 1.0)
+	if not _landed and _it >= r1:
+		_landed = true
+		_sfx("fall", "near", -6.0)
+		_log("INTRO landed")
+
+
+func _intro_cam(cam: Camera3D) -> void:
+	var d := _intro
+	if cam.projection != Camera3D.PROJECTION_PERSPECTIVE or cam.far < 950.0:
+		# en vanlig kamera i introt: skjutbanans klipper bort allt närmare än duken (kabinen, repet framför en)
+		_intro_far = cam.far
+		RangeView.clear(cam, 72.0)
+		cam.near = 0.03
+		cam.far = 950.0 # staden och himlen långt bort syns uppifrån
+	var xf := _heli_xf(d, _it)
+	var eye := float(data.get("eye_m", 1.65))
+	var land := _v2(d.get("land", [0, 0]))
+	var face := _v2(d.get("face", [land.x + 1.0, land.y]))
+	var fdir := (face - land).normalized()
+	var ax := _rope_axis(d)
+	var r: Array = d.get("rope", [1e9, 1e9])
+	var r0 := float(r[0])
+	var r1 := float(r[1])
+	var door_t := float(d.get("door", r0 - 2.0))
+	var lk := _keys_at(d.get("look", []), _it)
+	var inside := Vector3(float(lk[0]), float(lk[1]), float(lk[2])) if lk.size() >= 3 else xf.origin + xf.basis.x * 10.0
+	var seat := xf * HELI_SEAT
+	var door := xf * HELI_DOOR
+	var outv := Vector3(xf.basis.x.x, 0.0, xf.basis.x.z).normalized()
+	var down := door + outv * 4.0 + Vector3.DOWN * 7.0
+	var th_end := atan2(fdir.x, fdir.y)
+	var pos := seat
+	var tgt := inside
+	var up := xf.basis.y
+	var vib := 1.0 # rotorns skakningar
+	if _it >= door_t and _it < r0:
+		var f := smoothstep(door_t, r0, _it)
+		pos = seat.lerp(door, f)
+		tgt = inside.lerp(down, f)
+		up = xf.basis.y.lerp(Vector3.UP, f)
+	elif _it >= r0 and _it < r1:
+		# nedfirningen: man snurrar ett varv runt repet (repet framför en hela tiden), farten störst i mitten
+		var f := (_it - r0) / (r1 - r0)
+		var g := smoothstep(0.0, 1.0, f)
+		var th := th_end - TAU * (1.0 - smoothstep(0.1, 0.9, f))
+		var dv := Vector2(sin(th), cos(th))
+		var on := Vector3(ax.x - dv.x * 0.4, lerpf(door.y, _floor + eye, g), ax.y - dv.y * 0.4)
+		on += Vector3(sin(_it * 2.1), 0.0, cos(_it * 1.7)) * 0.05 * (1.0 - g)
+		pos = door.lerp(on, smoothstep(0.0, 0.12, f))
+		var pt := lerpf(-0.8, -0.2, smoothstep(0.0, 0.3, f))
+		pt = lerpf(pt, -0.04, smoothstep(0.85, 1.0, f))
+		tgt = down.lerp(pos + Vector3(dv.x * cos(pt), sin(pt), dv.y * cos(pt)) * 5.0, smoothstep(0.0, 0.15, f))
+		up = Vector3.UP
+		vib = 0.4 * (1.0 - f)
+	elif _it >= r1:
+		# nere: knäna tar emot, sedan blicken mot entrén
+		var f := clampf((_it - r1) / 0.7, 0.0, 1.0)
+		pos = Vector3(ax.x - fdir.x * 0.4, _floor + eye - 0.32 * sin(PI * f), ax.y - fdir.y * 0.4)
+		tgt = pos + Vector3(fdir.x, -0.04 * (1.0 - smoothstep(1.0, 3.0, _it - r1)), fdir.y) * 5.0
+		up = Vector3.UP
+		vib = 0.0
+	if vib > 0.0 and not _calm():
+		pos += Vector3(sin(_clock * 37.0), sin(_clock * 43.0 + 1.0), sin(_clock * 29.0 + 2.0)) * 0.006 * vib
+	cam.global_position = pos
+	var lv := (tgt - pos).normalized()
+	if absf(lv.dot(up.normalized())) > 0.995:
+		up = Vector3(fdir.x, 0.0, fdir.y)
+	cam.look_at(tgt, up)
+	var ear: Variant = main.get("_ear")
+	if ear is Node3D and is_instance_valid(ear):
+		(ear as Node3D).global_transform = cam.global_transform # örat följer med (rotorn, repet)
+
+
+func _intro_end(d: Dictionary) -> void:
+	var land := _v2(d.get("land", [0, 0]))
+	var face := _v2(d.get("face", [land.x + 1.0, land.y]))
+	_dir = (face - land).normalized()
+	var rg: Dictionary = main.get("_range") if main.get("_range") != null else {}
+	var dist := 0.0 if rg.is_empty() else RangeView._dist(rg)
+	_sp = _rope_axis(d) - _dir * 0.4 + _dir * dist # (kameran står dist bakom duken: där man landade)
+	_pitch = 0.0
+	_intro = {}
+	_log("INTRO_END")
+	var cam := get_viewport().get_camera_3d()
+	if cam != null and _intro_far > 0.0:
+		cam.far = _intro_far
+	if main.has_method("_apply_range"):
+		main.call("_apply_range") # skjutbanans kamera igen
+	var tn: Variant = main.get("torch")
+	if tn is Node3D and _intro_torch:
+		(tn as Node3D).visible = true
+	if _rope_snd != null:
+		_rope_snd.queue_free()
+		_rope_snd = null
+	if _heli != null and is_instance_valid(_heli):
+		# helikoptern försvinner bort över skogen; ljudet dör ut
+		var h := _heli
+		var tw := h.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(h, "global_position", h.global_position + Vector3(-170.0, 45.0, -50.0), 10.0)
+		if _heli_snd != null:
+			tw.tween_property(_heli_snd, "volume_db", -40.0, 10.0)
+		tw.chain().tween_callback(h.queue_free)
+	_heli = null
+	_heli_snd = null
+	_heli_rope = null
+	_heli_beacon = null
+	_heli_spot = null
+	_heli_rotor = null
+
+
+## Helikoptern av enkla former: kabinen (golv, tak, väggar, den öppna dörren på höger sida), nosen, stjärtbommen,
+## mederna, rotorn som en mörk skiva. Rött ljus i kabinen, blinkande lanterna, strålkastare under nosen, repet.
+func _heli_build() -> Node3D:
+	var h := Node3D.new()
+	h.name = "Helikopter"
+	var body := StandardMaterial3D.new()
+	body.albedo_color = Color(0.07, 0.08, 0.07)
+	body.roughness = 0.55
+	body.metallic = 0.35
+	var inner := StandardMaterial3D.new()
+	inner.albedo_color = Color(0.2, 0.19, 0.18)
+	inner.roughness = 0.9
+	var parts := [
+		[Vector3(2.1, 0.08, 3.1), Vector3(0, -0.5, -0.1), inner], [Vector3(2.1, 0.08, 3.1), Vector3(0, 1.12, -0.1), inner],
+		[Vector3(0.06, 1.6, 3.1), Vector3(-1.02, 0.31, -0.1), inner], [Vector3(2.1, 1.6, 0.06), Vector3(0, 0.31, 1.42), inner],
+		[Vector3(2.1, 1.6, 0.06), Vector3(0, 0.31, -1.62), inner], [Vector3(0.1, 1.6, 0.62), Vector3(1.02, 0.31, -1.31), body],
+		[Vector3(0.1, 1.6, 0.45), Vector3(1.02, 0.31, 1.2), body], [Vector3(0.1, 0.14, 3.1), Vector3(1.02, 1.05, -0.1), body],
+		[Vector3(1.0, 0.45, 2.9), Vector3(-0.45, -0.25, -0.1), inner],
+		[Vector3(1.9, 1.3, 1.6), Vector3(0, 0.2, -2.45), body], [Vector3(2.2, 0.3, 3.3), Vector3(0, -0.72, -0.1), body],
+		[Vector3(1.4, 0.5, 2.2), Vector3(0, 1.42, 0.1), body], [Vector3(0.45, 0.45, 5.6), Vector3(0, 0.75, 4.2), body],
+		[Vector3(0.08, 1.3, 0.8), Vector3(0, 1.2, 6.9), body],
+		[Vector3(0.09, 0.07, 3.6), Vector3(0.95, -1.15, -0.4), body], [Vector3(0.09, 0.07, 3.6), Vector3(-0.95, -1.15, -0.4), body],
+		[Vector3(0.06, 0.62, 0.06), Vector3(0.95, -0.82, -1.3), body], [Vector3(0.06, 0.62, 0.06), Vector3(-0.95, -0.82, -1.3), body],
+		[Vector3(0.06, 0.62, 0.06), Vector3(0.95, -0.82, 0.6), body], [Vector3(0.06, 0.62, 0.06), Vector3(-0.95, -0.82, 0.6), body],
+	]
+	for p: Array in parts:
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = p[0]
+		m.mesh = bm
+		m.material_override = p[2]
+		m.position = p[1]
+		h.add_child(m)
+	_heli_rotor = Node3D.new()
+	_heli_rotor.position = Vector3(0, 1.8, 0.1)
+	h.add_child(_heli_rotor)
+	var disc := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 5.6
+	cm.bottom_radius = 5.6
+	cm.height = 0.02
+	disc.mesh = cm
+	var dm := StandardMaterial3D.new()
+	dm.albedo_color = Color(0.05, 0.05, 0.05, 0.16)
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	disc.material_override = dm
+	_heli_rotor.add_child(disc)
+	for k: int in 2:
+		var bl := MeshInstance3D.new()
+		var bb := BoxMesh.new()
+		bb.size = Vector3(11.0, 0.03, 0.28)
+		bl.mesh = bb
+		var blm := body.duplicate() as StandardMaterial3D
+		blm.albedo_color = Color(0.04, 0.04, 0.04, 0.35)
+		blm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		bl.material_override = blm
+		bl.rotation.y = k * PI * 0.5
+		_heli_rotor.add_child(bl)
+	var cab := OmniLight3D.new()
+	cab.light_color = Color(1.0, 0.14, 0.08)
+	cab.light_energy = 1.3
+	cab.omni_range = 3.2
+	cab.position = Vector3(0, 0.95, 0.2)
+	h.add_child(cab)
+	_heli_beacon = OmniLight3D.new()
+	_heli_beacon.light_color = Color(1.0, 0.1, 0.05)
+	_heli_beacon.omni_range = 7.0
+	_heli_beacon.position = Vector3(0, 1.75, 4.6)
+	h.add_child(_heli_beacon)
+	for side: int in [-1, 1]:
+		var nav := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.06
+		sm.height = 0.12
+		nav.mesh = sm
+		var nm := StandardMaterial3D.new()
+		nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		nm.albedo_color = Color(0.2, 1.0, 0.3) if side > 0 else Color(1.0, 0.15, 0.1)
+		nav.material_override = nm
+		nav.position = Vector3(1.0 * side, -0.1, -3.2)
+		h.add_child(nav)
+	_heli_spot = SpotLight3D.new()
+	_heli_spot.light_color = Color(1.0, 0.97, 0.9)
+	_heli_spot.spot_range = 90.0
+	_heli_spot.spot_angle = 11.0
+	_heli_spot.spot_attenuation = 0.6
+	_heli_spot.shadow_enabled = true
+	_heli_spot.position = Vector3(0, -0.7, -3.0)
+	h.add_child(_heli_spot)
+	_heli_rope = MeshInstance3D.new()
+	var rm := CylinderMesh.new()
+	rm.top_radius = 0.014
+	rm.bottom_radius = 0.014
+	rm.height = 1.0
+	rm.radial_segments = 6
+	_heli_rope.mesh = rm
+	var img := Image.create(2, 16, false, Image.FORMAT_RGB8)
+	for y: int in 16:
+		var c := Color(0.62, 0.55, 0.4) if (y / 2) % 2 == 0 else Color(0.28, 0.25, 0.19)
+		img.set_pixel(0, y, c)
+		img.set_pixel(1, (y + 2) % 16, c)
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_texture = ImageTexture.create_from_image(img)
+	rmat.roughness = 0.95
+	_heli_rope.material_override = rmat
+	_heli_rope.visible = false
+	_root.add_child(_heli_rope)
+	return h
+
+
+## Staden och skogen runt världen, för introts flygning (och nedfirningen): en mörk mark långt ut, skogen som svarta
+## granar, staden som svarta hus med några tända fönster, kyrktornet, och en himmel som är ljusare vid horisonten
+## så att siluetterna syns. {"center": [x, z], "forest": [r0, r1], "trees": n, "r": [r0, r1], "n": hus,
+## "city_deg": [från, till] (staden ligger åt det hållet), "church": [vinkel°, r, höjd], "seed": n}
+func _skyline_build(sd: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Stad"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(sd.get("seed", 11))
+	var c := _v2(sd.get("center", [45, 45]))
+	var mat := func(col: Color, unshaded: bool) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.roughness = 1.0
+		m.disable_fog = true
+		if unshaded:
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		return m
+	var ground := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1600, 1600)
+	ground.mesh = pm
+	ground.material_override = mat.call(Color(0.2, 0.15, 0.07), false) # som parkens höstmark i månljuset
+	ground.position = Vector3(c.x, -0.35, c.y)
+	root.add_child(ground)
+	# himlen: en ring långt ut, ljusast vid horisonten (moln som lyses upp av staden), svart uppåt
+	var sky := MeshInstance3D.new()
+	var sc := CylinderMesh.new()
+	sc.top_radius = 640.0
+	sc.bottom_radius = 640.0
+	sc.height = 320.0
+	sc.cap_top = false
+	sc.cap_bottom = false
+	sky.mesh = sc
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.0, 0.0, 0.0))
+	grad.set_color(1, Color(0.075, 0.08, 0.1))
+	grad.add_point(0.55, Color(0.03, 0.032, 0.045))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 0.62)
+	var skm: StandardMaterial3D = mat.call(Color.WHITE, true)
+	skm.albedo_texture = gt
+	skm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	sky.material_override = skm
+	sky.position = Vector3(c.x, 110.0, c.y)
+	root.add_child(sky)
+	var trees := int(sd.get("trees", 400))
+	var fr: Array = sd.get("forest", [100, 200])
+	var tm := MultiMesh.new()
+	tm.transform_format = MultiMesh.TRANSFORM_3D
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 0.5
+	cone.height = 1.0
+	cone.radial_segments = 6
+	tm.mesh = cone
+	tm.instance_count = trees
+	for i: int in trees:
+		var a := rng.randf() * TAU
+		var rr := rng.randf_range(float(fr[0]), float(fr[1]))
+		var ht := rng.randf_range(9.0, 21.0)
+		var wd := ht * rng.randf_range(0.32, 0.45)
+		tm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(wd, ht, wd)),
+			Vector3(c.x + cos(a) * rr, ht * 0.5 - 0.3, c.y + sin(a) * rr)))
+	var tmi := MultiMeshInstance3D.new()
+	tmi.multimesh = tm
+	tmi.material_override = mat.call(Color(0.008, 0.014, 0.009), false)
+	root.add_child(tmi)
+	var n := int(sd.get("n", 90))
+	var cr: Array = sd.get("r", [210, 420])
+	var deg: Array = sd.get("city_deg", [40, 160])
+	var hm := MultiMesh.new()
+	hm.transform_format = MultiMesh.TRANSFORM_3D
+	hm.mesh = BoxMesh.new()
+	hm.instance_count = n
+	var wins: Array[Transform3D] = []
+	for i: int in n:
+		var a := deg_to_rad(rng.randf_range(float(deg[0]), float(deg[1])))
+		var rr := rng.randf_range(float(cr[0]), float(cr[1]))
+		var p := c + Vector2(cos(a), sin(a)) * rr
+		var w := rng.randf_range(14.0, 36.0)
+		var dp := rng.randf_range(12.0, 24.0)
+		var ht := rng.randf_range(8.0, 24.0) if rng.randf() < 0.82 else rng.randf_range(30.0, 52.0)
+		var tw := (c - p).normalized()
+		var yaw := atan2(tw.x, tw.y) + rng.randf_range(-0.15, 0.15)
+		var bs := Basis(Vector3.UP, yaw)
+		hm.set_instance_transform(i, Transform3D(bs * Basis.from_scale(Vector3(w, ht, dp)), Vector3(p.x, ht * 0.5 - 0.35, p.y)))
+		# några tända fönster på sidan mot skolan (de flesta är mörka: ingen svarar)
+		for k: int in rng.randi_range(0, 7):
+			var u := rng.randf_range(-0.42, 0.42) * w
+			var v := rng.randf_range(2.0, ht - 1.5)
+			var wp := Vector3(p.x, v, p.y) + bs.z * (dp * 0.5 + 0.05) + bs.x * u
+			wins.append(Transform3D(bs * Basis.from_scale(Vector3(1.1, 1.4, 0.1)), wp))
+	var hmi := MultiMeshInstance3D.new()
+	hmi.multimesh = hm
+	hmi.material_override = mat.call(Color(0.012, 0.013, 0.017), false)
+	root.add_child(hmi)
+	var ch: Array = sd.get("church", [])
+	if ch.size() >= 3:
+		var a := deg_to_rad(float(ch[0]))
+		var p := c + Vector2(cos(a), sin(a)) * float(ch[1])
+		var hh := float(ch[2])
+		for part: Array in [[Vector3(9, hh * 0.6, 9), hh * 0.3], [Vector3(6, hh * 0.1, 6), hh * 0.65]]:
+			var tower := MeshInstance3D.new()
+			var tb := BoxMesh.new()
+			tb.size = part[0]
+			tower.mesh = tb
+			tower.material_override = hmi.material_override
+			tower.position = Vector3(p.x, float(part[1]), p.y)
+			root.add_child(tower)
+		var spire := MeshInstance3D.new()
+		var sp := CylinderMesh.new()
+		sp.top_radius = 0.0
+		sp.bottom_radius = 3.6
+		sp.height = hh * 0.35
+		sp.radial_segments = 4
+		spire.mesh = sp
+		spire.material_override = hmi.material_override
+		spire.position = Vector3(p.x, hh * 0.7 + hh * 0.175, p.y)
+		root.add_child(spire)
+	if not wins.is_empty():
+		var wm := MultiMesh.new()
+		wm.transform_format = MultiMesh.TRANSFORM_3D
+		wm.mesh = BoxMesh.new()
+		wm.instance_count = wins.size()
+		for i: int in wins.size():
+			wm.set_instance_transform(i, wins[i])
+		var wmi := MultiMeshInstance3D.new()
+		wmi.multimesh = wm
+		wmi.material_override = mat.call(Color(0.95, 0.68, 0.36), true)
+		root.add_child(wmi)
+	return root
+
+
 ## Lenas reaktioner (banans "cues": {first_seen, first_charge, first_kill, grabbed: {text, voice, urgent}}): var och
 ## en en gång per bana. De väntar tills radion är tyst (högst 5 s, sedan är de för sena), "urgent" avbryter.
 func _cue(name: String) -> void:
@@ -340,6 +905,15 @@ func _cue_step() -> void:
 	var c: Array = _cue_q.pop_front()
 	if _clock <= float(c[0]):
 		_radio(c[1])
+
+
+## Hur lång en replik är (s), utan att spela den.
+func _say_len(voice: String) -> float:
+	var path := String(data.get("voice_dir", "")).path_join(voice + ".wav")
+	if voice == "" or not FileAccess.file_exists(path):
+		return 0.0
+	var st := AudioStreamWAV.load_from_buffer(FileAccess.get_file_as_bytes(path))
+	return st.get_length() if st != null else 0.0
 
 
 func _say(voice: String) -> float:
@@ -1547,6 +2121,9 @@ func _run_steps(delta: float) -> void:
 	elif s.has("cry"):
 		_cry(s)
 		_next()
+	elif s.has("intro"):
+		if _intro_step(s["intro"] as Dictionary, delta, first):
+			_next()
 	elif s.has("scare"):
 		if first:
 			_scare(s)
@@ -1710,6 +2287,11 @@ func _place_camera(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	if not _intro.is_empty():
+		_intro_cam(cam)
+		return
+	if _si < _steps.size() and (_steps[_si] as Dictionary).has("intro") and not _intro_played and _black != null:
+		_black.color.a = 1.0 # introt börjar i svart (inte en bild av entrén först)
 	var rg: Dictionary = main.get("_range") if main.get("_range") != null else {}
 	var dist := 0.0 if rg.is_empty() else RangeView._dist(rg)
 	var eye := float(rg.get("eye", float(data.get("eye_m", 1.65)))) if not rg.is_empty() else float(data.get("eye_m", 1.65))
@@ -3512,6 +4094,14 @@ func _finish(won: bool, msg: Dictionary) -> void:
 	var said := 0.0
 	if msg.has("text"):
 		said = _radio(msg)
+	if msg.has("then"):
+		# en replik till efter den första (slutet: piloten är tillbaka när Lena öppnat)
+		var nx: Dictionary = msg["then"]
+		var t2 := _say_len(String(nx.get("voice", "")))
+		var tw2 := create_tween()
+		tw2.tween_interval(said + 0.5)
+		tw2.tween_callback(func() -> void: _radio(nx))
+		said += 0.5 + t2
 	# slutet syns: bilden tonar ned i svart när repliken är sagd (skjut eller klicka för att börja om)
 	var tw := _black.create_tween()
 	tw.tween_interval(said + 0.6)
