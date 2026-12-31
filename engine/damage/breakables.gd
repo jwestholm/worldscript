@@ -614,6 +614,35 @@ func impact(at: Vector3, dir: Vector3, energy: float, impulse: float, cause: Str
 
 # ------------------------------------------------------------ plockning
 
+## Bygg träffdata (TriangleMesh) nu för allt som kan plockas och saknar den. Första strålen mot en mesh bygger den
+## annars, 20-30 ms för en stor mesh eller en figurs kropp, mitt i spelet. Ett spel anropar det när bilden ändå är
+## svart, till exempel vid start. Dolda mesher räknas också (figurer som väntar). Returnerar antalet byggda.
+func warm_picks() -> int:
+	if world == null:
+		return 0
+	if _pick_dirty:
+		_pick_list.clear()
+		_collect_pick(world)
+		_pick_dirty = false
+	var n := 0
+	for nd: Node3D in _pick_list:
+		if not is_instance_valid(nd):
+			continue
+		var m: Mesh = null
+		if nd is MeshInstance3D:
+			m = (nd as MeshInstance3D).mesh
+		elif nd is MultiMeshInstance3D and (nd as MultiMeshInstance3D).multimesh != null:
+			m = (nd as MultiMeshInstance3D).multimesh.mesh
+		if m == null or _tri.has(m.get_instance_id()):
+			continue
+		if _md.has(m.get_instance_id()):
+			_trimesh_from(m, _md[m.get_instance_id()] as Dictionary)
+		else:
+			_tri[m.get_instance_id()] = m.generate_triangle_mesh()
+		n += 1
+	return n
+
+
 ## Närmaste mesh längs strålen: {mi, pos, normal, face, d} eller {}.
 func pick(origin: Vector3, dir: Vector3, max_d: float) -> Dictionary:
 	var best := {"d": INF}

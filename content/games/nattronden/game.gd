@@ -3065,6 +3065,12 @@ func _begin() -> void:
 			ids.append(_snd(r))
 		_audio().call("require", ids)
 	_place_all()
+	if brk != null and brk.has_method("warm_picks"):
+		# träffdata för allt nu, medan bilden är svart: första strålen mot en figurs kropp tog annars 30 ms mitt i
+		# spelet (synlighetskontrollen i regions, ett hack när en ny modell syntes)
+		var t_w := Time.get_ticks_usec()
+		var nw := int(brk.call("warm_picks"))
+		_log("WARM %d mesher %.0f ms" % [nw, (Time.get_ticks_usec() - t_w) / 1000.0])
 	# skolgården (introts "grounds"): står hela banan, också när man börjar om vid entrén utan intro
 	for st0: Variant in _steps:
 		var ig: Dictionary = (st0 as Dictionary).get("intro", {})
