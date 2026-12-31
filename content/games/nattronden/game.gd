@@ -221,8 +221,11 @@ func can_shoot() -> bool:
 	return _state == "play"
 
 
+var _end_clock := -100.0
 func click() -> void:
-	if _state == "over" or _state == "done":
+	# skjutbanans träff kan komma upp till 8 s efter skottet (skanning, objektfråga): ett skott mot sista zombien får
+	# inte starta om spelet, bara ett skott när slutbilden har stått en stund
+	if (_state == "over" or _state == "done") and _clock - _end_clock > 9.0:
 		_state = "load"
 		if main != null and main.has_method("reset_world"):
 			main.call("reset_world")
@@ -339,7 +342,7 @@ func _zsounds(z: Dictionary, delta: float) -> void:
 			if float(z["drag_t"]) <= 0.0:
 				_sfx("drag", pos, -14.0, 0.05)
 				z["drag_t"] = 1.05
-	elif st == "dormant" and pos.distance_to(_sp) < 10.0 and float(z["groan_t"]) <= 0.0:
+	elif st == "dormant" and pos.distance_to(_sp) < 10.0 and float(z["groan_t"]) <= 0.0 and String(z["start"]) != "lunge":
 		_sfx("groan", pos, -16.0, 1.0)
 		z["groan_t"] = 7.0 + 6.0 * _roll(zi, n, 13)
 		z["n_snd"] = n + 1
@@ -688,7 +691,9 @@ func _process(delta: float) -> void:
 				# Lena har sagt sitt (texten borta): värden tänder duken och visar hålen som ska lappas
 				print("[WS] PATCH light")
 			# Enter (värden skickar KEY ENTER, även när Kinect ser en hand upp); inte de första sekunderna
-			if _brief_t > 2.0 and (Input.is_action_just_pressed("ui_accept") or Input.is_physical_key_pressed(KEY_ENTER)):
+			# utan tangentbord och Kinect (bara geväret) fastnar man annars här: efter 3 min går det vidare av sig självt
+			var timeout := _brief_t > _brief_said + float(data.get("brief_timeout_s", 180.0))
+			if timeout or _brief_t > 2.0 and (Input.is_action_just_pressed("ui_accept") or Input.is_physical_key_pressed(KEY_ENTER)):
 				_brief_pending = false
 				_pause_icon.visible = false
 				print("[WS] RESUME board")
@@ -950,7 +955,7 @@ func _run_steps(delta: float) -> void:
 
 func _is_low(z: Dictionary) -> bool:
 	var st := String(z["state"])
-	return st in ["crawl", "trip"] or bool(z.get("crawling", false)) or (st in ["warn", "dormant"] and String(z.get("start", "")) == "crawl")
+	return st in ["crawl", "trip"] or bool(z.get("crawling", false)) or (st in ["warn", "dormant"] and String(z.get("start", "")) in ["crawl", "lunge"])
 
 
 ## Syns en vaken zombie i bild? (mitten av kroppen inom bilden, inte skymd enligt senaste strålen)
@@ -1093,7 +1098,7 @@ func _place_camera(delta: float) -> void:
 	for z: Dictionary in zombies:
 		var zst := String(z["state"])
 		var low := zst in ["crawl", "trip"] or (zst in ["grab", "reel"] and bool(z.get("crawling", false))) \
-			or (zst == "warn" and String(z.get("start", "")) == "crawl") # ligger och väntar: syns redan innan den rör sig
+			or (zst == "warn" and String(z.get("start", "")) in ["crawl", "lunge"]) # ligger och väntar: syns redan innan den rör sig
 		if not _alive(z) or not low:
 			continue
 		var zv: Vector2 = (z["pos"] as Vector2) - base
@@ -1527,7 +1532,7 @@ func _spawn(zd: Dictionary) -> Dictionary:
 	var z := {"node": rig, "pos": at, "yaw": atan2(face.x - at.x, face.y - at.y), "state": "dormant", "zd": zd,
 		"hp": int(data.get("body_hits", 2)) + int(zd.get("extra_hits", 0)), "t": 0.0, "speed": 0.0,
 		"target": at, "path": [], "hist": [], "first": true, "grabbed": false, "start": start}
-	rig.call("set_anim", {"crouch": "crouch", "crawl": "lie"}.get(start, "idle"), 0.0)
+	rig.call("set_anim", {"crouch": "crouch", "crawl": "lie", "lunge": "lie"}.get(start, "idle"), 0.0)
 	if not bool(zd.get("dark", false)):
 		_light(rig)
 	_placez(z)
@@ -1559,7 +1564,7 @@ func _wake(z: Dictionary, chase: bool = false) -> void:
 	z["speed"] = dist / maxf(tsec, 2.0)
 	z["state"] = "warn"
 	z["t"] = WARN_S * 0.6 + float(zd.get("delay", 0.0))
-	if String(z["start"]) == "burst":
+	if String(z["start"]) in ["burst", "lunge"]:
 		z["t"] = 0.15 + float(zd.get("delay", 0.0))
 	_log("SPAWN zombie/%d %s %.1f m %.1f s" % [zombies.find(z), String(zd.get("role", "")), dist, tsec])
 	if bool(zd.get("warn", true)):
@@ -1760,6 +1765,13 @@ func _zstep(z: Dictionary, delta: float) -> void:
 						z["t"] = 1.2
 					"crawl":
 						_start_crawl(z, false)
+					"lunge":
+						# låg som ett lik bredvid vägen: kastar sig fram på armarna med ett vrål, snabbare än en krypare
+						_start_crawl(z, false)
+						z["speed"] = float(z["speed"]) * float((z["zd"] as Dictionary).get("lunge_k", 1.6))
+						_sfx("roar", z["pos"], 4.0, 1.4)
+						_cue("first_charge")
+						_log("LUNGE zombie/%d" % zombies.find(z))
 					"burst":
 						_burst(z)
 					_:
@@ -2180,6 +2192,7 @@ func _finish(won: bool, msg: Dictionary) -> void:
 	if _state == "done" or _state == "over":
 		return
 	_state = "done" if won else "over"
+	_end_clock = _clock
 	_log("MOTION hard %d stutter %d" % [_mv_stops, _mv_flips])
 	_log("END %s killed %d heads %d hits %d shots %d lives %d" % ["won" if won else "lost", killed, heads, hits, shots, lives])
 	_meter.visible = false

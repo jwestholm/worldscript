@@ -278,7 +278,12 @@ def steps():
                         "path": P([(33.6, 38.5), (35.0, 33.4)]), "role": "vaktmastare", "time_s": 9}]},
         # matsalen: dörren bredvid scenen
         {"go": P([(33.5, 32.2), (28.6, 32.2), (26.4, 28.6), (25.6, 27.3)]), "look": W(20, 27.3)},
-        {"go": P([(25.6, 27.3), (22.6, 27.3), (20.5, 28.4)]), "look": W(16, 31)},
+        # liket vid bordet: ligger still (inget stön), kastar sig fram när man gått förbi och står intill
+        {"go": P([(25.6, 27.3), (23.4, 27.3)]), "look": W(20, 28.4)},
+        {"wait": 0.4},
+        {"encounter": [{"id": "matsal_lik", "at": W(21.6, 28.7), "face": W(25, 27.3), "role": "kund", "start": "lunge",
+                        "warn": False, "delay": 0.2, "time_s": 5.0, "lunge_k": 1.2}]},
+        {"go": P([(23.4, 27.3), (22.6, 27.3), (20.5, 28.4)]), "look": W(16, 31)},
         {"text": "LENA: Genom matsalen. Köket ligger längst in.", "s": 3.0, "hold": 1.5, "voice": "lena_kok"},
         {"encounter": [{"at": W(14.3, 30.3), "path": P([(15.6, 30.3), (18.4, 30.3), (19.6, 29.6)]), "role": "personal", "start": "crawl",
                         "time_s": 9}]},

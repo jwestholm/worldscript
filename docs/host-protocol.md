@@ -23,7 +23,7 @@ processen över stdin/stdout. Inget nätverk används (kontraktet: inget nätver
 
 | rad | betydelse |
 |---|---|
-| `SHOT <t> [ålder]` | ett skott hördes för `ålder` sekunder sedan. Bilden fryses i `FREEZE` sekunder (hela scenträdet pausas) och visar bilden som syntes `REWIND` sekunder före skottet, så att värdens kamera ser samma bild före och efter skottet och bara hålet skiljer. `t` loggas bara. |
+| `SHOT <t> [ålder]` | ett skott hördes för `ålder` sekunder sedan (högst 0,5; längre räknas som 0,5). Bilden fryses i `FREEZE` sekunder (hela scenträdet pausas) och visar bilden som syntes `REWIND` sekunder före skottet, så att värdens kamera ser samma bild före och efter skottet och bara hålet skiljer. `t` loggas bara. |
 | `HIT <x> <y> <b> <h> [id] [sim]` | träff i punkten (x, y) på en yta b × h (värdens spelyta, t.ex. 760 × 580). Läggs i kö medan bilden är fryst eller banan laddar, och skjuts sedan genom samma punkt i bilden. `sim` = 1 för simulerade träffar. Inget skottljud spelas (det har redan smällt på riktigt). |
 | `FREEZE <s>` | frysningens längd i sekunder (standard 1,4; 0 = ingen frysning) |
 | `REWIND <s>` | hur långt före skottet den frysta bilden är (standard 0,28 som skjutbanans skyttegrav; 0 = bilden när skottet kom fram) |
@@ -35,9 +35,10 @@ processen över stdin/stdout. Inget nätverk används (kontraktet: inget nätver
 | `MISS [id]` | ett skott som inte träffade något av spelets mål (värden avgjorde det mot `REGIONS`, t.ex. skjutbanans objektfråga): spelet räknar en bom, världen skjuts inte; köas som `HIT` under frysningen |
 | `MARK <x> <y> <b> <h>` / `MARKS CLEAR` | hårkors på en punkt (värdens hålkontroll: där kameran ser ett hål i duken) / bort med dem |
 | `SCAN 1 <frö>` / `SCAN 0` | värden söker hålen (skjutbanans grå skanningsrand ovanpå fönstret): den frysta bilden blir ett pausat VHS-band (olika för varje frö), en paussymbol och ett lågt knaster; bara utseende |
-| `HOLD <s>` | frysningen står kvar minst så här länge till (medan värden söker) |
-| `HIT ... near=<mål-id>` | (sist på raden) hålet ligger inne i det målets `REGIONS`-ruta: spelet med `set_near_target()` tar det målet om strålen går nära det (NATTRONDEN: kapslarna 0,3 m tjockare) |
-| `QUIT` | avslutar |
+| `HOLD <s>` | frysningen står kvar minst så här länge till (medan värden söker), högst 3 s per rad; ignoreras om bilden inte är fryst (en sen HOLD fryser inte igen) |
+| `HIT ... near=<mål-id>` | (efter koordinaterna, med eller utan id och sim) hålet ligger inne i det målets `REGIONS`-ruta: spelet med `set_near_target()` tar det målet om strålen går nära det (NATTRONDEN: kapslarna 0,3 m tjockare) |
+| `LAG <s>` | projektorns visningsfördröjning (standard 0,05): en träff efter `SHOT` prövas mot spelets läge när skottet gick (SHOT:s ålder + LAG), för spel med rörliga mål |
+| `QUIT` | avslutar. Stängs stdin (värden dog, kraschade eller avbröts) avslutar Godot på samma sätt, så att det ramlösa fönstret inte blir kvar överst |
 
 ## stdout
 
@@ -49,8 +50,9 @@ Rader som börjar med `[WS] ` är svar; allt annat är vanlig logg.
 | `[WS] PLAYABLE` | banan är byggd och går att skjuta på (skrivs igen efter varje ombyggnad) |
 | `[WS] FROZEN <t> at <ms> rewind <ms> ms` / `[WS] THAWED` | bilden står still (och hur gammal den visade bilden är) / rör sig igen |
 | `[WS] HIT <id> <kind>/<material> <u>,<v>` | träffen skjuten; vad kulan träffade först och var (andelar av ytan) |
+| `[WS] MISS <id>` | en `MISS` räknad som bom |
 | `[WS] DOTS <n>` | antal testhål som visas |
-| `[WS] PAUSE board` | spelet pausar mellan två banor (NATTRONDEN): tavlan kan lappas. Värden räknar inga skott och skannar inte; Enter (`KEY ENTER`) eller en uppsträckt hand (Kinect) går vidare |
+| `[WS] PAUSE board` | spelet pausar mellan två banor (NATTRONDEN): tavlan kan lappas. Värden räknar inga skott och skannar inte; Enter (`KEY ENTER`) eller en uppsträckt hand (Kinect) går vidare; efter 3 min (`brief_timeout_s`) går den vidare av sig själv. Värden skickar `SCAN 0` och `MARKS CLEAR` vid både PAUSE och RESUME |
 | `[WS] PATCH light` | i pausen, när radion sagt sitt: värden kan lysa upp duken och visa hålen som ska lappas (skjutbanan: vit duk, röda ringar, en hand-ikon) |
 | `[WS] RESUME board` | spelet går vidare; tavlan kan ha ändrats, så värden tar en ny jämförelsebild innan nästa skott mäts |
 | `[WS] REGIONS <w> <h> <n> [<id> <x> <y> <bredd> <höjd>]...` | spelets mål som syns och kan träffas nu, i fönstrets bildpunkter (spel med `regions()`: skjutprylar; pryljakt, som lägger den utpekade prylen först; framryckning, som lägger fienderna som siktar först); skrivs när de ändras, `n` = 0 utanför skjuttiden. En värd kan låta sin hålsökning leta där först (skjutbanans objektfråga); träffen skickas ändå som `HIT` |

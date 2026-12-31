@@ -8,7 +8,9 @@
   - Två fönster: tangentbordet hamnar i fel fönster, och överlägget kräver X11 (inte Wayland).
   - Tidsfel: skottet hörs i skjutbanan, bilden fryses i Godot (SHOT), skanningen ritas av skjutbanan och resultatet
     går tillbaka (HIT near=). Varje led har sin fördröjning, som vi uppskattar (LAG, REWIND, HOLD).
-  - Ingen hälsokontroll: hänger Godot märker skjutbanan det inte. Dör skjutbanan står Godot kvar.
+  - Ingen hälsokontroll: hänger Godot märker skjutbanan det inte (ingen vakthund på READY/PLAYABLE). Dör skjutbanan
+    avslutar Godot numera (stdin stängs), sedan 31 december.
+  - Godots `[WS] WINDOW ... FEL` (fönstret hamnade fel, alla träffar blir fel) visas inte i skjutbanan.
   - Inställningarna finns på tre ställen: skjutbanans worldscript.json, demots game_data och adapterns standardvärden.
   - Hålsökningen jämför kamerabilder med en referens som skjutbanan äger, medan Godot vet var målen är.
 - Förslag: en Godot-modul med kamera (V4L2 eller GStreamer), ljudtopp (mikrofon), kalibrering (homografi),

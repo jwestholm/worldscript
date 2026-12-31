@@ -161,6 +161,7 @@ class KinectLean:
                 self._base = None  # skytten borta en stund: nästa som ställer sig får ett nytt mittläge
                 self._base_samples = []
             self.value = None
+            self.hand_up = False  # ingen syns: ingen hand uppe (annars skickas Enter om och om igen)
             return None
         self._lost_t = now
         ty = top_y(mask, dd)
@@ -207,9 +208,17 @@ class KinectLean:
             while not self._stop:
                 d = grab(lib)
                 if d is None:
+                    self.value = None
+                    self.hand_up = False
                     time.sleep(0.5)
                     continue
-                self.step(d)
+                try:
+                    self.step(d)
+                except Exception as ex:  # en trasig bildruta ska inte döda tråden
+                    self.value = None
+                    self.hand_up = False
+                    print("kinect: steg misslyckades:", ex)
+                    time.sleep(0.2)
         finally:
             try:
                 lib.freenect_sync_stop()

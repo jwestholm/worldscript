@@ -224,23 +224,47 @@ class WorldScriptGame:
             log_dir = Path(tempfile.gettempdir())
         self.log_path = log_dir / "worldscript_game.log"
         logfile = open(self.log_path, "w", encoding="utf-8")
-        self.process = subprocess.Popen(args, cwd=str(ws), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                        stderr=subprocess.STDOUT, bufsize=0, start_new_session=True)
+        try:
+            self.process = subprocess.Popen(args, cwd=str(ws), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                            stderr=subprocess.STDOUT, bufsize=0, start_new_session=True)
+        except OSError as ex:
+            # godot4 saknas eller går inte att starta: tillbaka till menyn i stället för att krascha skjutbanan
+            logfile.write(f"kunde inte starta Godot: {ex}\n")
+            logfile.close()
+            self.process = None
+            print(f"[WORLDSCRIPT] kunde inte starta Godot: {ex}", flush=True)
+            return False
         proc = self.process
 
         def read():
             try:
+                log_ok = True
                 for raw in proc.stdout:
                     line = raw.decode("utf-8", errors="replace")
-                    logfile.write(line)
-                    logfile.flush()
-                    if line.startswith("[WS] "):
+                    if log_ok:
                         try:
-                            self._events.put_nowait(line[5:].strip())
+                            logfile.write(line)
+                            logfile.flush()
+                        except Exception as ex:
+                            # full disk: sluta logga men fortsätt tömma röret (annars fastnar Godot i print)
+                            log_ok = False
+                            print(f"[WORLDSCRIPT] loggen gick inte att skriva ({ex}); fortsätter utan logg", flush=True)
+                    if line.startswith("[WS] "):
+                        ev = line[5:].strip()
+                        try:
+                            self._events.put_nowait(ev)
                         except queue.Full:
-                            pass
+                            # REGIONS kommer ofta och får tappas; PAUSE, RESUME, PLAYABLE m.fl. får inte det
+                            if not ev.startswith("REGIONS"):
+                                try:
+                                    self._events.put(ev, timeout=2.0)
+                                except queue.Full:
+                                    print(f"[WORLDSCRIPT] tappade händelsen {ev[:40]}", flush=True)
             finally:
-                logfile.close()
+                try:
+                    logfile.close()
+                except Exception:
+                    pass
         self._reader = threading.Thread(target=read, name="worldscript-out", daemon=True)
         self._reader.start()
         os.set_blocking(self.process.stdin.fileno(), False)
@@ -275,8 +299,8 @@ class WorldScriptGame:
         if k is None or self.process is None:
             return
         if getattr(self, "_board_pause", False) and getattr(k, "hand_up", False) and time.monotonic() - getattr(self, "_enter_sent", 0.0) > 3.0:
-            self._enter_sent = time.monotonic()
-            self._send("KEY ENTER\n")
+            if self._send("KEY ENTER\n") is not False:
+                self._enter_sent = time.monotonic()
             print("[WORLDSCRIPT] handen upp: fortsätter", flush=True)
         now = time.monotonic()
         if now - self._lean_sent < 0.05:
@@ -512,7 +536,9 @@ class WorldScriptGame:
     def update(self, dt):
         if self._launch_pending:
             if self._calibration_idle() or time.monotonic() > self._launch_deadline:
-                self._launch()
+                if self._launch() is False:
+                    from src.engine.scenes.menu import MenuScene
+                    return SceneSwitch(MenuScene())
             return None
         while True:
             try:
@@ -530,6 +556,9 @@ class WorldScriptGame:
             elif ev.startswith("PAUSE board"):
                 # paus mellan banorna: tavlan lappas; Enter (skjutbanans tangentbord) eller handen upp fortsätter
                 self._board_pause = True
+                self._shot = None
+                self._send("SCAN 0\n")       # en skanning som pågick när pausen kom ska inte ligga kvar
+                self._send("MARKS CLEAR\n")
                 print("[WORLDSCRIPT] paus: tavlan kan lappas (Enter eller handen upp fortsätter)", flush=True)
             elif ev.startswith("PATCH light"):
                 # radion har sagt sitt: duken lyser vit så att man ser att lappa, och hålen ringas in
@@ -541,6 +570,8 @@ class WorldScriptGame:
                 self._board_pause = False
                 self._shot = None
                 self._ref_prev = None
+                self._send("SCAN 0\n")
+                self._send("MARKS CLEAR\n")
                 try:
                     from src.engine.illum_assist import illum_assist
                     illum_assist.reset()   # tavlan kan ha lappats: ny jämförelsebild innan nästa skott mäts

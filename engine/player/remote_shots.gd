@@ -150,11 +150,21 @@ func setup(main_node: Node) -> void:
 
 
 func _read_loop() -> void:
+	var empties := 0
 	while not _quit:
 		var s := OS.read_string_from_stdin(4096)
 		if s == "":
+			# läsningen blockerar tills det kommer något: tomt betyder att röret stängts (värden dog, kraschade eller
+			# avbröts). Då avslutar vi som vid QUIT, annars blir fönstret (alltid överst, utan ram) kvar över skärmen.
+			empties += 1
+			if empties >= 3 and OS.get_stdin_type() in [OS.STD_HANDLE_PIPE, OS.STD_HANDLE_FILE]:
+				_mutex.lock()
+				_lines.append("QUIT")
+				_mutex.unlock()
+				return
 			OS.delay_msec(5)
 			continue
+		empties = 0
 		_mutex.lock()
 		for ln: String in s.split("\n", false):
 			_lines.append(ln.strip_edges())
@@ -229,7 +239,7 @@ func handle(ln: String) -> void:
 				_pending.append([float(a[1]), float(a[2]), maxf(float(a[3]), 1.0), maxf(float(a[4]), 1.0),
 					a[5] if a.size() > 5 else "", a.size() > 6 and a[6] == "1", age, false,
 					_cam_at(_freeze_clock - age) if _frozen_until > 0.0 else null,
-					a[7].trim_prefix("near=") if a.size() > 7 and a[7].begins_with("near=") else ""])
+					_near_arg(a)])
 		"MISS":
 			# värden vet att skottet gick men att det inte träffade något mål (skjutbanans objektfråga): spelet
 			# räknar skottet (en bom) utan att världen skjuts någonstans
@@ -378,18 +388,29 @@ func _feed_crackle() -> void:
 		_crackle_pb.push_frame(Vector2(v, v))
 
 
+## near=<mål-id> var som helst efter koordinaterna (förr bara som 8:e ord, så id och sim måste ha stått före)
+static func _near_arg(a: PackedStringArray) -> String:
+	for i in range(5, a.size()):
+		if a[i].begins_with("near="):
+			return a[i].trim_prefix("near=")
+	return ""
+
+
 func _key(name: String) -> void:
 	var names := {"LEFT": KEY_LEFT, "RIGHT": KEY_RIGHT, "UP": KEY_UP, "DOWN": KEY_DOWN, "ENTER": KEY_ENTER,
 		"SPACE": KEY_SPACE, "TAB": KEY_TAB, "BACKSPACE": KEY_BACKSPACE}
 	var code: int = int(names.get(name.to_upper(), OS.find_keycode_from_string(name)))
 	if code == KEY_NONE:
 		return
+	# trycks nu, släpps nästa bildruta (släpps den i samma bildruta missar is_action_just_pressed den ibland)
 	for pressed: bool in [true, false]:
 		var ev := InputEventKey.new()
 		ev.keycode = code as Key
 		ev.physical_keycode = code as Key
 		ev.pressed = pressed
 		Input.parse_input_event(ev)
+		if pressed:
+			await get_tree().process_frame
 
 
 func _playable() -> bool:
