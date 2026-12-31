@@ -166,6 +166,11 @@ var _kick_anim := -1.0 # sekunder sedan en spark mot en dörr (kameran rycker fr
 var _imp_q: Array = []
 var _level := 0        # banan (game_data.levels): skolan, kulverten ...
 var _carry := -1       # liven som följer med till nästa bana (-1: ny omgång)
+## Hela omgångens räkning (alla banor) till slutkortet: skott, träffar, huvudskott, dödade, sönderskjutna saker, tid
+var _run := {}
+var _broken := {} # den här banans sönderskjutna föremål (entitet -> true)
+var _lvl_clock0 := 0.0
+var _card: Control = null
 var _base: Dictionary = {}
 var _duck := 0.0       # så mycket lägre ögat är just nu (huka under rör: game_data.ducks)
 var _hold := 0.0       # paus efter en död (ladda om): rutten står still så här länge # game_data som den kom (data = grunden med banans nycklar)
@@ -205,6 +210,8 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 			brk.connect("fell", _on_fell)
 		if brk.has_signal("struck") and not brk.is_connected("struck", _on_struck):
 			brk.connect("struck", _on_struck)
+		if brk.has_signal("broke") and not brk.is_connected("broke", _on_broke):
+			brk.connect("broke", _on_broke)
 	if _feed == null:
 		_build_ui()
 	_started = true
@@ -212,6 +219,11 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 
 
 func _new_game() -> void:
+	if _carry <= 0:
+		# en ny omgång (inte nästa bana): slutkortets räkning börjar om
+		_run = {"shots": 0, "hits": 0, "heads": 0, "killed": 0, "broken": 0, "time": 0.0, "lives0": int(data.get("lives", 3))}
+	_broken = {}
+	_lvl_clock0 = _clock
 	lives = _carry if _carry > 0 else int(data.get("lives", 3))
 	_carry = -1
 	shots = 0
@@ -237,6 +249,9 @@ func click() -> void:
 	# skjutbanans träff kan komma upp till 8 s efter skottet (skanning, objektfråga): ett skott mot sista zombien får
 	# inte starta om spelet, bara ett skott när slutbilden har stått en stund
 	if (_state == "over" or _state == "done") and _clock - _end_clock > 9.0:
+		if _card != null and is_instance_valid(_card):
+			_card.queue_free()
+		_card = null
 		_state = "load"
 		if main != null and main.has_method("reset_world"):
 			main.call("reset_world")
@@ -433,6 +448,13 @@ func _on_flew(info: Dictionary) -> void:
 ## en zombie tar _on_fell hand om resten. Skåpen står mot väggar, så de tippar framåt, ut i rummet.
 const TOPPLE := {"old_cabinet": 1.0, "bookshelf": 0.8, "kitchen_shelf": 0.8, "locker": 0.9, "home_wardrobe": 1.0, "store_shelf": 0.7}
 var _topple_hits := {}
+
+
+## Sönderskjutet: ett föremål räknas en gång (en tallrik, en ruta, en planka i dörren räknas som dörren)
+func _on_broke(info: Dictionary) -> void:
+	var id := String(info.get("entity", ""))
+	if id != "" and String(info.get("cause", "")) == "shot" and _state == "play":
+		_broken[id] = true
 
 
 func _on_struck(info: Dictionary) -> void:
@@ -980,6 +1002,8 @@ func _run_steps(delta: float) -> void:
 			_next(false)
 	elif s.has("kick"):
 		_kick_door_step(s)
+	elif s.has("door_open"):
+		_door_open_step(s, delta, first)
 	elif s.has("hush"):
 		# håll tyst: en flock utanför har inte sett en. Ett skott under tiden (eller en av dem som dör) väcker dem:
 		# grenen "branch" läggs in (de bryter sig in). Annars går man vidare när tiden gått.
@@ -2748,6 +2772,12 @@ func _finish(won: bool, msg: Dictionary) -> void:
 	_end_clock = _clock
 	_log("MOTION hard %d stutter %d" % [_mv_stops, _mv_flips])
 	_log("END %s killed %d heads %d hits %d shots %d lives %d" % ["won" if won else "lost", killed, heads, hits, shots, lives])
+	if not _run.is_empty():
+		for k: String in ["shots", "hits", "heads", "killed"]:
+			_run[k] = int(_run[k]) + int(get(k))
+		_run["broken"] = int(_run["broken"]) + _broken.size()
+		_run["time"] = float(_run["time"]) + (_clock - _lvl_clock0)
+		_broken = {}
 	_meter.visible = false
 	for z: Dictionary in zombies:
 		if _alive(z):
@@ -2758,6 +2788,12 @@ func _finish(won: bool, msg: Dictionary) -> void:
 	# slutet syns: bilden tonar ned i svart när repliken är sagd (skjut eller klicka för att börja om)
 	var tw := _black.create_tween()
 	tw.tween_interval(said + 0.6)
+	if bool(msg.get("victory", false)):
+		# sista dörren: man går in i mörkret (som dörrarna i Resident Evil), sedan slutkortet
+		tw.tween_property(_black, "color:a", 1.0, 1.6)
+		tw.tween_interval(0.8)
+		tw.tween_callback(_victory_card)
+		return
 	if bool(msg.get("drop", false)):
 		# hoppet ner genom luckan: svart på en gång, en duns där nere
 		tw.tween_property(_black, "color:a", 1.0, 0.35)
@@ -2777,6 +2813,115 @@ func _finish(won: bool, msg: Dictionary) -> void:
 			_state = "wait"
 			_clear_zombies()
 			main.call("load_world", String((levels[_level] as Dictionary).get("world", ""))))
+
+
+## Slutkortet efter sista banan: DU ÖVERLEVDE!, omgångens siffror, sedan "Grattis, du vann!". (Spelets enda
+## siffror: under spelet finns ingen poäng eller träfftext.) Försvinner när spelet börjar om.
+func _victory_card() -> void:
+	_log("VICTORY shots %d hits %d heads %d killed %d broken %d time %.0f" % [int(_run.get("shots", shots)), int(_run.get("hits", hits)),
+		int(_run.get("heads", heads)), int(_run.get("killed", killed)), int(_run.get("broken", 0)), float(_run.get("time", 0.0))])
+	if _card != null and is_instance_valid(_card):
+		_card.queue_free()
+	_card = Control.new()
+	_card.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_card)
+	var vs := get_viewport().get_visible_rect().size
+	var title := _label(int(clampf(vs.y * 0.09, 36.0, 96.0)))
+	title.text = "DU ÖVERLEVDE!"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72))
+	title.size = Vector2(vs.x, vs.y * 0.14)
+	title.position = Vector2(0, vs.y * 0.12)
+	title.modulate.a = 0.0
+	_card.add_child(title)
+	var sh := int(_run.get("shots", shots))
+	var hi := int(_run.get("hits", hits))
+	var t := int(float(_run.get("time", 0.0)))
+	var bitten := maxi(0, int(_run.get("lives0", 3)) - lives)
+	var rows: Array = [
+		["Tid", "%d:%02d" % [t / 60, t % 60]],
+		["Skott", str(sh)],
+		["Träffar", "%d  (%d %%)" % [hi, roundi(100.0 * hi / maxf(1.0, sh))]],
+		["Huvudskott", str(int(_run.get("heads", heads)))],
+		["Zombier som föll", str(int(_run.get("killed", killed)))],
+		["Saker du sköt sönder", str(int(_run.get("broken", 0)))],
+		["Bett", str(bitten)],
+	]
+	var fs := int(clampf(vs.y * 0.038, 18.0, 44.0))
+	var y0 := vs.y * 0.32
+	for i: int in rows.size():
+		var l := _label(fs)
+		l.text = String(rows[i][0])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.size = Vector2(vs.x * 0.42, fs * 1.4)
+		l.position = Vector2(vs.x * 0.05, y0 + i * fs * 1.45)
+		l.modulate = Color(0.8, 0.8, 0.78, 0.0)
+		var r := _label(fs)
+		r.text = String(rows[i][1])
+		r.size = Vector2(vs.x * 0.42, fs * 1.4)
+		r.position = Vector2(vs.x * 0.53, y0 + i * fs * 1.45)
+		r.modulate.a = 0.0
+		_card.add_child(l)
+		_card.add_child(r)
+		var tw := l.create_tween()
+		tw.tween_interval(1.4 + 0.35 * i)
+		tw.tween_property(l, "modulate:a", 1.0, 0.4)
+		var tw2 := r.create_tween()
+		tw2.tween_interval(1.5 + 0.35 * i)
+		tw2.tween_property(r, "modulate:a", 1.0, 0.4)
+	var win := _label(int(clampf(vs.y * 0.06, 26.0, 64.0)))
+	win.text = "Grattis, du vann!"
+	win.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	win.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	win.size = Vector2(vs.x, vs.y * 0.1)
+	win.position = Vector2(0, y0 + rows.size() * fs * 1.45 + vs.y * 0.05)
+	win.modulate.a = 0.0
+	_card.add_child(win)
+	var tw3 := title.create_tween()
+	tw3.tween_property(title, "modulate:a", 1.0, 1.0)
+	var tw4 := win.create_tween()
+	tw4.tween_interval(1.6 + 0.35 * rows.size() + 0.8)
+	tw4.tween_property(win, "modulate:a", 1.0, 0.8)
+	tw4.tween_property(win, "scale", Vector2(1.04, 1.04), 0.25)
+	tw4.tween_property(win, "scale", Vector2.ONE, 0.25)
+	print("[WS] VICTORY")
+
+
+## Steg "door_open": {"door_open": [x, z], "s": 2.2, "deg": 95}: dörren närmast punkten glider upp (knarrar),
+## manuset håller bladet. Sedan går man igenom med ett vanligt gå-steg.
+func _door_open_step(s: Dictionary, delta: float, first: bool) -> void:
+	var ctx: Object = main.get("ctx") if main != null else null
+	var dur := float(s.get("s", 2.2))
+	if ctx != null and ctx.get("structure") != null:
+		var doors: Array = ctx.structure.doors
+		if first:
+			var at := _v2(s["door_open"])
+			var best := -1
+			var bd := 3.0
+			for i: int in doors.size():
+				var d: Dictionary = doors[i]
+				var mid: Vector2 = (d["hinge"] as Vector2) + ctx.structure.leaf_dir(d) * float(d["w"]) * 0.5
+				if mid.distance_to(at) < bd:
+					bd = mid.distance_to(at)
+					best = i
+			s["_d"] = best
+			if best >= 0:
+				s["_th0"] = float((doors[best] as Dictionary)["theta"])
+			_log("DOOR_OPEN %d" % best)
+		var di := int(s.get("_d", -1))
+		if di >= 0:
+			var dd: Dictionary = doors[di]
+			var f := smoothstep(0.0, 1.0, minf(1.0, _step_t / dur))
+			f = f * f * (1.15 - 0.15 * f) # tung dörr: långsam start
+			var tgt := minf(float(dd["max"]) - 0.05, float(s["_th0"]) + deg_to_rad(float(s.get("deg", 95.0))))
+			var th_new := lerpf(float(s["_th0"]), tgt, clampf(f, 0.0, 1.0))
+			dd["vel"] = (th_new - float(dd["theta"])) / maxf(delta, 0.001)
+			dd["theta"] = th_new
+			dd["pushed"] = true
+			dd["held_ms"] = Time.get_ticks_msec()
+	if _step_t >= dur:
+		_next()
 
 
 func _clear_zombies() -> void:

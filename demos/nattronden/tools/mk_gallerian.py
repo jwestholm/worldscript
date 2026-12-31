@@ -29,7 +29,7 @@ ROOMS = [
     ("apotek", [50, 6, 58, 13], "corridor", "butik", "Apoteket", "dropped"),
     ("kiosk", [26, -6, 32, 2], "corridor", "butik", "Kiosken", "dropped"),
     ("skor", [36, -12, 44, -6], "corridor", "butik", "Skobutiken", "dropped"),
-    ("vakt", [44, 14, 50, 19], "corridor", "service", "Vaktrummet", "dropped"),
+    ("vakt", [44, 14, 50, 19], "corridor", "service", "Trapphuset", "dropped"),
 ]
 DOORS = [
     # at, w, type, state
@@ -40,7 +40,7 @@ DOORS = [
     ((50, 9.5), 3.6, "plain", "gone"),        # apotekets
     ((32, -2.0), 3.6, "plain", "gone"),       # kioskens (gallret nere)
     ((40, -6.0), 3.6, "plain", "gone"),       # skobutikens (krossat)
-    ((47, 14), 1.0, "plain", "closed"),       # vaktrummet (låst; Lena öppnar)
+    ((47, 14), 1.0, "plain", "shut"),         # trapphuset (stängd; Lena öppnar, door_open i slutet)
 ]
 
 SCHEMES = {
@@ -221,7 +221,12 @@ def steps():
         {"go": P([(46.0, 12.0), (47.0, 13.0)]), "look": W(47, 14)},
         {"scare": "knock", "at": W(47, 14.1), "y": 1.2, "times": [0.0, 0.35]},
         {"wait": 1.5},
-        {"end": True, "text": "LENA: Nu ser jag dig! Dörren är öppen, kom in, fort!", "voice": "lena_g3"},
+        {"text": "LENA: Nu ser jag dig! Dörren är öppen, kom in, fort!", "voice": "lena_g3", "s": 2.0, "hold": 0.4},
+        # slutet: dörren glider upp (knarrar), man går in i trapphusets mörker (som dörrarna i Resident Evil), sedan
+        # slutkortet (DU ÖVERLEVDE!, omgångens siffror, Grattis, du vann!)
+        {"door_open": W(47, 14), "s": 2.6, "deg": 100},
+        {"go": P([(47.0, 13.0), (47.0, 14.6), (47.0, 16.4)]), "mps": 0.75, "look": W(47, 19)},
+        {"end": True, "victory": True},
     ]
 
 

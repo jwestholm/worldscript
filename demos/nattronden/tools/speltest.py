@@ -74,7 +74,8 @@ def main():
     errors = []
     ends = 0
     planned = sorted([tuple(float(v) for v in p_.split(":")) for p_ in os.environ.get("NR_SHOTS", "").split(",") if p_])
-    while time.time() - t0 < a.timeout:
+    end_wait = 0.0
+    while time.time() - t0 < a.timeout and not (end_wait and time.time() > end_wait):
         try:
             ln = lines.get(timeout=0.05).rstrip()
         except queue.Empty:
@@ -103,12 +104,16 @@ def main():
                 if hf and " STEP " in ln:
                     hold_fire = ln.rstrip().endswith(" " + hf)
                 if " BRIEF bana" in ln:
-                    enter_at = now + float(os.environ.get("NR_PAUSE_S", "3"))  # NR_PAUSE_S: stå kvar i pausen (se ikonen)   # pausen mellan banorna: "Enter" efter en stund
+                    enter_at = now + float(os.environ.get("NR_PAUSE_S", "3"))  # pausen mellan banorna: "Enter" efter en stund (NR_PAUSE_S)
                 if " END " in ln:
                     result = ln
                     # NR_CHAIN=1: en vunnen bana går vidare till nästa (game_data.levels); vänta på nästa END
                     if os.environ.get("NR_CHAIN") and " END won" in ln and ends < int(os.environ.get("NR_CHAIN")):
                         ends += 1
+                        continue
+                    # NR_END_WAIT=s: stå kvar efter slutet (se slutkortet i bilderna)
+                    if os.environ.get("NR_END_WAIT") and not end_wait:
+                        end_wait = now + float(os.environ["NR_END_WAIT"])
                         continue
                     break
             elif ln.startswith("[WS] PAUSE board"):

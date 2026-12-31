@@ -2196,9 +2196,43 @@
       "wait": 1.5
      },
      {
-      "end": true,
       "text": "LENA: Nu ser jag dig! Dörren är öppen, kom in, fort!",
-      "voice": "lena_g3"
+      "voice": "lena_g3",
+      "s": 2.0,
+      "hold": 0.4
+     },
+     {
+      "door_open": [
+       67.0,
+       34.0
+      ],
+      "s": 2.6,
+      "deg": 100
+     },
+     {
+      "go": [
+       [
+        67.0,
+        33.0
+       ],
+       [
+        67.0,
+        34.6
+       ],
+       [
+        67.0,
+        36.4
+       ]
+      ],
+      "mps": 0.75,
+      "look": [
+       67.0,
+       39.0
+      ]
+     },
+     {
+      "end": true,
+      "victory": true
      }
     ],
     "branches": {

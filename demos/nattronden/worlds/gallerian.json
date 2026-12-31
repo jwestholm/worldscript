@@ -184,7 +184,7 @@
       "type": "corridor",
       "scheme": "service",
       "decay": 0.5,
-      "name": "Vaktrummet",
+      "name": "Trapphuset",
       "windows": "none",
       "ceiling": "dropped",
       "loose_tiles": true
@@ -269,7 +269,7 @@
       ],
       "w": 1.0,
       "type": "plain",
-      "state": "closed"
+      "state": "shut"
      }
     ],
     "wall_mat": {
