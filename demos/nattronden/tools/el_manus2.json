@@ -412,7 +412,7 @@
      "radio"
     ]
    ],
-   "text": "[hushed] Vänta... [nervous] vad är det där? Det står... det står någon där inne."
+   "text": "[hushed, tense] Stanna... Där framme. En av dem."
   },
   {
    "id": "lena_skjut",
@@ -437,7 +437,7 @@
      "radio"
     ]
    ],
-   "text": "[shaky, scared] Det där... det där är inga vanliga människor. [gulps] Fortsätt. Mot matsalen."
+   "text": "[breathing hard] Bra. Sikta på huvudet. Fortsätt mot matsalen."
   },
   {
    "id": "lena_loss",

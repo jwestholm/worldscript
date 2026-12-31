@@ -69,7 +69,7 @@
    30,
    60
   ],
-  "zombie_light": 0.4,
+  "zombie_light": 0.0,
   "rewind_s": 4.0,
   "steps": [
    {
@@ -5502,7 +5502,7 @@
      "first_seen": {
       "voice": "lena_sett",
       "s": 2.5,
-      "text": "LENA: Vänta... vad är det där? Det står någon där inne."
+      "text": "LENA: Stanna... Där framme. En av dem."
      },
      "first_charge": {
       "voice": "lena_skjut",
@@ -5513,7 +5513,7 @@
      "first_kill": {
       "voice": "lena_vanliga",
       "s": 3.5,
-      "text": "LENA: Det där... det är inga vanliga människor. Fortsätt mot matsalen."
+      "text": "LENA: Bra. Sikta på huvudet. Fortsätt mot matsalen."
      },
      "grabbed": {
       "voice": "lena_loss",

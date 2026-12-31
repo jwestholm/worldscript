@@ -665,10 +665,11 @@ def _kulvert_level():
 
 # Lenas reaktioner i skolan (game.gd _cue): första zombien syns, anfaller, dör; första gången den greppar en.
 CUES = {
-    "first_seen": {"voice": "lena_sett", "s": 2.5, "text": "LENA: Vänta... vad är det där? Det står någon där inne."},
+    # (31/12, Jimmy: Lena har levt bland dem i två månader, hon vet vad de är: inte "vad är det där?")
+    "first_seen": {"voice": "lena_sett", "s": 2.5, "text": "LENA: Stanna... Där framme. En av dem."},
     "first_charge": {"voice": "lena_skjut", "s": 2.5, "urgent": True, "text": "LENA: Skjut! Skjut dem, de dödar dig annars!"},
     "first_kill": {"voice": "lena_vanliga", "s": 3.5,
-                   "text": "LENA: Det där... det är inga vanliga människor. Fortsätt mot matsalen."},
+                   "text": "LENA: Bra. Sikta på huvudet. Fortsätt mot matsalen."},
     "grabbed": {"voice": "lena_loss", "s": 2.0, "urgent": True, "text": "LENA: Slå dig loss! Skjut!"},
 }
 
@@ -706,9 +707,9 @@ def demo():
                       "lost": {"text": "LENA: Hallå? Svara! Hör du mig?", "voice": "lena_tyst"},
                       # stämning: damm i luften, och ljuset som glappar då och då (aldrig när en zombie syns)
                       "dust": 380, "blackout_every": [30, 60],
-                      # zombiernas eget ljus: svagt (skanningen lyser upp duken vid skottet, kameran behöver det inte);
-                      # starkt ljus gjorde väggarna vita runt dem och avslöjade dem på långt håll
-                      "zombie_light": 0.4,
+                      # zombiernas eget ljus: av (Jimmy 31/12: de såg upplysta ut av en egen lampa). Skanningen lyser
+                      # upp duken vid skottet och hittar hålet även i en mörk zombie; ficklampan lyser upp dem nära
+                      "zombie_light": 0.0,
                       # biten: VHS-bandet spolas bakåt och allt hoppar tillbaka 4 s (livet är förlorat ändå)
                       "rewind_s": 4.0,
                       "steps": st, "branches": branches(),
