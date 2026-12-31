@@ -121,7 +121,7 @@
      "radio"
     ]
    ],
-   "text": "[shouts] Nej, gå inte ut! [scared] Hela torget är... det är fullt av dem.",
+   "text": "[shouts] Nej, gå inte ut! [scared] Hela skolgården är... det är fullt av dem.",
    "settings": {
     "stability": 0.0
    }
@@ -146,7 +146,7 @@
      "radio"
     ]
    ],
-   "text": "[low, tense] Luckan i golvet... den går ner i kulverten. Under torget. [exhales] Ända hit, till Gallerian."
+   "text": "[low, tense] Luckan i golvet... den går ner i kulverten. Under parken. [exhales] Ända hit, till Gallerian."
   },
   {
    "id": "lena_ner",
@@ -390,7 +390,7 @@
      "radio"
     ]
    ],
-   "text": "[exhales, shaky] Du klarade dig ut... Andas. Andas bara. [tired] Jag sitter i vaktrummet i Gallerian, på andra sidan torget. Följ värmerören hela vägen hit. Säg till när du är redo."
+   "text": "[exhales, shaky] Du klarade dig ut... Andas. Andas bara. [tired] Jag sitter i vaktrummet i Gallerian, på andra sidan parken. Följ värmerören hela vägen hit. Säg till när du är redo."
   },
   {
    "id": "lena_brief_3",
@@ -730,7 +730,7 @@
      "radio"
     ]
    ],
-   "text": "[shouting over the rotor noise] Hör du mig? Bra. [tense] Lyssna nu, jag säger det bara en gång. Norrbacka slutade svara för två timmar sedan. Vi har kontakt med en enda person... väktaren Lena. Hon sitter instängd i vaktrummet i Gallerian.",
+   "text": "[shouting over the rotor noise] Hör du mig? Bra. [tense] Lyssna nu, jag säger det bara en gång. Norrbacka har varit tyst i två år. Vi trodde att alla var borta. [pause] Men i förrgår... fick vi ett anrop. En kvinna. Lena. [tense] Hon har klarat sig i vaktrummet i Gallerian.",
    "settings": {
     "stability": 0.5
    }
@@ -744,7 +744,7 @@
      "radio"
     ]
    ],
-   "text": "[shouting] Ditt uppdrag är att ta dig till henne och få ut henne. [tense] Vid Gallerian kan vi inte landa... taket är fullt av dem. Vi släpper dig vid skolan.",
+   "text": "[shouting] Ditt uppdrag är att ta dig dit och få ut henne. [tense] Där borta, bakom parken... det är Gallerian. Vi kan inte landa där, det är fullt av dem runt hela huset. Vi släpper dig vid gamla skolan.",
    "settings": {
     "stability": 0.5
    }
@@ -772,7 +772,7 @@
      "radio"
     ]
    ],
-   "text": "[nervous, breathless] Hallå? Hör du mig? [exhales] Det är Lena... jag ser dig på kamerorna. [tense] Torget är fullt av dem. Du måste ta dig genom skolan... till köket, längst in. Gå in."
+   "text": "[nervous, breathless] Hallå? Hör du mig? [exhales] Det är Lena... jag ser dig på kamerorna. [tense] Gå inte över parken, där är fullt av dem. Gå genom skolan... till köket, längst in. Gå in."
   },
   {
    "id": "pilot_slut",

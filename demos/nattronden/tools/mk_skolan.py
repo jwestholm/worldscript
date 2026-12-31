@@ -351,6 +351,9 @@ def intro():
     while th_h < th1:
         th_h += 2 * math.pi
     r_h = math.hypot(hov[0] - cx, hov[2] - cz)
+    # Gallerian syns bakom skolan (sett från cirkeln) när piloten pekar dit, ca 4 s in i hans andra replik
+    t_pt = min(to, t_b2 + 4.0)
+    town_deg = (math.degrees(th0 + (th1 - th0) * (t_pt - ta) / (to - ta)) + 180.0) % 360.0
 
     def orbit(a, r, y):
         return (cx + r * math.cos(a), y, cz + r * math.sin(a))
@@ -410,10 +413,11 @@ def intro():
         "hold": [round(r0 - 0.05, 2)], "land": land, "face": face, "sound": "heli", "rope_sound": "rope",
         "lines": [
             [t_b1, "pilot_brief_1", "PILOTEN (radion): Hör du mig? Bra. Lyssna nu, jag säger det bara en gång. Norrbacka "
-                   "slutade svara för två timmar sedan. Vi har kontakt med en enda person: väktaren Lena. Hon sitter "
-                   "instängd i vaktrummet i Gallerian."],
-            [round(t_b2, 2), "pilot_brief_2", "PILOTEN (radion): Ditt uppdrag är att ta dig till henne och få ut henne. "
-                   "Vid Gallerian kan vi inte landa, taket är fullt av dem. Vi släpper dig vid skolan."],
+                   "har varit tyst i två år. Vi trodde att alla var borta. Men i förrgår fick vi ett anrop. En kvinna, "
+                   "Lena. Hon har klarat sig i vaktrummet i Gallerian."],
+            [round(t_b2, 2), "pilot_brief_2", "PILOTEN (radion): Ditt uppdrag är att ta dig dit och få ut henne. Där "
+                   "borta, bakom parken, det är Gallerian. Vi kan inte landa där, det är fullt av dem runt hela huset. "
+                   "Vi släpper dig vid gamla skolan."],
             [round(t_ner, 2), "pilot_ner", "PILOTEN (radion): Jag kan inte landa här! Du får fira dig ner! In genom "
                    "skolan, hon kontaktar dig på radion. Gå, gå!"],
             [round(t_b3, 2), "pilot_3", "PILOTEN (radion): Jag kan inte stanna här! Lycka till där nere!"],
@@ -422,7 +426,10 @@ def intro():
         "walkers": [[W(47.5, 14), W(46.5, 34), "personal"], [W(50, 30), W(46.0, 18), "kund"],
                     [W(53, 22), W(48, 40), "vaktmastare"], [W(-14, 3), W(-9, 9), "kund"], [W(-16, 30), W(-12, 25), "personal"]],
         "skyline": {"center": [cx, cz], "forest": [105, 200], "trees": 420, "r": [215, 430], "n": 95,
-                    "city_deg": [35, 165], "church": [120, 255, 52], "seed": 11},
+                    "city_deg": [35, 165], "church": [120, 255, 52], "seed": 11,
+                    # vägen till Gallerian: bakom skolan just när piloten säger "där borta, bakom parken"
+                    "town": {"deg": round(town_deg, 1), "w_deg": 24, "mall_r": 300, "park": [72, 236], "park_w": 120,
+                             "park_trees": 46, "horde": 360}},
     }
 
 
@@ -430,8 +437,8 @@ def steps():
     return [
         {"intro": intro()},
         {"go": P([(0.8, 17), (3.6, 17)]), "mps": 0.9},
-        {"text": "LENA (radion): Hallå? Hör du mig? Det är Lena, jag ser dig på kamerorna. Torget är fullt av dem. Du måste "
-                 "ta dig genom skolan, till köket längst in. Gå in.", "s": 4.0, "hold": 2.0, "voice": "lena_hej"},
+        {"text": "LENA (radion): Hallå? Hör du mig? Det är Lena, jag ser dig på kamerorna. Gå inte över parken, där är fullt "
+                 "av dem. Gå genom skolan, till köket längst in. Gå in.", "s": 4.0, "hold": 2.0, "voice": "lena_hej"},
         # en mamma ropar efter sin dotter långt inne i skolan (31/12, ElevenLabs): rösterna berättar, ingen text
         {"cry": "kv_emma", "at": W(18, 36), "unit_m": 25, "db": 2},
         {"go": P([(3.6, 17), (8.6, 17)])},
@@ -507,13 +514,13 @@ def steps():
         # genom köksfönstret: torget, och de som står där
         {"turn": W(15.6, 41.0), "s": 1.3},
         {"scare": "horde", "at": W(18, 45), "points": [W(15, 44), W(19, 46), W(22, 44), W(17, 48)], "n": 10, "db": -4.0},
-        {"text": "LENA: Gå inte ut! Hela torget är fullt av dem.", "s": 4.0, "hold": 0.6,
+        {"text": "LENA: Gå inte ut! Hela skolgården är fullt av dem.", "s": 4.0, "hold": 0.6,
          "voice": "lena_gata"},
         # håll tyst: flocken utanför har inte sett en. Ett skott, och de närmaste kommer in genom fönstren (STORM)
         {"hush": {"s": 7.5, "branch": "STORM", "voice": "lena_stilla", "watch": ["torg_", "storm_"],
                   "text": "LENA: Stilla nu... skjut inte. De har inte sett dig. Gå bort till luckan, tyst."}},
         {"turn": W(15.4, 38.7), "s": 1.2},
-        {"text": "LENA: Luckan i golvet går ner i kulverten. Den går under torget, ända hit till Gallerian.", "s": 4.0, "hold": 1.0,
+        {"text": "LENA: Luckan i golvet går ner i kulverten. Den går under parken, ända hit till Gallerian.", "s": 4.0, "hold": 1.0,
          "voice": "lena_kulvert"},
         {"turn": W(15.5, 38.75), "pitch": -48, "s": 1.6},
         {"scare": "knock", "at": W(15.4, 38.7), "y": -1.5},
@@ -588,7 +595,7 @@ CUES = {
 # TILLFÄLLIGA repliker: storyn är inte godkänd än (byts när den är det).
 BRIEF = {
     2: {"voice": "lena_brief_2", "s": 14.0,
-        "text": "LENA (radion): Du klarade dig ut. Andas. Jag sitter i vaktrummet i Gallerian, på andra sidan torget. "
+        "text": "LENA (radion): Du klarade dig ut. Andas. Jag sitter i vaktrummet i Gallerian, på andra sidan parken. "
                 "Följ värmerören hela vägen hit. Säg till när du är redo."},
     3: {"voice": "lena_brief_3", "s": 14.0,
         "text": "LENA (radion): Du är under Gallerian nu. Genom lagret, sen ut i ljusgården. Jag sitter på andra "

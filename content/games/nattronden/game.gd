@@ -928,13 +928,18 @@ func _skyline_build(sd: Dictionary) -> Node3D:
 	cone.radial_segments = 6
 	tm.mesh = cone
 	tm.instance_count = trees
+	var town: Dictionary = sd.get("town", {})
+	var t_deg := deg_to_rad(float(town.get("deg", 0.0)))
+	var t_w := deg_to_rad(float(town.get("w_deg", 0.0)))
 	for i: int in trees:
 		var a := rng.randf() * TAU
 		var rr := rng.randf_range(float(fr[0]), float(fr[1]))
 		var ht := rng.randf_range(9.0, 21.0)
 		var wd := ht * rng.randf_range(0.32, 0.45)
-		tm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(wd, ht, wd)),
-			Vector3(c.x + cos(a) * rr, ht * 0.5 - 0.3, c.y + sin(a) * rr)))
+		if not town.is_empty() and absf(angle_difference(a, t_deg)) < t_w:
+			ht = 0.0 # parken och gatan mot Gallerian: ingen skog där (granen göms under marken)
+		tm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(wd, maxf(ht, 0.01), wd)),
+			Vector3(c.x + cos(a) * rr, ht * 0.5 - 0.3 if ht > 0.0 else -5.0, c.y + sin(a) * rr)))
 	var tmi := MultiMeshInstance3D.new()
 	tmi.multimesh = tm
 	tmi.material_override = mat.call(Color(0.008, 0.014, 0.009), false)
@@ -1002,7 +1007,235 @@ func _skyline_build(sd: Dictionary) -> Node3D:
 		wmi.multimesh = wm
 		wmi.material_override = mat.call(Color(0.95, 0.68, 0.36), true)
 		root.add_child(wmi)
+	if not town.is_empty():
+		_town_build(root, town, c, rng, mat)
 	return root
+
+
+## Vägen till Gallerian, sedd från helikoptern: parken (gräsmatta, lövträd, grusgångar med några lyktor som
+## fortfarande lyser), gatan bredvid med gatlyktor, tvärgatan, parkeringen full av dem i natriumljuset och Gallerian
+## själv med en neonskylt där en bokstav har slocknat. Allt i en riktning (town.deg) från skolan; bara i introt.
+func _town_build(root: Node3D, td: Dictionary, c: Vector2, rng: RandomNumberGenerator, mat: Callable) -> void:
+	var a := deg_to_rad(float(td.get("deg", 0.0)))
+	var fw := Vector2(cos(a), sin(a))            # från skolan mot Gallerian
+	var sd := Vector2(-fw.y, fw.x)               # åt sidan
+	var mr := float(td.get("mall_r", 300.0))
+	var at := func(f: float, s: float, y: float = 0.0) -> Vector3:
+		var p := c + fw * f + sd * s
+		return Vector3(p.x, y, p.y)
+	var yaw := atan2(fw.x, fw.y)                 # basens +z längs fw
+	var bs := Basis(Vector3.UP, yaw)
+	var plane := func(f: float, s: float, len_f: float, len_s: float, y: float, col: Color, unshaded: bool) -> void:
+		var m := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(len_s, len_f)
+		m.mesh = pm
+		m.material_override = mat.call(col, unshaded)
+		root.add_child(m)
+		m.global_transform = Transform3D(bs, at.call(f, s, y))
+	var lamp := func(p: Vector3, col: Color, h: float, light: bool, rng_l: float) -> void:
+		var head := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.45
+		sm.height = 0.9
+		sm.radial_segments = 6
+		sm.rings = 3
+		head.mesh = sm
+		var hm: StandardMaterial3D = mat.call(col, true)
+		head.material_override = hm
+		root.add_child(head)
+		head.global_position = p + Vector3(0, h, 0)
+		if light:
+			var l := OmniLight3D.new()
+			l.light_color = col
+			l.light_energy = 2.4
+			l.omni_range = rng_l
+			l.omni_attenuation = 1.2
+			root.add_child(l)
+			l.global_position = p + Vector3(0, h - 0.6, 0)
+	# parken: gräsmattan, grusgångarna i kryss, lyktor längs gångarna
+	var p0 := float((td.get("park", [70, 240]) as Array)[0])
+	var p1 := float((td.get("park", [70, 240]) as Array)[1])
+	var pw := float(td.get("park_w", 120.0))
+	plane.call((p0 + p1) * 0.5, 0.0, p1 - p0, pw, -0.3, Color(0.07, 0.095, 0.045), false)
+	var paths: Array = [[Vector2(p0, -pw * 0.45), Vector2(p1, pw * 0.4)], [Vector2(p0, pw * 0.42), Vector2(p1, -pw * 0.3)],
+		[Vector2(p0, 0.0), Vector2(p1, 0.0)]]
+	var path_col := Color(0.3, 0.27, 0.22)
+	for pth: Array in paths:
+		var q0: Vector2 = pth[0]
+		var q1: Vector2 = pth[1]
+		var mid := (q0 + q1) * 0.5
+		var dv := q1 - q0
+		var m := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(3.0, dv.length())
+		m.mesh = pm
+		m.material_override = mat.call(path_col, false)
+		root.add_child(m)
+		var ang := atan2(dv.y, dv.x)          # i (f, s)-planet, från fw mot sd
+		m.global_transform = Transform3D(Basis(Vector3.UP, yaw - ang), at.call(mid.x, mid.y, -0.27))
+		for k: int in 3:
+			var u := (float(k) + 0.5) / 3.0
+			var q := q0 + dv * u
+			lamp.call(at.call(q.x, q.y + 2.5), Color(1.0, 0.82, 0.55), 3.6, k != 1 or pth == paths[2], 13.0)
+	# lövträden i parken (klot på stammar), inte på gångarna
+	var crowns := MultiMesh.new()
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	var cm := SphereMesh.new()
+	cm.radial_segments = 8
+	cm.rings = 4
+	crowns.mesh = cm
+	var nt := int(td.get("park_trees", 70))
+	crowns.instance_count = nt
+	for i: int in nt:
+		var f := rng.randf_range(p0 + 6.0, p1 - 6.0)
+		var sv := rng.randf_range(-pw * 0.47, pw * 0.47)
+		if absf(sv) < 5.0:
+			sv += 9.0 * signf(sv + 0.01)
+		var r := rng.randf_range(2.0, 3.6)
+		crowns.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(r * 2.0, r * 1.7, r * 2.0)),
+			at.call(f, sv, r * 1.2 + 2.0)))
+	var cmi := MultiMeshInstance3D.new()
+	cmi.multimesh = crowns
+	cmi.material_override = mat.call(Color(0.035, 0.04, 0.02), false)
+	root.add_child(cmi)
+	# gatan längs parken och tvärgatan framför Gallerian, gatlyktor (natrium) längs båda
+	var road_col := Color(0.045, 0.045, 0.05)
+	var rs := pw * 0.5 + 9.0
+	plane.call((p0 + mr) * 0.5 - 20.0, rs, mr - p0 - 10.0, 9.0, -0.25, road_col, false)
+	var cross_f := mr - 48.0
+	plane.call(cross_f, 0.0, 9.0, 340.0, -0.24, road_col, false)
+	var sodium := Color(1.0, 0.62, 0.25)
+	var f2 := p0
+	var li := 0
+	while f2 < cross_f - 8.0:
+		lamp.call(at.call(f2, rs + 5.5), sodium, 7.5, li % 2 == 0, 20.0)
+		f2 += 26.0
+		li += 1
+	for k: int in 9:
+		var s2 := -150.0 + 37.5 * float(k)
+		lamp.call(at.call(cross_f - 5.5, s2), sodium, 7.5, k % 3 == 1, 20.0)
+	# parkeringen och bilarna (stående kvar sedan den natten, på sned)
+	var pk_f := cross_f + 24.0
+	plane.call(pk_f, 0.0, 34.0, 150.0, -0.22, Color(0.07, 0.07, 0.075), false)
+	var cars := MultiMesh.new()
+	cars.transform_format = MultiMesh.TRANSFORM_3D
+	cars.use_colors = true
+	cars.mesh = BoxMesh.new()
+	var ncar := 34
+	cars.instance_count = ncar
+	var car_cols := [Color(0.25, 0.04, 0.03), Color(0.1, 0.12, 0.16), Color(0.5, 0.5, 0.5), Color(0.05, 0.05, 0.05),
+		Color(0.4, 0.4, 0.38), Color(0.08, 0.15, 0.1)]
+	for i: int in ncar:
+		var row := i % 3
+		var f := pk_f - 11.0 + row * 11.0 + rng.randf_range(-1.0, 1.0)
+		var sv := -66.0 + float(i / 3) * 11.5 + rng.randf_range(-2.0, 2.0)
+		var cb := bs * Basis(Vector3.UP, rng.randf_range(-0.25, 0.25) + (PI * 0.5 if rng.randf() < 0.85 else 0.0))
+		cars.set_instance_transform(i, Transform3D(cb * Basis.from_scale(Vector3(1.8, 1.4, 4.4)), at.call(f, sv, 0.45)))
+		cars.set_instance_color(i, car_cols[rng.randi() % car_cols.size()])
+	var cmi2 := MultiMeshInstance3D.new()
+	cmi2.multimesh = cars
+	var carm: StandardMaterial3D = mat.call(Color.WHITE, false)
+	carm.vertex_color_use_as_albedo = true
+	carm.roughness = 0.4
+	cmi2.material_override = carm
+	root.add_child(cmi2)
+	for k: int in 4:
+		lamp.call(at.call(pk_f + 4.0, -54.0 + 36.0 * float(k)), sodium, 9.0, true, 42.0)
+	var glow := OmniLight3D.new() # skenet över parkeringen (syns långt ifrån: där står de)
+	glow.light_color = sodium
+	glow.light_energy = 3.0
+	glow.omni_range = 70.0
+	glow.omni_attenuation = 0.8
+	root.add_child(glow)
+	glow.global_position = at.call(pk_f, 0.0, 22.0)
+	# Gallerian: ett stort lågt hus, tak, entrén med lite ljus kvar, neonskylten
+	var mall_f := mr + 36.0
+	var body := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(120.0, 14.0, 70.0)
+	body.mesh = bm
+	body.material_override = mat.call(Color(0.1, 0.095, 0.09), false)
+	root.add_child(body)
+	body.global_transform = Transform3D(bs, at.call(mall_f, 0.0, 6.7))
+	var roof := MeshInstance3D.new()
+	var rb := BoxMesh.new()
+	rb.size = Vector3(110.0, 1.2, 60.0)
+	roof.mesh = rb
+	roof.material_override = mat.call(Color(0.16, 0.16, 0.17), false)
+	root.add_child(roof)
+	roof.global_transform = Transform3D(bs, at.call(mall_f + 2.0, 0.0, 14.2))
+	var glass := MeshInstance3D.new()
+	var gb := BoxMesh.new()
+	gb.size = Vector3(24.0, 5.0, 0.3)
+	glass.mesh = gb
+	glass.material_override = mat.call(Color(0.55, 0.45, 0.3), true)
+	root.add_child(glass)
+	glass.global_transform = Transform3D(bs, at.call(mall_f - 35.1, 0.0, 2.5))
+	var sign := Label3D.new()
+	sign.text = "GALLER AN"                     # I:et har slocknat
+	sign.font_size = 160
+	sign.pixel_size = 0.075
+	sign.outline_size = 0
+	sign.modulate = Color(1.0, 0.25, 0.2)
+	sign.shaded = false
+	sign.double_sided = false
+	sign.no_depth_test = false
+	root.add_child(sign)
+	# texten läses från +z: vänd den mot skolan (-fw)
+	sign.global_transform = Transform3D(Basis(Vector3.UP, yaw + PI), at.call(mall_f - 35.3, 0.0, 10.0))
+	var sl := OmniLight3D.new()
+	sl.light_color = Color(1.0, 0.3, 0.25)
+	sl.light_energy = 1.5
+	sl.omni_range = 16.0
+	root.add_child(sl)
+	sl.global_position = at.call(mall_f - 38.0, 0.0, 9.0)
+	# husen runt Gallerian (mörka, några fönster)
+	var hm2 := MultiMesh.new()
+	hm2.transform_format = MultiMesh.TRANSFORM_3D
+	hm2.mesh = BoxMesh.new()
+	hm2.instance_count = 14
+	for i: int in 14:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var f := mall_f + rng.randf_range(-40.0, 90.0)
+		var sv := side * rng.randf_range(85.0, 170.0)
+		var ht := rng.randf_range(10.0, 28.0)
+		hm2.set_instance_transform(i, Transform3D(bs * Basis(Vector3.UP, rng.randf_range(-0.1, 0.1)) *
+			Basis.from_scale(Vector3(rng.randf_range(18, 34), ht, rng.randf_range(14, 22))), at.call(f, sv, ht * 0.5 - 0.35)))
+	var hmi2 := MultiMeshInstance3D.new()
+	hmi2.multimesh = hm2
+	hmi2.material_override = mat.call(Color(0.012, 0.013, 0.017), false)
+	root.add_child(hmi2)
+	# de döda: tätt på parkeringen och vid entrén, glesare på gatan och i parken
+	var dead := MultiMesh.new()
+	dead.transform_format = MultiMesh.TRANSFORM_3D
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.28
+	cap.height = 1.75
+	cap.radial_segments = 6
+	cap.rings = 2
+	dead.mesh = cap
+	var nd := int(td.get("horde", 320))
+	dead.instance_count = nd
+	for i: int in nd:
+		var f: float
+		var sv: float
+		var u := rng.randf()
+		if u < 0.62:
+			f = rng.randf_range(cross_f + 4.0, mall_f - 36.0)
+			sv = rng.randfn(0.0, 30.0)
+		elif u < 0.82:
+			f = rng.randf_range(p1 - 40.0, cross_f + 6.0)
+			sv = rng.randfn(0.0, 55.0)
+		else:
+			f = rng.randf_range(p0 + 10.0, p1)
+			sv = rng.randf_range(-pw * 0.5, rs + 6.0)
+		dead.set_instance_transform(i, Transform3D(Basis(Vector3(1, 0, 0), rng.randf_range(-0.15, 0.15)),
+			at.call(f, sv, 0.6)))
+	var dmi := MultiMeshInstance3D.new()
+	dmi.multimesh = dead
+	dmi.material_override = mat.call(Color(0.13, 0.12, 0.11), false)
+	root.add_child(dmi)
 
 
 ## Lenas reaktioner (banans "cues": {first_seen, first_charge, first_kill, grabbed: {text, voice, urgent}}): var och
@@ -4588,6 +4821,10 @@ func _pop_center(title: String, sub: String, hold: float = 1.8, font: int = 34) 
 	var vs := get_viewport().get_visible_rect().size
 	l.size = Vector2(vs.x * 0.9, 200)
 	l.position = Vector2(vs.x * 0.05, vs.y * 0.28)
+	if not _intro.is_empty():
+		# introt: texten nertill som i en film (mitt i bilden ligger staden och Gallerian)
+		l.size = Vector2(vs.x * 0.9, vs.y * 0.3)
+		l.position = Vector2(vs.x * 0.05, vs.y * 0.68)
 	if hold > 0.0:
 		var tw := l.create_tween()
 		tw.tween_interval(hold)
