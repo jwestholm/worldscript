@@ -630,7 +630,8 @@ func _fire(p: Array) -> void:
 	var near := String(p[9]) if p.size() > 9 else ""
 	if g2 != null and g2.has_method("set_near_target"):
 		g2.call("set_near_target", near)
-	var hit: Dictionary = main.call("shoot_at", screen, true, float(p[6]) if p.size() > 6 else 0.0)
+	# --loud-shots: skottet låter (en visning utan riktigt gevär); annars tyst, det har redan smällt på banan
+	var hit: Dictionary = main.call("shoot_at", screen, not OS.get_cmdline_user_args().has("--loud-shots"), float(p[6]) if p.size() > 6 else 0.0)
 	if g2 != null and g2.has_method("set_near_target"):
 		g2.call("set_near_target", "")
 	if live != null:

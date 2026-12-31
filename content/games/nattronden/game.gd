@@ -224,13 +224,22 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 	_new_game()
 
 
+## Liv vid start: banans "lives", eller --nr-lives N (en visning där boten spelar hela spelet som en film)
+func _lives0() -> int:
+	var ua := OS.get_cmdline_user_args()
+	var k := ua.find("--nr-lives")
+	if k >= 0 and k + 1 < ua.size():
+		return maxi(1, int(ua[k + 1]))
+	return int(data.get("lives", 3))
+
+
 func _new_game() -> void:
 	if _carry <= 0:
 		# en ny omgång (inte nästa bana): slutkortets räkning börjar om
-		_run = {"shots": 0, "hits": 0, "heads": 0, "killed": 0, "broken": 0, "time": 0.0, "lives0": int(data.get("lives", 3))}
+		_run = {"shots": 0, "hits": 0, "heads": 0, "killed": 0, "broken": 0, "time": 0.0, "lives0": _lives0()}
 	_broken = {}
 	_lvl_clock0 = _clock
-	lives = _carry if _carry > 0 else int(data.get("lives", 3))
+	lives = _carry if _carry > 0 else _lives0()
 	_carry = -1
 	shots = 0
 	hits = 0
