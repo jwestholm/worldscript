@@ -44,6 +44,7 @@ def main():
         cmd += ["--colorsafe", a.colorsafe]
     if a.from_step:
         cmd += ["--nr-from", a.from_step]
+    cmd += [x for x in os.environ.get("NR_EXTRA", "").split() if x]  # t.ex. NR_EXTRA=--break-log (tid per träff och trimesh)
     if os.environ.get("NR_LEVEL"):
         cmd += ["--nr-level", os.environ["NR_LEVEL"]]  # börja på bana N (game_data.levels)
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
@@ -142,7 +143,7 @@ def main():
                         continue  # (introts "helikopter" är hela bilden: inget mål för boten)
                     regions[rid] = (int(x), int(y), int(w), int(h))
                     seen.setdefault(rid, now)
-            elif ln.startswith("Project FPS") or ln.startswith("  frame ") or ln.startswith("BREAK ") or ln.startswith("AUDIO "):
+            elif ln.startswith("Project FPS") or ln.startswith("  frame ") or ln.startswith("BREAK ") or ln.startswith("  trimesh ") or ln.startswith("AUDIO "):
                 print(f"{now - t0:6.1f} {ln}")
             elif "SCRIPT ERROR" in ln or "ERROR:" in ln:
                 errors.append(ln)

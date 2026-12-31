@@ -288,9 +288,10 @@ func _radio(s: Dictionary) -> float:
 	var from := clampf(float(s.get("from", 0.0)), 0.0, maxf(said - 0.5, 0.0)) # (piloten tar om mitt i repliken)
 	if from > 0.0 and _voice != null and _voice.playing:
 		_voice.seek(from)
-	_subtitles(String(s["text"]), said, maxf(float(s.get("s", 2.5)), said + 0.5), 26, from)
-	_radio_until = _clock + maxf(said, 1.5)
-	return said
+	var rem := said - from
+	_subtitles(String(s["text"]), said, maxf(float(s.get("s", 2.5)), rem + 0.5), 26, from)
+	_radio_until = _clock + maxf(rem, 1.5)
+	return rem
 
 
 ## Röster i världen (banans steg {"cry": röst-id, "at": [x, z] eller [x, y, z], "db": 0}): någon ropar långt bort,
@@ -378,7 +379,7 @@ func _intro_step(d: Dictionary, delta: float, first: bool) -> bool:
 	var lines: Array = d.get("lines", [])
 	var talking := _voice != null and _voice.playing
 	if _intro_react == "pilot_traffad" and talking and not _react_done.has(_intro_react):
-		if _intro_li > 0:
+		if _intro_li > 0 and _intro_resume.is_empty():
 			_intro_resume = [_intro_li - 1, _voice.get_playback_position()]
 		_voice.stop() # (träffad: han skriker mitt i meningen, sedan tar han om det han höll på att säga)
 		talking = false
@@ -409,8 +410,9 @@ func _intro_step(d: Dictionary, delta: float, first: bool) -> bool:
 	if not held:
 		_it += delta
 	_heli_update(d, delta)
-	if _it >= float(d.get("s", 40.0)):
-		_intro_end(d)
+	var s_end := float(d.get("s", 40.0))
+	if _it >= s_end and ((_intro_li >= lines.size() and _intro_resume.is_empty()) or _it >= s_end + 12.0):
+		_intro_end(d) # (pilotens sista replik ska ha börjat: ett skott i luften kunde annars hoppa över den)
 		return true
 	return false
 
@@ -437,10 +439,11 @@ func _heli_shot(o: Vector3, d: Vector3) -> Dictionary:
 		if t > 0.05 and t < best:
 			best = t
 			what = "body"
-	var tp := _ray_box(lo, ld, (PILOT_BOX[1] as Vector3) - (PILOT_BOX[0] as Vector3) * 0.5, (PILOT_BOX[1] as Vector3) + (PILOT_BOX[0] as Vector3) * 0.5)
-	if tp > 0.05 and tp < best:
-		best = tp
-		what = "pilot"
+	for pb: Array in PILOT_BOXES:
+		var tp := _ray_box(lo, ld, (pb[1] as Vector3) - (pb[0] as Vector3) * 0.5, (pb[1] as Vector3) + (pb[0] as Vector3) * 0.5)
+		if tp > 0.05 and tp < best:
+			best = tp
+			what = "pilot"
 	if absf(ld.y) > 1e-4:
 		var tr := (1.8 - lo.y) / ld.y
 		var pr := lo + ld * tr
@@ -460,8 +463,7 @@ func _heli_shot(o: Vector3, d: Vector3) -> Dictionary:
 	if what == "pilot":
 		# piloten träffad: han skriker, helikoptern kastar till och han kämpar för att hålla den (och flyger vidare)
 		_sfx("hit", [at.x, at.y, at.z], 0.0)
-		_intro_react = "pilot_traffad"
-		_react_done.erase("pilot_traffad")
+		_intro_react = "pilot_traffad" # (en gång: ett skott till medan han skriker skriver inte över omtagningen)
 		return {"position": at, "kind": "pilot", "entity": "piloten", "part": what}
 	_sfx("knock", [at.x, at.y, at.z], -4.0) # (metall: ett rörslag)
 	_sparks(at)
@@ -854,7 +856,8 @@ func _intro_end(d: Dictionary) -> void:
 
 ## Cockpit: piloten i hjälm (höger stol), den tomma andrapilotstolen, instrumentbrädans lampor (gröna, gula, en röd)
 ## som lyser upp hjälmen framifrån; genom vindrutan syns staden. Syns genom öppningen i skottväggen i introts början.
-const PILOT_BOX := [Vector3(0.55, 1.0, 0.6), Vector3(0.45, 0.3, -2.25)]
+const PILOT_BOXES := [[Vector3(0.3, 0.3, 0.3), Vector3(0.45, 0.63, -2.18)],   # hjälmen (codex: en box för hela piloten
+	[Vector3(0.46, 0.56, 0.32), Vector3(0.45, 0.2, -2.12)]]                       # täckte tom luft bredvid hjälmen)
 
 
 func _cockpit_build(h: Node3D) -> void:
@@ -1025,6 +1028,13 @@ func _wash_build() -> CPUParticles3D:
 func _intro_abort() -> void:
 	_intro = {}
 	_log("INTRO aborted")
+	_intro_resume = []
+	if _sub_tw != null and _sub_tw.is_valid():
+		_sub_tw.kill() # (codex: pilotens undertext kunde annars dyka upp vid entrén efter en omladdning)
+	_sub_tw = null
+	if _voice != null:
+		_voice.stop()
+	_radio_until = 0.0
 	var cam := get_viewport().get_camera_3d()
 	if cam != null and _intro_far > 0.0:
 		cam.far = _intro_far
@@ -3242,6 +3252,7 @@ func _run_steps(delta: float) -> void:
 		if first:
 			s["_shots"] = shots
 			s["_killed"] = killed
+			s["_len"] = _say_len(String(hu.get("voice", ""))) # (en gång, inte en wav-läsning per bildruta)
 			if hu.has("text") or hu.has("voice"):
 				_radio(hu)
 		var woke := false
@@ -3252,7 +3263,7 @@ func _run_steps(delta: float) -> void:
 			for id: Variant in _by_id:
 				for pre: Variant in hu.get("watch", []):
 					var wz: Dictionary = _by_id[id]
-					if String(id).begins_with(String(pre)) and not _alive(wz) and _clock - float(wz.get("down_at", _clock)) <= fresh:
+					if String(id).begins_with(String(pre)) and not _alive(wz) and (fresh >= 1e8 or _clock - float(wz.get("down_at", -1e9)) <= fresh):
 						woke = true
 		if woke or shots > int(s["_shots"]) or killed > int(s["_killed"]):
 			_log("HUSH broken -> %s" % String(hu.get("branch", "")))
@@ -3263,7 +3274,7 @@ func _run_steps(delta: float) -> void:
 				_steps.insert(at, (st as Dictionary).duplicate(true))
 				at += 1
 			_next(false)
-		elif _step_t >= maxf(float(hu.get("s", 8.0)), _say_len(String(hu.get("voice", ""))) + 1.0):
+		elif _step_t >= maxf(float(hu.get("s", 8.0)), float(s.get("_len", 0.0)) + 1.0):
 			_log("HUSH kept")
 			_next()
 	else:
@@ -5118,7 +5129,6 @@ func _seen(from: Vector3, to: Vector3) -> bool:
 	return ok
 
 
-const REGIONS_FRESH := 3
 const REGIONS_BUDGET_US := 6000
 
 
@@ -5146,8 +5156,10 @@ func _regions() -> Array:
 		# märker aldrig att man skjuter)
 		out.append(["helikopter", vr])
 		return out
-	var fresh := 0 # nya zombier som strålas i det här anropet (högst REGIONS_FRESH: flera på en gång gav 50 ms-hack)
-	var t0 := Time.get_ticks_usec() # och inga fler strålar när budgeten är slut (en stråle genom skolan tar ca 7 ms)
+	# första varvet: zombierna i bild och deras boxar; vilka som behöver en ny synlighetskontroll
+	var on: Array = []      # [i, box]
+	var need: Array = []    # [prioritet, i, box]: lägre först
+	var cp := cam.global_position
 	for i: int in zombies.size():
 		var z: Dictionary = zombies[i]
 		if not _alive(z) or not (z["node"] as Node3D).visible or not (z["node"] as Node).has_method("hit_segments"):
@@ -5161,19 +5173,37 @@ func _regions() -> Array:
 				first = false
 		if first or cam.is_position_behind(box.get_center()):
 			continue
-		# skymd? (en stråle per anrop, zombierna i tur och ordning: en stråle genom hela världen kostar ms)
 		if not vr.grow(40.0).has_point(cam.unproject_position(box.get_center())):
 			continue
-		if (i == _vis_turn % zombies.size() or (not z.has("seen") and fresh < REGIONS_FRESH)) \
-				and Time.get_ticks_usec() - t0 < REGIONS_BUDGET_US:
-			if not z.has("seen"):
-				fresh += 1
-			# mitten först; en krypare har mitten nära golvet bakom bråte: syns huvudet eller ryggen räknas den också
-			var segs: Array = (z["node"] as Node).call("hit_segments")
-			var top := box.get_center() + Vector3.UP * box.size.y * 0.4
-			z["seen"] = _seen(cam.global_position, box.get_center()) or _seen(cam.global_position, (segs[0][1] as Vector3)) \
-				or _seen(cam.global_position, top)
-		if not bool(z.get("seen", false)):
+		on.append([i, box])
+		# en ny i bild, en som anfaller men räknades som skymd (kommer fram bakom en vägg), och den vars tur det är
+		# (alla i tur och ordning). Närmast först, anfallare före resten (codex: en anfallare fick annars vänta ett
+		# helt varv på sin tur, och skjutbanan räknade en träff i den som bom)
+		var d := cp.distance_to(box.get_center())
+		var active := String(z["state"]) in ACTIVE
+		if not z.has("seen"):
+			need.append([d, i, box])
+		elif not bool(z["seen"]) and active:
+			need.append([d, i, box])
+		elif i == _vis_turn % zombies.size():
+			need.append([d + 100.0, i, box])
+	need.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+	# andra varvet: strålarna, inom budgeten (en stråle genom skolan tar ca 1-7 ms); de som inte hinns med tas nästa
+	# anrop (en ny räknas inte som synlig förrän den kontrollerats)
+	var t0 := Time.get_ticks_usec()
+	for nd: Array in need:
+		if Time.get_ticks_usec() - t0 >= REGIONS_BUDGET_US:
+			break
+		var z: Dictionary = zombies[int(nd[1])]
+		var box: AABB = nd[2]
+		# mitten först; en krypare har mitten nära golvet bakom bråte: syns huvudet eller ryggen räknas den också
+		var segs: Array = (z["node"] as Node).call("hit_segments")
+		var top := box.get_center() + Vector3.UP * box.size.y * 0.4
+		z["seen"] = _seen(cp, box.get_center()) or _seen(cp, (segs[0][1] as Vector3)) or _seen(cp, top)
+	for ob: Array in on:
+		var i := int(ob[0])
+		var box: AABB = ob[1]
+		if not bool((zombies[i] as Dictionary).get("seen", false)):
 			continue
 		var r := Rect2()
 		for k: int in 8:
@@ -5640,7 +5670,7 @@ func _subtitles(text: String, said: float, hold: float, font: int, from: float =
 			continue # (redan sagt)
 		if at - dur < from:
 			dur = at - from
-		_sub_tw.tween_callback(_pop_center.bind(head + parts[j], "", maxf(hold - said, 0.0) + dur if last else dur + 0.4, font))
+		_sub_tw.tween_callback(_pop_center.bind(head + parts[j], "", maxf(hold - (said - from), 0.0) + dur if last else dur + 0.4, font))
 		if not last:
 			_sub_tw.tween_interval(dur)
 
