@@ -659,7 +659,14 @@ func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
 	# faller på rygg när skottet kom framifrån, på magen om det kom bakifrån; en krypare dör där den ligger (på magen)
 	var back := not was_crawl and rig.global_transform.basis.z.dot(d) < 0.0
 	if rig.has_method("die"):
-		rig.call("die", back, zone == "head" or was_crawl)
+		# ragdoll: skottets knuff och den fart den hade (rusade den faller den framåt); möblerna runt omkring får
+		# sina krockformer (de byggs annars först när något träffar dem)
+		var moving := 0.0 if was_crawl else minf(float(z.get("speed", 0.0)), RUN_MAX) * 0.6
+		var push := Vector3(d.x, 0.0, d.z).normalized() * (2.6 if zone == "head" else 1.8)
+		push += rig.global_transform.basis.z * moving
+		if brk != null and brk.has_method("_colliders_near"):
+			brk.call("_colliders_near", rig.global_position, 2.5)
+		rig.call("die", back, zone == "head" or was_crawl, push)
 	else:
 		rig.call("set_anim", "lie", 0.0)
 	var lt := rig.get_node_or_null("ZombieLight") as OmniLight3D

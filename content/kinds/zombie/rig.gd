@@ -32,6 +32,27 @@ var _dead_dur := 0.6
 var _dead_back := true
 var _dead_from := {}    # lederna när den dog
 var _dead_to := {}      # liggande: lederna på golvet
+## Ragdoll (31/12: "de rullar genom golvet och ligger med händerna i luften"): när den dör faller kroppen med fysik,
+## elva delar med leder och gränser (knän och armbågar böjs bara åt rätt håll), mot golv, väggar och möbler. När den
+## ligger still fryses den (delarna tas bort, posen ligger kvar). ragdoll = false: den gamla glidningen till en pose.
+var ragdoll := true
+var _rag := {}          # led -> RigidBody3D
+var _rag_rel := {}      # led utan egen kropp -> [föräldraled med kropp, läge relativt den]
+var _rag_t := 0.0
+const RAG_PARTS := [
+	# led, segmentets slut (led eller ""), radie, massa (kg)
+	["pelvis", "", 0.14, 11.0], ["chest", "neck", 0.15, 16.0], ["head", "", 0.11, 5.0],
+	["l_shoulder", "l_elbow", 0.055, 2.2], ["l_elbow", "l_hand", 0.045, 1.4],
+	["r_shoulder", "r_elbow", 0.055, 2.2], ["r_elbow", "r_hand", 0.045, 1.4],
+	["l_hip", "l_knee", 0.075, 7.0], ["l_knee", "l_ankle", 0.06, 3.5],
+	["r_hip", "r_knee", 0.075, 7.0], ["r_knee", "r_ankle", 0.06, 3.5]]
+## barn -> [förälder, led där de möts, typ, sväng (rad), vridning (rad)]; gångjärn: [förälder, led, "hinge", min, max]
+const RAG_JOINTS := {
+	"chest": ["pelvis", "chest", "cone", 0.45, 0.25], "head": ["chest", "neck", "cone", 0.65, 0.5],
+	"l_shoulder": ["chest", "l_shoulder", "cone", 1.2, 0.5], "r_shoulder": ["chest", "r_shoulder", "cone", 1.2, 0.5],
+	"l_elbow": ["l_shoulder", "l_elbow", "hinge", -2.3, 0.0], "r_elbow": ["r_shoulder", "r_elbow", "hinge", -2.3, 0.0],
+	"l_hip": ["pelvis", "l_hip", "cone", 0.8, 0.25], "r_hip": ["pelvis", "r_hip", "cone", 0.8, 0.25],
+	"l_knee": ["l_hip", "l_knee", "hinge", 0.0, 2.3], "r_knee": ["r_hip", "r_knee", "hinge", 0.0, 2.3]}
 
 
 func build(style: Object, p: Dictionary) -> void:
@@ -182,8 +203,13 @@ func stagger() -> void:
 
 ## Döden: kroppen viker sig och faller till golvet på 0,45-0,6 s (knäna först, sedan bålen), på rygg om skottet kom
 ## framifrån (back) annars på magen. Sedan ligger den helt still: ingen andning, inga ryck, ingen process.
-func die(back: bool = true, fast: bool = false) -> void:
+func die(back: bool = true, fast: bool = false, push: Vector3 = Vector3.ZERO) -> void:
 	if _dead >= 0.0:
+		return
+	if ragdoll and is_inside_tree():
+		_dead = 0.0
+		zanim = "dead"
+		_rag_start(push)
 		return
 	_dead = 0.0
 	_dead_dur = 0.45 if fast else 0.62
@@ -228,6 +254,129 @@ func _lying_pose(back: bool) -> Dictionary:
 	pel.origin = Vector3(pel.origin.x, 0.12, pel.origin.z + (-leg * 0.92 if back else leg * 0.92))
 	out["pelvis"] = pel
 	return out
+
+
+## Leden i världen just nu.
+func _gx(n: String) -> Transform3D:
+	return global_transform * _in_rig(j[n] as Node3D)
+
+
+func _rag_start(push: Vector3) -> void:
+	_rag_t = 0.0
+	var gx := {}
+	for n: String in j:
+		gx[n] = _gx(n)
+	for part: Array in RAG_PARTS:
+		var n := String(part[0])
+		if not j.has(n) or (n.ends_with("_elbow") and _lost.has(n.substr(0, 1))):
+			continue
+		var b := RigidBody3D.new()
+		b.top_level = true
+		b.collision_layer = 2 # zombiekroppar: krockar med världen (lager 1), inte med varandra eller skrotet
+		b.collision_mask = 1
+		b.mass = float(part[3])
+		b.linear_damp = 0.15
+		b.angular_damp = 1.2
+		b.continuous_cd = true
+		b.can_sleep = true
+		var cs := CollisionShape3D.new()
+		var r := float(part[2])
+		var end := String(part[1])
+		var bx: Transform3D = gx[n]
+		if end != "" and j.has(end):
+			var a := Vector3.ZERO
+			var e: Vector3 = bx.affine_inverse() * (gx[end] as Transform3D).origin
+			var ln := maxf(e.length(), 0.05)
+			var cap := CapsuleShape3D.new()
+			cap.radius = r
+			cap.height = maxf(ln + r * 0.6, r * 2.05)
+			cs.shape = cap
+			var yax := (e - a).normalized()
+			var xax := yax.cross(Vector3.FORWARD if absf(yax.z) < 0.9 else Vector3.RIGHT).normalized()
+			cs.transform = Transform3D(Basis(xax, yax, xax.cross(yax)).orthonormalized(), (a + e) * 0.5)
+		else:
+			var sph := SphereShape3D.new()
+			sph.radius = r
+			cs.shape = sph
+			cs.position = Vector3(0, 0.09, 0) if n == "head" else Vector3(0, 0.02, 0)
+		b.add_child(cs)
+		add_child(b)
+		b.global_transform = bx
+		# fart: skottets knuff (mest i bålen och huvudet) plus den fart kroppen hade
+		var k := 1.0 if n in ["chest", "head"] else 0.6
+		b.linear_velocity = push * k
+		_rag[n] = b
+	for n: String in j:
+		if _rag.has(n):
+			continue
+		var par := String(PARENT.get(n, ""))
+		while par != "" and not _rag.has(par):
+			par = String(PARENT.get(par, ""))
+		if par != "":
+			_rag_rel[n] = [par, (gx[par] as Transform3D).affine_inverse() * (gx[n] as Transform3D)]
+	for child: String in RAG_JOINTS:
+		var jd: Array = RAG_JOINTS[child]
+		if not _rag.has(child) or not _rag.has(String(jd[0])):
+			continue
+		var at: Vector3 = (gx[String(jd[1])] as Transform3D).origin
+		var basis_r: Basis = (gx["pelvis"] as Transform3D).basis.orthonormalized()
+		var jn: Joint3D
+		if String(jd[2]) == "hinge":
+			var h := HingeJoint3D.new()
+			h.set_flag(HingeJoint3D.FLAG_USE_LIMIT, true)
+			h.set_param(HingeJoint3D.PARAM_LIMIT_LOWER, float(jd[3]))
+			h.set_param(HingeJoint3D.PARAM_LIMIT_UPPER, float(jd[4]))
+			jn = h
+			# gångjärnets axel (lokala z) = kroppens sida (riggens x)
+			h.top_level = true
+			add_child(h)
+			h.global_transform = Transform3D(Basis(basis_r.z, basis_r.y, -basis_r.x).orthonormalized(), at)
+		else:
+			var c := ConeTwistJoint3D.new()
+			c.set_param(ConeTwistJoint3D.PARAM_SWING_SPAN, float(jd[3]))
+			c.set_param(ConeTwistJoint3D.PARAM_TWIST_SPAN, float(jd[4]))
+			jn = c
+			# konens axel (lokala x) längs barnets segment
+			var seg := ((_rag[child] as RigidBody3D).global_transform * ((_rag[child] as RigidBody3D).get_child(0) as Node3D).position - at)
+			var xax := seg.normalized() if seg.length() > 0.01 else -basis_r.y
+			var yax := basis_r.z.cross(xax).normalized() if absf(xax.dot(basis_r.z)) < 0.95 else basis_r.y
+			c.top_level = true
+			add_child(c)
+			c.global_transform = Transform3D(Basis(xax, yax, xax.cross(yax)).orthonormalized(), at)
+		jn.node_a = jn.get_path_to(_rag[String(jd[0])] as Node)
+		jn.node_b = jn.get_path_to(_rag[child] as Node)
+		jn.exclude_nodes_from_collision = true
+
+
+## Ragdollens delar -> lederna (riggens hierarki) -> den skinnade kroppen. Fryser när den ligger still.
+func _rag_step(delta: float) -> void:
+	_rag_t += delta
+	var inv := global_transform.affine_inverse()
+	var rx := {}
+	for n: String in _rag:
+		rx[n] = inv * (_rag[n] as RigidBody3D).global_transform
+	for n: String in _rag_rel:
+		var rr: Array = _rag_rel[n]
+		rx[n] = (rx[String(rr[0])] as Transform3D) * (rr[1] as Transform3D)
+	for n: String in PARENT:
+		if not j.has(n) or not rx.has(n):
+			continue
+		var par := String(PARENT[n])
+		var px: Transform3D = rx[par] if par != "" and rx.has(par) else Transform3D()
+		(j[n] as Node3D).transform = px.affine_inverse() * (rx[n] as Transform3D)
+	_sync_body()
+	var still := true
+	for n: String in _rag:
+		var b: RigidBody3D = _rag[n]
+		if b.linear_velocity.length() > 0.08 or b.angular_velocity.length() > 0.3:
+			still = false
+	if (still and _rag_t > 1.2) or _rag_t > 5.0:
+		for c: Node in get_children():
+			if c is RigidBody3D or c is Joint3D:
+				c.queue_free()
+		_rag.clear()
+		_rag_rel.clear()
+		set_process(false) # ligger still för gott
 
 
 func _die_step(delta: float) -> void:
@@ -293,7 +442,10 @@ func hit_segments() -> Array:
 
 func _process(delta: float) -> void:
 	if _dead >= 0.0:
-		_die_step(delta)
+		if not _rag.is_empty():
+			_rag_step(delta)
+		else:
+			_die_step(delta)
 		return
 	super(delta)
 	var k := 1.0 - exp(-5.0 * delta)

@@ -2200,7 +2200,11 @@ func _frames_step(delta: float) -> void:
 		return
 	_frames_t = float(ua[fi + 2])
 	var img := get_viewport().get_texture().get_image()
-	img.save_png(ua[fi + 1].path_join("f_%04d_t%05.1f.png" % [_frames_n, tour_t]))
+	# utan tur: spelets klocka (demo.game:s _clock) om den finns, så att bilderna går att para ihop med spelets logg
+	var ft := tour_t
+	if ft == 0.0 and game != null and game.get("_clock") != null:
+		ft = float(game.get("_clock"))
+	img.save_png(ua[fi + 1].path_join("f_%04d_t%05.1f.png" % [_frames_n, ft]))
 	_frames_n += 1
 
 
