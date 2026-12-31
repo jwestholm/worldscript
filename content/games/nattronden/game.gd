@@ -1621,7 +1621,20 @@ func _place_camera(delta: float) -> void:
 		var ahead := zv.dot(_dir)
 		if ahead > 0.3:
 			want_dn = maxf(want_dn, clampf((4.0 - ahead) / 2.2, 0.0, 1.0) * 0.42)
-	_down = move_toward(_down, want_dn, 0.7 * maxf(delta, 0.0))
+	# greppet: man tittar ned på den som hugger (huvudet en halv meter under ögat på armlängds avstånd); fort ned,
+	# sakta upp igen
+	var grab_dn := 0.0
+	for z: Dictionary in zombies:
+		if String(z["state"]) != "grab" or bool(z.get("crawling", false)) or not is_instance_valid(z["node"]):
+			continue
+		var jd: Variant = (z["node"] as Node).get("j")
+		if not (jd is Dictionary and (jd as Dictionary).has("head")):
+			continue
+		var hp3: Vector3 = ((jd as Dictionary)["head"] as Node3D).global_position + Vector3.UP * 0.06
+		var hz := Vector2(hp3.x - base.x, hp3.z - base.y).dot(_dir)
+		if hz > 0.1:
+			grab_dn = maxf(grab_dn, clampf(atan2(_floor + eye - hp3.y, hz) - 0.2, 0.0, 0.5))
+	_down = move_toward(_down, maxf(want_dn, grab_dn), (3.0 if grab_dn > _down else 0.7) * maxf(delta, 0.0))
 	var pt := _pitch - _down - kdip - deg_to_rad(float(data.get("look_down_deg", 0.0)))
 	var look := Vector2(sin(atan2(_dir.x, _dir.y) + yaw_off), cos(atan2(_dir.x, _dir.y) + yaw_off))
 	cam.look_at(pos + Vector3(look.x * cos(pt), sin(pt), look.y * cos(pt)), Vector3.UP)
@@ -3205,6 +3218,12 @@ func _placez(z: Dictionary) -> void:
 		rig.rotation.x = 0.0
 	rig.position = Vector3(p.x, _floor + vy, p.y)
 	rig.rotation.y = float(z["yaw"])
+	# greppet: kastar sig fram mot en (ansiktet fyller bilden), drar sig tillbaka när den släpper
+	if String(z["state"]) == "grab" and not bool(z.get("crawling", false)):
+		var lt := 1.1 - float(z["t"])
+		var lg := 0.45 * smoothstep(0.0, 0.18, lt) * (1.0 - smoothstep(0.8, 1.1, lt))
+		var tc := (_sp - p).normalized()
+		rig.position += Vector3(tc.x, 0.0, tc.y) * lg
 
 
 ## Var i fönsterhoppet zombien är (0..1 längs bröstningen), -1 = inte i fönstret.
