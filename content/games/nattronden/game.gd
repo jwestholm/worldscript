@@ -1329,8 +1329,8 @@ func _kick_planks(bp: Vector2, k: int) -> void:
 		for y: float in rows:
 			for sx: float in [-0.36, -0.24, -0.12, 0.0, 0.12, 0.24, 0.36]:
 				var p := bp + across * sx
-				var up := 0.3 if y < 1.0 else 0.05
-				_imp_q.append([Vector3(p.x, _floor + y, p.y), Vector3(d.x, up, d.y).normalized(), 900.0, 22.0, "kick"])
+				# lagom: plankan lossnar och ramlar, far högst en halvmeter in (31/12: de flög ut genom köksfönstret)
+				_imp_q.append([Vector3(p.x, _floor + y, p.y), Vector3(d.x, 0.05, d.y).normalized(), 900.0, 0.9, "kick"])
 	_sfx("burst", bp, -1.0, 0.6)
 	_sfx("fall", bp, -6.0, 0.3)
 	_log("KICKDOOR %d" % k)
@@ -2135,14 +2135,37 @@ func _burst(z: Dictionary) -> void:
 		if fg != null:
 			bp = Vector2((fg as Vector3).x, (fg as Vector3).z)
 		var pth: Array = z["path"]
-		pth.insert(0, bp + Vector2(wd3.x, wd3.z) * 0.4)
+		pth.insert(0, bp + Vector2(wd3.x, wd3.z) * 0.6)
+		# klättrar/hoppar över bröstningen, inte genom väggen (31/12): bröstningens höjd = lägsta glaset
+		var sill := 0.9
+		if brk != null and brk.has_method("trace"):
+			for k2: int in range(3, 15):
+				var hy := k2 * 0.1
+				var q := Vector3(bp.x, _floor + hy, bp.y)
+				var tr: Dictionary = brk.call("trace", q - wd3 * 0.8, wd3, 1.6, 100.0)
+				var ly: Array = tr.get("layers", [])
+				if not ly.is_empty() and "glass" in String((ly[0] as Dictionary).get("material", "")):
+					sill = hy - 0.05
+					break
+		z["vault"] = [bp - Vector2(wd3.x, wd3.z) * 0.55, bp + Vector2(wd3.x, wd3.z) * 0.55, sill]
 		_sfx_glass(Vector3(bp.x, _floor + 1.4, bp.y))
 	var dir2 := (_sp - bp).normalized()
+	var ys: Array = [0.42, 1.0, 1.55, 1.8, 0.7]
+	var sxs: Array = [-0.3, -0.1, 0.1, 0.3]
+	var imp_ns := 5.0
+	if z.has("vault"):
+		# genom ett fönster: in genom rutplanet (inte mot skytten), hela bågen över bröstningen; ribborna är lätta
+		var vv: Array = z["vault"]
+		dir2 = ((vv[1] as Vector2) - (vv[0] as Vector2)).normalized()
+		var sl := float(vv[2])
+		ys = [sl + 0.15, sl + 0.45, sl + 0.75, sl + 1.05, sl + 0.3, sl + 0.9]
+		sxs = [-0.45, -0.15, 0.15, 0.45]
+		imp_ns = 1.0
 	if brk != null and brk.has_method("impact"):
-		for y: float in [0.42, 1.0, 1.55, 1.8, 0.7]:
-			for sx: float in [-0.3, -0.1, 0.1, 0.3]:
+		for y: float in ys:
+			for sx: float in sxs:
 				var p := bp + Vector2(-dir2.y, dir2.x) * sx - dir2 * 0.1
-				_imp_q.append([Vector3(p.x, _floor + y, p.y), Vector3(dir2.x, 0.12, dir2.y).normalized(), 700.0, 30.0, "scare"])
+				_imp_q.append([Vector3(p.x, _floor + y, p.y), Vector3(dir2.x, 0.12, dir2.y).normalized(), 700.0, imp_ns, "scare"])
 	_sfx("burst", bp, 2.0, 1.2)
 	_sfx("sting", "near", -2.0)
 	_sfx("roar", z["pos"], 4.0, 1.6)
@@ -2316,6 +2339,8 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			var gs := float(rig.call("gait_speed")) if rig.has_method("gait_speed") and String(z["state"]) in ["walk", "crawl"] else 1.0
 			z["slow_t"] = maxf(0.0, float(z.get("slow_t", 0.0)) - delta)
 			var step := float(z["speed"]) * delta * gs * (0.45 if float(z["slow_t"]) > 0.0 else 1.0)
+			if _vault_t(z) >= 0.0:
+				step *= 0.5 # över bröstningen: långsammare (klättrar), sedan rusar den igen
 			if to.length() <= step:
 				z["pos"] = target
 				if path.size() > 1:
@@ -2344,7 +2369,7 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				var p := bp + across * xo
 				if brk != null and brk.has_method("impact"):
 					brk.call("impact", Vector3(p.x, _floor + yy, p.y) - Vector3(pull.x, 0.0, pull.y) * 0.08,
-						Vector3(pull.x, 0.1, pull.y).normalized(), 500.0, 14.0, "scare")
+						Vector3(pull.x, 0.1, pull.y).normalized(), 500.0, 3.0, "scare")
 				_sfx("tear", p, -3.0, yy)
 				if k % 2 == 1:
 					_sfx("strain", z["pos"], -2.0, 1.5)
@@ -2589,8 +2614,29 @@ func _rewind_step(delta: float) -> void:
 func _placez(z: Dictionary) -> void:
 	var rig: Node3D = z["node"]
 	var p: Vector2 = z["pos"]
-	rig.position = Vector3(p.x, _floor, p.y)
+	var vt := _vault_t(z)
+	var vy := 0.0
+	if vt >= 0.0:
+		# genom fönstret: upp på bröstningen, framåtlutad, och ned på insidan
+		vy = (float((z["vault"] as Array)[2]) + 0.05) * pow(sin(PI * vt), 0.6)
+		rig.rotation.x = 0.45 * sin(PI * vt)
+	elif z.has("vault"):
+		rig.rotation.x = 0.0
+	rig.position = Vector3(p.x, _floor + vy, p.y)
 	rig.rotation.y = float(z["yaw"])
+
+
+## Var i fönsterhoppet zombien är (0..1 längs bröstningen), -1 = inte i fönstret.
+func _vault_t(z: Dictionary) -> float:
+	if not z.has("vault"):
+		return -1.0
+	var v: Array = z["vault"]
+	var a: Vector2 = v[0]
+	var ab: Vector2 = (v[1] as Vector2) - a
+	var t := ((z["pos"] as Vector2) - a).dot(ab) / maxf(ab.length_squared(), 0.0001)
+	if t < 0.0 or t > 1.0:
+		return -1.0
+	return t
 
 
 ## Syns punkten från kameran (inget fast emellan: väggar, möbler)? Glas och papp räknas som skymmande också.

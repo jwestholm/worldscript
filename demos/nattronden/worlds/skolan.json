@@ -335,7 +335,8 @@
       "decay": 0.5,
       "name": "Kök",
       "windows": "auto",
-      "ceiling": "flat"
+      "ceiling": "flat",
+      "bars": false
      }
     ],
     "doors": [

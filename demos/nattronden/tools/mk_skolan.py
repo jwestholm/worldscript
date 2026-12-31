@@ -226,6 +226,8 @@ def world():
               "ceiling": "dropped" if rid in ("klassrum", "expedition", "lararrum") else "flat",
               # undertakets lösa plattor är egna föremål (ceiling_tile) som rasar när de skjuts
               **({"loose_tiles": True} if rid in ("klassrum", "expedition", "lararrum") else {}),
+              # köksfönstren utan galler: flocken på torget kan klättra in genom dem (STORM)
+              **({"bars": False} if rid == "kok" else {}),
               **({"wall_mat": STUD_ROOMS[rid]} if rid in STUD_ROOMS else {})}
              for rid, r, t, sc, nm in ROOMS]
     doors = [{"floor": "1", "at": list(at), "w": w, "type": ty, "state": st} for at, w, ty, st in DOORS]

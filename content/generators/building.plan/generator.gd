@@ -44,6 +44,10 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 			"windows": r.get("windows", "auto"), "decay": float(r.get("decay", 0.5)), "burnt": bool(r.get("burnt", false)),
 			"name": r.get("name", r["id"]), "floor_mat": r.get("floor_mat", ""), "turn": turn,
 			"window_count": int(r.get("window_count", 0)), "window_sides": r.get("window_sides", []), "wall_mat": String(r.get("wall_mat", ""))}
+		# valfria rumsnycklar som skalet läser: lösa takplattor (egna föremål) och fönster utan galler
+		for opt: String in ["loose_tiles", "bars"]:
+			if r.has(opt):
+				rr[opt] = bool(r[opt])
 		if rr["ceiling"] == "slope":
 			rr["slope_knee_m"] = float(r.get("slope_knee_m", 1.2))
 			rr["slope_run_m"] = float(r.get("slope_run_m", 1.5))

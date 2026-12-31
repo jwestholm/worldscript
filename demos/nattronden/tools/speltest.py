@@ -103,7 +103,7 @@ def main():
                 if hf and " STEP " in ln:
                     hold_fire = ln.rstrip().endswith(" " + hf)
                 if " BRIEF bana" in ln:
-                    enter_at = now + 3.0   # pausen mellan banorna: "Enter" efter en stund
+                    enter_at = now + float(os.environ.get("NR_PAUSE_S", "3"))  # NR_PAUSE_S: stå kvar i pausen (se ikonen)   # pausen mellan banorna: "Enter" efter en stund
                 if " END " in ln:
                     result = ln
                     # NR_CHAIN=1: en vunnen bana går vidare till nästa (game_data.levels); vänta på nästa END
@@ -112,7 +112,7 @@ def main():
                         continue
                     break
             elif ln.startswith("[WS] PAUSE board"):
-                enter_at = now + 3.0
+                enter_at = now + float(os.environ.get("NR_PAUSE_S", "3"))  # NR_PAUSE_S: stå kvar i pausen (se ikonen)
             elif ln.startswith("[WS] REGIONS"):
                 if os.environ.get("NR_REG"):
                     print(f"{now - t0:6.1f} {ln[:110]}")

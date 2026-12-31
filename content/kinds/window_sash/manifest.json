@@ -1,0 +1,19 @@
+{
+ "catalog": 1,
+ "id": "window_sash",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Fönsterbåge av målat trä (spröjs och bågram, utan glas): varje ribba är en egen lös del som lossnar och flyger när någon slår eller kastar sig igenom. Byggnadsskalet gör sina egna i rum utan galler (rummets \"bars\": false); som eget föremål står den i en fönsteröppning.",
+ "tags": ["window", "sash", "wood", "interior", "building", "breakable"],
+ "footprint_m": [1.2, 0.06],
+ "solid": false,
+ "height_m": 1.5,
+ "params": {
+  "w": {"type": "num", "min": 0.4, "max": 2.4, "default": 1.2, "doc": "bågens bredd (m)"},
+  "h": {"type": "num", "min": 0.4, "max": 2.4, "default": 1.5, "doc": "bågens höjd (m)"},
+  "cols": {"type": "int", "min": 1, "max": 4, "default": 2, "doc": "rutor i bredd"},
+  "rows": {"type": "int", "min": 1, "max": 4, "default": 3, "doc": "rutor i höjd"}
+ },
+ "break": {"material": "wood", "anchor": "fixed", "loose": ["wood"], "mass_kg": 6, "value_sek": 0, "name": "Fönsterbåge"}
+}

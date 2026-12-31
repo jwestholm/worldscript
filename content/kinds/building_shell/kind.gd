@@ -197,16 +197,26 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	var lights: Array = []
 	var panes: Array = [] # glaset i varje fönster blir en egen spegelyta (motorns reflections)
 	var room_type := {}
+	var room_bars := {} # rummets "bars" (true/false) går före byggnadens: köket utan galler (zombierna klättrar in)
+	var sashes: Array = [] # rum utan galler: bågarna (spröjs och bågram) är egna lösa föremål som slås in
 	for r2 in spec["rooms"]:
 		# rummens id har byggnadens prefix ("fasta/1_cellb0"), fönstrens inte
-		room_type[str(r2["id"]).get_slice("/", str(r2["id"]).get_slice_count("/") - 1)] = str(r2["type"])
+		var rid2 := str(r2["id"]).get_slice("/", str(r2["id"]).get_slice_count("/") - 1)
+		room_type[rid2] = str(r2["type"])
+		if r2.has("bars"):
+			room_bars[rid2] = bool(r2["bars"])
 	var shutter_share := float(bst.get("cell_shutters", 0.3))
 	var streaks := Geo.begin()
 	for i in spec["windows"].size():
 		var wg := Geo.begin()
-		_window(trim, wg, spec["windows"][i], O, bars_on, broken, rs, i)
+		var wbars: bool = room_bars.get(str((spec["windows"][i] as Dictionary).get("room", "")), bars_on)
+		var sash: SurfaceTool = null
+		if not wbars and room_bars.has(str((spec["windows"][i] as Dictionary).get("room", ""))):
+			sash = Geo.begin()
+			sashes.append([sash, i])
+		_window(trim, wg, spec["windows"][i], O, wbars, broken, rs, i, sash)
 		if bst.get("sill_streaks", true):
-			_sill_streak(streaks, spec["windows"][i], O, bars_on, rs)
+			_sill_streak(streaks, spec["windows"][i], O, wbars, rs)
 		# fönsterluckor på insidan: borttagna i de flesta rum, kvar i en del celler (Läkartidningen 1999)
 		var wd: Dictionary = spec["windows"][i]
 		if String(room_type.get(str(wd.get("room", "")), "")) in ["cell", "isolation"] and rs.rng(0.0, 1.0) < shutter_share:
@@ -360,6 +370,20 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		Reflections.tag(gmi, fc, outv, Vector3.UP, Vector2(float(w["w"]), float(w["y1"]) - float(w["y0"])), "glass",
 			{"wear": wear, "strength": float(bst.get("glass_reflect", 0.35)), "alpha": 0.3})
 		root.add_child(gmi)
+	for sp2 in sashes:
+		var sm2 := ArrayMesh.new()
+		Geo.commit(sp2[0] as SurfaceTool, sm2, style.aged_mat("bshell_trim", 0.7), "wood")
+		if sm2.get_surface_count() == 0:
+			continue
+		# eget föremål (breakables: närmaste förälder med "entity"): kind window_sash, lösa trädelar
+		var sn := Node3D.new()
+		sn.name = "Sash%d" % int(sp2[1])
+		sn.set_meta("entity", {"id": "%s/sash%d" % [String(e.get("id", "building")), int(sp2[1])], "kind": "window_sash",
+			"variant": 0, "x": e["x"], "y": e["y"], "z": e["z"], "rot": 0.0})
+		var smi2 := MeshInstance3D.new()
+		smi2.mesh = sm2
+		sn.add_child(smi2)
+		root.add_child(sn)
 	_interior_light(root, spec, O, style, eave_y, lights, bst)
 	return root
 
@@ -710,7 +734,7 @@ static func _dropped(trim: SurfaceTool, dark: SurfaceTool, r: Rect2, y: float, h
 
 # ---------- fönster ----------
 
-func _window(trim: SurfaceTool, glass: SurfaceTool, w: Dictionary, O: Vector3, bars_on: bool, broken: float, rs: Rng.Stream, _i: int) -> void:
+func _window(trim: SurfaceTool, glass: SurfaceTool, w: Dictionary, O: Vector3, bars_on: bool, broken: float, rs: Rng.Stream, _i: int, sash: SurfaceTool = null) -> void:
 	var c2: Vector2 = w["c"]
 	var hz: bool = w["horizontal"]
 	var ww: float = w["w"]
@@ -756,10 +780,28 @@ func _window(trim: SurfaceTool, glass: SurfaceTool, w: Dictionary, O: Vector3, b
 	if w["type"] == "high":
 		cols = 1
 		rows = 2
-	for ci in range(1, cols):
-		Geo.box(trim, fc + along * (-hw + ww * ci / cols), Vector3(0.03, hh, 0.04), frame, bs)
-	for ri in range(1, rows):
-		Geo.box(trim, fc + Vector3(0, -hh + (y1 - y0) * ri / rows, 0), Vector3(hw, 0.025, 0.035), frame, bs)
+	if sash == null:
+		for ci in range(1, cols):
+			Geo.box(trim, fc + along * (-hw + ww * ci / cols), Vector3(0.03, hh, 0.04), frame, bs)
+		for ri in range(1, rows):
+			Geo.box(trim, fc + Vector3(0, -hh + (y1 - y0) * ri / rows, 0), Vector3(hw, 0.025, 0.035), frame, bs)
+	else:
+		# lösa bågar: varje spröjs- och bågbit en egen låda (kortare än 1,4 m: längre delar räknas som vägg) som
+		# lossnar och flyger in när någon kastar sig igenom; karmen i väggen sitter kvar
+		var sf := fc - outv * 0.015
+		var pw0 := ww / cols
+		var ph0 := (y1 - y0) / rows
+		for ci in cols:
+			for ri in rows:
+				var pc0 := sf + along * (-hw + pw0 * (ci + 0.5)) + Vector3(0, -hh + ph0 * (ri + 0.5), 0)
+				var hx := pw0 * 0.5 - 0.04
+				var hy := ph0 * 0.5 - 0.04
+				# rutans båge: fyra ribbor runt glaset (de delas mellan grannrutorna, men lossnar var för sig)
+				# glipor (2-4 mm) mellan ribborna: annars hänger de ihop till en del och lossnar inte
+				Geo.box(sash, pc0 + Vector3(0, hy + 0.02, 0), Vector3(hx + 0.037, 0.018, 0.025), frame, bs)
+				Geo.box(sash, pc0 - Vector3(0, hy + 0.02, 0), Vector3(hx + 0.037, 0.018, 0.025), frame, bs)
+				Geo.box(sash, pc0 + along * (hx + 0.02), Vector3(0.018, hy - 0.003, 0.025), frame, bs)
+				Geo.box(sash, pc0 - along * (hx + 0.02), Vector3(0.018, hy - 0.003, 0.025), frame, bs)
 	# rutor: hela, saknade eller med en vass rest
 	var pw := ww / cols
 	var ph := (y1 - y0) / rows
