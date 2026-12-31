@@ -10,6 +10,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var v := int(e.get("variant", 0))
 	var root := Node3D.new()
 	var mi := MeshInstance3D.new()
+	mi.set_meta("ws_no_pick", true) # tunt och hängande: stoppar varken blick eller kula
 	var col: Array = p.get("color", [0.5, 0.48, 0.42])
 	var c := Color(col[0], col[1], col[2])
 	mi.mesh = style.cached("ceiling_peel:%d:%s" % [v, c.to_html(false)], func() -> ArrayMesh: return _build(v, c))

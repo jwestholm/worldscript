@@ -12,6 +12,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var v := int(e.get("variant", 0))
 	var root := Node3D.new()
 	var mi := MeshInstance3D.new()
+	mi.set_meta("ws_no_pick", true) # tunt och hängande: stoppar varken blick eller kula
 	mi.mesh = style.cached("ceiling_wires:%d" % v, func() -> ArrayMesh: return _build(v))
 	mi.material_override = style.cached("ceiling_wires_mat", func() -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
