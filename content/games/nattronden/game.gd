@@ -656,7 +656,7 @@ func _heli_update(d: Dictionary, delta: float) -> void:
 	if _heli_rotor != null:
 		_heli_rotor.rotate_y(delta * 30.0)
 	if _heli_beacon != null:
-		_heli_beacon.light_energy = 5.0 if fmod(_clock, 1.2) < 0.09 else 0.0
+		_heli_beacon.light_energy = 2.5 if fmod(_clock, 1.2) < 0.09 else 0.0
 	var land := _v2(d.get("land", [0, 0]))
 	var r: Array = d.get("rope", [1e9, 1e9])
 	var r0 := float(r[0])
@@ -765,6 +765,11 @@ func _intro_cam(cam: Camera3D) -> void:
 		on += Vector3(sin(_it * 2.1), 0.0, cos(_it * 1.7)) * 0.05 * (1.0 - g)
 		pos = door.lerp(on, smoothstep(0.0, 0.12, f))
 		var pt := lerpf(-0.8, -0.2, smoothstep(0.0, 0.3, f))
+		# mitt i firningen: en blick upp längs repet mot helikopterns buk, rotorn och strålkastaren ("rope_look_up",
+		# radianer; agy 31/12), sedan ner mot marken igen
+		var lu := float(d.get("rope_look_up", 0.0))
+		if lu > 0.0:
+			pt = lerpf(pt, lu, smoothstep(0.28, 0.4, f) * (1.0 - smoothstep(0.52, 0.66, f)))
 		pt = lerpf(pt, -0.04, smoothstep(0.85, 1.0, f))
 		tgt = down.lerp(pos + Vector3(dv.x * cos(pt), sin(pt), dv.y * cos(pt)) * 5.0, smoothstep(0.0, 0.15, f))
 		up = Vector3.UP
@@ -939,7 +944,9 @@ void fragment() {
 	float edge = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.6);
 	float fade = (1.0 - smoothstep(0.15, 1.0, along)) * smoothstep(0.0, 0.03, along);
 	float grain = 0.75 + 0.5 * n(vec2(UV.x * 40.0, UV.y * 30.0 - TIME * 0.6)) * n(vec2(UV.x * 9.0 + TIME * 0.1, UV.y * 6.0));
-	ALBEDO = tint * power * 0.16 * edge * fade * grain;
+	// nära kameran tonar käglan bort: på repet strax under lampan blev den ett massivt vitt rör
+	float near = smoothstep(2.5, 14.0, length(VERTEX));
+	ALBEDO = tint * power * 0.16 * edge * fade * grain * near;
 }
 """
 
@@ -1141,7 +1148,7 @@ func _heli_build() -> Node3D:
 	h.add_child(cab)
 	_heli_beacon = OmniLight3D.new()
 	_heli_beacon.light_color = Color(1.0, 0.1, 0.05)
-	_heli_beacon.omni_range = 7.0
+	_heli_beacon.omni_range = 3.0 # (räckvidd 7 m färgade dörrkarmen och kabinen röda vid varje blink)
 	_heli_beacon.position = Vector3(0, 1.75, 4.6)
 	h.add_child(_heli_beacon)
 	for side: int in [-1, 1]:
