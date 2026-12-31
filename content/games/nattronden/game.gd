@@ -2794,6 +2794,7 @@ func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
 	var rig: Node3D = z["node"]
 	var was_crawl := String(z["state"]) in ["crawl", "trip"]
 	z["state"] = "down"
+	z["down_at"] = _clock
 	killed += 1
 	# andrum: kameran står kvar en stund efter varje död (skytten laddar om, ser den falla)
 	_hold = maxf(_hold, float(data.get("reload_s", 2.5)))
@@ -3245,10 +3246,13 @@ func _run_steps(delta: float) -> void:
 				_radio(hu)
 		var woke := false
 		if first:
-			# någon i flocken redan skjuten (före steget, medan man stod vid fönstret): de vet redan
+			# någon i flocken redan skjuten (före steget, medan man stod vid fönstret): de vet redan. "fresh_s": bara den
+			# som dog nyss räknas (en kula som gick genom ett fönster långt innan Lena varnade väcker dem inte)
+			var fresh := float(hu.get("fresh_s", 1e9))
 			for id: Variant in _by_id:
 				for pre: Variant in hu.get("watch", []):
-					if String(id).begins_with(String(pre)) and not _alive(_by_id[id] as Dictionary):
+					var wz: Dictionary = _by_id[id]
+					if String(id).begins_with(String(pre)) and not _alive(wz) and _clock - float(wz.get("down_at", _clock)) <= fresh:
 						woke = true
 		if woke or shots > int(s["_shots"]) or killed > int(s["_killed"]):
 			_log("HUSH broken -> %s" % String(hu.get("branch", "")))
@@ -5114,6 +5118,10 @@ func _seen(from: Vector3, to: Vector3) -> bool:
 	return ok
 
 
+const REGIONS_FRESH := 3
+const REGIONS_BUDGET_US := 6000
+
+
 func regions() -> Array:
 	var t_us := Time.get_ticks_usec()
 	var out := _regions()
@@ -5138,6 +5146,8 @@ func _regions() -> Array:
 		# märker aldrig att man skjuter)
 		out.append(["helikopter", vr])
 		return out
+	var fresh := 0 # nya zombier som strålas i det här anropet (högst REGIONS_FRESH: flera på en gång gav 50 ms-hack)
+	var t0 := Time.get_ticks_usec() # och inga fler strålar när budgeten är slut (en stråle genom skolan tar ca 7 ms)
 	for i: int in zombies.size():
 		var z: Dictionary = zombies[i]
 		if not _alive(z) or not (z["node"] as Node3D).visible or not (z["node"] as Node).has_method("hit_segments"):
@@ -5154,13 +5164,16 @@ func _regions() -> Array:
 		# skymd? (en stråle per anrop, zombierna i tur och ordning: en stråle genom hela världen kostar ms)
 		if not vr.grow(40.0).has_point(cam.unproject_position(box.get_center())):
 			continue
-		if i == _vis_turn % zombies.size() or not z.has("seen"):
+		if (i == _vis_turn % zombies.size() or (not z.has("seen") and fresh < REGIONS_FRESH)) \
+				and Time.get_ticks_usec() - t0 < REGIONS_BUDGET_US:
+			if not z.has("seen"):
+				fresh += 1
 			# mitten först; en krypare har mitten nära golvet bakom bråte: syns huvudet eller ryggen räknas den också
 			var segs: Array = (z["node"] as Node).call("hit_segments")
 			var top := box.get_center() + Vector3.UP * box.size.y * 0.4
 			z["seen"] = _seen(cam.global_position, box.get_center()) or _seen(cam.global_position, (segs[0][1] as Vector3)) \
 				or _seen(cam.global_position, top)
-		if not bool(z["seen"]):
+		if not bool(z.get("seen", false)):
 			continue
 		var r := Rect2()
 		for k: int in 8:

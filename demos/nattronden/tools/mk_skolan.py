@@ -598,7 +598,8 @@ def steps():
         {"text": "LENA: Gå inte ut! Hela skolgården är fullt av dem.", "s": 4.0, "hold": 0.6,
          "voice": "lena_gata"},
         # håll tyst: flocken utanför har inte sett en. Ett skott, och de närmaste kommer in genom fönstren (STORM)
-        {"hush": {"s": 7.5, "branch": "STORM", "voice": "lena_stilla", "watch": ["torg_", "storm_"],
+        # fresh_s: en av flocken som dog före Lenas varning (en kula genom fönsterbågen vid läraren) väcker dem inte
+        {"hush": {"s": 7.5, "branch": "STORM", "voice": "lena_stilla", "watch": ["torg_", "storm_"], "fresh_s": 15.0,
                   "text": "LENA: Stilla nu... skjut inte. De har inte sett dig. Gå bort till luckan, tyst."}},
         {"turn": W(15.4, 38.7), "s": 1.2},
         {"text": "LENA: Luckan i golvet går ner i kulverten. Den går under parken, ända hit till Gallerian.", "s": 4.0, "hold": 1.0,
