@@ -911,8 +911,8 @@ func _cockpit_build(h: Node3D) -> void:
 			Vector3(rng.randf_range(-0.75, 0.75), rng.randf_range(0.17, 0.26), -2.895), lm, Vector3(-0.5, 0, 0))
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(0.45, 0.95, 0.65)
-	glow.light_energy = 0.4
-	glow.omni_range = 1.1
+	glow.light_energy = 0.75 # (projektorn 31/12: cockpit var nästan svart, bara hjälmens glans syntes)
+	glow.omni_range = 1.3
 	glow.position = Vector3(0.3, 0.2, -2.8) # framför instrumentbrädan, under taket (taket lyste grönt)
 	h.add_child(glow)
 
@@ -1123,8 +1123,8 @@ func _heli_build() -> Node3D:
 		_heli_rotor.add_child(bl)
 	var cab := OmniLight3D.new()
 	cab.light_color = Color(0.55, 0.72, 0.78)
-	cab.light_energy = 0.55
-	cab.omni_range = 3.0
+	cab.light_energy = 0.8
+	cab.omni_range = 3.4
 	cab.position = Vector3(0, 0.95, 0.2)
 	h.add_child(cab)
 	_heli_beacon = OmniLight3D.new()
