@@ -850,6 +850,7 @@ func _wound(rig: Node3D, at: Vector3, d: Vector3, size: float) -> void:
 			best = nd
 	var dc := Decal.new()
 	dc.texture_albedo = _blood_tex(1 + shots % 2)
+	dc.texture_orm = _wet_orm()
 	dc.size = Vector3(size, 0.22, size)
 	dc.cull_mask = int(rig.get("BODY_LAYER")) if rig.get("BODY_LAYER") != null else 1 << 3
 	dc.albedo_mix = 1.0
@@ -874,6 +875,7 @@ func _splat_behind(at: Vector3, d: Vector3, size: float) -> void:
 	var nrm: Vector3 = h.get("normal", -d)
 	var dc := Decal.new()
 	dc.texture_albedo = _blood_tex(0)
+	dc.texture_orm = _wet_orm()
 	var dist := at.distance_to(h["pos"] as Vector3)
 	var s := size * (0.8 + dist * 0.25)
 	dc.size = Vector3(s, 0.3, s)
@@ -898,7 +900,7 @@ func _blood_tex(k: int) -> Texture2D:
 	if _blood_texs.is_empty():
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 1931
-		for v: int in 4:
+		for v: int in 5:
 			var sz := 64
 			var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 			if v == 3:
@@ -908,6 +910,25 @@ func _blood_tex(k: int) -> Texture2D:
 						var rr3 := Vector2((float(x3) + 0.5) / float(sz) - 0.5, (float(y3) + 0.5) / float(sz) - 0.5).length() * 2.0
 						var a3 := pow(clampf(1.0 - rr3, 0.0, 1.0), 0.9) * (0.8 + 0.2 * sin(float(x3) * 0.9) * sin(float(y3) * 1.1))
 						img.set_pixel(x3, y3, Color(0.48, 0.05, 0.045, clampf(a3, 0.0, 1.0)))
+				img.generate_mipmaps()
+				_blood_texs.append(ImageTexture.create_from_image(img))
+				continue
+			if v == 4:
+				# pölen: oregelbunden kant (lober), mörk och blank i mitten, tunnare och brunare i kanten
+				var lb: Array = []
+				for i4: int in 9:
+					lb.append(rng.randf_range(0.7, 1.15))
+				for y4: int in sz:
+					for x4: int in sz:
+						var dv := Vector2((float(x4) + 0.5) / float(sz) - 0.5, (float(y4) + 0.5) / float(sz) - 0.5) * 2.0
+						var an := (atan2(dv.y, dv.x) + PI) / TAU * 9.0
+						var i0 := int(an) % 9
+						var lob := lerpf(float(lb[i0]), float(lb[(i0 + 1) % 9]), an - floorf(an))
+						var rr4 := dv.length() / (0.9 * lob)
+						var a4 := clampf((1.0 - rr4) * 7.0, 0.0, 1.0)
+						var col4 := Color(0.17, 0.012, 0.01).lerp(Color(0.3, 0.045, 0.03), clampf(rr4 * rr4, 0.0, 1.0))
+						col4.a = a4 * 0.95
+						img.set_pixel(x4, y4, col4)
 				img.generate_mipmaps()
 				_blood_texs.append(ImageTexture.create_from_image(img))
 				continue
@@ -1011,6 +1032,42 @@ func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
 	var lt := rig.get_node_or_null("ZombieLight") as OmniLight3D
 	if lt != null:
 		rig.create_tween().tween_property(lt, "light_energy", lt.light_energy * 0.35, 1.5)
+	# när kroppen ligger still: blodet breder ut sig under bålen
+	# (spelets timer: riggen slutar processa när den ligger still, och dess tweens med den)
+	get_tree().create_timer(1.6).timeout.connect(func() -> void: _pool(rig, 0.95 if zone == "head" else 0.8, 9.0))
+
+
+## Blankt (låg ytråhet): blod som ficklampan glänser i, så att det syns i mörkret.
+static var _orm_tex: Texture2D = null
+func _wet_orm() -> Texture2D:
+	if _orm_tex == null:
+		var im := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+		im.fill(Color(1.0, 0.1, 0.0, 1.0))
+		_orm_tex = ImageTexture.create_from_image(im)
+	return _orm_tex
+
+
+## En blodpöl under en död kropp (bålen där den ligger nu) som sakta breder ut sig på golvet.
+func _pool(rig: Node3D, size: float, grow_s: float) -> void:
+	if not is_instance_valid(rig) or _root == null:
+		return
+	var jd: Dictionary = rig.get("j") if rig.get("j") is Dictionary else {}
+	var c := rig.global_position
+	if jd.has("chest"):
+		c = (jd["chest"] as Node3D).global_position
+	var dc := Decal.new()
+	dc.texture_albedo = _blood_tex(4)
+	dc.texture_orm = _wet_orm()
+	dc.size = Vector3(size * 0.25, 0.6, size * 0.25)
+	dc.cull_mask = 1
+	dc.albedo_mix = 1.0
+	dc.normal_fade = 0.5
+	dc.upper_fade = 0.0
+	dc.lower_fade = 0.0
+	_root.add_child(dc)
+	dc.global_transform = Transform3D(Basis(Vector3.UP, float(_root.get_child_count()) * 2.39996), Vector3(c.x, _floor + 0.1, c.z))
+	var tw := create_tween()
+	tw.tween_property(dc, "size", Vector3(size, 0.6, size), grow_s).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 
 
 # --- spelets gång ---
@@ -2476,6 +2533,7 @@ func _corpse(cd: Dictionary) -> void:
 	rig.call("set_anim", "idle", 0.0)
 	rig.set("ragdoll", false) # (ingen fysik: den tillagda liggande posen, ingenting som kan fastna i möblerna)
 	rig.call("die", bool(cd.get("back", true)), true, Vector3.ZERO)
+	get_tree().create_timer(0.8).timeout.connect(func() -> void: _pool(rig, 1.3, 0.01))
 
 
 func _spawn(zd: Dictionary) -> Dictionary:
