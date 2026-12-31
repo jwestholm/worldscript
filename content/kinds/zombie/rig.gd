@@ -36,6 +36,16 @@ var _dead_to := {}      # liggande: lederna på golvet
 ## elva delar med leder och gränser (knän och armbågar böjs bara åt rätt håll), mot golv, väggar och möbler. När den
 ## ligger still fryses den (delarna tas bort, posen ligger kvar). ragdoll = false: den gamla glidningen till en pose.
 var ragdoll := true
+## Rörelseklippen (ADR 0010, anim/clips.json): inspelade rörelser i stället för sinuskurvor. clips = false: de gamla.
+var clips := true
+static var _clipdata: Dictionary = {}
+var _cw := {}            # klipp -> vikt (blandas mjukt)
+var _cphase := 0.0       # gång och lopp: gemensam fas 0..1
+var _ct := {}            # övriga klipp: tid (s)
+var _os := ""            # engångsklipp ovanpå (träff i bröstet/huvudet)
+var _os_t := 0.0
+const LEGS := [["l_hip", "l_knee", "l_thigh"], ["l_knee", "l_ankle", "l_shin"], ["r_hip", "r_knee", "r_thigh"], ["r_knee", "r_ankle", "r_shin"],
+	["l_shoulder", "l_elbow", "l_upper"], ["l_elbow", "l_hand", "l_fore"], ["r_shoulder", "r_elbow", "r_upper"], ["r_elbow", "r_hand", "r_fore"]]
 var _rag := {}          # led -> RigidBody3D
 var _rag_rel := {}      # led utan egen kropp -> [föräldraled med kropp, läge relativt den]
 var _rag_t := 0.0
@@ -143,6 +153,8 @@ func _sync_body() -> void:
 ## Hur mycket av farten zombien har just nu i gångcykeln (medel 1): den lunkar fram i ryck med varje steg och
 ## står nästan still när det släpande benet dras fram. Spelet flyttar zombien med farten gånger detta.
 func gait_speed() -> float:
+	if clips and float(zw["crawl"]) <= 0.5 and not _data().is_empty():
+		return 1.0 # klippen: fötterna följer farten (spelet flyttar den jämnt)
 	if float(zw["crawl"]) > 0.5:
 		# kryper i ryck: fart när en hand drar (två drag per cykel), nästan stilla när handen sträcks fram
 		var pl := 0.0
@@ -199,6 +211,8 @@ func set_anim(name: String, move_speed: float = 0.0) -> void:
 
 func stagger() -> void:
 	_hitk = 1.0
+	_os = "hit_chest" if int(_sway * 53.0) % 2 == 0 else "knock"
+	_os_t = 0.0
 
 
 ## Döden: kroppen viker sig och faller till golvet på 0,45-0,6 s (knäna först, sedan bålen), på rygg om skottet kom
@@ -254,6 +268,213 @@ func _lying_pose(back: bool) -> Dictionary:
 	pel.origin = Vector3(pel.origin.x, 0.12, pel.origin.z + (-leg * 0.92 if back else leg * 0.92))
 	out["pelvis"] = pel
 	return out
+
+
+static func _data() -> Dictionary:
+	if _clipdata.is_empty():
+		var f := FileAccess.open("res://content/kinds/zombie/anim/clips.json", FileAccess.READ)
+		if f != null:
+			var d: Variant = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				_clipdata = d
+	return _clipdata
+
+
+## Ett klipps pose vid tiden tt (s): bildrutorna blandas.
+func _clip_at(name: String, tt: float) -> Dictionary:
+	var c: Dictionary = (_data()["clips"] as Dictionary)[name]
+	var fr: Array = c["frames"]
+	var fps := float(_data().get("fps", 30))
+	var x := tt * fps
+	var n := fr.size()
+	var i0 := 0
+	var f := 0.0
+	if bool(c["loop"]):
+		x = fposmod(x, float(n))
+		i0 = int(x)
+		f = x - i0
+	else:
+		x = clampf(x, 0.0, float(n - 1))
+		i0 = mini(int(x), n - 1)
+		f = x - i0
+	var a: Dictionary = fr[i0]
+	var b: Dictionary = fr[(i0 + 1) % n] if bool(c["loop"]) else fr[mini(i0 + 1, n - 1)]
+	return _mix(a, b, f)
+
+
+static func _v3(a: Array) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2]))
+
+
+static func _q(a: Array) -> Quaternion:
+	return Quaternion(float(a[0]), float(a[1]), float(a[2]), float(a[3]))
+
+
+## Två poser blandade (f = 0: a, 1: b): läget rakt, vridningarna slerp, riktningarna normerade.
+func _mix(a: Dictionary, b: Dictionary, f: float) -> Dictionary:
+	var out := {}
+	for k: String in a:
+		var va: Variant = a[k]
+		var vb: Variant = b[k]
+		if va is Array:
+			if (va as Array).size() == 4:
+				out[k] = _q(va).slerp(_q(vb), f)
+			elif k == "p":
+				out[k] = _v3(va).lerp(_v3(vb), f)
+			else:
+				out[k] = _v3(va).lerp(_v3(vb), f).normalized()
+		elif va is Quaternion:
+			out[k] = (va as Quaternion).slerp(vb as Quaternion, f)
+		elif k == "p":
+			out[k] = (va as Vector3).lerp(vb as Vector3, f)
+		else:
+			out[k] = (va as Vector3).lerp(vb as Vector3, f).normalized()
+	return out
+
+
+## Vilka klipp som gäller nu (vikter mot målet) och deras pose, blandad; sedan lederna ur posen, och den blandas med
+## den procedurella posen (krypandet, liggandet) efter cw.
+func _clip_pose(delta: float, cw: float) -> void:
+	var want := {}
+	match zanim:
+		"shamble":
+			var run := clampf(_rage_w, 0.0, 1.0)
+			want = {"walk": 1.0 - run, "jog": run}
+		"grab":
+			want = {"scratch": 1.0}
+		"crouch":
+			want = {"crouch": 1.0}
+		_:
+			want = {"idle": 1.0}
+	var k := 1.0 - exp(-7.0 * delta)
+	for nm: String in want.keys() + _cw.keys():
+		_cw[nm] = lerpf(float(_cw.get(nm, 0.0)), float(want.get(nm, 0.0)), k)
+	var cd: Dictionary = _data()["clips"]
+	# gång och lopp i samma fas, takten efter farten (spelets set_anim ger farten x 1,6)
+	var v := speed / 1.6
+	var ph := _sway # bålhöjd ~ 0,95 m
+	var hp := maxf(0.5, (_rest["pelvis"] as Transform3D).origin.y)
+	var rate := 0.0
+	var wsum := 0.0
+	for nm: String in ["walk", "jog"]:
+		var wv := float(_cw.get(nm, 0.0))
+		if wv > 0.001:
+			var c: Dictionary = cd[nm]
+			var natural := float(c["speed"]) * hp # m/s när klippet spelas i sin takt
+			rate += wv * clampf(v / maxf(natural, 0.05), 0.35, 2.2) / float(c["dur"])
+			wsum += wv
+	if wsum > 0.001:
+		_cphase = fposmod(_cphase + delta * rate / wsum * minf(wsum, 1.0) + delta * (1.0 - minf(wsum, 1.0)) * 0.0, 1.0)
+	var pose := {}
+	var acc := 0.0
+	for nm: String in _cw:
+		var wv := float(_cw[nm])
+		if wv < 0.002 or not cd.has(nm):
+			continue
+		var c: Dictionary = cd[nm]
+		var tt := 0.0
+		if nm in ["walk", "jog"]:
+			tt = _cphase * float(c["dur"])
+		else:
+			_ct[nm] = float(_ct.get(nm, fposmod(ph * 3.1, float(c["dur"])))) + delta
+			tt = float(_ct[nm])
+		var cp := _clip_at(nm, tt)
+		pose = cp if acc <= 0.0 else _mix(pose, cp, wv / (acc + wv))
+		acc += wv
+	if pose.is_empty():
+		return
+	# rusningen: benen ur loppet, men armarna sträcks fram mot bytet (inte som en joggare) och bålen lutar fram
+	var rw := float(_cw.get("jog", 0.0))
+	if rw > 0.01:
+		var sw := sin(_cphase * TAU)
+		for sd: Array in [["l", 1.0], ["r", -1.0]]:
+			var sg := float(sd[1])
+			var bob := sw * sg * 0.18
+			var up := Vector3(sg * 0.12, -0.1 + bob, 1.0).normalized()
+			var fo := Vector3(sg * 0.02, 0.06 + bob * 0.5, 1.0).normalized()
+			var hd := Vector3(-sg * 0.1, -0.25, 1.0).normalized()
+			var nm := String(sd[0])
+			pose[nm + "_upper"] = (pose[nm + "_upper"] as Vector3).slerp(up, rw)
+			pose[nm + "_fore"] = (pose[nm + "_fore"] as Vector3).slerp(fo, rw)
+			pose[nm + "_hand"] = (pose[nm + "_hand"] as Vector3).slerp(hd, rw)
+		pose["chest"] = (pose["chest"] as Quaternion) * Quaternion(Vector3.RIGHT, 0.25 * rw)
+		pose["head"] = (pose["head"] as Quaternion) * Quaternion(Vector3.RIGHT, -0.2 * rw)
+	if _os != "" and cd.has(_os):
+		# träffen: ett kort klipp ovanpå, in och ut mjukt
+		_os_t += delta
+		var oc: Dictionary = cd[_os]
+		var od := float(oc["dur"])
+		if _os_t >= od:
+			_os = ""
+		else:
+			var ow := 0.75 * minf(1.0, minf(_os_t / 0.08, (od - _os_t) / 0.15))
+			pose = _mix(pose, _clip_at(_os, _os_t), clampf(ow, 0.0, 1.0))
+	_apply_pose(pose, cw, hp, cd)
+
+
+## Posen -> lederna. Bål, bröst, nacke och huvud: vridningen i karaktärens rum. Lemmarna: leden vrids så att dess
+## segment pekar dit klippets segment pekar (kortaste vridningen från föräldern), händer och fötter likaså.
+func _apply_pose(pose: Dictionary, cw: float, hp: float, cd: Dictionary) -> void:
+	var gb := {} # led -> basis i riggens rum
+	var tgt := {} # led -> lokal transform
+	var pr: Transform3D = _rest["pelvis"]
+	var gp := Basis(pose["pelvis"] as Quaternion)
+	gb["pelvis"] = gp
+	tgt["pelvis"] = Transform3D(gp, pr.origin + (pose["p"] as Vector3) * hp)
+	for pair: Array in [["chest", "pelvis"], ["neck", "chest"], ["head", "neck"]]:
+		var n := String(pair[0])
+		var g := Basis(pose[n] as Quaternion)
+		gb[n] = g
+		tgt[n] = Transform3D((gb[String(pair[1])] as Basis).inverse() * g, (_rest[n] as Transform3D).origin)
+	for leg: Array in LEGS:
+		var n := String(leg[0])
+		var par := String(PARENT[n])
+		var b0: Basis = gb[par]
+		var d0 := (_rest[String(leg[1])] as Transform3D).origin.normalized()
+		var g := _aim(b0, b0 * d0, pose[String(leg[2])] as Vector3)
+		gb[n] = g
+		tgt[n] = Transform3D(b0.inverse() * g, (_rest[n] as Transform3D).origin)
+	var rest_d: Dictionary = (cd["walk"] as Dictionary).get("rest", {})
+	for e: Array in [["l_hand", "l_elbow", "l_hand", Vector3(0, -1, 0)], ["r_hand", "r_elbow", "r_hand", Vector3(0, -1, 0)],
+			["l_ankle", "l_knee", "l_foot", null], ["r_ankle", "r_knee", "r_foot", null]]:
+		var n := String(e[0])
+		if not j.has(n):
+			continue
+		var b0: Basis = gb[String(e[1])]
+		var d0: Vector3 = e[3] if e[3] != null else _v3(rest_d.get(String(e[2]), [0, -0.45, 0.89])).normalized()
+		var g := _aim(b0, b0 * d0, pose[String(e[2])] as Vector3)
+		gb[n] = g
+		tgt[n] = Transform3D(b0.inverse() * g, (_rest[n] as Transform3D).origin)
+	for n: String in tgt:
+		var nd: Node3D = j[n]
+		var t2: Transform3D = tgt[n]
+		if cw > 0.005:
+			var cur := nd.transform
+			t2 = Transform3D(t2.basis.orthonormalized().slerp(cur.basis.orthonormalized(), cw), t2.origin.lerp(cur.origin, cw))
+		nd.transform = t2
+	# ovanpå: ryck i huvudet, blicken mot spelaren, knuffen bakåt av en träff
+	var hd: Node3D = j["head"]
+	hd.rotation.z += _tw.x * (1.0 - cw)
+	hd.rotation.y += _tw.y * (1.0 - cw)
+	if look_target != null and is_inside_tree():
+		var lp: Vector3 = to_local(look_target)
+		var yaw := clampf(atan2(lp.x, lp.z), -1.0, 1.0)
+		hd.rotation.y += yaw * 0.6 * (1.0 - cw)
+		(j["chest"] as Node3D).rotation.y += yaw * 0.2 * (1.0 - cw)
+	(j["pelvis"] as Node3D).position.z -= 0.15 * _hitk * (1.0 - cw)
+
+
+## Basis b0 vriden (kortaste vägen) så att riktningen from blir to.
+static func _aim(b0: Basis, from: Vector3, to: Vector3) -> Basis:
+	var a := from.normalized()
+	var c := to.normalized()
+	var d := a.dot(c)
+	if d > 0.99999:
+		return b0
+	if d < -0.9999:
+		var ax := a.cross(Vector3.RIGHT if absf(a.x) < 0.9 else Vector3.UP).normalized()
+		return Basis(ax, PI) * b0
+	return Basis(Quaternion(a, c)) * b0
 
 
 ## Leden i världen just nu.
@@ -556,4 +777,6 @@ func _process(delta: float) -> void:
 		(j["pelvis"] as Node3D).rotation.z += -roll * 0.4 * cw
 		(j["head"] as Node3D).rotation.z += -roll * 0.6 * cw
 		(j["head"] as Node3D).rotation.x += absf(roll) * 0.8 * cw # rycker upp med varje drag
+	if clips and cw < 0.995 and not _data().is_empty():
+		_clip_pose(delta, cw)
 	_sync_body()
