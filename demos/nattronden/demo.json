@@ -92,6 +92,15 @@
     "voice": "lena_01"
    },
    {
+    "cry": "kv_emma",
+    "at": [
+     38.0,
+     56.0
+    ],
+    "unit_m": 25,
+    "db": 2
+   },
+   {
     "go": [
      [
       23.6,
@@ -270,6 +279,15 @@
     ]
    },
    {
+    "cry": "kv_hjalp",
+    "at": [
+     38.0,
+     56.0
+    ],
+    "unit_m": 25,
+    "db": 2
+   },
+   {
     "go": [
      [
       61.0,
@@ -350,6 +368,18 @@
      47.0,
      51.0
     ]
+   },
+   {
+    "cry": "kv_skrik",
+    "at": [
+     38.0,
+     56.0
+    ],
+    "unit_m": 25,
+    "db": 2
+   },
+   {
+    "wait": 3.4
    },
    {
     "scare": "horde",
@@ -1041,6 +1071,18 @@
      "voice": "lena_skap"
     },
     {
+     "cry": "man_dorr",
+     "at": [
+      47.4,
+      46.6
+     ],
+     "unit_m": 8,
+     "db": 0
+    },
+    {
+     "wait": 2.5
+    },
+    {
      "go": [
       [
        46.5,
@@ -1490,6 +1532,15 @@
       "mps": 0.9
      },
      {
+      "cry": "man_eko",
+      "at": [
+       57.0,
+       32.0
+      ],
+      "unit_m": 25,
+      "db": 2
+     },
+     {
       "encounter": [
        {
         "at": [
@@ -1588,6 +1639,18 @@
       ]
      },
      {
+      "text": "OKÄND (radion): ...hör någon mig? Vi är fyra, vi sitter fast i källaren under kyrkan... de är vid dörren—",
+      "s": 6.0,
+      "hold": 0.6,
+      "voice": "man_radio"
+     },
+     {
+      "text": "LENA: Vem... vem var det där? Hallå? ...Han är borta.",
+      "s": 3.5,
+      "hold": 1.0,
+      "voice": "lena_vem"
+     },
+     {
       "turn": [
        46.0,
        27.8
@@ -1609,6 +1672,15 @@
        "voice": "lena_kval",
        "text": "LENA: Höger är den smala gången. Vänster går runt. Båda kommer till trappan."
       }
+     },
+     {
+      "cry": "man_slapp",
+      "at": [
+       40.0,
+       24.0
+      ],
+      "unit_m": 25,
+      "db": 2
      },
      {
       "turn": [
@@ -2102,6 +2174,31 @@
       ]
      },
      {
+      "scare": "knock",
+      "at": [
+       19.4,
+       24.0
+      ],
+      "y": 1.3,
+      "times": [
+       0.0,
+       0.3,
+       0.6,
+       1.5,
+       1.8,
+       2.1
+      ]
+     },
+     {
+      "cry": "man_ber",
+      "at": [
+       19.4,
+       24.0
+      ],
+      "unit_m": 10,
+      "db": 2
+     },
+     {
       "wait": 1.5
      },
      {
@@ -2244,6 +2341,15 @@
       "s": 1.2
      },
      {
+      "cry": "kv_telefon",
+      "at": [
+       48.0,
+       26.0
+      ],
+      "unit_m": 8,
+      "db": 0
+     },
+     {
       "go": [
        [
         45.0,
@@ -2308,6 +2414,15 @@
       ]
      },
      {
+      "cry": "man_spring",
+      "at": [
+       72.0,
+       16.0
+      ],
+      "unit_m": 25,
+      "db": 2
+     },
+     {
       "turn": [
        65.0,
        29.0
@@ -2359,6 +2474,18 @@
        24.0
       ],
       "s": 1.0
+     },
+     {
+      "text": "OKÄND (radion): ...är det någon kvar? Vi har barn med oss, vi är uppe på taket på parkeringshuset vid—",
+      "s": 6.0,
+      "hold": 0.6,
+      "voice": "kv_radio"
+     },
+     {
+      "text": "LENA: Jag kan inte hjälpa dem... jag kan inte. Fortsätt.",
+      "s": 3.0,
+      "hold": 0.8,
+      "voice": "lena_kan_inte"
      },
      {
       "choose": {

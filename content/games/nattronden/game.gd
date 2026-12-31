@@ -290,6 +290,35 @@ func _radio(s: Dictionary) -> float:
 	return said
 
 
+## Röster i världen (banans steg {"cry": röst-id, "at": [x, z] eller [x, y, z], "db": 0}): någon ropar långt bort,
+## skriker, viskar eller gråter bakom en dörr. Avståndet, rummet och dörren finns redan i ljudet (wav i voice_dir),
+## platsen ger bara riktningen. Steget väntar inte.
+func _cry(s: Dictionary) -> void:
+	var dir := String(data.get("voice_dir", ""))
+	var path := dir.path_join(String(s["cry"]) + ".wav")
+	if dir == "" or not FileAccess.file_exists(path) or _root == null:
+		return
+	var st := AudioStreamWAV.load_from_buffer(FileAccess.get_file_as_bytes(path))
+	if st == null:
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.name = "Cry"
+	p.stream = st
+	if AudioServer.get_bus_index("WS_World") >= 0:
+		p.bus = "WS_World"
+	p.volume_db = float(s.get("db", 0.0))
+	p.unit_size = float(s.get("unit_m", 12.0))
+	p.max_distance = 90.0
+	p.attenuation_filter_db = 0.0
+	_root.add_child(p)
+	var a: Array = s["at"]
+	p.global_position = Vector3(float(a[0]), _floor + 1.5, float(a[1])) if a.size() == 2 \
+		else Vector3(float(a[0]), float(a[1]), float(a[2]))
+	p.play()
+	p.finished.connect(p.queue_free)
+	_log("CRY %s" % String(s["cry"]))
+
+
 ## Lenas reaktioner (banans "cues": {first_seen, first_charge, first_kill, grabbed: {text, voice, urgent}}): var och
 ## en en gång per bana. De väntar tills radion är tyst (högst 5 s, sedan är de för sena), "urgent" avbryter.
 func _cue(name: String) -> void:
@@ -1515,6 +1544,9 @@ func _run_steps(delta: float) -> void:
 			s["_said"] = _radio(s)
 		if _step_t >= maxf(float(s.get("hold", 0.0)), float(s.get("_said", 0.0)) + 0.3):
 			_next()
+	elif s.has("cry"):
+		_cry(s)
+		_next()
 	elif s.has("scare"):
 		if first:
 			_scare(s)

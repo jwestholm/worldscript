@@ -173,6 +173,8 @@ def steps():
         {"go": P([(1.5, 1.5), (5.5, 1.5)]), "mps": 0.8},
         {"scare": "lights_out", "at": W(1.0, 0.7), "s": 0.8},
         {"go": P([(5.5, 1.5), (8.5, 1.5)]), "mps": 0.9},
+        # någon annan är här nere: ropar långt bort i tunnlarna (31/12, ElevenLabs)
+        {"cry": "man_eko", "at": W(37, 12), "unit_m": 25, "db": 2},
         # fastighetsskötaren hukar i en rörnisch längst bort i gången
         {"encounter": [{"at": W(20.0, 0.55), "face": W(19, 1.5), "path": P([(19.6, 1.5), (16.0, 1.5)]), "role": "vaktmastare",
                         "start": "crouch", "time_s": 7}]},
@@ -184,12 +186,18 @@ def steps():
         {"wait": 0.8},
         {"encounter": [{"at": W(19.8, 6.6), "face": W(21, 3), "burst": W(20.2, 6.1), "start": "burst", "role": "personal",
                         "time_s": 6, "warn": False}]},
+        # någon annan bryter in på kanalen och tystnar mitt i (31/12, ElevenLabs)
+        {"text": "OKÄND (radion): ...hör någon mig? Vi är fyra, vi sitter fast i källaren under kyrkan... de är vid dörren—",
+         "s": 6.0, "hold": 0.6, "voice": "man_radio"},
+        {"text": "LENA: Vem... vem var det där? Hallå? ...Han är borta.", "s": 3.5, "hold": 1.0, "voice": "lena_vem"},
         # snett mellan gångarna: den smala (A) går åt höger, runt (B) rakt fram till vänster (31/12: sidorna var
         # omkastade, man lutade höger och gick åt andra hållet)
         {"turn": W(26.0, 7.8), "s": 1.0},
         {"choose": {"left": {"label": "Runt", "branch": "B"}, "right": {"label": "Smala gången", "branch": "A"},
                     "default": "right", "s": 9, "voice": "lena_kval",
                     "text": "LENA: Höger är den smala gången. Vänster går runt. Båda kommer till trappan."}},
+        # mannen som ropade i tunnlarna: bakom en, vid pumprummet
+        {"cry": "man_slapp", "at": W(20, 4), "unit_m": 25, "db": 2},
         # korsningen före trappan
         {"turn": W(42.2, 22.6), "s": 1.0},
         # kryparen ligger i korsningens hörn (syns snett framför, tre meter bort) och släpar sig fram

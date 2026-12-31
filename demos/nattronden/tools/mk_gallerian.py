@@ -200,6 +200,9 @@ def steps():
         {"text": "LENA: Nu har jag bild igen. Rakt in genom lagret.", "s": 3.5, "hold": 1.0,
          "voice": "lena_g1"},
         {"go": P([(1.5, 4.0), (6.0, 4.0), (11.6, 4.0)]), "mps": 0.9, "look": W(22, 4)},
+        # bakom en, vid lastkajens dörr: någon bankar och ber att få komma in (31/12, ElevenLabs). Dörren är låst.
+        {"scare": "knock", "at": W(-0.6, 4.0), "y": 1.3, "times": [0.0, 0.3, 0.6, 1.5, 1.8, 2.1]},
+        {"cry": "man_ber", "at": W(-0.6, 4.0), "unit_m": 10, "db": 2},
         # en kund går omkring längst bort i lagret, vid tvärgången; den vänder sig mot dig och kommer längs gången
         {"wait": 1.5},
         {"encounter": [{"at": W(20.8, 2.0), "face": W(20.8, 6.0), "path": P([(20.6, 4.0), (13.5, 4.0)]),
@@ -215,6 +218,8 @@ def steps():
         {"text": "HÖGTALARNA: ...Kära kunder. Gallerian stänger om femton minuter. Välkommen åter...", "s": 5.5, "hold": 1.0,
          "voice": "upprop_03", "alt": [{"flag": "power_out", "skip": True}]},   # ingen ström: högtalarna tiger
         {"scare": "flicker", "at": W(30, 4), "s": 1.2},
+        # bakom en dörr i servicegången: en kvinna som gömt sig ringer sin mamma (31/12, ElevenLabs)
+        {"cry": "kv_telefon", "at": W(28.0, 6.0), "unit_m": 8, "db": 0},
         {"go": P([(25.0, 4.0), (29.0, 4.0), (31.0, 4.0), (33.2, 4.0)]), "mps": 0.9, "look": W(44, 4)},
         # torget: två som går omkring långt bort; de vänder sig mot dig och kommer, en i taget
         {"text": "LENA: Jag ser fler på skärmarna, de kommer ut ur butikerna. Dörren på andra sidan ljusgården, där sitter jag.", "s": 6.0, "hold": 0.8,
@@ -223,12 +228,18 @@ def steps():
                   "text": "LENA: Jag hör dem därute, de kommer ut ur butikerna. Dörren på andra sidan ljusgården, där sitter jag."}]},
         {"encounter": [{"at": W(45.0, -2.0), "face": W(33, 4), "path": P([(40.0, 1.0), (35.0, 3.6)]), "role": "vaktmastare",
                         "time_s": 8}]},
+        # någon springer för livet längre bort i gallerian
+        {"cry": "man_spring", "at": W(52, -4), "unit_m": 25, "db": 2},
         {"turn": W(45, 9), "s": 1.0},
         # den andra sitter på huk och äter av någon vid fontänen; reser sig och vrålar när den ser dig
         {"encounter": [{"at": W(46.5, 8.5), "face": W(33, 4), "path": P([(40.0, 8.0), (35.0, 4.6)]), "role": "kund",
                         "start": "feed", "time_s": 8,
                         "victim": {"at": W(45.0, 8.2), "face": W(44.0, 8.0), "role": "personal", "back": True}}]},
         {"turn": W(44, 4), "s": 1.0},
+        # en främmande kvinna på kanalen, avbruten; Lena kan inget göra
+        {"text": "OKÄND (radion): ...är det någon kvar? Vi har barn med oss, vi är uppe på taket på parkeringshuset vid—",
+         "s": 6.0, "hold": 0.6, "voice": "kv_radio"},
+        {"text": "LENA: Jag kan inte hjälpa dem... jag kan inte. Fortsätt.", "s": 3.0, "hold": 0.8, "voice": "lena_kan_inte"},
         {"choose": {"left": {"label": "Längs butikerna", "branch": "A"}, "right": {"label": "Rakt över", "branch": "B"},
                     "default": "right", "s": 8, "voice": "lena_gval",
                     "text": "LENA: Vänster längs butikerna. Höger rakt över ljusgården."}},

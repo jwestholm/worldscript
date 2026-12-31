@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """NATTRONDEN: radiomeddelandena som ljud (ADR 0009).
 
+Sedan 31/12 kommer rösterna i spelet från ElevenLabs (ADR 0011, mk_el_audio.py). Det här verktyget och dess gamla filer
+(audio/chatterbox/) är reserven: det skriver bara repliker som saknas i audio/ (eller --only/--force).
+
 Varje steg i banan med "voice" (mk_skolan.py) läses upp på svenska och görs om till en sprakande
 kommunikationsradio: bandpass 300-3400 Hz, lätt mättad förstärkare, brus och knaster, brus före och klick efter (squelch).
 Skriver demos/nattronden/audio/<voice>.wav (16 bit mono, 11025 Hz).

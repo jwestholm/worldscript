@@ -317,6 +317,8 @@ def steps():
         {"go": P([(0.8, 17), (3.6, 17)]), "mps": 0.9},
         {"text": "LENA (radion): Larmet gick i köket vid matsalen. Jag följer dig på kamerorna. Gå in.", "s": 4.0, "hold": 2.0,
          "voice": "lena_01"},
+        # en mamma ropar efter sin dotter långt inne i skolan (31/12, ElevenLabs): rösterna berättar, ingen text
+        {"cry": "kv_emma", "at": W(18, 36), "unit_m": 25, "db": 2},
         {"go": P([(3.6, 17), (8.6, 17)])},
         {"scare": "push", "at": W(8.6, 12.4), "to": W(8.6, 14.5), "energy": 80, "impulse": 9, "y": 1.2},
         {"turn": W(8.6, 12.5), "s": 0.6},
@@ -335,6 +337,7 @@ def steps():
                         "role": "larare", "start": "feed", "time_s": 8,
                         "victim": {"at": W(36.5, 21.95), "face": W(35.5, 21.95), "role": "personal", "back": True}}]},
         {"go": P([(35.5, 19.3), (37.8, 19.05), (40.6, 19.05)]), "look": W(41, 30)},
+        {"cry": "kv_hjalp", "at": W(18, 36), "unit_m": 25, "db": 2},
         {"go": P([(41, 21), (41, 23.6)])},
         {"scare": "lights_out", "at": W(41, 27), "s": 1.0},
         {"wait": 1.0},
@@ -343,6 +346,9 @@ def steps():
         {"encounter": [{"at": W(41, 32.6), "role": "personal", "start": "crawl", "time_s": 9}]},
         {"go": P([(41, 27), (41, 31)]), "look": W(30, 31)},
         {"go": P([(39.8, 31), (36.5, 31.8)]), "look": W(27, 31)},
+        # mamman igen, närmare: hon skriker och tystnar tvärt. Sedan är det tyst tills entrédörren slår upp
+        {"cry": "kv_skrik", "at": W(18, 36), "unit_m": 25, "db": 2},
+        {"wait": 3.4},
         # bakom en: entrédörren slår upp och många kommer in (de följde efter)
         {"scare": "horde", "at": W(1.5, 17), "points": [W(0.8, 16), W(2.0, 17.5), W(1.0, 18.5)], "n": 5, "db": -9.0},
         {"text": "LENA: Skynda dig! De har kommit in i skolan efter dig, entrén står öppen.", "s": 3.5, "hold": 1.0,
@@ -423,6 +429,9 @@ def branches():
             {"scare": "push", "at": W(26.8, 25.6), "to": W(26.8, 24.0), "energy": 70, "impulse": 8, "y": 1.4},
             {"wait": 2.2},
             {"text": "LENA: Vad var det? Var försiktig, det rör sig där inne.", "s": 2.0, "hold": 1.0, "voice": "lena_skap"},
+            # någon har gömt sig i förrådet och viskar genom dörren
+            {"cry": "man_dorr", "at": W(27.4, 26.6), "unit_m": 8, "db": 0},
+            {"wait": 2.5},
             {"go": P([(26.5, 21.2), (29.4, 21.0), (31.6, 19.6)])},
         ],
         "B": [  # Skåpkorridoren: vaktmästaren

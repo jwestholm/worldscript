@@ -10,6 +10,8 @@ från ett annat rum eller som en viskning bakom en dörr. Allt är deterministis
   far        ett rop från ett annat rum: dovt (lågpass), mycket rumsklang, svagare, tystnad efteråt
   door       bakom en stängd dörr: mycket dovt, kort klang från ett litet rum
   room       samma rum som en, lite klang (en sal, en korridor)
+  pa         högtalarutrop i en stor hall (galleria, aula): smal högtalare, lång klang
+  glitch     utropet hackar: korta bitar upprepas och tappas (strömmen svajar)
 
 Kör fristående: python3 tools/audio_fx.py in.mp3 ut.wav radio far ...
 """
@@ -156,7 +158,35 @@ def room(a: np.ndarray, sr: int, seed: int = 0) -> np.ndarray:
     return normalize(v, 0.85)
 
 
-FX = {"radio": radio, "radio_tal": radio_tal, "cut": cut, "far": far, "door": door, "room": room}
+def pa(a: np.ndarray, sr: int, seed: int = 0) -> np.ndarray:
+    v = band(normalize(a), sr, 220.0, 5200.0, 3)
+    v = np.tanh(v * 1.6) / np.tanh(1.6)
+    v = reverb(v, sr, 2.4, 0.5, seed, predelay=0.06, damp_hz=3500.0)
+    return normalize(np.concatenate([silence(0.3, sr), v]), 0.8)
+
+
+def glitch(a: np.ndarray, sr: int, seed: int = 0) -> np.ndarray:
+    """Hackar: bitar om 60-180 ms upprepas, tystnar eller faller i tonhöjd, oftare mot slutet."""
+    rng = np.random.default_rng(seed + 31)
+    out = []
+    i = 0
+    while i < len(a):
+        n = int(sr * rng.uniform(0.06, 0.18))
+        seg = a[i:i + n]
+        r = rng.random() * (0.5 + 0.5 * i / len(a))
+        if r > 0.82:
+            out += [seg, seg, seg[: len(seg) // 2]]   # fastnar
+        elif r > 0.7:
+            out.append(np.zeros(len(seg)))           # tappar
+        elif r > 0.62:
+            out.append(np.interp(np.arange(0, len(seg), 0.8), np.arange(len(seg)), seg))  # sjunker (strömmen)
+        else:
+            out.append(seg)
+        i += n
+    return normalize(np.concatenate(out), 0.8)
+
+
+FX = {"pa": pa, "glitch": glitch, "radio": radio, "radio_tal": radio_tal, "cut": cut, "far": far, "door": door, "room": room}
 
 
 def apply(a: np.ndarray, chain: list[str], sr: int = SR, seed: int = 0) -> np.ndarray:

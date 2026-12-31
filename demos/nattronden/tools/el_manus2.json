@@ -1,0 +1,651 @@
+{
+ "_om": "NATTRONDEN omgång 2 (31/12 kväll): hela manuset med egendesignade röster (Voice Design, eleven_ttv_v3) och eleven_v3. Naturligt och rädd, inte berättarröst: flämtningar, stakningar, upprepningar, pauser; inget [whispers] (lät sensuellt). Lenas ord och vägbeskrivningar som i spelet (undertexten står kvar).",
+ "model": "eleven_v3",
+ "language": "sv",
+ "format": "mp3_44100_128",
+ "settings": {
+  "stability": 0.5,
+  "similarity_boost": 0.75
+ },
+ "voices": {
+  "lena": {
+   "voice_id": "bPAhWjKygLlrI819VTnR",
+   "name": "NATTRONDEN Lena (Voice Design, förslag 3)",
+   "roll": "Lena i vaktrummet, på walkie-talkie: vanlig, rädd, inte berättarröst",
+   "generated_from": "eleven_ttv_v3"
+  },
+  "man": {
+   "voice_id": "ygIfasgFoHKrNXPquTks",
+   "name": "NATTRONDEN Man (Voice Design, förslag 3)",
+   "roll": "en ung man som gömmer sig, får panik, anropar på radion",
+   "generated_from": "eleven_ttv_v3"
+  },
+  "kvinna": {
+   "voice_id": "KkBgzrY0o0BylcDlfBIy",
+   "name": "NATTRONDEN Kvinna (Voice Design, förslag 3)",
+   "roll": "en mamma som letar efter Emma, skriker, gråter",
+   "generated_from": "eleven_ttv_v3"
+  },
+  "utrop": {
+   "voice_id": "4Ct5uMEndw4cJ7q0Jx0l",
+   "name": "Elin - Neutral and Clear",
+   "roll": "Gallerians högtalarutrop (ska låta inövat och lugnt)"
+  }
+ },
+ "lines": [
+  {
+   "id": "lena_01",
+   "voice": "lena",
+   "seed": 400,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[nervous] Okej... larmet gick i köket. Vid matsalen. [exhales] Jag följer dig på kamerorna, ja? Gå in."
+  },
+  {
+   "id": "lena_val",
+   "voice": "lena",
+   "seed": 401,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[tense] Vänster är skåpkorridoren... höger är lärarrummet. Båda... båda leder mot matsalen."
+  },
+  {
+   "id": "lena_02",
+   "voice": "lena",
+   "seed": 402,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[startled] Va— bilden försvann... [anxious] Jag är kvar! Jag är kvar, hör du mig?"
+  },
+  {
+   "id": "lena_02_morkt",
+   "voice": "lena",
+   "seed": 403,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[anxious] Jag har... fortfarande ingen bild. [scared] Är du kvar? Hallå... hör du mig?"
+  },
+  {
+   "id": "lena_skynda",
+   "voice": "lena",
+   "seed": 404,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[panicked] Skynda dig! [gasps] De har kommit in i skolan, de... de följer efter dig! Entrén står öppen!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_kok",
+   "voice": "lena",
+   "seed": 405,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[tense] Genom matsalen... köket ligger längst in. Längst in!"
+  },
+  {
+   "id": "lena_gata",
+   "voice": "lena",
+   "seed": 406,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[shouts] Nej, gå inte ut! [scared] Hela torget är... det är fullt av dem.",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_stilla",
+   "voice": "lena",
+   "seed": 407,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[hushed, terrified] Stilla... stilla nu. Skjut inte. [shaky breath] De har inte sett dig. Gå bort till luckan... tyst."
+  },
+  {
+   "id": "lena_kulvert",
+   "voice": "lena",
+   "seed": 408,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[low, tense] Luckan i golvet... den går ner i kulverten. Under torget. [exhales] Ända hit, till Gallerian."
+  },
+  {
+   "id": "lena_ner",
+   "voice": "lena",
+   "seed": 409,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[urgent] Ner där! Nu! [breathless] Jag är kvar på radion, jag är kvar...",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_fonster",
+   "voice": "lena",
+   "seed": 410,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[gasps] Nej! Nej, de hörde dig... [panicked] de kommer genom fönstren!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_skap",
+   "voice": "lena",
+   "seed": 411,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[startled] Vad var det? [hushed, scared] Var försiktig... det rör sig där inne."
+  },
+  {
+   "id": "lena_tyst",
+   "voice": "lena",
+   "seed": 412,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "Hallå? [panicked] Hallå?! Svara! [voice breaking] Hör du mig?",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_k1",
+   "voice": "lena",
+   "seed": 413,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[nervous] Jag har ingen bild där nere... ingenting. Håll dig vid rören. Och se upp med huvudet."
+  },
+  {
+   "id": "lena_k1b",
+   "voice": "lena",
+   "seed": 414,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[tense] Hör du slagen i röret? Det... det är jag som slår. Gå mot ljudet."
+  },
+  {
+   "id": "lena_k_ocksa",
+   "voice": "lena",
+   "seed": 415,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[scared] De är där nere också... [gulps] Fortsätt. Fortsätt mot slagen."
+  },
+  {
+   "id": "lena_kval",
+   "voice": "lena",
+   "seed": 416,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[tense] Höger är den smala gången... vänster går runt. Båda kommer till trappan."
+  },
+  {
+   "id": "lena_k2",
+   "voice": "lena",
+   "seed": 417,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[relieved, breathless] Där framme! Där är trappan upp till lastkajen."
+  },
+  {
+   "id": "lena_k_intejag",
+   "voice": "lena",
+   "seed": 418,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[scared, quiet] Det där... det där var inte jag. Jag har inte slagit på en stund. [panicked] Upp! Fort!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_g1",
+   "voice": "lena",
+   "seed": 419,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[relieved] Nu... nu har jag bild igen. [exhales] Rakt in. Genom lagret."
+  },
+  {
+   "id": "lena_g2",
+   "voice": "lena",
+   "seed": 420,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[scared] Jag ser fler på skärmarna... de kommer ut ur butikerna. [urgent] Dörren på andra sidan ljusgården, där sitter jag!"
+  },
+  {
+   "id": "lena_g2_morkt",
+   "voice": "lena",
+   "seed": 421,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[hushed, terrified] Jag hör dem därute... de kommer ut ur butikerna. Dörren på andra sidan ljusgården... där sitter jag."
+  },
+  {
+   "id": "lena_gval",
+   "voice": "lena",
+   "seed": 422,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[tense] Vänster, längs butikerna... höger, rakt över ljusgården."
+  },
+  {
+   "id": "lena_g3",
+   "voice": "lena",
+   "seed": 423,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[desperate] Nu ser jag dig! Dörren är öppen, kom in! Fort, fort!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_g3_morkt",
+   "voice": "lena",
+   "seed": 424,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[desperate] Jag hör dig! Jag hör dig! Dörren är öppen, kom in, fort!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_strom_skola",
+   "voice": "lena",
+   "seed": 425,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[startled] Vad hände? [gasps] Allt blev svart på skärmarna... [scared] jag ser dig inte längre. Använd ficklampan!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_strom_kulvert",
+   "voice": "lena",
+   "seed": 426,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[startled] Vad var det som small?! [anxious] Är ljuset borta där nere? Håll ficklampan framför dig... håll den framför dig."
+  },
+  {
+   "id": "lena_strom",
+   "voice": "lena",
+   "seed": 427,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[gasps] Nej... nej, alla skärmar slocknade. [scared] Jag ser dig inte längre. Du får... du får lita på ficklampan.",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_brief_2",
+   "voice": "lena",
+   "seed": 428,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[exhales, shaky] Du klarade dig ut... Andas. Andas bara. [tired] Jag sitter i vaktrummet i Gallerian, på andra sidan torget. Följ värmerören hela vägen hit. Säg till när du är redo."
+  },
+  {
+   "id": "lena_brief_3",
+   "voice": "lena",
+   "seed": 429,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[low, tense] Du är under Gallerian nu. Genom lagret... sen ut i ljusgården. Jag sitter på andra sidan. Jag öppnar när jag ser dig. [exhales] Säg till när du är redo."
+  },
+  {
+   "id": "lena_sett",
+   "voice": "lena",
+   "seed": 430,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[hushed] Vänta... [nervous] vad är det där? Det står... det står någon där inne."
+  },
+  {
+   "id": "lena_skjut",
+   "voice": "lena",
+   "seed": 431,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[shouts] Skjut! Skjut dem! [panicked] De dödar dig annars!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_vanliga",
+   "voice": "lena",
+   "seed": 432,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[shaky, scared] Det där... det där är inga vanliga människor. [gulps] Fortsätt. Mot matsalen."
+  },
+  {
+   "id": "lena_loss",
+   "voice": "lena",
+   "seed": 433,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[screaming] Slå dig loss! SKJUT!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "upprop_03",
+   "voice": "utrop",
+   "seed": 480,
+   "fx": [
+    [
+     "pa"
+    ],
+    [
+     "pa",
+     "glitch"
+    ]
+   ],
+   "text": "Kära kunder. Gallerian stänger om femton minuter. Välkommen åter."
+  },
+  {
+   "id": "kv_emma",
+   "voice": "kvinna",
+   "seed": 500,
+   "fx": [
+    [
+     "far"
+    ],
+    [
+     "room"
+    ]
+   ],
+   "text": "Emma? [shouting] EMMA! [crying] Gumman... var är du? Svara mamma... snälla...",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "kv_hjalp",
+   "voice": "kvinna",
+   "seed": 501,
+   "fx": [
+    [
+     "far"
+    ]
+   ],
+   "text": "[screaming] HJÄLP! [desperate] Snälla... någon... HJÄLP MIG!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "kv_skrik",
+   "voice": "kvinna",
+   "seed": 502,
+   "fx": [
+    [
+     "far"
+    ]
+   ],
+   "text": "[terrified] Nej... nej, nej, nej— [screams] NEJ—",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "kv_grat",
+   "voice": "kvinna",
+   "seed": 503,
+   "fx": [
+    [
+     "door"
+    ]
+   ],
+   "text": "[sobbing, hushed] Nej... snälla, snälla... inte jag. Inte jag..."
+  },
+  {
+   "id": "kv_telefon",
+   "voice": "kvinna",
+   "seed": 504,
+   "fx": [
+    [
+     "door"
+    ],
+    [
+     "room"
+    ]
+   ],
+   "text": "[hushed, crying] Mamma? Det är jag... jag är kvar i gallerian. [scared] De är överallt, mamma. Jag vågar inte gå ut..."
+  },
+  {
+   "id": "kv_radio",
+   "voice": "kvinna",
+   "seed": 505,
+   "fx": [
+    [
+     "radio",
+     "cut"
+    ]
+   ],
+   "text": "[breathless, scared] ...är det någon kvar? Vi har barn med oss... vi är uppe på taket, på parkeringshuset vid—",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "man_dorr",
+   "voice": "man",
+   "seed": 506,
+   "fx": [
+    [
+     "door"
+    ]
+   ],
+   "text": "[hushed, terrified] Gå härifrån... de hör dig. [gulps] Snälla. Gå bara."
+  },
+  {
+   "id": "man_radio",
+   "voice": "man",
+   "seed": 507,
+   "fx": [
+    [
+     "radio",
+     "cut"
+    ]
+   ],
+   "text": "[panicked, breathless] ...hör någon mig? Vi är fyra stycken, vi sitter fast i källaren under kyrkan— [gasps] nej, nej... de är vid dörren—",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "man_eko",
+   "voice": "man",
+   "seed": 508,
+   "fx": [
+    [
+     "far"
+    ]
+   ],
+   "text": "[calling out, scared] Hallå?! Är det någon där? [pause] ...Hallå?"
+  },
+  {
+   "id": "man_ber",
+   "voice": "man",
+   "seed": 509,
+   "fx": [
+    [
+     "door"
+    ]
+   ],
+   "text": "[desperate, shouting] Öppna! Snälla, släpp in mig! [panicked] De är bakom mig, ÖPPNA!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "man_slapp",
+   "voice": "man",
+   "seed": 510,
+   "fx": [
+    [
+     "far"
+    ]
+   ],
+   "text": "[screaming] Släpp mig! SLÄPP MIG! [screams] NEJ—",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "man_spring",
+   "voice": "man",
+   "seed": 511,
+   "fx": [
+    [
+     "far"
+    ],
+    [
+     "room"
+    ]
+   ],
+   "text": "[out of breath] Spring... spring! [gasps] De kommer! [shouting] SPRING!",
+   "settings": {
+    "stability": 0.0
+   }
+  },
+  {
+   "id": "lena_vem",
+   "voice": "lena",
+   "seed": 440,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[startled] Vem... vem var det där? [scared] Hallå? Hallå! [pause] ...Han är borta."
+  },
+  {
+   "id": "lena_kan_inte",
+   "voice": "lena",
+   "seed": 441,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "text": "[shaky, close to tears] Jag kan inte hjälpa dem... [swallows] jag kan inte. [exhales] Fortsätt."
+  }
+ ]
+}
