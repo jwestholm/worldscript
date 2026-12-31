@@ -285,7 +285,10 @@ func _radio(s: Dictionary) -> float:
 	if String(s.get("cams", "")) == "off":
 		_cams_off() # hon säger att hon inte ser en längre: kamerorna slutar blinka
 	var said := _say(String(s.get("voice", "")))
-	_subtitles(String(s["text"]), said, maxf(float(s.get("s", 2.5)), said + 0.5), 26)
+	var from := clampf(float(s.get("from", 0.0)), 0.0, maxf(said - 0.5, 0.0)) # (piloten tar om mitt i repliken)
+	if from > 0.0 and _voice != null and _voice.playing:
+		_voice.seek(from)
+	_subtitles(String(s["text"]), said, maxf(float(s.get("s", 2.5)), said + 0.5), 26, from)
 	_radio_until = _clock + maxf(said, 1.5)
 	return said
 
@@ -387,9 +390,8 @@ func _intro_step(d: Dictionary, delta: float, first: bool) -> bool:
 		_intro_react = ""
 	if _intro_resume.size() == 2 and not talking and _intro_react == "":
 		var rl: Array = lines[int(_intro_resume[0])]
-		_radio({"voice": String(rl[1]), "text": String(rl[2]), "s": 2.5})
-		if _voice != null and _voice.playing:
-			_voice.seek(maxf(float(_intro_resume[1]) - 1.5, 0.0)) # (lite före stället där han tystnade)
+		_radio({"voice": String(rl[1]), "text": String(rl[2]), "s": 2.5,
+			"from": maxf(float(_intro_resume[1]) - 1.5, 0.0)}) # (lite före stället där han tystnade)
 		_intro_resume = []
 		talking = true
 	if _intro_li < lines.size() and _it >= float((lines[_intro_li] as Array)[0]) and not talking:
@@ -5580,7 +5582,7 @@ const SUB_CHARS := 95
 var _sub_tw: Tween = null
 
 
-func _subtitles(text: String, said: float, hold: float, font: int) -> void:
+func _subtitles(text: String, said: float, hold: float, font: int, from: float = 0.0) -> void:
 	if _sub_tw != null and _sub_tw.is_valid():
 		_sub_tw.kill()
 	_sub_tw = null
@@ -5616,9 +5618,15 @@ func _subtitles(text: String, said: float, hold: float, font: int) -> void:
 	for p: String in parts:
 		total += p.length()
 	_sub_tw = create_tween()
+	var at := 0.0
 	for j: int in parts.size():
 		var dur := said * float(parts[j].length()) / float(total)
 		var last := j == parts.size() - 1
+		at += dur
+		if at <= from and not last:
+			continue # (redan sagt)
+		if at - dur < from:
+			dur = at - from
 		_sub_tw.tween_callback(_pop_center.bind(head + parts[j], "", maxf(hold - said, 0.0) + dur if last else dur + 0.4, font))
 		if not last:
 			_sub_tw.tween_interval(dur)
