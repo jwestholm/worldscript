@@ -115,6 +115,12 @@ var _bo_next := 0.0      # klockan för nästa glapp (game_data.blackout_every: 
 var _bo_lights: Array = [] # ljusen som glappet släckte (tänds igen efteråt)
 var _bo_rng := RandomNumberGenerator.new()
 var _dust: GPUParticles3D = null
+var _snaps: Array = []     # bakåtspolningen: [klocka, _sp, _dir, _si, _go_i, _step_t, {zombie-index: [pos, yaw]}] var 0,1 s
+var _snap_t := 0.0
+var _rw: Dictionary = {}   # pågående bakåtspolning: t, längd, från/till, kameran med eller inte
+var _rw_fx: ColorRect = null
+var _rw_mat: ShaderMaterial = null
+var _rw_icon: Control = null
 var _first_dir := {} # skott -> första riktningen (en studs har en annan)
 var _kick_t := 0.0
 var _vis_turn := 0
@@ -640,6 +646,8 @@ func _process(delta: float) -> void:
 				_brief_start()
 				return
 			_begin()
+		"rewind":
+			_rewind_step(delta)
 		"brief":
 			var was := _brief_t
 			_brief_t += delta
@@ -654,6 +662,7 @@ func _process(delta: float) -> void:
 				_log("BRIEF_END efter %.1f s" % _brief_t)
 				_begin()
 		"play":
+			_snap_step(delta)
 			_lean_step(delta)
 			_blackout_step(delta)
 			_dust_follow()
@@ -725,6 +734,11 @@ func _begin() -> void:
 	_cue_q = []
 	_bo_t = 0.0
 	_bo_next = 0.0
+	_snaps = []
+	_rw = {}
+	if _rw_fx != null:
+		_rw_fx.visible = false
+		_rw_icon.visible = false
 	_bo_lights = []
 	_bo_rng.seed = 7919 + _level
 	_dust_setup()
@@ -1326,7 +1340,11 @@ func _blackout_step(delta: float) -> void:
 		_bo_next = _clock + _bo_rng.randf_range(float(every[0]), float(every[1]))
 	if _clock >= _bo_next:
 		_bo_next = 0.0
-		if _seen_ago > 3.0 and _threat().is_empty():
+		var awake := false
+		for z: Dictionary in zombies:
+			if _alive(z) and String(z["state"]) in ACTIVE:
+				awake = true
+		if _seen_ago > 3.0 and not awake:
 			_blackout(_bo_rng.randf_range(0.7, 1.6))
 
 
@@ -1800,6 +1818,9 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				# släpper och raglar bakåt (en knuff som avtar, ingen teleport), kommer igen. Bort från skytten (inte i
 				# blickens riktning: den kan ha kommit från sidan); en krypare längre, så att den syns i bilden igen
 				# (vid fötterna ligger den under bildkanten)
+				if float(data.get("rewind_s", 0.0)) > 0.0 and _state == "play" and lives > 0:
+					_rewind_start(z)
+					return
 				var away := ((z["pos"] as Vector2) - _sp).normalized()
 				if away.length() < 0.5:
 					away = _dir
@@ -1913,6 +1934,106 @@ func _grab(z: Dictionary) -> void:
 		_finish(false, data.get("lost", {}))
 
 
+## Bakåtspolningen (Jimmy 30/12): blir man biten blir bilden ett VHS-band som spolas bakåt (rewind-ikonen uppe till
+## höger), och allt hoppar tillbaka game_data.rewind_s sekunder: zombierna glider baklänges dit de var, kameran också
+## om den gick på samma sträcka då (annars står den kvar). Livet är förlorat ändå. Rutten (stegen) spolas inte om.
+func _snap_step(delta: float) -> void:
+	if float(data.get("rewind_s", 0.0)) <= 0.0:
+		return
+	_snap_t -= delta
+	if _snap_t > 0.0:
+		return
+	_snap_t = 0.1
+	var zs := {}
+	for i: int in zombies.size():
+		var z: Dictionary = zombies[i]
+		if _alive(z):
+			zs[i] = [z["pos"], float(z["yaw"])]
+	_snaps.append([_clock, _sp, _dir, _si, _go_i, _step_t, zs])
+	var keep := float(data.get("rewind_s", 4.0)) + 3.0
+	while _snaps.size() > 2 and _clock - float(_snaps[0][0]) > keep:
+		_snaps.pop_front()
+
+
+func _rewind_start(z: Dictionary) -> void:
+	var back := float(data.get("rewind_s", 4.0))
+	# till: bilden före greppet (greppet tog 1,1 s) och back sekunder till
+	var want := _clock - 1.1 - back
+	var k := 0
+	for i: int in _snaps.size():
+		if float(_snaps[i][0]) <= want:
+			k = i
+	if _snaps.is_empty():
+		return
+	var to: Array = _snaps[k]
+	var same := int(to[3]) == _si
+	_rw = {"t": 0.0, "dur": 1.2, "from_i": _snaps.size() - 1, "to_i": k, "cam": same, "z": zombies.find(z)}
+	z["state"] = "rewind"
+	_state = "rewind"
+	_shake = 0.0
+	_rw_fx.visible = true
+	_rw_icon.visible = true
+	_rw_mat.set_shader_parameter("seed", float(int(_clock * 10.0) % 1000))
+	_log("REWIND %.1f s (kameran %s)" % [_clock - float(to[0]), "med" if same else "står"])
+
+
+func _rewind_step(delta: float) -> void:
+	_rw["t"] = float(_rw["t"]) + delta
+	var u := clampf(float(_rw["t"]) / float(_rw["dur"]), 0.0, 1.0)
+	# snabbspolning: snabbare i mitten, som ett band som tar fart och bromsar
+	var f := smoothstep(0.0, 1.0, u)
+	var a: int = _rw["from_i"]
+	var b: int = _rw["to_i"]
+	var x := lerpf(float(a), float(b), f)
+	var i0 := int(floor(x))
+	var i1 := mini(i0 + 1, _snaps.size() - 1)
+	var w := x - float(i0)
+	var s0: Array = _snaps[i0]
+	var s1: Array = _snaps[i1]
+	if bool(_rw["cam"]):
+		_sp = (s0[1] as Vector2).lerp(s1[1], w)
+		_dir = (s0[2] as Vector2).lerp(s1[2], w).normalized()
+	var z0: Dictionary = s0[6]
+	var z1: Dictionary = s1[6]
+	for zi: Variant in z0:
+		if not z1.has(zi) or int(zi) >= zombies.size():
+			continue
+		var z: Dictionary = zombies[int(zi)]
+		if not _alive(z):
+			continue
+		z["pos"] = (z0[zi][0] as Vector2).lerp(z1[zi][0], w)
+		z["yaw"] = lerp_angle(float(z0[zi][1]), float(z1[zi][1]), w)
+		_placez(z)
+	_place_camera(delta)
+	_rw_mat.set_shader_parameter("on", 1.0)
+	_rw_icon.modulate.a = 1.0 if fmod(float(_rw["t"]), 0.5) < 0.32 else 0.35
+	if u < 1.0:
+		return
+	var to: Array = _snaps[b]
+	if bool(_rw["cam"]):
+		_go_i = int(to[4])
+		_step_t = float(to[5])
+		_spd = 0.0
+		_wv = 0.0
+	var zi2: int = _rw["z"]
+	if zi2 >= 0 and zi2 < zombies.size():
+		var zg: Dictionary = zombies[zi2]
+		zg["path"] = [zg["target"]]
+		zg["charged"] = false
+		zg["calm_t"] = 2.6
+		zg["state"] = "crawl" if bool(zg.get("crawling", false)) else "walk"
+		if zg.has("base_speed"):
+			zg["speed"] = float(zg["base_speed"])
+	# historiken efter målet gäller inte längre
+	_snaps.resize(b + 1)
+	_rw = {}
+	_rw_fx.visible = false
+	_rw_icon.visible = false
+	_state = "play"
+	_seen_ago = 9.0
+	_log("REWIND_END")
+
+
 func _placez(z: Dictionary) -> void:
 	var rig: Node3D = z["node"]
 	var p: Vector2 = z["pos"]
@@ -1925,8 +2046,16 @@ func _seen(from: Vector3, to: Vector3) -> bool:
 	if brk == null or not brk.has_method("pick"):
 		return true
 	var d := from.distance_to(to)
-	var h: Dictionary = brk.call("pick", from, (to - from) / maxf(d, 0.001), d)
-	return h.is_empty() or from.distance_to(h["pos"] as Vector3) > d - 0.35
+	# strålen börjar en bit framför ögat: står kameran tätt intill en vägg eller ett rör (kulvertens hörn) träffar
+	# den annars ytan den står i (avstånd 0) och allt räknas som skymt
+	var dir := (to - from) / maxf(d, 0.001)
+	var skip := minf(0.3, d * 0.5)
+	var h: Dictionary = brk.call("pick", from + dir * skip, dir, d - skip)
+	var ok := h.is_empty() or from.distance_to(h["pos"] as Vector3) > d - 0.35
+	if not ok and OS.has_environment("NR_SEEN_LOG"):
+		var mi: Node = h.get("mi")
+		_log("BLOCKED by %s at %.2f of %.2f" % [str(mi.get_path()) if mi != null else "?", from.distance_to(h["pos"] as Vector3), d])
+	return ok
 
 
 func regions() -> Array:
@@ -2129,6 +2258,30 @@ func _build_ui() -> void:
 	_meter_fill = ColorRect.new()
 	_meter_fill.color = Color(0.95, 0.85, 0.3, 0.85)
 	_meter.add_child(_meter_fill)
+	# bakåtspolningen: VHS-bandet över hela bilden (samma shader som skjutbanans skanning) och spola-tillbaka-ikonen
+	_rw_fx = ColorRect.new()
+	_rw_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rw_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rw_mat = ShaderMaterial.new()
+	_rw_mat.shader = load("res://engine/presentation/shaders/scan_vhs.gdshader") as Shader
+	_rw_mat.set_shader_parameter("stripes", 0.45)
+	_rw_mat.set_shader_parameter("shift", 0.06)
+	_rw_mat.set_shader_parameter("blur", 1.2)
+	_rw_mat.set_shader_parameter("lines", 0.3)
+	_rw_fx.material = _rw_mat
+	_rw_fx.visible = false
+	add_child(_rw_fx)
+	_rw_icon = Control.new()
+	_rw_icon.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_rw_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rw_icon.visible = false
+	add_child(_rw_icon)
+	for k: int in 2:
+		var tri := Polygon2D.new()
+		var x0 := -110.0 + k * 34.0
+		tri.polygon = PackedVector2Array([Vector2(x0 + 34, 28), Vector2(x0 + 34, 82), Vector2(x0, 55)])
+		tri.color = Color(0.95, 0.95, 0.95, 0.95)
+		_rw_icon.add_child(tri)
 	# pausen mellan banorna: två feta streck uppe till höger (som skanningens pausikon)
 	_pause_icon = Control.new()
 	_pause_icon.set_anchors_preset(Control.PRESET_FULL_RECT)

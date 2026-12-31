@@ -100,6 +100,8 @@ def main():
             elif ln.startswith("[WS] PAUSE board"):
                 enter_at = now + 3.0
             elif ln.startswith("[WS] REGIONS"):
+                if os.environ.get("NR_REG"):
+                    print(f"{now - t0:6.1f} {ln[:110]}")
                 f = ln.split()
                 vs = (int(f[2]), int(f[3]))
                 n = int(f[4])

@@ -387,6 +387,8 @@ def demo():
                       # zombiernas eget ljus: svagt (skanningen lyser upp duken vid skottet, kameran behöver det inte);
                       # starkt ljus gjorde väggarna vita runt dem och avslöjade dem på långt håll
                       "zombie_light": 0.4,
+                      # biten: VHS-bandet spolas bakåt och allt hoppar tillbaka 4 s (livet är förlorat ändå)
+                      "rewind_s": 4.0,
                       "steps": st, "branches": branches(),
                       # banorna i följd: skolan (stegen ovan), kulverten (mk_kulvert.py), Gallerian (mk_gallerian.py); liven följer med
                       "levels": [{"world": "skolan.json", "cues": CUES}, dict(_kulvert_level(), brief=BRIEF[2]), dict(_gallerian_level(), brief=BRIEF[3])]},
