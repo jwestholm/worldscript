@@ -30,12 +30,13 @@ def main():
     ap.add_argument("--frames", default="")
     ap.add_argument("--frame-s", default="1.0")
     ap.add_argument("--window", default="60,60,800,600")
+    ap.add_argument("--headless", action="store_true", help="utan fönster (bara loggen; när någon spelar på skärmen)")
     ap.add_argument("--timeout", type=float, default=400)
     ap.add_argument("--demo", default="demos/nattronden/demo.json")
     ap.add_argument("--from-step", default="", help="hoppa fram till spelets steg N (felsökning)")
     ap.add_argument("--colorsafe", default="", help="färglagret som på skjutbanan (mild | medium | strong)")
     a = ap.parse_args()
-    cmd = ["godot4", "--audio-driver", "Dummy", "--path", ROOT] + (["--print-fps"] if os.environ.get("NR_FPS") else []) + ["--", "--demo", a.demo, "--window", a.window,
+    cmd = ["godot4"] + (["--headless"] if a.headless else []) + ["--audio-driver", "Dummy", "--path", ROOT] + (["--print-fps"] if os.environ.get("NR_FPS") else []) + ["--", "--demo", a.demo, "--window", a.window,
            "--no-start-menu", "--stdin-shots", "--game-log"] + (["--break-log"] if os.environ.get("NR_BRK") else []) + (["--audio-log"] if os.environ.get("NR_AUDIO") else [])
     if a.frames:
         cmd += ["--frames", a.frames, a.frame_s]

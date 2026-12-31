@@ -158,6 +158,8 @@ def lines():
         for st in seq:
             sub = st.get("choose", st.get("hush", st))
             if "voice" in sub and "text" in sub:
+                if out.get(sub["voice"], sub["text"]) != sub["text"]:
+                    sys.exit("röst-id %s har två olika repliker" % sub["voice"])   # 31/12: viskningen fick fel text
                 out[sub["voice"]] = sub["text"]
     for b in getattr(mk_skolan, "BRIEF", {}).values():   # pauserna mellan banorna
         out[b["voice"]] = b["text"]

@@ -615,7 +615,27 @@
      ],
      [
       40.5,
-      54.2
+      54.4
+     ]
+    ],
+    "look": [
+     40.5,
+     56.0
+    ]
+   },
+   {
+    "kick": [
+     40.5,
+     55.0
+    ],
+    "n": 4,
+    "gap": 0.75
+   },
+   {
+    "go": [
+     [
+      40.5,
+      54.4
      ],
      [
       40.5,
@@ -752,7 +772,7 @@
     "y": -1.5
    },
    {
-    "wait": 3.6
+    "wait": 0.9
    },
    {
     "end": true,
@@ -1216,6 +1236,8 @@
     "world": "kulvert.json",
     "subtitle": "Bana 2: Kulverten",
     "eye_m": 1.62,
+    "crouch_m": 0.22,
+    "look_down_deg": 7.0,
     "time_s": 7,
     "start": [
      21.5,
@@ -1387,25 +1409,25 @@
      },
      {
       "turn": [
-       44.0,
-       23.5
+       46.0,
+       27.8
       ],
       "s": 1.0
      },
      {
       "choose": {
        "left": {
-        "label": "Smala gången",
-        "branch": "A"
-       },
-       "right": {
         "label": "Runt",
         "branch": "B"
+       },
+       "right": {
+        "label": "Smala gången",
+        "branch": "A"
        },
        "default": "right",
        "s": 9,
        "voice": "lena_kval",
-       "text": "LENA: Vänster är den smala gången. Höger går runt. Båda kommer till trappan."
+       "text": "LENA: Höger är den smala gången. Vänster går runt. Båda kommer till trappan."
       }
      },
      {

@@ -326,7 +326,10 @@ def steps():
         {"encounter": [{"id": "kok_bakhall", "start_at": W(22.4, 36.6), "face": W(20.5, 34), "at": W(20.5, 35.8),
                         "burst": W(20.5, 35.0), "start": "burst", "tear_s": 3.4, "role": "larare", "time_s": 6.5,
                         "warn": False}]},
-        {"go": P([(20.5, 31.0), (20.5, 34.2), (20.5, 36.0)]), "look": W(16, 37.5)},
+        # fram till dörren och sparka bort det som sitter kvar (plankorna flyger in i köket; ingen fot syns)
+        {"go": P([(20.5, 31.0), (20.5, 34.4)]), "look": W(20.5, 36)},
+        {"kick": W(20.5, 35.0), "n": 4, "gap": 0.75},
+        {"go": P([(20.5, 34.4), (20.5, 36.0)]), "look": W(16, 37.5)},
         # köket: den sista kommer bakom det höga skåpet (skjut skåpet så att det välter över den)
         {"encounter": [{"at": W(14.05, 36.7), "face": W(20, 37.5), "path": P([(14.6, 37.4), (16.6, 37.0)]), "role": "kund",
                         "start": "crouch", "time_s": 8}]},
@@ -344,7 +347,7 @@ def steps():
          "voice": "lena_kulvert"},
         {"turn": W(15.5, 38.75), "pitch": -48, "s": 1.6},
         {"scare": "knock", "at": W(15.4, 38.7), "y": -1.5},
-        {"wait": 3.6},
+        {"wait": 0.9},   # 31/12: 3,6 s stilla vid luckan kändes som att det hängde sig
         {"end": True, "drop": True, "next": True, "text": "LENA: Ner där, nu! Jag är kvar på radion.", "voice": "lena_ner"},
     ]
 

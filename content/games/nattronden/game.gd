@@ -32,6 +32,9 @@ extends CanvasLayer
 ##   annanstans (gestalten man skymtar), och mötet tar den sedan där den står.
 ##   {"choose": {"left": {"label": "...", "branch": "B"}, "right": {...}, "default": "right", "s": 7,
 ##               "text": "LENA: ...", "voice": "lena_val"}}   vägval: bara pilar i bilden, radion säger vägarna
+##   {"kick": [x, z], "n": 4, "gap": 0.75}   sparka sönder plankdörren framför (ingen fot syns; plankorna flyger in)
+##   {"hush": {"s": 7.5, "branch": "STORM", "watch": ["torg_"], "text", "voice"}}   håll tyst: ett skott lägger in grenen
+##   banans "crouch_m" / "look_down_deg": trånga banor, ögat lägre och blicken lite ned
 ##   {"end": true, "text": "LENA: ...", "voice": "lena_slut"}   slut; game_data.lost: {"text", "voice"} när liven är slut
 ## Skotten tas före världen (intercept), mot där zombierna var när skottet gick (age_s), som i FRAMRYCKNING.
 ## Skydd är verkligt: kulan går genom papp, glas, tyg, tunt trä och regelväggar (gips) och tar zombien bakom om den har
@@ -101,6 +104,8 @@ var _brief_pending := false # nästa bana börjar med en paus: briefing på radi
 var _brief_t := 0.0
 var _brief_said := 0.0
 var _pause_icon: Control = null
+var _patch_icon: Control = null # pausens tavla-ikon (lappa/markera tavlan), syns när Lena sagt sitt
+var _brief_hint: Label = null
 # bild
 var _feed: Control
 var _flash: ColorRect
@@ -108,6 +113,7 @@ var _meter: Control
 var _meter_l: Label
 var _meter_r: Label
 var _meter_fill: ColorRect
+var _meter_c: Label # mitten (skjutplatsen): blinkar när en sida är vald = kliv tillbaka hit
 var _shake := 0.0
 var _lights_off: Array = []
 var _bo_t := 0.0         # mörkerglappet: sekunder kvar (alla ljus släckta, ficklampan också)
@@ -153,6 +159,11 @@ var _eyes_t := 0.0     # så länge en vaken zombie syns i bild (s); blicken st�
 var _down := 0.0       # blicken ned mot en krypare nära fötterna (annars är den under bildens nederkant)
 var _later: Array = [] # [klocka, roll, punkt, db]: ljud som spelas senare (knackningarna)
 var _kicked := {} # entitet -> klockan när den sparkades (sparka inte samma sak varje bildruta)
+var _kick_anim := -1.0 # sekunder sedan en spark mot en dörr (kameran rycker fram), -1 = ingen
+## Stötar mot en plankdörr, en planka per bildruta: dörrens mesh byggs om när en planka lossnar, så fler stötar i
+## samma bildruta träffar ingenting (31/12: bara en planka per spark och per genombrott gick sönder).
+## [at, dir, energy, impulse, cause]
+var _imp_q: Array = []
 var _level := 0        # banan (game_data.levels): skolan, kulverten ...
 var _carry := -1       # liven som följer med till nästa bana (-1: ny omgång)
 var _base: Dictionary = {}
@@ -687,15 +698,24 @@ func _process(delta: float) -> void:
 		"brief":
 			var was := _brief_t
 			_brief_t += delta
+			_patch_icon.modulate.a = 0.55 + 0.3 * sin(_brief_t * 2.6)
+			_patch_icon.queue_redraw()
 			if was < _brief_said + 0.6 and _brief_t >= _brief_said + 0.6:
 				# Lena har sagt sitt (texten borta): värden tänder duken och visar hålen som ska lappas
 				print("[WS] PATCH light")
+				_patch_icon.visible = true
+				_brief_hint.visible = true
 			# Enter (värden skickar KEY ENTER, även när Kinect ser en hand upp); inte de första sekunderna
 			# utan tangentbord och Kinect (bara geväret) fastnar man annars här: efter 3 min går det vidare av sig självt
 			var timeout := _brief_t > _brief_said + float(data.get("brief_timeout_s", 180.0))
 			if timeout or _brief_t > 2.0 and (Input.is_action_just_pressed("ui_accept") or Input.is_physical_key_pressed(KEY_ENTER)):
 				_brief_pending = false
 				_pause_icon.visible = false
+				_patch_icon.visible = false
+				_brief_hint.visible = false
+				for c: Node in _feed.get_children():
+					if c.has_meta("center"):
+						c.queue_free()
 				print("[WS] RESUME board")
 				_log("BRIEF_END efter %.1f s" % _brief_t)
 				_begin()
@@ -707,6 +727,7 @@ func _process(delta: float) -> void:
 			_dust_follow()
 			_run_steps(delta)
 			_kick_step(delta)
+			_imp_q_step()
 			var near := INF
 			var cam := get_viewport().get_camera_3d()
 			for z: Dictionary in zombies:
@@ -749,7 +770,7 @@ func _brief_start() -> void:
 	if b.has("text"):
 		var said := _say(String(b.get("voice", "")))
 		_brief_said = maxf(said, 3.0)
-		_pop_center(String(b["text"]), "", _brief_said + 0.4, 26)
+		_pop_center(String(b["text"]), "", 0.0, 26) # 31/12: texten ska stå kvar i pausen (tas bort vid BRIEF_END)
 
 
 func _begin() -> void:
@@ -957,6 +978,8 @@ func _run_steps(delta: float) -> void:
 	elif s.has("choose"):
 		if _choose(s["choose"] as Dictionary, delta, first):
 			_next(false)
+	elif s.has("kick"):
+		_kick_door_step(s)
 	elif s.has("hush"):
 		# håll tyst: en flock utanför har inte sett en. Ett skott under tiden (eller en av dem som dör) väcker dem:
 		# grenen "branch" läggs in (de bryter sig in). Annars går man vidare när tiden gått.
@@ -1126,7 +1149,20 @@ func _place_camera(delta: float) -> void:
 		var r := float(dk.get("r", 1.2))
 		want_d = maxf(want_d, float(dk.get("m", 0.4)) * clampf((r - dd) / 0.7, 0.0, 1.0))
 	_duck = move_toward(_duck, want_d, 0.9 * maxf(delta, 0.0)) if delta > 0.0 else want_d
-	var pos := Vector3(base.x, _floor + eye - _duck + bob, base.y) + shake
+	# trånga banor (kulverten): man går lite hukad och tittar mer ned, så golvet syns och rören inte är i ansiktshöjd
+	# (31/12: kryparen var svår att skjuta). Banans "crouch_m" och "look_down_deg".
+	var crouch := float(data.get("crouch_m", 0.0))
+	var pos := Vector3(base.x, _floor + eye - crouch - _duck + bob, base.y) + shake
+	var kdip := 0.0
+	if _kick_anim >= 0.0:
+		# sparken: tyngden fram (0,13 s), sedan tillbaka; ögat sjunker lite och blicken går ned mot dörren
+		_kick_anim += maxf(delta, 0.0)
+		var kt := _kick_anim
+		var kf := smoothstep(0.0, 0.13, kt) * (1.0 - smoothstep(0.13, 0.6, kt))
+		pos += Vector3(_dir.x, 0.0, _dir.y) * 0.16 * kf + Vector3.DOWN * 0.06 * kf
+		kdip = 0.09 * kf
+		if kt > 0.6:
+			_kick_anim = -1.0
 	cam.global_position = pos
 	# en krypare (eller en som snubblat) som kommer nära framför: man tittar ned mot den, så att den syns och går
 	# att skjuta; blicken går upp igen när den är nere
@@ -1142,7 +1178,7 @@ func _place_camera(delta: float) -> void:
 		if ahead > 0.3:
 			want_dn = maxf(want_dn, clampf((4.0 - ahead) / 2.2, 0.0, 1.0) * 0.42)
 	_down = move_toward(_down, want_dn, 0.7 * maxf(delta, 0.0))
-	var pt := _pitch - _down
+	var pt := _pitch - _down - kdip - deg_to_rad(float(data.get("look_down_deg", 0.0)))
 	var look := Vector2(sin(atan2(_dir.x, _dir.y) + yaw_off), cos(atan2(_dir.x, _dir.y) + yaw_off))
 	cam.look_at(pos + Vector3(look.x * cos(pt), sin(pt), look.y * cos(pt)), Vector3.UP)
 	_measure_motion(pos, atan2(look.x, look.y), delta)
@@ -1196,7 +1232,7 @@ func _lean_step(delta: float) -> void:
 		# på skärmen: muspekaren nära kanten lutar (mitten är fri för att sikta)
 		var vs := get_viewport().get_visible_rect().size
 		var u := get_viewport().get_mouse_position().x / maxf(1.0, vs.x) * 2.0 - 1.0
-		want = signf(u) * smoothstep(0.55, 0.95, absf(u))
+		want = signf(u) * smoothstep(0.4, 0.8, absf(u)) # 31/12: kanten var för långt ut (svårt att välja väg)
 	_lean = lerpf(_lean, clampf(want, -1.0, 1.0), 1.0 - exp(-6.0 * delta))
 
 
@@ -1227,6 +1263,77 @@ func _kick_step(delta: float) -> void:
 			brk.call("impact", hit["pos"] as Vector3, push, 30.0, 7.0, "kick")
 			_log("KICK %s %s" % [id, String(hit.get("kind", ""))])
 			return
+
+
+## Steg "kick": {"kick": [x, z] (dörren), "n": högst antal sparkar, "gap": s mellan dem}. Man står framför en
+## plankdörr och sparkar den sönder: ingen fot syns, kameran rycker fram och ned och plankorna flyger in i rummet,
+## de låga först. Sparkar tills ingen planka sitter kvar i öppningen (31/12: "gå nära, plankorna ska flyga iväg").
+func _kick_door_step(s: Dictionary) -> void:
+	var bp := _v2(s["kick"])
+	if not s.has("_k"):
+		s["_k"] = 0
+		s["_at"] = 0.35
+		s["_hit"] = -1.0
+	if float(s["_hit"]) >= 0.0 and _step_t >= float(s["_hit"]):
+		s["_hit"] = -1.0
+		_kick_planks(bp, int(s["_k"]) - 1)
+	if _step_t < float(s["_at"]):
+		return
+	if int(s["_k"]) >= int(s.get("n", 4)) or not _planks_left(bp):
+		_log("KICKDOOR klar efter %d" % int(s["_k"]))
+		_next()
+		return
+	s["_k"] = int(s["_k"]) + 1
+	_kick_anim = 0.0
+	s["_hit"] = _step_t + 0.13
+	s["_at"] = _step_t + float(s.get("gap", 0.75))
+
+
+## Kön av stötar: den första som träffar något verkställs i den här bildrutan, tomma punkter hoppas över.
+func _imp_q_step() -> void:
+	var tries := 0
+	while not _imp_q.is_empty() and tries < 8 and brk != null and brk.has_method("impact"):
+		var q: Array = _imp_q.pop_front()
+		tries += 1
+		var at: Vector3 = q[0]
+		var dir: Vector3 = q[1]
+		if brk.call("pick", at - dir * 0.3, dir, 0.6).is_empty():
+			continue
+		brk.call("impact", at, dir, float(q[2]), float(q[3]), String(q[4]))
+		return
+
+
+func _planks_left(bp: Vector2) -> bool:
+	if brk == null or not brk.has_method("entity_at"):
+		return false
+	var d := bp - _sp
+	var dist := d.length()
+	d = d / maxf(dist, 0.01)
+	var across := Vector2(-d.y, d.x)
+	for y: float in [0.4, 0.8, 1.2, 1.6]:
+		for sx: float in [-0.28, 0.0, 0.28]:
+			var o := _sp + across * sx
+			var hit: Dictionary = brk.call("entity_at", Vector3(o.x, _floor + y, o.y), Vector3(d.x, 0.0, d.y), dist + 0.3)
+			if String(hit.get("kind", "")) == "plank_door":
+				return true
+	return false
+
+
+func _kick_planks(bp: Vector2, k: int) -> void:
+	var d := (bp - _sp).normalized()
+	var across := Vector2(-d.y, d.x)
+	var rows: Array = [[0.3, 0.55, 0.8], [0.75, 1.05, 1.35], [1.2, 1.5, 1.8, 0.4, 0.9]][mini(k, 2)]
+	if k >= 3:
+		rows = [0.3, 0.6, 0.9, 1.2, 1.5, 1.8]
+	if brk != null and brk.has_method("impact"):
+		for y: float in rows:
+			for sx: float in [-0.36, -0.24, -0.12, 0.0, 0.12, 0.24, 0.36]:
+				var p := bp + across * sx
+				var up := 0.3 if y < 1.0 else 0.05
+				_imp_q.append([Vector3(p.x, _floor + y, p.y), Vector3(d.x, up, d.y).normalized(), 900.0, 22.0, "kick"])
+	_sfx("burst", bp, -1.0, 0.6)
+	_sfx("fall", bp, -6.0, 0.3)
+	_log("KICKDOOR %d" % k)
 
 
 func _kickable(kind: String) -> bool:
@@ -1302,7 +1409,7 @@ func _choose(c: Dictionary, delta: float, first: bool) -> bool:
 	if _choice_armed != 0:
 		# utvald sida: pilen fylld och blinkar tills man kliver tillbaka
 		var blink := 1.0 if fmod(_step_t, 0.5) < 0.3 else 0.55
-		_draw_meter(_choice_armed, blink)
+		_draw_meter(_choice_armed, blink, true)
 		if absf(_lean) < 0.25:
 			chosen = "left" if _choice_armed < 0 else "right"
 	else:
@@ -2035,7 +2142,7 @@ func _burst(z: Dictionary) -> void:
 		for y: float in [0.42, 1.0, 1.55, 1.8, 0.7]:
 			for sx: float in [-0.3, -0.1, 0.1, 0.3]:
 				var p := bp + Vector2(-dir2.y, dir2.x) * sx - dir2 * 0.1
-				brk.call("impact", Vector3(p.x, _floor + y, p.y), Vector3(dir2.x, 0.12, dir2.y).normalized(), 700.0, 30.0, "scare")
+				_imp_q.append([Vector3(p.x, _floor + y, p.y), Vector3(dir2.x, 0.12, dir2.y).normalized(), 700.0, 30.0, "scare"])
 	_sfx("burst", bp, 2.0, 1.2)
 	_sfx("sting", "near", -2.0)
 	_sfx("roar", z["pos"], 4.0, 1.6)
@@ -2628,6 +2735,7 @@ func _finish(won: bool, msg: Dictionary) -> void:
 
 func _clear_zombies() -> void:
 	zombies.clear()
+	_imp_q.clear()
 	_queue.clear()
 	_by_id.clear()
 	if _root != null and is_instance_valid(_root):
@@ -2704,6 +2812,9 @@ func _build_ui() -> void:
 	_meter_fill = ColorRect.new()
 	_meter_fill.color = Color(0.95, 0.85, 0.3, 0.85)
 	_meter.add_child(_meter_fill)
+	_meter_c = _label(26)
+	_meter_c.text = "●"
+	_meter.add_child(_meter_c)
 	# bakåtspolningen: VHS-bandet över hela bilden (samma shader som skjutbanans skanning) och spola-tillbaka-ikonen
 	_rw_fx = ColorRect.new()
 	_rw_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2744,6 +2855,47 @@ func _build_ui() -> void:
 		bar.offset_top = 28.0
 		bar.offset_bottom = 82.0
 		_pause_icon.add_child(bar)
+	# markera tavlan: en liten tavla med ringar och hål, en lapp som sätts över ett av dem (diskret, under pausikonen)
+	_patch_icon = Control.new()
+	_patch_icon.anchor_left = 1.0
+	_patch_icon.anchor_right = 1.0
+	_patch_icon.offset_left = -92.0
+	_patch_icon.offset_right = -20.0
+	_patch_icon.offset_top = 100.0
+	_patch_icon.offset_bottom = 190.0
+	_patch_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_patch_icon.visible = false
+	_patch_icon.draw.connect(_draw_patch_icon)
+	add_child(_patch_icon)
+	_brief_hint = _label(20)
+	_brief_hint.text = "Fortsätt: Enter eller räck upp handen"
+	_brief_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_brief_hint.anchor_left = 0.0
+	_brief_hint.anchor_right = 1.0
+	_brief_hint.anchor_top = 1.0
+	_brief_hint.anchor_bottom = 1.0
+	_brief_hint.offset_top = -70.0
+	_brief_hint.offset_bottom = -40.0
+	_brief_hint.modulate = Color(1, 1, 1, 0.7)
+	_brief_hint.visible = false
+	add_child(_brief_hint)
+
+
+func _draw_patch_icon() -> void:
+	var c := _patch_icon
+	var sz := c.size
+	var line := Color(0.92, 0.92, 0.92)
+	c.draw_rect(Rect2(Vector2(2, 2), sz - Vector2(4, 4)), Color(0.92, 0.92, 0.92, 0.12), true)
+	c.draw_rect(Rect2(Vector2(2, 2), sz - Vector2(4, 4)), line, false, 2.5)
+	var mid := sz * 0.5
+	for r: float in [sz.x * 0.36, sz.x * 0.24, sz.x * 0.11]:
+		c.draw_arc(mid, r, 0.0, TAU, 32, Color(line, 0.8), 1.5)
+	for h: Vector2 in [Vector2(-0.18, -0.2), Vector2(0.2, 0.08), Vector2(-0.05, 0.27)]:
+		c.draw_circle(mid + h * sz, 2.6, Color(0.05, 0.05, 0.05))
+	# lappen på väg över ett hål
+	var pc := mid + Vector2(0.2, 0.08) * sz + Vector2(4, -4)
+	c.draw_rect(Rect2(pc - Vector2(8, 8), Vector2(16, 16)), Color(0.95, 0.85, 0.3, 0.95), true)
+	c.draw_rect(Rect2(pc - Vector2(8, 8), Vector2(16, 16)), Color(0.2, 0.15, 0.0, 0.9), false, 1.0)
 
 
 func _label(size: int) -> Label:
@@ -2755,16 +2907,20 @@ func _label(size: int) -> Label:
 	return l
 
 
-func _draw_meter(side: int, f: float) -> void:
+func _draw_meter(side: int, f: float, armed: bool = false) -> void:
 	var vs := get_viewport().get_visible_rect().size
 	var y := vs.y * 0.78
+	_meter_c.size = Vector2(40, 40)
+	_meter_c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_meter_c.position = Vector2(vs.x * 0.5 - 20.0, y)
+	_meter_c.modulate = Color(1, 0.9, 0.4, f) if armed else Color(1, 1, 1, 0.45)
 	_meter_l.position = Vector2(vs.x * 0.06, y)
 	_meter_r.size = Vector2(vs.x * 0.4, 40)
 	_meter_r.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_meter_r.position = Vector2(vs.x * 0.54, y)
 	_meter_l.modulate = Color(1, 0.9, 0.4) if side < 0 else Color(1, 1, 1, 0.8)
 	_meter_r.modulate = Color(1, 0.9, 0.4) if side > 0 else Color(1, 1, 1, 0.8)
-	var w := vs.x * 0.36 * clampf(f, 0.0, 1.0)
+	var w := vs.x * 0.41 * clampf(f, 0.0, 1.0)
 	_meter_fill.size = Vector2(w, 10)
 	_meter_fill.position = Vector2(vs.x * 0.5 - (w if side < 0 else 0.0), y + 44)
 	_meter_fill.visible = side != 0

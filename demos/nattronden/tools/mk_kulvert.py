@@ -184,10 +184,12 @@ def steps():
         {"wait": 0.8},
         {"encounter": [{"at": W(19.8, 6.6), "face": W(21, 3), "burst": W(20.2, 6.1), "start": "burst", "role": "personal",
                         "time_s": 6, "warn": False}]},
-        {"turn": W(24, 3.5), "s": 1.0},
-        {"choose": {"left": {"label": "Smala gången", "branch": "A"}, "right": {"label": "Runt", "branch": "B"},
+        # snett mellan gångarna: den smala (A) går åt höger, runt (B) rakt fram till vänster (31/12: sidorna var
+        # omkastade, man lutade höger och gick åt andra hållet)
+        {"turn": W(26.0, 7.8), "s": 1.0},
+        {"choose": {"left": {"label": "Runt", "branch": "B"}, "right": {"label": "Smala gången", "branch": "A"},
                     "default": "right", "s": 9, "voice": "lena_kval",
-                    "text": "LENA: Vänster är den smala gången. Höger går runt. Båda kommer till trappan."}},
+                    "text": "LENA: Höger är den smala gången. Vänster går runt. Båda kommer till trappan."}},
         # korsningen före trappan
         {"turn": W(42.2, 22.6), "s": 1.0},
         # kryparen ligger i korsningens hörn (syns snett framför, tre meter bort) och släpar sig fram
@@ -235,7 +237,7 @@ def branches():
 def level():
     """Banan som den läggs i demo.json (game_data.levels)."""
     st = steps()
-    return {"world": "kulvert.json", "subtitle": "Bana 2: Kulverten", "eye_m": 1.62, "time_s": 7,
+    return {"world": "kulvert.json", "subtitle": "Bana 2: Kulverten", "eye_m": 1.62, "crouch_m": 0.22, "look_down_deg": 7.0, "time_s": 7,
             "start": W(1.5, 1.5), "steps": st, "branches": branches(), "ducks": ducks(), "life": life()}
 
 
