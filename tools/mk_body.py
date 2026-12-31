@@ -416,9 +416,9 @@ def wound(img, pm, center, r, rng, stretch=(1.0, 1.0, 1.0), depth=0.9):
     img = mix(img, (0.09, 0.03, 0.03), rag(pm, center, r * 1.3, rng, stretch, 0.6, 0.4) * 0.85 * depth)
     meat = rag(pm, center, r, rng, stretch, 0.55, 0.2)
     tone = fbm(pm, r * 0.25, rng, 2)
-    img = mix(img, (0.28, 0.05, 0.045), meat * depth)
-    img = mix(img, (0.14, 0.02, 0.02), meat * smooth(0.55, 0.7, tone) * 0.8)
-    img = mix(img, (0.55, 0.36, 0.3), meat * smooth(0.72, 0.8, tone) * 0.5)
+    img = mix(img, (0.22, 0.05, 0.04), meat * depth)
+    img = mix(img, (0.11, 0.02, 0.02), meat * smooth(0.55, 0.7, tone) * 0.8)
+    img = mix(img, (0.42, 0.3, 0.25), meat * smooth(0.72, 0.8, tone) * 0.45)
     return img
 
 
@@ -449,26 +449,40 @@ def paint_skin(z, body: Mesh, dmg="rot", seed=1951):
     lum = img @ v3((0.3, 0.59, 0.11))
     lum = lum / max(np.median(lum[mask]), 1e-6)
     pale = dmg == "pale"
-    img = np.clip(lum[..., None] * v3((0.6, 0.64, 0.7) if pale else (0.64, 0.67, 0.6)), 0, 1)
-    img *= (0.86 + 0.2 * fbm(pm, 0.12, rng))[..., None]
+    # (31/12: var kritvit med klarröda streck under ficklampan, som smink: nu mörkare och flammig, gul-, grön- och
+    # blågrå i stora fält, som död hud i en zombiefilm)
+    img = np.clip(lum[..., None] * v3((0.5, 0.53, 0.56) if pale else (0.52, 0.53, 0.46)), 0, 1)
+    img *= (0.8 + 0.26 * fbm(pm, 0.12, rng))[..., None]
+    mot = fbm(pm, 0.16, rng)
+    img = mix(img, (0.42, 0.44, 0.3), smooth(0.45, 0.65, mot) * 0.35)
+    img = mix(img, (0.33, 0.33, 0.42), smooth(0.55, 0.35, mot) * 0.3)
+    # mörkare kring tinningar, käklinje och hals (insjunket, blodet har sjunkit undan)
+    img *= (1.0 - 0.22 * blob(pm, (0.0, 1.5, 0.05), 0.09, 0.9))[..., None]
     # röta: mörka fläckar med gulgrön kant
     rot = fbm(pm, 0.09, rng)
     img = mix(img, (0.5, 0.5, 0.3), smooth(0.5, 0.58, rot) * (0.15 if pale else 0.35))
     img = mix(img, (0.24, 0.22, 0.2), smooth(0.6, 0.72, rot) * (0.3 if pale else 0.6))
     # ådror: två lager mörkt lila nät (tydligare på den bleka)
-    for cell, a in ((0.07, 0.75 if pale else 0.5), (0.035, 0.5 if pale else 0.35)):
+    for cell, a in ((0.07, 0.35 if pale else 0.25), (0.035, 0.25 if pale else 0.15)):
         vn = fbm(pm, cell, rng, 2)
-        img = mix(img, (0.2, 0.17, 0.3), (1.0 - smooth(0.0, 0.01, np.abs(vn - 0.5))) * a)
+        img = mix(img, (0.22, 0.2, 0.3), (1.0 - smooth(0.0, 0.014, np.abs(vn - 0.5))) * a)
     # ögonen: stora mörka hålor, röda kanter, mjölkvita ögon
     for s_ in (1, -1):
         img = mix(img, (0.22, 0.14, 0.18), blob(pm, (s_ * 0.034, 1.64, 0.14), 0.045, 0.8) * 0.85)
         img = mix(img, (0.36, 0.1, 0.1), blob(pm, (s_ * 0.032, 1.643, 0.145), 0.019, 0.5) * 0.6)
         img = mix(img, (0.08, 0.05, 0.05), blob(pm, (s_ * 0.032, 1.645, 0.14), 0.018, 0.5) * 0.9)
-        img = mix(img, (0.92, 0.92, 0.84), blob(pm, (s_ * 0.032, 1.645, 0.15), 0.009, 0.35))
+        # grumligt grå ögon (inte lysande vita), en blek iris och blodsprängt i kanten
+        img = mix(img, (0.62, 0.62, 0.57), blob(pm, (s_ * 0.032, 1.645, 0.15), 0.009, 0.35))
+        img = mix(img, (0.46, 0.48, 0.47), blob(pm, (s_ * 0.031, 1.645, 0.152), 0.0042, 0.5) * 0.8)
+        img = mix(img, (0.4, 0.12, 0.1), (blob(pm, (s_ * 0.032, 1.645, 0.15), 0.0095, 0.2)
+                                         - blob(pm, (s_ * 0.032, 1.645, 0.15), 0.0075, 0.3)).clip(0, 1) * 0.5)
     # munnen: svart blod runt läpparna, rinner över hakan och ner på halsen
-    img = mix(img, (0.16, 0.02, 0.02), blob(pm, (0.0, 1.575, 0.16), 0.035, 0.5) * 0.95)
+    img = mix(img, (0.14, 0.03, 0.025), blob(pm, (0.0, 1.575, 0.16), 0.035, 0.5) * 0.95)
+    # munnens insida (läpparnas insidor, mungiporna som sträcks när den gapar): mörk, inte hud
+    dm = np.linalg.norm((pm - v3((0.0, 1.578, 0.122))) / v3((1.3, 1.0, 1.0)), axis=2)
+    img = mix(img, (0.07, 0.015, 0.015), (1.0 - smooth(0.026, 0.034, dm)) * 0.95)
     for x, ln, w in ((0.008, 1.42, 0.012), (-0.014, 1.45, 0.009), (0.02, 1.38, 0.008), (-0.004, 1.33, 0.01)):
-        img = mix(img, (0.32, 0.04, 0.03), streak(pm, (x, 1.57, 0.16), (x * 1.5, ln, 0.1), w) * 0.9)
+        img = mix(img, (0.2, 0.04, 0.03), streak(pm, (x, 1.57, 0.16), (x * 1.5, ln, 0.1), w) * 0.85)
     # sönderriven vänster kind: rått kött med mörk kant
     # (31/12: en smal reva bakåt från mungipan, inte en rund fläck på kinden som såg ut som rouge)
     img = wound(img, pm, (0.042, 1.576, 0.132), 0.011, rng, (2.8, 0.5, 1.8), 0.85)
@@ -476,18 +490,18 @@ def paint_skin(z, body: Mesh, dmg="rot", seed=1951):
     # stora bett ur underarmarna
     img = wound(img, pm, (0.004, 1.553, 0.156), 0.018, rng, (1.4, 0.8, 1.0))
     img = wound(img, pm, (-0.03, 1.72, 0.13), 0.014, rng, (1.6, 0.6, 1.0), 0.8)
-    img = mix(img, (0.36, 0.05, 0.04), streak(pm, (-0.03, 1.71, 0.14), (-0.045, 1.6, 0.14), 0.008) * 0.9)
+    img = mix(img, (0.2, 0.05, 0.035), streak(pm, (-0.03, 1.71, 0.14), (-0.045, 1.6, 0.14), 0.007) * 0.75)
     for c in ((-0.36, 1.0, 0.08), (0.34, 1.05, 0.05)):
         img = wound(img, pm, c, 0.034, rng, (0.8, 1.4, 0.8))
     # bett på halsen, blod nedåt
     img = wound(img, pm, (0.05, 1.47, 0.03), 0.028, rng, (1.0, 0.8, 1.0))
-    img = mix(img, (0.4, 0.06, 0.05), streak(pm, (0.05, 1.46, 0.04), (0.07, 1.25, 0.06), 0.02) * 0.9)
+    img = mix(img, (0.24, 0.05, 0.035), streak(pm, (0.05, 1.46, 0.04), (0.07, 1.25, 0.06), 0.02) * 0.9)
     # sår på armarna och blodiga händer
     for c, r in (((-0.37, 1.15, 0.1), 0.035), ((0.3, 1.25, 0.06), 0.03), ((-0.28, 1.28, 0.02), 0.025)):
         img = wound(img, pm, c, r, rng, (0.8, 1.5, 0.8))
     for s_ in (1, -1):
         hand = blob(pm, (s_ * 0.45, 1.02, 0.25), 0.12, 0.6) * smooth(0.55, 0.7, fbm(pm, 0.02, rng))
-        img = mix(img, (0.3, 0.05, 0.04), hand * 0.85)
+        img = mix(img, (0.2, 0.05, 0.035), hand * 0.85)
     if dmg == "scald":
         # skållad av ångan: rå, rosaröd hud i stora flak (mest på ena sidan av ansiktet, halsen, armarna och
         # händerna), avflagnad blek hud i kanterna, blåsor
@@ -606,11 +620,12 @@ class Pack:
             f.write(b"WSMB" + struct.pack("<II", 1, len(js)) + js + struct.pack("<II", len(zd), len(self.data)) + zd)
 
 
-def add_surface(pk, prefix, mesh: Mesh, rest, rot, tris=None, push=0.0):
+def add_surface(pk, prefix, mesh: Mesh, rest, rot, tris=None, push=0.0, W=None):
     P, N = mesh.P, mesh.N
     if push:
         P = P + N * push
-    W = weights(P)
+    if W is None:
+        W = weights(P)
     Pr, Nr = retarget(P, N, W, rest, rot)
     bones, wq = top4(W)
     t = mesh.tris if tris is None else tris
@@ -622,6 +637,63 @@ def add_surface(pk, prefix, mesh: Mesh, rest, rot, tris=None, push=0.0):
     pk.add(prefix + "weights", wq, "u8")
     pk.add(prefix + "idx", t, "u16" if len(P) < 65536 else "u32")
     return Pr
+
+
+TEETH_LIFT = 0.008  # tandraderna satt ca 1 cm under läpparnas springa (överkäkens framtänder bakom underläppen)
+
+
+def teeth_weights(teeth: Mesh):
+    """Tändernas leder: varje tand hel till huvudet (överkäken) eller käken (underkäken), inte genom munnens
+    skiljelinje (31/12: nästan alla tänder följde käken och toppen satt kvar: de sträcktes till plankor när den
+    gapade). Tänderna parvis (över/under på samma plats): den högre är överkäkens. Tandköttet (en del för båda
+    raderna) per hörn efter bettlinjen mellan paren."""
+    P = teeth.P
+    W = weights(P)
+    par = np.arange(len(teeth.V))
+
+    def find(a):
+        while par[a] != a:
+            par[a] = par[par[a]]
+            a = par[a]
+        return a
+    for tri in teeth.vi[teeth.tris]:
+        for u, v in ((tri[0], tri[1]), (tri[1], tri[2])):
+            ru, rv = find(u), find(v)
+            if ru != rv:
+                par[ru] = rv
+    _, first = np.unique(np.round(teeth.V, 6), axis=0, return_inverse=True)
+    seen = {}
+    for i, k in enumerate(first.ravel()):
+        if k in seen:
+            ru, rv = find(i), find(seen[k])
+            if ru != rv:
+                par[ru] = rv
+        else:
+            seen[k] = i
+    root = np.array([find(i) for i in range(len(teeth.V))])
+    comps = {r: np.where(root == r)[0] for r in np.unique(root)}
+    big = max(comps, key=lambda r: len(comps[r]))
+    teeth_c = {r: teeth.V[ix].mean(axis=0) for r, ix in comps.items() if r != big}
+    upper, mids = set(), []
+    for r, c in teeth_c.items():
+        o = min((q for q in teeth_c if q != r), key=lambda q: np.hypot(*(teeth_c[q][[0, 2]] - c[[0, 2]])))
+        if c[1] > teeth_c[o][1]:
+            upper.add(r)
+        mids.append(((c[1] + teeth_c[o][1]) * 0.5, c[2]))
+    mids = np.array(mids)
+    b, a = np.polyfit(mids[:, 1], mids[:, 0], 1)  # bettlinjen y = a + b z
+    jaw_v = np.zeros(len(teeth.V))
+    for r, ix in comps.items():
+        if r == big:
+            jaw_v[ix] = (teeth.V[ix, 1] < a + b * teeth.V[ix, 2]).astype(float)
+        else:
+            jaw_v[ix] = 0.0 if r in upper else 1.0
+    jw = jaw_v[teeth.vi]
+    hj, jj = J["head"], J["jaw"]
+    W[:] = 0.0
+    W[:, hj] = 1.0 - jw
+    W[:, jj] = jw
+    return W
 
 
 def mouth_slit(body: Mesh):
@@ -703,6 +775,8 @@ def build(zpath, check_only=False):
 
         slit = mouth_slit(body)
         teeth = fitted(f"teeth/{TEETH}/{TEETH}")
+        teeth.V[:, 1] += TEETH_LIFT
+        teeth_w = teeth_weights(teeth)
         if not teeth_done:
             save_jpg(paint_teeth(z, teeth), os.path.join(OUT, "teeth.jpg"))
             teeth_done = True
@@ -720,7 +794,7 @@ def build(zpath, check_only=False):
             add_surface(pk, "shoes_", sm, rest, rot, push=0.001)
             add_surface(pk, "hair_", hm, rest, rot)
             add_surface(pk, "brows_", bm, rest, rot)
-            add_surface(pk, "teeth_", teeth, rest, rot)
+            add_surface(pk, "teeth_", teeth, rest, rot, W=teeth_w)
 
             def surf(nm, pre, tex, alpha=False):
                 d = {"name": nm, "pos": pre + "pos", "nrm": pre + "nrm", "uv": pre + "uv", "bones": pre + "bones",

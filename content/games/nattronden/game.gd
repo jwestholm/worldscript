@@ -45,7 +45,9 @@ const RangeView = preload("res://engine/player/range_view.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 const CHARGE_M := 3.8 # så nära rusar zombien sista biten (vrål, dubbel fart): zombiefilm, inte stapplande docka
 const CHARGE_X := 2.4
-const ACTIVE := ["warn", "rise", "walk", "crawl", "grab", "reel", "trip", "tear"]
+const SPOT_M := 7.5 # så nära ser en gående zombie skytten första gången: stannar, vrålar, kommer fortare (31/12)
+const SPOT_S := 1.0
+const ACTIVE := ["warn", "rise", "walk", "crawl", "grab", "reel", "trip", "tear", "spot"]
 const KICK_MAX_M := 0.75 # småsaker (fotavtryck högst så stort) sparkas undan när man går
 const HIST_S := 1.0
 const WARN_S := 2.0 # förvarning (ljuset fladdrar) innan zombien syns
@@ -278,6 +280,8 @@ func _radio(s: Dictionary) -> float:
 			break
 	if bool(s.get("skip", false)):
 		return 0.0 # (alt: "skip": högtalarna har ingen ström)
+	if String(s.get("cams", "")) == "off":
+		_cams_off() # hon säger att hon inte ser en längre: kamerorna slutar blinka
 	var said := _say(String(s.get("voice", "")))
 	_pop_center(String(s["text"]), "", maxf(float(s.get("s", 2.5)), said + 0.5), 26)
 	_radio_until = _clock + maxf(said, 1.5)
@@ -473,6 +477,7 @@ func _on_broke(info: Dictionary) -> void:
 ## "do": {...}}]: kind, near och entity väljer vad (alla som anges måste stämma); var och en händer en gång per bana.
 ## do: "lights": "off" (strömmen går: allt ljus i banan slocknar för gott, kamerorna också, bara ficklampan kvar),
 ## "set": "flagga" (repliker med "alt" byter till sin variant), "text"/"voice" (radion, efter "delay_s"), "sfx".
+## En replik (steg, cue, händelse) med "cams": "off" släcker kamerorna (hon ser en inte längre).
 func _break_events(info: Dictionary) -> void:
 	var evs: Array = data.get("on_break", [])
 	for i: int in evs.size():
@@ -550,6 +555,16 @@ func _power_out() -> void:
 		if env != null and (main.get("demo") as Dictionary).get("player", {}).get("indoor_ambient", []).size() < 4:
 			env.ambient_light_energy *= float(data.get("power_out_ambient", 0.25))
 		_log("POWER_OUT"))
+
+
+## Övervakningskamerorna dör (deras lampor slutar blinka): Lena har tappat bilden.
+func _cams_off() -> void:
+	var root: Node = main.get("world_root") if main != null else null
+	if root == null:
+		return
+	for l: Node in root.find_children("LedLight", "Light3D", true, false):
+		(l as Light3D).visible = false
+	_log("CAMS_OFF")
 
 
 func _power_flick(root: Node, on: bool) -> void:
@@ -743,6 +758,19 @@ func _start_crawl(z: Dictionary, slow: bool = true) -> void:
 	if slow:
 		z["speed"] = float(z["speed"]) * 0.3
 	(z["node"] as Node).call("set_anim", "crawl", 0.6)
+	_crawl_light(z["node"] as Node3D)
+
+
+## En krypare ligger lågt: dess ljus (ficklampan som fångar den) flyttas ner och in över kroppen och lyser lite
+## starkare, annars syns den knappt mellan borden (matsalen, 31/12: "svår att se och träffa").
+func _crawl_light(rig: Node3D) -> void:
+	var l := rig.get_node_or_null("ZombieLight") as OmniLight3D
+	if l == null or l.has_meta("crawl"):
+		return
+	l.set_meta("crawl", true)
+	l.position = Vector3(0, 0.85, 0.75)
+	l.light_energy *= 1.6
+	l.omni_range = 2.6
 
 
 func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
@@ -1799,6 +1827,47 @@ func _life_sfx(id: String, at: Vector3, db: float) -> void:
 		a.call("play", id, [at.x, at.y, at.z], db)
 
 
+## En nattfjäril (ca 6 cm mellan vingspetsarna): en smal hårig kropp och fram- och bakvingar i grått och brunt med
+## mörkare kant och en fläck. Ger vingarnas leder (rotation.z slår vingen, meta side: +1 höger, -1 vänster).
+func _moth(parent: Node3D) -> Array:
+	var mat := _life_mat(Color(1, 1, 1), 1.0)
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var body := CapsuleMesh.new()
+	body.radius = 0.0045
+	body.height = 0.024
+	var bm := _life_mat(Color(0.34, 0.29, 0.23), 1.0)
+	var bmi := _life_mesh(parent, body, bm, Vector3.ZERO)
+	bmi.rotation.x = PI * 0.5
+	var out: Array = []
+	# vingen i sin led: x utåt, z framåt; framvingen (spetsig) och bakvingen (rund), som en solfjäder från kroppen
+	var fore := [Vector2(0.0, 0.008), Vector2(0.012, 0.012), Vector2(0.026, 0.009), Vector2(0.032, 0.0), Vector2(0.029, -0.008), Vector2(0.016, -0.011), Vector2(0.0, -0.004)]
+	var hind := [Vector2(0.0, -0.002), Vector2(0.012, -0.008), Vector2(0.021, -0.012), Vector2(0.019, -0.019), Vector2(0.009, -0.022), Vector2(0.0, -0.013)]
+	for side: float in [1.0, -1.0]:
+		var joint := Node3D.new()
+		joint.set_meta("side", side)
+		parent.add_child(joint)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for shape: Array in [fore, hind]:
+			var root := Vector3.ZERO
+			for i: int in shape.size() - 1:
+				var a2: Vector2 = shape[i]
+				var b2: Vector2 = shape[i + 1]
+				for pt: Vector2 in [Vector2.ZERO, a2, b2]:
+					var edge := clampf(pt.length() / 0.03, 0.0, 1.0)
+					var col := Color(0.52, 0.44, 0.33).lerp(Color(0.27, 0.21, 0.15), edge * edge)
+					if absf(pt.x - 0.026) < 0.004 and absf(pt.y - 0.009) < 0.004:
+						col = Color(0.22, 0.18, 0.15) # fläcken på framvingen
+					st.set_color(col)
+					st.set_normal(Vector3.UP)
+					st.add_vertex(root + Vector3(pt.x * side, 0.0, pt.y))
+		var mi := _life_mesh(joint, st.commit(), mat, Vector3.ZERO)
+		mi.position = Vector3(0.002 * side, 0.002, 0.0)
+		out.append(joint)
+	return out
+
+
 func _life_mat(c: Color, rough: float = 0.8, unshaded: bool = false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
@@ -1990,21 +2059,27 @@ func _life_start(e: Dictionary) -> void:
 				pass
 			_life_sfx("water_spray", at, -14.0)
 		"moth":
-			# en nattfjäril fladdrar runt lampan och slår mot glaset
+			# en nattfjäril fladdrar runt lampan och slår mot glaset: kropp och fyra vingar som slår (31/12: inte en vit
+			# rektangel), vänd åt det håll den flyger
 			var c := _lp(e["at"], 2.2)
-			var q2 := QuadMesh.new()
-			q2.size = Vector2(0.06, 0.04)
-			var mm := _life_mat(Color(0.75, 0.7, 0.6), 1.0)
-			mm.cull_mode = BaseMaterial3D.CULL_DISABLED
-			mm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-			_life_mesh(n, q2, mm, Vector3.ZERO)
+			var wings := _moth(n)
 			n.global_position = c
 			a["dur"] = 4.5
 			a["c"] = c
+			a["wings"] = wings
 			a["step"] = func(s: Dictionary, _d: float) -> void:
 				var t := float(s["t"])
-				(s["node"] as Node3D).global_position = (s["c"] as Vector3) + Vector3(cos(t * 3.1) * 0.22 + sin(t * 11.0) * 0.04,
+				var nd := s["node"] as Node3D
+				var p0 := nd.global_position
+				nd.global_position = (s["c"] as Vector3) + Vector3(cos(t * 3.1) * 0.22 + sin(t * 11.0) * 0.04,
 					sin(t * 7.3) * 0.08, sin(t * 2.6) * 0.22 + cos(t * 13.0) * 0.04)
+				var v := nd.global_position - p0
+				if Vector2(v.x, v.z).length() > 0.0005:
+					nd.rotation.y = lerp_angle(nd.rotation.y, atan2(v.x, v.z), 0.35)
+				nd.rotation.x = clampf(-v.y * 30.0, -0.6, 0.6)
+				var fl := sin(t * 52.0) * 0.85 + 0.15 # vingarna slår snabbt, mest uppåt
+				for w: Node3D in (s["wings"] as Array):
+					w.rotation.z = fl * float(w.get_meta("side"))
 				var k := int(t / 1.3)
 				if fmod(t, 1.3) > 1.2 and not s.has("tk%d" % k):
 					s["tk%d" % k] = true
@@ -2102,7 +2177,8 @@ func _flicker(at: Vector2, dur: float, off: bool) -> void:
 		if lt == null or not lt.visible or lt.name == "Torch":
 			continue
 		var p := lt.global_position
-		if Vector2(p.x, p.z).distance_to(at) > float(data.get("light_radius_m", 6.0)):
+		var cam_r := 4.0 if lt.name == "LedLight" else 0.0 # en kamera i korridorens hörn dör med korridorens lampor
+		if Vector2(p.x, p.z).distance_to(at) > float(data.get("light_radius_m", 6.0)) + cam_r:
 			continue
 		if lt.name == "LedLight":
 			# en övervakningskamera (den blinkar själv): dör med lamporna (Lena tappar bilden)
@@ -2175,6 +2251,25 @@ func _place_all() -> void:
 					zd["id"] = "z%d" % n
 				n += 1
 				_by_id[String(zd["id"])] = _spawn(zd)
+	for cd: Dictionary in data.get("dead", []):
+		_corpse(cd)
+
+
+## Ett lik (banans "dead": at, face, role, back): en människa som dog här och aldrig reser sig. Ligger bland zombierna
+## som spelar döda (31/12: man ska aldrig veta vilken som rör sig). Ligger när banan börjar och sedan still; ingen
+## fiende, kulorna går igenom till golvet.
+func _corpse(cd: Dictionary) -> void:
+	var at := _v2(cd["at"])
+	var params: Dictionary = cd.get("params", {}).duplicate()
+	params["role"] = String(cd.get("role", "personal"))
+	var rig: Node3D = _kind.call("node", {"id": "lik/%d" % _root.get_child_count()}, params, main.get("style"), main.get("ctx"))
+	_root.add_child(rig)
+	var face := _v2(cd.get("face", [at.x, at.y + 1.0]))
+	rig.global_position = Vector3(at.x, _floor, at.y)
+	rig.rotation.y = atan2(face.x - at.x, face.y - at.y)
+	rig.call("set_anim", "idle", 0.0)
+	rig.set("ragdoll", false) # (ingen fysik: den tillagda liggande posen, ingenting som kan fastna i möblerna)
+	rig.call("die", bool(cd.get("back", true)), true, Vector3.ZERO)
 
 
 func _spawn(zd: Dictionary) -> Dictionary:
@@ -2307,6 +2402,17 @@ func _burst(z: Dictionary) -> void:
 					break
 		z["vault"] = [bp - Vector2(wd3.x, wd3.z) * 0.55, bp + Vector2(wd3.x, wd3.z) * 0.55, sill]
 		_sfx_glass(Vector3(bp.x, _floor + 1.4, bp.y))
+		# hela bågen rivs ut när kroppen slår igenom (31/12: "det är ju trä kvar"), inte bara glaset och några ribbor
+		if brk != null and brk.has_method("tear_out"):
+			var side := Vector3(-wd3.z, 0.0, wd3.x)
+			var wbox := AABB(Vector3(bp.x, _floor + sill, bp.y), Vector3.ZERO)
+			for c3: Vector3 in [side * 0.75 + wd3 * 0.3, -side * 0.75 - wd3 * 0.3]:
+				wbox = wbox.expand(Vector3(bp.x, _floor + sill + 1.9, bp.y) + c3)
+			var tw2 := create_tween()
+			tw2.tween_interval(0.25)
+			tw2.tween_callback(func() -> void:
+				if _state == "play":
+					_log("TEAR_OUT %d" % int(brk.call("tear_out", wbox, Vector3(wd3.x, 0.15, wd3.z).normalized(), 3.5))))
 	var dir2 := (_sp - bp).normalized()
 	var ys: Array = [0.42, 1.0, 1.55, 1.8, 0.7]
 	var sxs: Array = [-0.3, -0.1, 0.1, 0.3]
@@ -2470,6 +2576,16 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			if float(z["t"]) <= 0.0:
 				z["state"] = "walk"
 				rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
+		"spot":
+			# vrålar mot skytten (står kvar, vänder sig mot en); sedan går den fortare, ivrig (rasar sista biten)
+			z["t"] = float(z["t"]) - delta
+			var tv := _sp - (z["pos"] as Vector2)
+			z["yaw"] = _turn(float(z["yaw"]), atan2(tv.x, tv.y), 5.0 * delta)
+			if float(z["t"]) <= 0.0:
+				z["state"] = "walk"
+				z["speed"] = minf(float(z["speed"]) * 1.35, RUN_MAX)
+				rig.set("rage", maxf(float(rig.get("rage")), 0.45))
+				rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
 		"walk", "crawl":
 			if bool(z.get("chase", false)):
 				# jagar: målet följer skytten (som står still och vänder sig mot den)
@@ -2477,6 +2593,21 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				z["path"] = [z["target"]]
 			var left := _left(z)
 			z["calm_t"] = maxf(0.0, float(z.get("calm_t", 0.0)) - delta)
+			# ser skytten (fri sikt, nära, inte redan rasande): stannar, vänder sig mot en och vrålar, sedan kommer den
+			if String(z["state"]) == "walk" and not bool(z.get("charged", false)) and not bool(z.get("spotted", false)) \
+					and left > CHARGE_M + 0.8 and (z["pos"] as Vector2).distance_to(_sp) < SPOT_M and _clear(z["pos"], _sp) \
+					and float(z["calm_t"]) <= 0.0 and _vault_t(z) < 0.0:
+				z["spotted"] = true
+				z["state"] = "spot"
+				z["t"] = SPOT_S
+				rig.call("set_anim", "idle", 0.0)
+				if rig.has_method("roar"):
+					rig.call("roar")
+				_sfx("roar", z["pos"], 3.0, 1.6)
+				z["groan_t"] = 2.5
+				_log("SPOT zombie/%d %.1f m" % [zombies.find(z), (z["pos"] as Vector2).distance_to(_sp)])
+				_placez(z)
+				return
 			if String(z["state"]) == "walk" and not bool(z.get("charged", false)) and left < CHARGE_M and float(z["calm_t"]) <= 0.0:
 				z["charged"] = true
 				z["base_speed"] = float(z["speed"])

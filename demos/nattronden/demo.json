@@ -281,6 +281,7 @@
     "s": 2.5,
     "hold": 1.0,
     "voice": "lena_02",
+    "cams": "off",
     "alt": [
      {
       "flag": "power_out",
@@ -519,6 +520,14 @@
     "s": 3.0,
     "hold": 1.5,
     "voice": "lena_kok"
+   },
+   {
+    "turn": [
+     36.5,
+     50.3
+    ],
+    "pitch": -9,
+    "s": 0.8
    },
    {
     "encounter": [
@@ -1247,8 +1256,35 @@
        "delay_s": 1.8,
        "s": 4.0,
        "voice": "lena_strom_skola",
+       "cams": "off",
        "text": "LENA: Vad hände? Allt blev svart på skärmarna... Jag ser dig inte längre. Använd ficklampan."
       }
+     }
+    ],
+    "dead": [
+     {
+      "at": [
+       39.6,
+       46.9
+      ],
+      "face": [
+       38.2,
+       47.4
+      ],
+      "role": "personal",
+      "back": false
+     },
+     {
+      "at": [
+       61.9,
+       44.6
+      ],
+      "face": [
+       61.6,
+       46.2
+      ],
+      "role": "larare",
+      "back": true
      }
     ]
    },
@@ -2567,6 +2603,7 @@
        "delay_s": 1.8,
        "s": 4.5,
        "voice": "lena_strom",
+       "cams": "off",
        "text": "LENA: Nej... alla skärmar slocknade. Jag ser dig inte längre. Du får lita på ficklampan."
       }
      }

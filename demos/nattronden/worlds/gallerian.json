@@ -805,19 +805,6 @@
        "rot_deg": 30
       },
       {
-       "kind": "security_camera",
-       "at": [
-        0.983,
-        0.025
-       ],
-       "place": "ceiling",
-       "rot_deg": -90,
-       "variant": 0,
-       "data": {
-        "pan_deg": 0
-       }
-      },
-      {
        "kind": "ceiling_tile",
        "count": [
         1,
@@ -880,7 +867,7 @@
        "rot_deg": -90,
        "variant": 0,
        "data": {
-        "pan_deg": -30
+        "pan_deg": 0
        }
       },
       {
@@ -1095,19 +1082,6 @@
         0.833,
         0.2
        ]
-      },
-      {
-       "kind": "security_camera",
-       "at": [
-        0.011,
-        0.01
-       ],
-       "place": "ceiling",
-       "rot_deg": 0,
-       "variant": 0,
-       "data": {
-        "pan_deg": 0
-       }
       },
       {
        "kind": "security_camera",

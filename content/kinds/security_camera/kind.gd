@@ -31,22 +31,22 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		var led := MeshInstance3D.new()
 		led.name = "Led"
 		var sm := SphereMesh.new()
-		sm.radius = 0.008
-		sm.height = 0.016
+		sm.radius = 0.0035
+		sm.height = 0.007
 		led.mesh = sm
 		led.material_override = style.cached("security_camera_led", func() -> Material:
 			var lm := StandardMaterial3D.new()
 			lm.albedo_color = Color(1.0, 0.1, 0.06)
 			lm.emission_enabled = true
 			lm.emission = Color(1.0, 0.08, 0.04)
-			lm.emission_energy_multiplier = 2.5
+			lm.emission_energy_multiplier = 1.2 # en liten diskret lysdiod, inget sken runt den (31/12)
 			return lm)
-		led.position = f.origin + f.basis * Vector3(0.03, 0.05, 0.13)
+		led.position = f.origin + f.basis * Vector3(0.028, 0.03, 0.129)
 		root.add_child(led)
 		var l := OmniLight3D.new()
 		l.name = "LedLight"
 		l.light_color = Color(1.0, 0.12, 0.06)
-		l.omni_range = 0.45
+		l.omni_range = 0.2 # lyser inte: bara ett tecken på att kameran lever (dolt när ljuset släcks utifrån)
 		l.light_energy = 0.0
 		l.shadow_enabled = false
 		l.position = led.position + f.basis * Vector3(0, 0, 0.05)
@@ -55,7 +55,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		bl.name = "Blink"
 		bl.set("led", led)
 		bl.set("light", l)
-		bl.set("phase", float(absi(hash(String(e.get("id", "")))) % 1000) / 1000.0 * 1.6)
+		bl.set("phase", float(absi(hash(String(e.get("id", "")))) % 1000) / 1000.0 * 2.0)
 		root.add_child(bl)
 	return root
 
@@ -68,8 +68,8 @@ static func _frame(h: float, pan: float, dead: bool) -> Transform3D:
 		var bd := Basis(Vector3.RIGHT, deg_to_rad(80.0)).rotated(Vector3.UP, PI * 0.25 + 0.4)
 		return Transform3D(bd, mount + Vector3(0.06, -0.42, 0.06))
 	var b := Basis(Vector3.RIGHT, deg_to_rad(28.0)).rotated(Vector3.UP, PI * 0.25 + pan)
-	# under ett högt tak hänger armen ner så att huset sitter ca 2,6 m upp (syns i bild, når över rummet)
-	return Transform3D(b, mount + Vector3(0.0, -maxf(0.14, h - 2.62), 0.0))
+	# en kort arm från takhörnet (under ett högt tak lite längre, högst 0,45 m)
+	return Transform3D(b, mount + Vector3(0.0, -clampf(h - 2.8, 0.14, 0.45), 0.0))
 
 
 static func _build(sts: Dictionary, h: float, pan: float, dead: bool) -> void:

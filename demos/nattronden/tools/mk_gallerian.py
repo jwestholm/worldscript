@@ -157,9 +157,8 @@ def furniture():
                "kiosk": kiosk, "skor": skor, "vakt": vakt}
     # kamerorna Lena ser en på ("Nu har jag bild igen", "Jag ser fler på skärmarna", "Nu ser jag dig!" vid dörren)
     kaj.append(cam("kaj", 9.8, 0.2, -90))
-    lager.append(cam("lager", 21.8, 0.2, -90))
-    gang.append(cam("gang", 31.8, 3.2, -90, -30))
-    torget += [cam("torget", 32.2, -5.8, 0), cam("torget", 49.8, 13.8, 180)]
+    gang.append(cam("gang", 31.8, 3.2, -90))
+    torget.append(cam("torget", 49.8, 13.8, 180))
     for rid, _r, _t, _sc, _nm, ce in ROOMS:
         if ce == "dropped":   # undertakets lösa plattor rasar när de skjuts (ceiling_tile)
             by_room.setdefault(rid, []).append({"kind": "ceiling_tile", "count": [1, 3], "place": "ceiling_scatter", "variants": 4})
@@ -272,12 +271,15 @@ def branches():
 def level():
     """Banan som den läggs i demo.json (game_data.levels)."""
     return {"world": "gallerian.json", "subtitle": "Bana 3: Gallerian", "eye_m": 1.65, "time_s": 7,
-            "start": W(1.5, 4.0), "steps": steps(), "branches": branches(), "ducks": DUCKS, "life": life(), "on_break": ON_BREAK}
+            "start": W(1.5, 4.0), "steps": steps(), "branches": branches(), "ducks": DUCKS, "life": life(), "on_break": ON_BREAK, "dead": DEAD}
 
 
 # proppskåpen (lastkajen, servicegången mellan lagret och ljusgården): strömmen går i hela Gallerian, skärmarna i
 # vaktrummet slocknar (Lena ser en inte längre: hennes repliker byter till "alt"), bara ficklampan lyser
-ON_BREAK = [{"kind": "fuse_box", "do": {"lights": "off", "set": "power_out", "delay_s": 1.8, "s": 4.5, "voice": "lena_strom",
+# lik bland zombierna (lagret, ljusgården): de reser sig aldrig, men man vet inte det
+DEAD = [{"at": W(16.5, 6.1), "face": W(15.2, 6.9), "role": "personal", "back": True},
+        {"at": W(39.5, 5.6), "face": W(40.8, 6.3), "role": "kund", "back": False}]
+ON_BREAK = [{"kind": "fuse_box", "do": {"lights": "off", "set": "power_out", "delay_s": 1.8, "s": 4.5, "voice": "lena_strom", "cams": "off",
                                         "text": "LENA: Nej... alla skärmar slocknade. Jag ser dig inte längre. Du får lita på ficklampan."}}]
 
 

@@ -41,6 +41,7 @@ static func load_outfit(outfit: String) -> Dictionary:
 		rest[n] = Vector3(float(p[0]), float(p[1]), float(p[2]))
 	var mesh := ArrayMesh.new()
 	var arm_parts := {"l": [], "r": []}
+	var mouth := {}
 	var el := {"l": order.find("l_elbow"), "r": order.find("r_elbow")}
 	var hd := {"l": order.find("l_hand"), "r": order.find("r_hand")}
 	for s: Dictionary in o["header"]["surfaces"]:
@@ -54,6 +55,8 @@ static func load_outfit(outfit: String) -> Dictionary:
 		for i in wq.size():
 			wts[i] = float(wq[i]) / 255.0
 		var idx := _ints(_arr(o, String(s["idx"])))
+		if String(s["name"]) == "teeth":
+			idx = _teeth(pos, bones, wts, idx, order.find("jaw"), mouth)
 		arr[Mesh.ARRAY_VERTEX] = pos
 		arr[Mesh.ARRAY_NORMAL] = _vec3(_arr(o, String(s["nrm"])))
 		arr[Mesh.ARRAY_TEX_UV] = _vec2(_arr(o, String(s["uv"])))
@@ -74,8 +77,35 @@ static func load_outfit(outfit: String) -> Dictionary:
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part[0])
 			am.surface_set_material(am.get_surface_count() - 1, part[1])
 		arms[side] = am
-	out = {"mesh": mesh, "rest": rest, "order": order, "arm": arms}
+	out = {"mesh": mesh, "rest": rest, "order": order, "arm": arms, "mouth": mouth}
 	_cache[outfit] = out
+	return out
+
+
+## Tänderna: trianglar som spänner mellan över- och underkäken (tandköttet är en del för båda raderna) tas bort, annars
+## sträcks de till spikar när käken gapar. Fyller mouth med tandradernas lådor i viloläget ("upper", "lower"): där
+## munhålan sitter.
+static func _teeth(pos: PackedVector3Array, bones: PackedInt32Array, wts: PackedFloat32Array, idx: PackedInt32Array,
+		jaw: int, mouth: Dictionary) -> PackedInt32Array:
+	var on_jaw := PackedByteArray()
+	on_jaw.resize(pos.size())
+	var boxes := {}
+	for v: int in pos.size():
+		var w := 0.0
+		for k: int in 4:
+			if bones[v * 4 + k] == jaw:
+				w += wts[v * 4 + k]
+		on_jaw[v] = 1 if w > 0.5 else 0
+		var key := "lower" if w > 0.5 else "upper"
+		boxes[key] = AABB(pos[v], Vector3.ZERO) if not boxes.has(key) else (boxes[key] as AABB).expand(pos[v])
+	var out := PackedInt32Array()
+	for t: int in idx.size() / 3:
+		var a := idx[t * 3]
+		var b := idx[t * 3 + 1]
+		var c := idx[t * 3 + 2]
+		if on_jaw[a] == on_jaw[b] and on_jaw[b] == on_jaw[c]:
+			out.append_array([a, b, c])
+	mouth.merge(boxes, true)
 	return out
 
 

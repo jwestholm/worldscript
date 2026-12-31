@@ -65,8 +65,11 @@ func _run() -> void:
 		kp = {"role": role.get_slice(":", 0), "outfit_mesh": role.get_slice(":", 1)}
 	var rig: Node3D = kind.call("node", {"id": "lab/%s" % role}, kp, style, null)
 	w3.add_child(rig)
-	rig.call("set_anim", anim, 1.2 if anim == "shamble" else 0.6)
+	rig.call("set_anim", "idle" if anim == "roar" else anim, 1.2 if anim == "shamble" else 0.6)
 	rig.set("rage", rage)
+	if anim == "roar": # vrålet (har sett en): börjar strax före första bilden
+		var rt: SceneTreeTimer = create_timer(0.05)
+		rt.timeout.connect(func() -> void: rig.call("roar"))
 	var cam := Camera3D.new()
 	cam.fov = 50
 	w3.add_child(cam)

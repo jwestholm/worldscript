@@ -200,14 +200,11 @@ def furniture():
     }
     for rid in ("klassrum", "expedition", "lararrum"):
         by_room.setdefault(rid, []).append({"kind": "ceiling_tile", "count": [2, 4], "place": "ceiling_scatter", "variants": 4})
-    # kamerorna Lena följer en på (31/12: "Jag följer dig på kamerorna"); korridorens dör när lamporna där slocknar
-    # ("Bilden försvann..."). Kulverten har inga ("Jag har ingen bild där nere").
-    # (spelets bild är bara ca 56 grader bred: kamerorna sitter framför i gångriktningen, vid dörren man går mot)
-    for rid, c in (("entre", cam("entre", 4.8, 15.4, -90, -25)), ("kapprum", cam("kapprum", 12.8, 18.8, 180, 25)),
-                   ("skapkorr", cam("skapkorr", 34.8, 11.2, -90)), ("lararrum", cam("lararrum", 28.8, 25.8, 180)),
-                   ("klassrum", cam("klassrum", 29.2, 14.2, 0)), ("korridor", cam("korridor", 42.8, 26.5, 180, -45)),
-                   ("matsal", cam("matsal", 13.2, 26.2, 0)), ("aula", cam("aula", 24.2, 39.8, 90)),
-                   ("kok", cam("kok", 23.8, 39.8, 180))):
+    # kamerorna Lena följer en på (31/12: "Jag följer dig på kamerorna"): i takhörnen, inte i alla rum. Korridorens
+    # (längst bort) dör när lamporna där slocknar ("Bilden försvann..."). Kulverten har inga ("Jag har ingen bild där
+    # nere"). Spelets bild är bara ca 56 grader bred: hörnen framför i gångriktningen.
+    for rid, c in (("entre", cam("entre", 4.8, 14.2, -90)), ("korridor", cam("korridor", 42.8, 33.8, 180)),
+                   ("matsal", cam("matsal", 13.2, 26.2, 0)), ("kok", cam("kok", 23.8, 39.8, 180))):
         by_room.setdefault(rid, []).append(c)
     everywhere = [{"kind": "cobweb", "count": [2, 4], "place": "ceiling_corner", "variants": 6, "data": {"scale": 1.7}},
                   {"kind": "ceiling_peel", "count": [0, 2], "place": "ceiling_scatter", "variants": 6},
@@ -228,7 +225,10 @@ def W3(x, y, z):
 
 # händelser när något skjuts sönder (game.gd on_break): proppskåpet (elcentralen i expeditionen) -> strömmen går,
 # kamerorna dör, bara ficklampan lyser
-ON_BREAK = [{"kind": "fuse_box", "do": {"lights": "off", "set": "power_out", "delay_s": 1.8, "s": 4.0, "voice": "lena_strom_skola",
+# lik: människor som dog här och aldrig reser sig, bland zombierna som spelar döda (man vet aldrig vilken som rör sig)
+DEAD = [{"at": W(19.6, 26.9), "face": W(18.2, 27.4), "role": "personal", "back": False},
+        {"at": W(41.9, 24.6), "face": W(41.6, 26.2), "role": "larare", "back": True}]
+ON_BREAK = [{"kind": "fuse_box", "do": {"lights": "off", "set": "power_out", "delay_s": 1.8, "s": 4.0, "voice": "lena_strom_skola", "cams": "off",
                                         "text": "LENA: Vad hände? Allt blev svart på skärmarna... Jag ser dig inte längre. Använd ficklampan."}}]
 
 # små levande händelser (game_data.life): var och en en gång, när det är lugnt och stället syns
@@ -316,7 +316,7 @@ def steps():
         {"go": P([(41, 21), (41, 23.6)])},
         {"scare": "lights_out", "at": W(41, 27), "s": 1.0},
         {"wait": 1.0},
-        {"text": "LENA: Bilden försvann... Jag är kvar, hör du mig?", "s": 2.5, "hold": 1.0, "voice": "lena_02",
+        {"text": "LENA: Bilden försvann... Jag är kvar, hör du mig?", "s": 2.5, "hold": 1.0, "voice": "lena_02", "cams": "off",
          "alt": [{"flag": "power_out", "text": "LENA: Jag har fortfarande ingen bild... Är du kvar? Hör du mig?", "voice": "lena_02_morkt"}]},
         {"encounter": [{"at": W(41, 32.6), "role": "personal", "start": "crawl", "time_s": 9}]},
         {"go": P([(41, 27), (41, 31)]), "look": W(30, 31)},
@@ -340,6 +340,8 @@ def steps():
                         "warn": False, "delay": 0.2, "time_s": 5.0, "lunge_k": 1.2}]},
         {"go": P([(23.4, 27.3), (22.6, 27.3), (20.5, 28.4)]), "look": W(16, 31)},
         {"text": "LENA: Genom matsalen. Köket ligger längst in.", "s": 3.0, "hold": 1.5, "voice": "lena_kok"},
+        # (31/12: kryparen mellan borden var svår att se och träffa: blicken ner mot golvet där hon kommer)
+        {"turn": W(16.5, 30.3), "pitch": -9, "s": 0.8},
         {"encounter": [{"at": W(14.3, 30.3), "path": P([(15.6, 30.3), (18.4, 30.3), (19.6, 29.6)]), "role": "personal", "start": "crawl",
                         "time_s": 9}]},
         # plankdörren till köket: något rör sig där bakom (syns genom glipan)
@@ -476,7 +478,7 @@ def demo():
                       "rewind_s": 4.0,
                       "steps": st, "branches": branches(),
                       # banorna i följd: skolan (stegen ovan), kulverten (mk_kulvert.py), Gallerian (mk_gallerian.py); liven följer med
-                      "levels": [{"world": "skolan.json", "cues": CUES, "dust": 70, "life": LIFE, "on_break": ON_BREAK},
+                      "levels": [{"world": "skolan.json", "cues": CUES, "dust": 70, "life": LIFE, "on_break": ON_BREAK, "dead": DEAD},
                                  # dammet: tätt i kulverten (källaren), lite i skolan och Gallerian
                                  dict(_kulvert_level(), brief=BRIEF[2], dust=600),
                                  dict(_gallerian_level(), brief=BRIEF[3], dust=140)]},

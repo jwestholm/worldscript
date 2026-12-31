@@ -848,13 +848,13 @@
        "kind": "security_camera",
        "at": [
         0.96,
-        0.233
+        0.033
        ],
        "place": "ceiling",
        "rot_deg": -90,
        "variant": 0,
        "data": {
-        "pan_deg": -25
+        "pan_deg": 0
        }
       }
      ],
@@ -1002,19 +1002,6 @@
        ],
        "variant": 1,
        "rot_deg": 40
-      },
-      {
-       "kind": "security_camera",
-       "at": [
-        0.975,
-        0.68
-       ],
-       "place": "ceiling",
-       "rot_deg": 180,
-       "variant": 0,
-       "data": {
-        "pan_deg": 25
-       }
       }
      ],
      "expedition": [
@@ -1271,19 +1258,6 @@
         0.667
        ],
        "variant": 1
-      },
-      {
-       "kind": "security_camera",
-       "at": [
-        0.987,
-        0.067
-       ],
-       "place": "ceiling",
-       "rot_deg": -90,
-       "variant": 0,
-       "data": {
-        "pan_deg": 0
-       }
       }
      ],
      "lararrum": [
@@ -1434,19 +1408,6 @@
        ],
        "place": "ceiling_scatter",
        "variants": 4
-      },
-      {
-       "kind": "security_camera",
-       "at": [
-        0.98,
-        0.978
-       ],
-       "place": "ceiling",
-       "rot_deg": 180,
-       "variant": 0,
-       "data": {
-        "pan_deg": 0
-       }
       }
      ],
      "klassrum": [
@@ -1742,19 +1703,6 @@
        ],
        "place": "ceiling_scatter",
        "variants": 4
-      },
-      {
-       "kind": "security_camera",
-       "at": [
-        0.02,
-        0.02
-       ],
-       "place": "ceiling",
-       "rot_deg": 0,
-       "variant": 0,
-       "data": {
-        "pan_deg": 0
-       }
       }
      ],
      "korridor": [
@@ -1895,13 +1843,13 @@
        "kind": "security_camera",
        "at": [
         0.95,
-        0.625
+        0.99
        ],
        "place": "ceiling",
        "rot_deg": 180,
        "variant": 0,
        "data": {
-        "pan_deg": -45
+        "pan_deg": 0
        }
       }
      ],
@@ -2229,19 +2177,6 @@
         0.429
        ],
        "variant": 2
-      },
-      {
-       "kind": "security_camera",
-       "at": [
-        0.013,
-        0.986
-       ],
-       "place": "ceiling",
-       "rot_deg": 90,
-       "variant": 0,
-       "data": {
-        "pan_deg": 0
-       }
       }
      ],
      "forrad1": [

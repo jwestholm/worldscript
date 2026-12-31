@@ -2800,6 +2800,66 @@ func near_path(from: Vector3, to: Vector3, r: float) -> Array:
 	return out
 
 
+## Allt löst (ribbor, spröjs, en bågram) vars mitt ligger i lådan lossnar och flyger åt dir, också långa delar som
+## annars räknas som stora och står kvar: en kropp som kastar sig genom ett fönster river ut hela bågen, inte bara
+## glaset. Ger antalet delar som lossnade.
+func tear_out(box: AABB, dir: Vector3, impulse: float) -> int:
+	var n := 0
+	# (bågarna kan sitta inne i byggnadens skal: leta bland det som kan träffas, inte bara bland rotens föremål)
+	if _pick_dirty:
+		_pick_list.clear()
+		_collect_pick(world)
+		_pick_dirty = false
+	var seen := {}
+	for pn: Variant in _pick_list.duplicate():
+		if not is_instance_valid(pn) or not pn is MeshInstance3D:
+			continue
+		var mi := pn as MeshInstance3D
+		if mi.mesh == null or not (mi.global_transform * mi.get_aabb()).intersects(box):
+			continue
+		var n3 := _entity_root(mi)
+		if n3 == null or seen.has(mi.get_instance_id()):
+			continue
+		seen[mi.get_instance_id()] = true
+		var e: Dictionary = n3.get_meta("entity", {})
+		var brk := break_of(e)
+		var loose: Array = brk.get("loose", [])
+		if loose.is_empty():
+			continue
+		var man := _manifest(e)
+		var which := {}
+		var bodies: Array = []
+		for si: int in mi.mesh.get_surface_count():
+			var sname := _surface_name(mi.mesh, si)
+			if not sname in loose:
+				continue
+			var mat_id := material_of(sname, brk, man)
+			var m: Dictionary = mats.get(mat_id, mats.get("wood", {}))
+			var comps: Array = _comps(mi, si)
+			for ci: int in comps.size():
+				var gb := _global_box(mi, _cbox(comps[ci] as Dictionary))
+				if not box.has_point(gb.get_center()):
+					continue
+				if not which.has(si):
+					which[si] = []
+				(which[si] as Array).append(ci)
+				bodies.append(_loose_body(mi, si, comps[ci] as Dictionary, m, mat_id, sname, e))
+		if which.is_empty():
+			continue
+		_remove_comps(mi, which)
+		for b_v: Variant in bodies:
+			var b := b_v as DebrisBody
+			if b == null:
+				continue
+			# spridning utan slump (samma varje gång): ribborna far åt lite olika håll och snurrar
+			var k := float(n) * 2.39996
+			var j := (dir + Vector3(sin(k) * 0.35, 0.2 + sin(k * 1.7) * 0.2, cos(k) * 0.35)).normalized()
+			b.apply_impulse(j * impulse * b.mass, Vector3(sin(k * 3.1), cos(k * 2.3), 0.0) * 0.05)
+			n += 1
+		_refresh_static(n3)
+	return n
+
+
 ## En liten knuff utan träff (lufttryck, en vindstöt): lösa saker rör sig, lätta stående saker kan välta,
 ## hängande gungar (utan att räknas mot att de lossnar). Inget går sönder av själva knuffen.
 func nudge(n: Node3D, j: Vector3, at: Vector3) -> bool:

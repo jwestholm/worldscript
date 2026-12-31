@@ -38,11 +38,17 @@ var _dead_to := {}      # liggande: lederna på golvet
 var ragdoll := true
 ## Rörelseklippen (ADR 0010, anim/clips.json): inspelade rörelser i stället för sinuskurvor. clips = false: de gamla.
 var clips := true
+var _rag_ghost := {}   # ragdollens delar som började inne i något fast (krockar när de är fria)
+const RAG_MAX_V := 5.0   # m/s: ingen del slungas iväg
+const RAG_MAX_W := 9.0   # rad/s
 static var _clipdata: Dictionary = {}
 var _cw := {}            # klipp -> vikt (blandas mjukt)
 var _cphase := 0.0       # gång och lopp: gemensam fas 0..1
 var _ct := {}            # övriga klipp: tid (s)
 var _os := ""            # engångsklipp ovanpå (träff i bröstet/huvudet)
+var _roar_t := 9.0       # vrålet (har sett bytet): tid sedan det började
+var _roar_jaw := 0.0
+const ROAR_S := 1.05
 var _os_t := 0.0
 const LEGS := [["l_hip", "l_knee", "l_thigh"], ["l_knee", "l_ankle", "l_shin"], ["r_hip", "r_knee", "r_thigh"], ["r_knee", "r_ankle", "r_shin"],
 	["l_shoulder", "l_elbow", "l_upper"], ["l_elbow", "l_hand", "l_fore"], ["r_shoulder", "r_elbow", "r_upper"], ["r_elbow", "r_hand", "r_fore"]]
@@ -59,10 +65,12 @@ const RAG_PARTS := [
 ## barn -> [förälder, led där de möts, typ, sväng (rad), vridning (rad)]; gångjärn: [förälder, led, "hinge", min, max]
 const RAG_JOINTS := {
 	"chest": ["pelvis", "chest", "cone", 0.45, 0.25], "head": ["chest", "neck", "cone", 0.65, 0.5],
-	"l_shoulder": ["chest", "l_shoulder", "cone", 1.2, 0.5], "r_shoulder": ["chest", "r_shoulder", "cone", 1.2, 0.5],
-	"l_elbow": ["l_shoulder", "l_elbow", "hinge", -2.3, 0.0], "r_elbow": ["r_shoulder", "r_elbow", "hinge", -2.3, 0.0],
-	"l_hip": ["pelvis", "l_hip", "cone", 0.8, 0.25], "r_hip": ["pelvis", "r_hip", "cone", 0.8, 0.25],
-	"l_knee": ["l_hip", "l_knee", "hinge", 0.0, 2.3], "r_knee": ["r_hip", "r_knee", "hinge", 0.0, 2.3]}
+	"l_shoulder": ["chest", "l_shoulder", "cone", 1.0, 0.35], "r_shoulder": ["chest", "r_shoulder", "cone", 1.0, 0.35],
+	"l_elbow": ["l_shoulder", "l_elbow", "hinge", 0.0, 2.2], "r_elbow": ["r_shoulder", "r_elbow", "hinge", 0.0, 2.2],
+	"l_hip": ["pelvis", "l_hip", "cone", 0.7, 0.2], "r_hip": ["pelvis", "r_hip", "cone", 0.7, 0.2],
+	"l_knee": ["l_hip", "l_knee", "hinge", -2.2, 0.0], "r_knee": ["r_hip", "r_knee", "hinge", -2.2, 0.0]}
+## (31/12: gångjärnets axel är kroppens -x: knät böjs med negativ vinkel (foten bakåt), armbågen med positiv (handen
+## fram). Förut var det tvärtom: knän och armbågar böjdes bakåt och kroppen knöt sig.)
 
 
 func build(style: Object, p: Dictionary) -> void:
@@ -118,6 +126,40 @@ func _use_body() -> void:
 	_skel.add_child(mi)
 	mi.skin = _skel.create_skin_from_rest_transforms()
 	mi.skeleton = NodePath("..")
+	_mouth_cavity(rest)
+
+
+## Munhålan: kroppens mesh har ingen insida bakom tänderna (man såg rakt igenom huvudet när käken gapade). Ett mörkt
+## valv som följer huvudet och en tunga som följer käken.
+func _mouth_cavity(rest: Dictionary) -> void:
+	var mouth: Dictionary = _body.get("mouth", {})
+	if not mouth.has("upper") or not mouth.has("lower") or not j.has("jaw"):
+		return
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.05, 0.012, 0.012)
+	mat.roughness = 0.45
+	# valvet innanför överkäkens tandrad, tungan innanför underkäkens (lite bakom framtänderna, aldrig utanför läpparna)
+	var up: AABB = mouth["upper"]
+	var lo: AABB = mouth["lower"]
+	for part: Array in [["head", up.get_center() + Vector3(0.0, -up.size.y * 0.15, -up.size.z * 0.12),
+				Vector3(up.size.x * 0.4, maxf(up.size.y, 0.012) * 0.8, up.size.z * 0.38)],
+			["jaw", lo.get_center() + Vector3(0.0, -lo.size.y * 0.1, -lo.size.z * 0.12),
+				Vector3(lo.size.x * 0.38, 0.009, lo.size.z * 0.36)]]:
+		var jn := String(part[0])
+		var sm := SphereMesh.new()
+		sm.radius = 1.0
+		sm.height = 2.0
+		sm.radial_segments = 16
+		sm.rings = 8
+		var mc := MeshInstance3D.new()
+		mc.name = "mouth_" + jn
+		mc.mesh = sm
+		mc.material_override = mat
+		mc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mc.set_meta("ws_no_pick", true)
+		mc.position = (part[1] as Vector3) - (rest[jn] as Vector3)
+		mc.scale = part[2]
+		(j[jn] as Node3D).add_child(mc)
 
 
 ## Ledens läge i riggens rum just nu.
@@ -207,6 +249,12 @@ func set_anim(name: String, move_speed: float = 0.0) -> void:
 			anim = "crouch"
 		_:
 			anim = "idle"
+
+
+## Har sett en: drar in luft (bålen bakåt, huvudet upp), sedan vrålet: bålen fram, huvudet skjuts fram och upp,
+## armarna ut med klor, huvudet skakar. Ovanpå det den gör (står still eller går).
+func roar() -> void:
+	_roar_t = 0.0
 
 
 func stagger() -> void:
@@ -399,6 +447,25 @@ func _clip_pose(delta: float, cw: float) -> void:
 			pose[nm + "_hand"] = (pose[nm + "_hand"] as Vector3).slerp(hd, rw)
 		pose["chest"] = (pose["chest"] as Quaternion) * Quaternion(Vector3.RIGHT, 0.25 * rw)
 		pose["head"] = (pose["head"] as Quaternion) * Quaternion(Vector3.RIGHT, -0.2 * rw)
+	if _roar_t < ROAR_S:
+		_roar_t += delta
+		var rt := _roar_t
+		var inhale := smoothstep(0.0, 0.22, rt) * (1.0 - smoothstep(0.22, 0.38, rt))
+		var yell := smoothstep(0.22, 0.4, rt) * (1.0 - smoothstep(ROAR_S - 0.22, ROAR_S, rt))
+		var shake := sin(rt * 47.0) * 0.05 * yell
+		# drar in luft: rätar på sig, huvudet bakåt. Vrålet: halsen skjuts fram, ansiktet upp mot en, käken vidöppen
+		pose["chest"] = (pose["chest"] as Quaternion) * Quaternion(Vector3.RIGHT, -0.35 * inhale + 0.08 * yell)
+		pose["neck"] = (pose["neck"] as Quaternion) * Quaternion(Vector3.RIGHT, -0.2 * inhale + 0.4 * yell)
+		pose["head"] = (pose["head"] as Quaternion) * Quaternion(Vector3.RIGHT, -0.35 * inhale - 0.8 * yell + shake) \
+			* Quaternion(Vector3.FORWARD, shake * 0.6)
+		_roar_jaw = maxf(0.2 * inhale, 0.5 * yell)
+		var aw := maxf(inhale * 0.4, yell)
+		for sd: Array in [["l", 1.0], ["r", -1.0]]:
+			var sg := float(sd[1])
+			var nm := String(sd[0])
+			pose[nm + "_upper"] = (pose[nm + "_upper"] as Vector3).slerp(Vector3(sg * 0.75, -0.3, 0.6).normalized(), aw)
+			pose[nm + "_fore"] = (pose[nm + "_fore"] as Vector3).slerp(Vector3(sg * 0.35, 0.05, 1.0).normalized(), aw)
+			pose[nm + "_hand"] = (pose[nm + "_hand"] as Vector3).slerp(Vector3(sg * 0.1, -0.45, 1.0).normalized(), aw)
 	if _os != "" and cd.has(_os):
 		# träffen: ett kort klipp ovanpå, in och ut mjukt
 		_os_t += delta
@@ -410,6 +477,9 @@ func _clip_pose(delta: float, cw: float) -> void:
 			var ow := 0.75 * minf(1.0, minf(_os_t / 0.08, (od - _os_t) / 0.15))
 			pose = _mix(pose, _clip_at(_os, _os_t), clampf(ow, 0.0, 1.0))
 	_apply_pose(pose, cw, hp, cd)
+	if _roar_t < ROAR_S and j.has("jaw"):
+		var jw: Node3D = j["jaw"]
+		jw.rotation.x = maxf(jw.rotation.x, _roar_jaw * (1.0 - cw))
 
 
 ## Posen -> lederna. Bål, bröst, nacke och huvud: vridningen i karaktärens rum. Lemmarna: leden vrids så att dess
@@ -493,11 +563,11 @@ func _rag_start(push: Vector3) -> void:
 			continue
 		var b := RigidBody3D.new()
 		b.top_level = true
-		b.collision_layer = 2 # zombiekroppar: krockar med världen (lager 1), inte med varandra eller skrotet
-		b.collision_mask = 1
+		b.collision_layer = 2 # zombiekroppar (lager 2): krockar med världen och skrotet (lager 1) och med varandra, också
+		b.collision_mask = 3  # kroppens egna delar (armarna faller inte in i bålen; lederna undantar grannarna)
 		b.mass = float(part[3])
 		b.linear_damp = 0.15
-		b.angular_damp = 1.2
+		b.angular_damp = 2.2
 		b.continuous_cd = true
 		b.can_sleep = true
 		var cs := CollisionShape3D.new()
@@ -527,6 +597,11 @@ func _rag_start(push: Vector3) -> void:
 		var k := 1.0 if n in ["chest", "head"] else 0.6
 		b.linear_velocity = push * k
 		_rag[n] = b
+		# en del som börjar inne i något fast (dörrkarmen, plankorna den bröt igenom): krockar inte förrän den är fri,
+		# annars slungas den ut (kroppen slog runt och fastnade i plankdörren, 31/12)
+		if not n in ["l_hip", "r_hip", "l_knee", "r_knee"] and _overlaps(b):
+			b.collision_mask = 0
+			_rag_ghost[n] = true
 	for n: String in j:
 		if _rag.has(n):
 			continue
@@ -572,6 +647,15 @@ func _rag_start(push: Vector3) -> void:
 ## Ragdollens delar -> lederna (riggens hierarki) -> den skinnade kroppen. Fryser när den ligger still.
 func _rag_step(delta: float) -> void:
 	_rag_t += delta
+	for n: String in _rag:
+		var rb: RigidBody3D = _rag[n]
+		if rb.linear_velocity.length() > RAG_MAX_V:
+			rb.linear_velocity = rb.linear_velocity.limit_length(RAG_MAX_V)
+		if rb.angular_velocity.length() > RAG_MAX_W:
+			rb.angular_velocity = rb.angular_velocity.limit_length(RAG_MAX_W)
+		if _rag_ghost.has(n) and (_rag_t > 0.6 or not _overlaps(rb)):
+			rb.collision_mask = 3
+			_rag_ghost.erase(n)
 	var inv := global_transform.affine_inverse()
 	var rx := {}
 	for n: String in _rag:
@@ -597,7 +681,29 @@ func _rag_step(delta: float) -> void:
 				c.queue_free()
 		_rag.clear()
 		_rag_rel.clear()
+		_rag_ghost.clear()
 		set_process(false) # ligger still för gott
+
+
+## Står ragdolldelen i något fast (dörrkarmen, plankorna, en möbel)? Bara bål, huvud och armar frågas (de är högt upp
+## när den dör, långt från golvet).
+func _overlaps(b: RigidBody3D) -> bool:
+	if not b.is_inside_tree() or b.get_child_count() == 0:
+		return false
+	var cs := b.get_child(0) as CollisionShape3D
+	if cs == null or cs.shape == null:
+		return false
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cs.shape
+	q.transform = cs.global_transform
+	q.collision_mask = 1
+	q.exclude = [b.get_rid()]
+	var hits: Array = b.get_world_3d().direct_space_state.intersect_shape(q, 4)
+	for h: Dictionary in hits:
+		var o: Object = h.get("collider")
+		if o is PhysicsBody3D and not (o is RigidBody3D and (o as Node).get_parent() == self):
+			return true
+	return false
 
 
 func _die_step(delta: float) -> void:
@@ -729,8 +835,9 @@ func _process(delta: float) -> void:
 	# käken hänger öppen, gapar vid ryck, vidöppen i rusningen (vrålet) och i greppet
 	if j.has("jaw"):
 		var open := 0.12 + 0.06 * sin(tt * 1.7) + 0.08 * float(w["walk"]) + absf(_tw.x) * 0.5
-		open = lerpf(open, 0.62 + 0.06 * sin(tt * 13.0), _rage_w)
-		open = maxf(open, 0.58 * gw)
+		# (31/12: högst ca 0,45: vidare än så sträcktes kinderna till väggar)
+		open = lerpf(open, 0.4 + 0.05 * sin(tt * 13.0), _rage_w)
+		open = maxf(open, 0.42 * gw)
 		(j["jaw"] as Node3D).rotation.x += open
 	# på magen: höften ned, kroppen framåt, armarna drar, huvudet upp mot skytten
 	if cw > 0.01:
