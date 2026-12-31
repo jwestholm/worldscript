@@ -1149,7 +1149,9 @@ func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
 		rig.create_tween().tween_property(lt, "light_energy", lt.light_energy * 0.35, 1.5)
 	# när kroppen ligger still: blodet breder ut sig under bålen
 	# (spelets timer: riggen slutar processa när den ligger still, och dess tweens med den)
-	get_tree().create_timer(1.6).timeout.connect(func() -> void: _pool(rig, 0.95 if zone == "head" else 0.8, 9.0))
+	# (svag referens: byts banan innan timern går är riggen borta)
+	var wr: WeakRef = weakref(rig)
+	get_tree().create_timer(1.6).timeout.connect(func() -> void: _pool(wr.get_ref() as Node3D, 0.95 if zone == "head" else 0.8, 9.0))
 
 
 ## Blankt (låg ytråhet): blod som ficklampan glänser i, så att det syns i mörkret.
@@ -1164,7 +1166,7 @@ func _wet_orm() -> Texture2D:
 
 ## En blodpöl under en död kropp (bålen där den ligger nu) som sakta breder ut sig på golvet.
 func _pool(rig: Node3D, size: float, grow_s: float) -> void:
-	if not is_instance_valid(rig) or _root == null:
+	if rig == null or not is_instance_valid(rig) or _root == null:
 		return
 	var jd: Dictionary = rig.get("j") if rig.get("j") is Dictionary else {}
 	var c := rig.global_position
@@ -2662,7 +2664,8 @@ func _corpse(cd: Dictionary) -> void:
 	rig.call("set_anim", "idle", 0.0)
 	rig.set("ragdoll", false) # (ingen fysik: den tillagda liggande posen, ingenting som kan fastna i möblerna)
 	rig.call("die", bool(cd.get("back", true)), true, Vector3.ZERO)
-	get_tree().create_timer(0.8).timeout.connect(func() -> void: _pool(rig, 1.3, 0.01))
+	var wr: WeakRef = weakref(rig)
+	get_tree().create_timer(0.8).timeout.connect(func() -> void: _pool(wr.get_ref() as Node3D, 1.3, 0.01))
 
 
 func _spawn(zd: Dictionary) -> Dictionary:
