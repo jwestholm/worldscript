@@ -1582,6 +1582,10 @@
        "personal"
       ]
      ],
+     "cockpit": [
+      5.5,
+      9.0
+     ],
      "grounds": {
       "lawn": [
        -20.0,

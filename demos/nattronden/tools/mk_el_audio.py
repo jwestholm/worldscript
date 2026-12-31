@@ -37,7 +37,7 @@ WORLD = {"kv_emma": ["far"], "kv_hjalp": ["far"], "kv_skrik": ["far"], "kv_grat"
          "man_dorr": ["door"], "emma_telefon": ["door"], "man_eko": ["far"], "man_ber": ["door"], "man_slapp": ["far"], "man_spring": ["far"]}
 CALLS = ["man_radio", "kv_radio"]
 # introts repliker (piloten i headsetet) står i introt, inte i stegens "voice": de räknas upp här
-EXTRA = ["pilot_brief_1", "pilot_brief_2", "pilot_ner", "pilot_3", "pilot_slut", "pilot_spara", "pilot_arg"]
+EXTRA = ["pilot_brief_1", "pilot_brief_2", "pilot_ner", "pilot_3", "pilot_slut", "pilot_spara", "pilot_arg", "pilot_traffad"]
 PA = ["upprop_03"]
 
 

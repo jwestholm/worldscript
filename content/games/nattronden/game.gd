@@ -351,6 +351,7 @@ var _intro_torch := false
 var _heli_parts: Array = []     # [storlek, mitt] i helikopterns rum (skotten)
 var _heli_jolt := 0.0           # träffad: den kränger till och skakar
 var _intro_react := ""          # pilotens svar på ett skott (när radion är tyst)
+var _intro_resume: Array = []    # [repliken, sekunden] som piloten blev avbruten i (han fortsätter efter skriket)
 var _intro_shots := 0
 var _intro_exp := 0.0
 var _intro_sky: Node3D = null
@@ -373,12 +374,24 @@ func _intro_step(d: Dictionary, delta: float, first: bool) -> bool:
 		_intro_begin(d)
 	var lines: Array = d.get("lines", [])
 	var talking := _voice != null and _voice.playing
+	if _intro_react == "pilot_traffad" and talking and not _react_done.has(_intro_react):
+		if _intro_li > 0:
+			_intro_resume = [_intro_li - 1, _voice.get_playback_position()]
+		_voice.stop() # (träffad: han skriker mitt i meningen, sedan tar han om det han höll på att säga)
+		talking = false
 	if _intro_react != "" and not talking:
 		if not _react_done.has(_intro_react):
 			_react_done[_intro_react] = true
 			_radio({"voice": _intro_react, "text": String(INTRO_REACT.get(_intro_react, "")), "s": 2.5})
 			talking = true
 		_intro_react = ""
+	if _intro_resume.size() == 2 and not talking and _intro_react == "":
+		var rl: Array = lines[int(_intro_resume[0])]
+		_radio({"voice": String(rl[1]), "text": String(rl[2]), "s": 2.5})
+		if _voice != null and _voice.playing:
+			_voice.seek(maxf(float(_intro_resume[1]) - 1.5, 0.0)) # (lite före stället där han tystnade)
+		_intro_resume = []
+		talking = true
 	if _intro_li < lines.size() and _it >= float((lines[_intro_li] as Array)[0]) and not talking:
 		var ln: Array = lines[_intro_li]
 		_radio({"voice": String(ln[1]), "text": String(ln[2]), "s": 2.5})
@@ -403,7 +416,8 @@ func _intro_step(d: Dictionary, delta: float, first: bool) -> bool:
 ## Skott i introt: träffar de helikoptern (kabinen, dörrkarmen, rotorn) slår det gnistor, den kränger till och
 ## piloten blir rasande; annars (ut genom dörren) säger han åt en att spara ammunitionen. En gång var.
 const INTRO_REACT := {"pilot_spara": "PILOTEN (radion): Hörru! Spara ammunitionen, du kommer att behöva den där nere!",
-	"pilot_arg": "PILOTEN (radion): Vad i helvete gör du?! Skjut inte på helikoptern, din idiot!"}
+	"pilot_arg": "PILOTEN (radion): Vad i helvete gör du?! Skjut inte på helikoptern, din idiot!",
+	"pilot_traffad": "PILOTEN (radion): AAH! Jag är träffad! Är du helt jävla dum i huvudet?!"}
 
 
 func _heli_shot(o: Vector3, d: Vector3) -> Dictionary:
@@ -421,6 +435,10 @@ func _heli_shot(o: Vector3, d: Vector3) -> Dictionary:
 		if t > 0.05 and t < best:
 			best = t
 			what = "body"
+	var tp := _ray_box(lo, ld, (PILOT_BOX[1] as Vector3) - (PILOT_BOX[0] as Vector3) * 0.5, (PILOT_BOX[1] as Vector3) + (PILOT_BOX[0] as Vector3) * 0.5)
+	if tp > 0.05 and tp < best:
+		best = tp
+		what = "pilot"
 	if absf(ld.y) > 1e-4:
 		var tr := (1.8 - lo.y) / ld.y
 		var pr := lo + ld * tr
@@ -435,11 +453,17 @@ func _heli_shot(o: Vector3, d: Vector3) -> Dictionary:
 		return {"kind": "air", "position": o + d * 300.0}
 	var at := xf * (lo + ld * best)
 	_log("INTRO shot heli %s" % what)
-	_heli_jolt = 1.0 if what == "rotor" else 0.6
-	_shake = maxf(_shake, 0.8)
-	_sfx("hit", [at.x, at.y, at.z], -2.0)
+	_heli_jolt = 1.6 if what == "pilot" else (1.0 if what == "rotor" else 0.6)
+	_shake = maxf(_shake, 1.2 if what == "pilot" else 0.8)
+	if what == "pilot":
+		# piloten träffad: han skriker, helikoptern kastar till och han kämpar för att hålla den (och flyger vidare)
+		_sfx("hit", [at.x, at.y, at.z], 0.0)
+		_intro_react = "pilot_traffad"
+		_react_done.erase("pilot_traffad")
+		return {"position": at, "kind": "pilot", "entity": "piloten", "part": what}
+	_sfx("knock", [at.x, at.y, at.z], -4.0) # (metall: ett rörslag)
 	_sparks(at)
-	if not _intro_react.begins_with("pilot_arg"):
+	if not _intro_react.begins_with("pilot_"):
 		_intro_react = "pilot_arg"
 	return {"position": at, "kind": "helicopter", "entity": "helikopter", "part": what}
 
@@ -501,6 +525,7 @@ func _intro_next() -> bool:
 func _intro_begin(d: Dictionary) -> void:
 	_intro = d
 	_react_done = {}
+	_intro_resume = []
 	_intro_far = 0.0
 	_it = 0.0
 	_intro_li = 0
@@ -708,6 +733,12 @@ func _intro_cam(cam: Camera3D) -> void:
 	var inside := Vector3(float(lk[0]), float(lk[1]), float(lk[2])) if lk.size() >= 3 else xf.origin + xf.basis.x * 10.0
 	var seat := xf * HELI_SEAT
 	var door := xf * HELI_DOOR
+	var ck: Array = d.get("cockpit", [])
+	if ck.size() >= 2 and _it < float(ck[1]):
+		# öppningsbilden: framåt in i cockpit (piloten pratar), sedan vänder man sig mot dörren
+		var cf := smoothstep(float(ck[0]), float(ck[1]), _it)
+		inside = (xf * Vector3(0.3, 0.32, -3.4)).lerp(inside, cf)
+		seat = (xf * Vector3(0.12, 0.42, -1.05)).lerp(seat, cf) # nära skottväggen, sedan tillbaka till dörren
 	var outv := Vector3(xf.basis.x.x, 0.0, xf.basis.x.z).normalized()
 	var down := door + outv * 4.0 + Vector3.DOWN * 7.0
 	var th_end := atan2(fdir.x, fdir.y)
@@ -817,6 +848,73 @@ func _intro_end(d: Dictionary) -> void:
 	_heli_beacon = null
 	_heli_spot = null
 	_heli_rotor = null
+
+
+## Cockpit: piloten i hjälm (höger stol), den tomma andrapilotstolen, instrumentbrädans lampor (gröna, gula, en röd)
+## som lyser upp hjälmen framifrån; genom vindrutan syns staden. Syns genom öppningen i skottväggen i introts början.
+const PILOT_BOX := [Vector3(0.55, 1.0, 0.6), Vector3(0.45, 0.3, -2.25)]
+
+
+func _cockpit_build(h: Node3D) -> void:
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.09, 0.1, 0.08)
+	dark.roughness = 0.8
+	var suit := StandardMaterial3D.new()
+	suit.albedo_color = Color(0.14, 0.15, 0.11)
+	suit.roughness = 0.9
+	var helm := StandardMaterial3D.new()
+	helm.albedo_color = Color(0.2, 0.22, 0.17)
+	helm.roughness = 0.35
+	var visor := StandardMaterial3D.new()
+	visor.albedo_color = Color(0.02, 0.02, 0.03)
+	visor.roughness = 0.05
+	visor.metallic = 0.8
+	var put := func(mesh: Mesh, at: Vector3, m: Material, rot: Vector3 = Vector3.ZERO) -> void:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = m
+		mi.position = at
+		mi.rotation = rot
+		h.add_child(mi)
+	var bx := func(sz: Vector3) -> BoxMesh:
+		var b := BoxMesh.new()
+		b.size = sz
+		return b
+	for sx: float in [-0.45, 0.45]:
+		put.call(bx.call(Vector3(0.5, 0.08, 0.5)), Vector3(sx, -0.2, -2.25), dark)            # sitsen
+		put.call(bx.call(Vector3(0.5, 0.52, 0.08)), Vector3(sx, 0.08, -1.95), dark, Vector3(0.12, 0, 0))  # ryggen
+	# piloten: bål, armar mot spakarna, hjälmen med visir och mikrofon
+	put.call(bx.call(Vector3(0.42, 0.52, 0.26)), Vector3(0.45, 0.2, -2.12), suit, Vector3(0.12, 0, 0))
+	var head := SphereMesh.new()
+	head.radius = 0.14
+	head.height = 0.3
+	put.call(head, Vector3(0.45, 0.63, -2.18), helm)
+	put.call(bx.call(Vector3(0.22, 0.07, 0.04)), Vector3(0.45, 0.63, -2.31), visor, Vector3(0.15, 0, 0))
+	put.call(bx.call(Vector3(0.03, 0.03, 0.12)), Vector3(0.38, 0.55, -2.3), dark, Vector3(0, 0.4, 0))
+	for ax: float in [0.25, 0.65]:
+		var arm := CylinderMesh.new()
+		arm.top_radius = 0.045
+		arm.bottom_radius = 0.04
+		arm.height = 0.45
+		put.call(arm, Vector3(ax, 0.1, -2.35), suit, Vector3(-1.0, 0, 0.15 if ax < 0.45 else -0.15))
+	# instrumentbrädans lampor
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i: int in 22:
+		var c := Color(0.25, 0.95, 0.45) if i % 3 != 0 else Color(1.0, 0.7, 0.2)
+		if i == 7:
+			c = Color(1.0, 0.15, 0.1)
+		var lm := StandardMaterial3D.new()
+		lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		lm.albedo_color = c * 0.9
+		put.call(bx.call(Vector3(rng.randf_range(0.03, 0.09), rng.randf_range(0.02, 0.05), 0.01)),
+			Vector3(rng.randf_range(-0.75, 0.75), rng.randf_range(0.17, 0.26), -2.895), lm, Vector3(-0.5, 0, 0))
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(0.45, 0.95, 0.65)
+	glow.light_energy = 0.4
+	glow.omni_range = 1.1
+	glow.position = Vector3(0.3, 0.2, -2.8) # framför instrumentbrädan, under taket (taket lyste grönt)
+	h.add_child(glow)
 
 
 ## Strålkastarens kägla i luften (damm och fukt som lyses upp): en lång kon från lampan, additiv, mjuk mot kanterna och
@@ -970,10 +1068,17 @@ func _heli_build() -> Node3D:
 	var parts := [
 		[Vector3(2.1, 0.08, 3.1), Vector3(0, -0.5, -0.1), inner], [Vector3(2.1, 0.08, 3.1), Vector3(0, 1.12, -0.1), inner],
 		[Vector3(0.06, 1.6, 3.1), Vector3(-1.02, 0.31, -0.1), inner], [Vector3(2.1, 1.6, 0.06), Vector3(0, 0.31, 1.42), inner],
-		[Vector3(2.1, 1.6, 0.06), Vector3(0, 0.31, -1.62), inner], [Vector3(0.1, 1.6, 0.62), Vector3(1.02, 0.31, -1.31), body],
+		[Vector3(0.8, 1.6, 0.06), Vector3(-0.65, 0.31, -1.62), inner], [Vector3(0.5, 1.6, 0.06), Vector3(0.8, 0.31, -1.62), inner],
+		[Vector3(0.8, 0.36, 0.06), Vector3(0.15, 0.93, -1.62), inner], [Vector3(0.8, 0.29, 0.06), Vector3(0.15, -0.345, -1.62), inner],
+		[Vector3(0.1, 1.6, 0.62), Vector3(1.02, 0.31, -1.31), body],
 		[Vector3(0.1, 1.6, 0.45), Vector3(1.02, 0.31, 1.2), body], [Vector3(0.1, 0.14, 3.1), Vector3(1.02, 1.05, -0.1), body],
 		[Vector3(1.0, 0.45, 2.9), Vector3(-0.45, -0.25, -0.1), inner],
-		[Vector3(1.9, 1.3, 1.6), Vector3(0, 0.2, -2.45), body], [Vector3(2.2, 0.3, 3.3), Vector3(0, -0.72, -0.1), body],
+		[Vector3(1.9, 0.06, 1.7), Vector3(0, -0.47, -2.5), inner], [Vector3(1.9, 0.06, 1.2), Vector3(0, 0.88, -2.25), body],
+		[Vector3(0.06, 0.62, 1.7), Vector3(-0.95, -0.16, -2.5), body], [Vector3(0.06, 0.62, 1.7), Vector3(0.95, -0.16, -2.5), body],
+		[Vector3(1.9, 0.5, 0.45), Vector3(0, -0.27, -3.4), body], [Vector3(1.7, 0.3, 0.3), Vector3(0, 0.12, -3.05), inner],
+		[Vector3(0.06, 0.75, 0.06), Vector3(-0.93, 0.52, -3.25), body], [Vector3(0.06, 0.75, 0.06), Vector3(0.93, 0.52, -3.25), body],
+		[Vector3(0.05, 0.62, 0.05), Vector3(0.0, 0.55, -3.3), body], [Vector3(1.9, 0.06, 0.06), Vector3(0, 0.88, -2.9), body],
+		[Vector3(2.2, 0.3, 3.3), Vector3(0, -0.72, -0.1), body],
 		[Vector3(1.4, 0.5, 2.2), Vector3(0, 1.42, 0.1), body], [Vector3(0.45, 0.45, 5.6), Vector3(0, 0.75, 4.2), body],
 		[Vector3(0.08, 1.3, 0.8), Vector3(0, 1.2, 6.9), body],
 		[Vector3(0.09, 0.07, 3.6), Vector3(0.95, -1.15, -0.4), body], [Vector3(0.09, 0.07, 3.6), Vector3(-0.95, -1.15, -0.4), body],
@@ -981,6 +1086,7 @@ func _heli_build() -> Node3D:
 		[Vector3(0.06, 0.62, 0.06), Vector3(0.95, -0.82, 0.6), body], [Vector3(0.06, 0.62, 0.06), Vector3(-0.95, -0.82, 0.6), body],
 	]
 	_heli_parts = parts
+	_cockpit_build(h)
 	for p: Array in parts:
 		var m := MeshInstance3D.new()
 		var bm := BoxMesh.new()
@@ -3679,8 +3785,8 @@ func _blackout_step(delta: float) -> void:
 				main.call("torch_event", "flicker", 0.4)
 		return
 	var every: Array = data.get("blackout_every", [])
-	if every.size() < 2:
-		return
+	if every.size() < 2 or not _intro.is_empty():
+		return # (inga strömavbrott i helikoptern)
 	if _bo_next <= 0.0:
 		_bo_next = _clock + _bo_rng.randf_range(float(every[0]), float(every[1]))
 	if _clock >= _bo_next:

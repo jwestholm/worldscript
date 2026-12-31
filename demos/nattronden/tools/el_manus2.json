@@ -857,6 +857,20 @@
     "stability": 0.0
    },
    "text": "[whispering, tired] Lyssna inte på den. [sighs] Den har hängt sig... samma femton minuter, sen den natten."
+  },
+  {
+   "id": "pilot_traffad",
+   "voice": "pilot",
+   "seed": 660,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "settings": {
+    "stability": 0.0
+   },
+   "text": "[screaming in pain] AAAH! [panicked, gasping] Jag är träffad! [furious, pained] Är du helt jävla dum i huvudet?!"
   }
  ]
 }
