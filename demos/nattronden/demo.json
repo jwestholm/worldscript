@@ -213,6 +213,10 @@
        57.95,
        42.0
       ],
+      "face": [
+       56.4,
+       41.2
+      ],
       "path": [
        [
         58.15,
@@ -228,8 +232,20 @@
        ]
       ],
       "role": "larare",
-      "start": "crouch",
-      "time_s": 8
+      "start": "feed",
+      "time_s": 8,
+      "victim": {
+       "at": [
+        56.5,
+        41.95
+       ],
+       "face": [
+        55.5,
+        41.95
+       ],
+       "role": "personal",
+       "back": true
+      }
      }
     ]
    },
@@ -2606,6 +2622,32 @@
        "cams": "off",
        "text": "LENA: Nej... alla skärmar slocknade. Jag ser dig inte längre. Du får lita på ficklampan."
       }
+     }
+    ],
+    "dead": [
+     {
+      "at": [
+       36.5,
+       26.1
+      ],
+      "face": [
+       35.2,
+       26.9
+      ],
+      "role": "personal",
+      "back": true
+     },
+     {
+      "at": [
+       59.5,
+       25.6
+      ],
+      "face": [
+       60.8,
+       26.3
+      ],
+      "role": "kund",
+      "back": false
      }
     ],
     "brief": {

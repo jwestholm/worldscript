@@ -451,7 +451,7 @@ def paint_skin(z, body: Mesh, dmg="rot", seed=1951):
     pale = dmg == "pale"
     # (31/12: var kritvit med klarröda streck under ficklampan, som smink: nu mörkare och flammig, gul-, grön- och
     # blågrå i stora fält, som död hud i en zombiefilm)
-    img = np.clip(lum[..., None] * v3((0.5, 0.53, 0.56) if pale else (0.52, 0.53, 0.46)), 0, 1)
+    img = np.clip(lum[..., None] * v3((0.45, 0.47, 0.5) if pale else (0.5, 0.51, 0.44)), 0, 1)
     img *= (0.8 + 0.26 * fbm(pm, 0.12, rng))[..., None]
     mot = fbm(pm, 0.16, rng)
     img = mix(img, (0.42, 0.44, 0.3), smooth(0.45, 0.65, mot) * 0.35)
@@ -509,11 +509,11 @@ def paint_skin(z, body: Mesh, dmg="rot", seed=1951):
         region = smooth(0.85, 1.1, pm[:, :, 1]) * (0.55 + 0.45 * smooth(-0.05, 0.08, pm[:, :, 0]))
         raw = smooth(0.42, 0.55, sc) * region
         edge = (smooth(0.36, 0.42, sc) - smooth(0.42, 0.48, sc)) * region
-        img = mix(img, (0.86, 0.8, 0.7), edge * 0.8)
+        img = mix(img, (0.6, 0.55, 0.47), edge * 0.55) # (31/12: var en kritvit fläck i ansiktet)
         img = mix(img, (0.68, 0.28, 0.25), raw * 0.85)
         img = mix(img, (0.42, 0.1, 0.08), raw * smooth(0.6, 0.7, fbm(pm, 0.02, rng)) * 0.7)
         blis = smooth(0.72, 0.78, fbm(pm, 0.008, rng, 2)) * raw
-        img = mix(img, (0.9, 0.84, 0.62), blis * 0.8)
+        img = mix(img, (0.66, 0.58, 0.42), blis * 0.6)
     return np.clip(img, 0, 1)
 
 

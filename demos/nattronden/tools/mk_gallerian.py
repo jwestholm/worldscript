@@ -224,8 +224,10 @@ def steps():
         {"encounter": [{"at": W(45.0, -2.0), "face": W(33, 4), "path": P([(40.0, 1.0), (35.0, 3.6)]), "role": "vaktmastare",
                         "time_s": 8}]},
         {"turn": W(45, 9), "s": 1.0},
+        # den andra sitter på huk och äter av någon vid fontänen; reser sig och vrålar när den ser dig
         {"encounter": [{"at": W(46.5, 8.5), "face": W(33, 4), "path": P([(40.0, 8.0), (35.0, 4.6)]), "role": "kund",
-                        "time_s": 8}]},
+                        "start": "feed", "time_s": 8,
+                        "victim": {"at": W(45.0, 8.2), "face": W(44.0, 8.0), "role": "personal", "back": True}}]},
         {"turn": W(44, 4), "s": 1.0},
         {"choose": {"left": {"label": "Längs butikerna", "branch": "A"}, "right": {"label": "Rakt över", "branch": "B"},
                     "default": "right", "s": 8, "voice": "lena_gval",

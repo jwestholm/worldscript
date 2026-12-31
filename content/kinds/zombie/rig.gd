@@ -49,6 +49,8 @@ var _ct := {}            # övriga klipp: tid (s)
 var _os := ""            # engångsklipp ovanpå (träff i bröstet/huvudet)
 var _roar_t := 9.0       # vrålet (har sett bytet): tid sedan det började
 var _roar_jaw := 0.0
+var _feed_w := 0.0       # äter (zanim feed): hur mycket
+var _feed_t := 0.0
 const ROAR_S := 1.05
 var _os_t := 0.0
 const LEGS := [["l_hip", "l_knee", "l_thigh"], ["l_knee", "l_ankle", "l_shin"], ["r_hip", "r_knee", "r_thigh"], ["r_knee", "r_ankle", "r_shin"],
@@ -247,7 +249,7 @@ func set_anim(name: String, move_speed: float = 0.0) -> void:
 	match name:
 		"shamble":
 			anim = "walk"
-		"crouch":
+		"crouch", "feed":
 			anim = "crouch"
 		_:
 			anim = "idle"
@@ -392,7 +394,7 @@ func _clip_pose(delta: float, cw: float) -> void:
 			want = {"walk": 1.0 - run, "jog": run}
 		"grab":
 			want = {"scratch": 1.0}
-		"crouch":
+		"crouch", "feed":
 			want = {"crouch": 1.0}
 		_:
 			want = {"idle": 1.0}
@@ -449,6 +451,26 @@ func _clip_pose(delta: float, cw: float) -> void:
 			pose[nm + "_hand"] = (pose[nm + "_hand"] as Vector3).slerp(hd, rw)
 		pose["chest"] = (pose["chest"] as Quaternion) * Quaternion(Vector3.RIGHT, 0.25 * rw)
 		pose["head"] = (pose["head"] as Quaternion) * Quaternion(Vector3.RIGHT, -0.2 * rw)
+	# äter: framåtböjd över liket, händerna i det, huvudet ner och upp, sliter med ryck och tuggar
+	var fw := 1.0 if zanim == "feed" else 0.0
+	_feed_w = lerpf(_feed_w, fw, 1.0 - exp(-5.0 * delta))
+	if _feed_w > 0.01:
+		_feed_t += delta
+		var ft := _feed_t + _sway * 3.0
+		var dip := 0.5 + 0.5 * sin(ft * 2.3)
+		var tear := pow(maxf(0.0, sin(ft * 1.1)), 3.0)
+		var fwv := _feed_w
+		pose["chest"] = (pose["chest"] as Quaternion) * Quaternion(Vector3.RIGHT, (0.5 + 0.15 * dip - 0.25 * tear) * fwv)
+		pose["neck"] = (pose["neck"] as Quaternion) * Quaternion(Vector3.RIGHT, (0.25 * dip - 0.2 * tear) * fwv)
+		pose["head"] = (pose["head"] as Quaternion) * Quaternion(Vector3.RIGHT, (0.3 * dip - 0.35 * tear + sin(ft * 17.0) * 0.06 * tear) * fwv)
+		for sd: Array in [["l", 1.0], ["r", -1.0]]:
+			var sg := float(sd[1])
+			var nm := String(sd[0])
+			var pull := tear * (0.6 if sg > 0.0 else 0.35)
+			pose[nm + "_upper"] = (pose[nm + "_upper"] as Vector3).slerp(Vector3(sg * 0.18, -0.8, 0.55 - 0.4 * pull).normalized(), fwv)
+			pose[nm + "_fore"] = (pose[nm + "_fore"] as Vector3).slerp(Vector3(sg * 0.05, -0.75 + 0.6 * pull, 0.65).normalized(), fwv)
+			pose[nm + "_hand"] = (pose[nm + "_hand"] as Vector3).slerp(Vector3(-sg * 0.1, -0.9, 0.35).normalized(), fwv)
+		_roar_jaw = (0.12 + 0.2 * absf(sin(ft * 5.5))) * fwv
 	if _roar_t < ROAR_S:
 		_roar_t += delta
 		var rt := _roar_t
@@ -479,7 +501,7 @@ func _clip_pose(delta: float, cw: float) -> void:
 			var ow := 0.75 * minf(1.0, minf(_os_t / 0.08, (od - _os_t) / 0.15))
 			pose = _mix(pose, _clip_at(_os, _os_t), clampf(ow, 0.0, 1.0))
 	_apply_pose(pose, cw, hp, cd)
-	if _roar_t < ROAR_S and j.has("jaw"):
+	if (_roar_t < ROAR_S or _feed_w > 0.01) and j.has("jaw"):
 		var jw: Node3D = j["jaw"]
 		jw.rotation.x = maxf(jw.rotation.x, _roar_jaw * (1.0 - cw))
 

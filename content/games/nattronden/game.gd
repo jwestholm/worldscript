@@ -18,7 +18,7 @@ extends CanvasLayer
 ##                                                      knock: slag i ett rör vid "at" ("times": sekunder, "y": höjd)
 ##                                                      horde: stön och vrål från många ("points", "n", "db")
 ##   {"end": true, "text": ..., "voice": ..., "drop": true}  slutet; drop: hoppet ner (svart på en gång och en duns)
-##   {"encounter": [{"at": [x, z], "path": [[x, z], ...], "role": "larare", "time_s": 12, "start": "stand" | "crouch" | "crawl" | "burst",
+##   {"encounter": [{"at": [x, z], "path": [[x, z], ...], "role": "larare", "time_s": 12, "start": "stand" | "crouch" | "feed" | "crawl" | "burst",
 ##                   "extra_hits": 0, "delay": 0, "id": "vakt", "face": [x, z], "start_at": [x, z]}]}
 ##                                                      zombier, en i taget (nästa när förra är nere); start_at: där den
 ##                                                      står från början om den går dit "at" säger före mötet (figure)
@@ -2547,7 +2547,10 @@ func _spawn(zd: Dictionary) -> Dictionary:
 	var z := {"node": rig, "pos": at, "yaw": atan2(face.x - at.x, face.y - at.y), "state": "dormant", "zd": zd,
 		"hp": int(data.get("body_hits", 2)) + int(zd.get("extra_hits", 0)), "t": 0.0, "speed": 0.0,
 		"target": at, "path": [], "hist": [], "first": true, "grabbed": false, "start": start}
-	rig.call("set_anim", {"crouch": "crouch", "crawl": "lie", "lunge": "lie"}.get(start, "idle"), 0.0)
+	rig.call("set_anim", {"crouch": "crouch", "crawl": "lie", "lunge": "lie", "feed": "feed"}.get(start, "idle"), 0.0)
+	if start == "feed" and zd.has("victim"):
+		# äter av ett lik: liket ligger framför den (mötets "victim": at, face, role)
+		_corpse(zd["victim"] as Dictionary)
 	if not bool(zd.get("dark", false)):
 		_light(rig)
 	_placez(z)
@@ -2741,7 +2744,7 @@ func _step_has(z: Dictionary) -> bool:
 func _alert(z: Dictionary) -> void:
 	var at: Vector2 = z["pos"]
 	z["yaw"] = atan2(_sp.x - at.x, _sp.y - at.y)
-	if String(z["start"]) == "crouch":
+	if String(z["start"]) in ["crouch", "feed"]:
 		z["start"] = "stand"
 		(z["node"] as Node).call("set_anim", "idle", 0.0)
 
@@ -2821,6 +2824,15 @@ func _zstep(z: Dictionary, delta: float) -> void:
 						rig.call("set_anim", "crouch", 0.0)
 						z["state"] = "rise"
 						z["t"] = 1.2
+					"feed":
+						# slutar äta: lyfter huvudet mot en och vrålar, reser sig, kommer
+						rig.call("set_anim", "crouch", 0.0)
+						if rig.has_method("roar"):
+							rig.call("roar")
+						_sfx("roar", z["pos"], 3.0, 1.0)
+						z["spotted"] = true
+						z["state"] = "rise"
+						z["t"] = 1.5
 					"crawl":
 						_start_crawl(z, false)
 					"lunge":

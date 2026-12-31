@@ -310,8 +310,10 @@ def steps():
         {"turn": W(37.4, 21.0), "s": 1.2},
         {"scare": "push", "at": W(33.6, 17.6), "to": W(35, 18.3), "energy": 50, "impulse": 7, "y": 0.4},
         {"wait": 1.5},
-        {"encounter": [{"at": W(37.95, 22.0), "path": P([(38.15, 23.3), (36.2, 23.4), (35.7, 21.0)]), "role": "larare",
-                        "start": "crouch", "time_s": 8}]},
+        # i hörnet: en lärare som äter av en elev (31/12, zombiefilm); reser sig och vrålar när mötet kommer
+        {"encounter": [{"at": W(37.95, 22.0), "face": W(36.4, 21.2), "path": P([(38.15, 23.3), (36.2, 23.4), (35.7, 21.0)]),
+                        "role": "larare", "start": "feed", "time_s": 8,
+                        "victim": {"at": W(36.5, 21.95), "face": W(35.5, 21.95), "role": "personal", "back": True}}]},
         {"go": P([(35.5, 19.3), (37.8, 19.05), (40.6, 19.05)]), "look": W(41, 30)},
         {"go": P([(41, 21), (41, 23.6)])},
         {"scare": "lights_out", "at": W(41, 27), "s": 1.0},
