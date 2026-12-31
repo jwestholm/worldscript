@@ -348,6 +348,11 @@ var _rope_y := 0.0
 var _landed := false
 var _intro_far := 0.0
 var _intro_torch := false
+var _heli_parts: Array = []     # [storlek, mitt] i helikopterns rum (skotten)
+var _heli_jolt := 0.0           # träffad: den kränger till och skakar
+var _intro_react := ""          # pilotens svar på ett skott (när radion är tyst)
+var _intro_shots := 0
+var _intro_exp := 0.0
 const HELI_SEAT := Vector3(0.1, 0.35, 0.15)   # ögat inne i kabinen, vid den öppna dörren (höger sida)
 const HELI_DOOR := Vector3(1.15, -0.05, 0.15)  # dörrkanten där man kliver ut
 const HELI_ANCHOR := Vector3(1.0, 1.0, -0.25)  # där repet sitter fast
@@ -361,6 +366,10 @@ func _intro_step(d: Dictionary, delta: float, first: bool) -> bool:
 		_intro_begin(d)
 	var lines: Array = d.get("lines", [])
 	var talking := _voice != null and _voice.playing
+	if _intro_react != "" and not talking:
+		_radio({"voice": _intro_react, "text": String(INTRO_REACT.get(_intro_react, "")), "s": 2.5})
+		_intro_react = ""
+		talking = true
 	if _intro_li < lines.size() and _it >= float((lines[_intro_li] as Array)[0]) and not talking:
 		var ln: Array = lines[_intro_li]
 		_radio({"voice": String(ln[1]), "text": String(ln[2]), "s": 2.5})
@@ -382,6 +391,104 @@ func _intro_step(d: Dictionary, delta: float, first: bool) -> bool:
 	return false
 
 
+## Skott i introt: träffar de helikoptern (kabinen, dörrkarmen, rotorn) slår det gnistor, den kränger till och
+## piloten blir rasande; annars (ut genom dörren) säger han åt en att spara ammunitionen. En gång var.
+const INTRO_REACT := {"pilot_spara": "PILOTEN (radion): Hörru! Spara ammunitionen, du kommer att behöva den där nere!",
+	"pilot_arg": "PILOTEN (radion): Vad i helvete gör du?! Skjut inte på helikoptern, din idiot!"}
+
+
+func _heli_shot(o: Vector3, d: Vector3) -> Dictionary:
+	_intro_shots += 1
+	if _heli == null or not is_instance_valid(_heli):
+		return {"kind": "air", "position": o + d * 300.0}
+	var xf := _heli.global_transform
+	var inv := xf.affine_inverse()
+	var lo := inv * o
+	var ld := (inv.basis * d).normalized()
+	var best := INF
+	var what := ""
+	for p: Array in _heli_parts:
+		var t := _ray_box(lo, ld, (p[1] as Vector3) - (p[0] as Vector3) * 0.5, (p[1] as Vector3) + (p[0] as Vector3) * 0.5)
+		if t > 0.05 and t < best:
+			best = t
+			what = "body"
+	if absf(ld.y) > 1e-4:
+		var tr := (1.8 - lo.y) / ld.y
+		var pr := lo + ld * tr
+		if tr > 0.05 and tr < best and Vector2(pr.x, pr.z - 0.1).length() < 5.6:
+			best = tr
+			what = "rotor"
+	if what == "":
+		if _intro_shots == 1 or _intro_shots == 6:
+			_intro_react = "pilot_spara"
+		# kulan försvinner i mörkret där nere: inget i världen går sönder under introt (gestalterna där nere är
+		# bara kulisser, och ett skott genom världen från 60 m höjd river annars i deras mesh)
+		return {"kind": "air", "position": o + d * 300.0}
+	var at := xf * (lo + ld * best)
+	_log("INTRO shot heli %s" % what)
+	_heli_jolt = 1.0 if what == "rotor" else 0.6
+	_shake = maxf(_shake, 0.8)
+	_sfx("hit", [at.x, at.y, at.z], -2.0)
+	_sparks(at)
+	if not _intro_react.begins_with("pilot_arg"):
+		_intro_react = "pilot_arg"
+	return {"position": at, "kind": "helicopter", "entity": "helikopter", "part": what}
+
+
+func _ray_box(o: Vector3, d: Vector3, lo: Vector3, hi: Vector3) -> float:
+	var t0 := -INF
+	var t1 := INF
+	for i: int in 3:
+		if absf(d[i]) < 1e-6:
+			if o[i] < lo[i] or o[i] > hi[i]:
+				return -1.0
+			continue
+		var a := (lo[i] - o[i]) / d[i]
+		var b := (hi[i] - o[i]) / d[i]
+		t0 = maxf(t0, minf(a, b))
+		t1 = minf(t1, maxf(a, b))
+	return t0 if t1 >= t0 and t1 > 0.0 else -1.0
+
+
+## Gnistor där kulan slår i metall: korta ljuspunkter som faller.
+func _sparks(at: Vector3) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.amount = 28
+	p.lifetime = 0.45
+	p.explosiveness = 1.0
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 6.0
+	p.gravity = Vector3(0, -9.0, 0)
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.025, 0.025)
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.albedo_color = Color(1.0, 0.8, 0.35)
+	mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qm.material = mt
+	p.mesh = qm
+	_root.add_child(p)
+	p.global_position = at
+	p.emitting = true
+	var lt := OmniLight3D.new()
+	lt.light_color = Color(1.0, 0.75, 0.4)
+	lt.light_energy = 3.0
+	lt.omni_range = 2.5
+	_root.add_child(lt)
+	lt.global_position = at
+	var tw := lt.create_tween()
+	tw.tween_property(lt, "light_energy", 0.0, 0.15)
+	tw.tween_callback(lt.queue_free)
+	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+
+
+func _intro_next() -> bool:
+	return not _intro_played and _si < _steps.size() and (_steps[_si] as Dictionary).has("intro")
+
+
 func _intro_begin(d: Dictionary) -> void:
 	_intro = d
 	_it = 0.0
@@ -390,6 +497,11 @@ func _intro_begin(d: Dictionary) -> void:
 	_log("INTRO")
 	_heli = _heli_build()
 	_root.add_child(_heli)
+	# natten uppifrån är för mörk på en projektor: ljusare bild under introt (som en filmkamera i mörker)
+	var env: Variant = main.get("env")
+	if env is Environment:
+		_intro_exp = (env as Environment).tonemap_exposure
+		(env as Environment).tonemap_exposure = _intro_exp * float(d.get("exposure", 2.6))
 	# ingen ficklampa i helikoptern (den satt framför ögat: skjutbanans kamera klipper bort den, introts inte)
 	var tn: Variant = main.get("torch")
 	if tn is Node3D:
@@ -472,6 +584,9 @@ func _heli_xf(d: Dictionary, t: float) -> Transform3D:
 	# krängning: positiv = höger sida ned (svänger höger); den står aldrig helt still i luften
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3(0, 0, 1), -bank) * Basis(Vector3(1, 0, 0), sin(t * 1.1) * 0.012)
 	var hov := Vector3(sin(t * 0.9) * 0.16, sin(t * 1.3 + 1.0) * 0.1, sin(t * 0.7 + 2.0) * 0.13)
+	if _heli_jolt > 0.0:
+		b = b * Basis(Vector3(0, 0, 1), sin(t * 9.0) * 0.09 * _heli_jolt) # träffad: den kränger och skakar
+		hov += Vector3(0, -0.6 * _heli_jolt, 0)
 	return Transform3D(b, Vector3(float(v[0]), float(v[1]), float(v[2])) + hov)
 
 
@@ -484,6 +599,7 @@ func _rope_axis(d: Dictionary) -> Vector2:
 func _heli_update(d: Dictionary, delta: float) -> void:
 	if _heli == null or not is_instance_valid(_heli):
 		return
+	_heli_jolt = move_toward(_heli_jolt, 0.0, 0.5 * delta)
 	var xf := _heli_xf(d, _it)
 	_heli.global_transform = xf
 	if _heli_rotor != null:
@@ -617,6 +733,10 @@ func _intro_end(d: Dictionary) -> void:
 	var tn: Variant = main.get("torch")
 	if tn is Node3D and _intro_torch:
 		(tn as Node3D).visible = true
+	var env: Variant = main.get("env")
+	if env is Environment and _intro_exp > 0.0:
+		var e := env as Environment
+		create_tween().tween_property(e, "tonemap_exposure", _intro_exp, 4.0) # (ögonen vänjer sig: mörkare igen)
 	if _rope_snd != null:
 		_rope_snd.queue_free()
 		_rope_snd = null
@@ -662,6 +782,7 @@ func _heli_build() -> Node3D:
 		[Vector3(0.06, 0.62, 0.06), Vector3(0.95, -0.82, -1.3), body], [Vector3(0.06, 0.62, 0.06), Vector3(-0.95, -0.82, -1.3), body],
 		[Vector3(0.06, 0.62, 0.06), Vector3(0.95, -0.82, 0.6), body], [Vector3(0.06, 0.62, 0.06), Vector3(-0.95, -0.82, 0.6), body],
 	]
+	_heli_parts = parts
 	for p: Array in parts:
 		var m := MeshInstance3D.new()
 		var bm := BoxMesh.new()
@@ -1274,6 +1395,8 @@ func set_near_target(id: String) -> void:
 func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 	if _state != "play":
 		return {}
+	if not _intro.is_empty():
+		return _heli_shot(o, d)
 	var best_t := INF
 	var best_z: Dictionary = {}
 	var best_zone := ""
@@ -1992,6 +2115,8 @@ func _begin() -> void:
 	if fi >= 0 and fi + 1 < ua.size() and not has_meta("nr_from_done"):
 		set_meta("nr_from_done", true) # bara första banan (nästa bana börjar från början)
 		_skip_to(int(ua[fi + 1]))
+	if _black != null:
+		_black.color.a = 1.0 if _intro_next() else 0.0
 	_place_camera(0.0)
 
 
@@ -2290,7 +2415,7 @@ func _place_camera(delta: float) -> void:
 	if not _intro.is_empty():
 		_intro_cam(cam)
 		return
-	if _si < _steps.size() and (_steps[_si] as Dictionary).has("intro") and not _intro_played and _black != null:
+	if _intro_next() and _black != null:
 		_black.color.a = 1.0 # introt börjar i svart (inte en bild av entrén först)
 	var rg: Dictionary = main.get("_range") if main.get("_range") != null else {}
 	var dist := 0.0 if rg.is_empty() else RangeView._dist(rg)
@@ -3656,8 +3781,10 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				z["pos"] = target
 				if path.size() > 1:
 					path.pop_front()
-				else:
+				elif _clock - _last_grab >= GRAB_GRACE_S:
 					_grab(z)
+				# (annars: precis greppad av en annan, den här står kvar ett ögonblick: två grepp på under en
+				# sekund tog två liv utan att man hann göra något)
 			else:
 				z["pos"] = _wall_slide(z, pos, pos + to.normalized() * step)
 				z["yaw"] = _turn(float(z["yaw"]), atan2(to.x, to.y), 4.0 * delta)
@@ -3821,7 +3948,12 @@ func _zbump(z: Dictionary, delta: float) -> void:
 		return
 
 
+const GRAB_GRACE_S := 2.5
+var _last_grab := -100.0
+
+
 func _grab(z: Dictionary) -> void:
+	_last_grab = _clock
 	var rig: Node3D = z["node"]
 	z["crawling"] = String(z["state"]) == "crawl"
 	z["state"] = "grab"
@@ -4307,6 +4439,8 @@ func _build_ui() -> void:
 	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_black.color = Color(0, 0, 0, 0)
+	if not _intro_played and not OS.get_cmdline_user_args().has("--nr-level") and not OS.get_cmdline_user_args().has("--nr-from"):
+		_black.color.a = 1.0 # spelet börjar med introt: i svart redan medan världen laddas (ingen bild av entrén först)
 	add_child(_black)
 	_meter = Control.new()
 	_meter.set_anchors_preset(Control.PRESET_FULL_RECT)

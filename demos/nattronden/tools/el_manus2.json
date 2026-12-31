@@ -801,6 +801,34 @@
     "stability": 0.0
    },
    "text": "[hushed, crying] Mamma? Det är Emma... [sniffles] jag är kvar i Gallerian. Jag gömmer mig i förrådet. [scared, whispering] Mamma, du sa att du skulle komma... var är du?"
+  },
+  {
+   "id": "pilot_spara",
+   "voice": "pilot",
+   "seed": 640,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "settings": {
+    "stability": 0.0
+   },
+   "text": "[shouting] Hörru! Spara ammunitionen... [tense] du kommer att behöva den där nere!"
+  },
+  {
+   "id": "pilot_arg",
+   "voice": "pilot",
+   "seed": 641,
+   "fx": [
+    [
+     "radio"
+    ]
+   ],
+   "settings": {
+    "stability": 0.0
+   },
+   "text": "[shouting, furious] Vad i helvete gör du?! [panicked] Skjut inte på helikoptern, din idiot!"
   }
  ]
 }

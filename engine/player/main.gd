@@ -1580,7 +1580,8 @@ func shoot_at(screen: Vector2, silent: bool = false, age_s: float = 0.0) -> Dict
 		return {}
 	var o := cam.project_ray_origin(screen)
 	var d := cam.project_ray_normal(screen)
-	if not _range.is_empty():
+	if not _range.is_empty() and cam.projection == Camera3D.PROJECTION_FRUSTUM:
+		# (dukens stråle gäller bara dukens kamera; ett spel som tillfälligt visar en vanlig kamera skjuter längs den)
 		var rr: Array = RangeView.ray(cam, _range, screen, get_viewport().get_visible_rect().size)
 		o = rr[0]
 		d = rr[1]
