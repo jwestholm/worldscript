@@ -1102,6 +1102,7 @@ func _test_interaction(style: Object) -> void:
 	_test_zombie_body()
 	_test_nattronden_events()
 	await _test_nattronden_props(style)
+	await _test_nattronden_door_props(style)
 	_test_ricochet_rule()
 	_test_break_helpers()
 	_test_host_protocol()
@@ -1200,6 +1201,76 @@ func _test_nattronden_props(style: Object) -> void:
 	_ok(falls.any(func(info: Dictionary) -> bool: return info.get("kind") == "chandelier") and not glass.is_empty(),
 		"Kristallkronan skickar fell och glaset krossas mot golvet")
 	_ok(falls.any(func(info: Dictionary) -> bool: return info.get("kind") == "boom_barrier"), "Vägbommen faller och skickar fell")
+	scene.queue_free()
+
+
+func _test_nattronden_door_props(style: Object) -> void:
+	var B := preload("res://engine/damage/breakables.gd")
+	var cat := Catalog.shared()
+	var scene := Node3D.new()
+	root.add_child(scene)
+	var brk := B.new()
+	scene.add_child(brk)
+	var props: Dictionary = {}
+	for spec: Array in [["lock", "padlock_chain", 0.0, 1.0], ["chain", "padlock_chain", 2.0, 1.0],
+			["grate", "vent_grate", 4.0, 1.9]]:
+		var e := Layout.entity(spec[0], spec[1], 0, spec[2], spec[3], 0.0)
+		var item := SceneBuilder._make_node(cat.instance(spec[1]), e, {}, style, null)
+		scene.add_child(item)
+		props[spec[0]] = item
+	var floor_body := StaticBody3D.new()
+	var floor_shape := CollisionShape3D.new()
+	floor_shape.shape = WorldBoundaryShape3D.new()
+	floor_body.add_child(floor_shape)
+	scene.add_child(floor_body)
+	var falls := {}
+	brk.fell.connect(func(info: Dictionary) -> void:
+		if (info["at"] as Vector3).y < 0.1:
+			falls[info["entity"]] = info["kind"])
+	brk.setup(null, scene, null)
+
+	var lock_body := (props["lock"] as Node3D).get_node("LockAndChain") as Node3D
+	var chain_body := (props["chain"] as Node3D).get_node("LockAndChain") as Node3D
+	var grate := (props["grate"] as Node3D).get_node("Grate") as Node3D
+	var lock_mesh := lock_body.get_child(0) as MeshInstance3D
+	var grate_mesh := grate.get_child(0) as MeshInstance3D
+	_ok(absf(lock_mesh.mesh.get_aabb().size.x - 0.5) < 0.08
+		and (grate_mesh.mesh.get_aabb().size - Vector3(0.6, 0.4, 0.046)).length() < 0.01
+		and absf(grate.rotation.z) > 0.1,
+		"Hänglås med grov kedja och snett ventilationsgaller i rätt storlek")
+
+	var shot := {"penetration": 0}
+	var sparks_before := brk.find_children("*", "CPUParticles3D", false, false).size()
+	var lock_hit := brk.shoot(Vector3(0, 1.017, 3), Vector3.FORWARD, shot)
+	var sparks_after := brk.find_children("*", "CPUParticles3D", false, false).size()
+	var latch_open := false
+	for i: int in lock_mesh.mesh.get_surface_count():
+		if lock_mesh.mesh.surface_get_name(i) == "metal_latch":
+			latch_open = brk._comps(lock_mesh, i).is_empty()
+	_ok(lock_hit.get("kind") == "padlock_chain" and lock_hit.get("surface") == "brass"
+		and lock_hit.get("material") == "metal" and lock_hit.get("broke", false) and latch_open and sparks_after > sparks_before
+		and brk._body_of(lock_body) != null,
+		"Ett skott i låset ger metallgnistor, öppnar bygeln och lossar kedjan")
+
+	var chain_hit := brk.shoot(Vector3(2.042, 1.2485, 3), Vector3.FORWARD, shot)
+	_ok(chain_hit.get("kind") == "padlock_chain" and chain_hit.get("surface") == "metal_chain"
+		and chain_hit.get("broke", false) and brk._body_of(chain_body) != null,
+		"Ett skott direkt i kedjan lossar också låset")
+
+	var grate_hit := brk.shoot(Vector3(4, 1.9, 3), Vector3.FORWARD, shot)
+	_ok(grate_hit.get("kind") == "vent_grate" and not grate_hit.get("broke", false)
+		and grate.get_parent() == props["grate"], "Första träffen lämnar gallret i skruven")
+	grate_hit = brk.shoot(Vector3(4, 1.9, 3), Vector3.FORWARD, shot)
+	var grate_body := brk._body_of(grate)
+	_ok(grate_hit.get("kind") == "vent_grate" and grate_hit.get("broke", false)
+		and grate_body != null and not grate_body.info.has("joint") and props["grate"].get_child_count() == 1,
+		"Andra träffen lossar gallret men lämnar skruven kvar")
+	for i: int in 110:
+		await physics_frame
+		if falls.size() == 3:
+			break
+	_ok(falls == {"lock": "padlock_chain", "chain": "padlock_chain", "grate": "vent_grate"},
+		"Lås, kedja och galler skickar fell när de når golvet (%s)" % [str(falls)])
 	scene.queue_free()
 
 
