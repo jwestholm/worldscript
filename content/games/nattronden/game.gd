@@ -240,6 +240,7 @@ func _new_game() -> void:
 	_broken = {}
 	_lvl_clock0 = _clock
 	lives = _carry if _carry > 0 else _lives0()
+	_log("LIVES %d" % lives)
 	_carry = -1
 	shots = 0
 	hits = 0
@@ -2353,6 +2354,8 @@ func _on_fell(info: Dictionary) -> void:
 		if e > 400.0:
 			_kill(z, "body", Vector3(zp.x - at.x, 0.0, zp.y - at.z).normalized())
 		elif e > 25.0 and not String(z["state"]) in ["crawl", "trip", "grab"]:
+			# (1/1: stannade tvärt där den stod och föll rakt ner; nu följer kroppen med framåt i fallet)
+			z["trip_v"] = float(z.get("v", 0.0)) if String(z["state"]) == "walk" else 0.0
 			z["state"] = "trip"
 			z["t"] = 1.8
 			rig.call("set_anim", "lie", 0.0)
@@ -2840,9 +2843,8 @@ func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
 	if rig.has_method("die"):
 		# ragdoll: skottets knuff och den fart den hade (rusade den faller den framåt); möblerna runt omkring får
 		# sina krockformer (de byggs annars först när något träffar dem)
-		var moving := 0.0 if was_crawl else minf(float(z.get("speed", 0.0)), RUN_MAX) * 0.6
+		# (1/1: farten den hade tar riggen med själv nu, den verkliga; förut lades spelets fart x 0,6 till här)
 		var push := Vector3(d.x, 0.0, d.z).normalized() * (2.6 if zone == "head" else 1.8)
-		push += rig.global_transform.basis.z * moving
 		if brk != null and brk.has_method("_colliders_near"):
 			brk.call("_colliders_near", rig.global_position, 2.5)
 		rig.call("die", back, zone == "head" or was_crawl, push)
@@ -2988,9 +2990,19 @@ func _process(delta: float) -> void:
 			_imp_q_step()
 			var near := INF
 			var cam := get_viewport().get_camera_3d()
+			var zlog := OS.has_environment("NR_ZLOG") # (felsökning: varje zombies läge och pose varje bildruta)
 			for z: Dictionary in zombies:
 				_zstep(z, delta)
 				_remember(z)
+				if zlog and _alive(z) and cam != null and String(z["state"]) in ACTIVE:
+					var zr: Node3D = z["node"]
+					var zj: Dictionary = zr.get("j")
+					var hp3: Vector3 = (zj["head"] as Node3D).global_position if zj.has("head") else Vector3.ZERO
+					var cp3: Vector3 = (zj["chest"] as Node3D).global_position if zj.has("chest") else Vector3.ZERO
+					if cam.global_position.distance_to(zr.global_position) < 16.0:
+						_log("ZL %d %.4f %.3f %.3f %.3f %s %s %.2f %.3f %.3f %.3f %.3f %.3f %.3f" % [zombies.find(z), delta,
+							zr.global_position.x, zr.global_position.z, zr.rotation.y, String(z["state"]), String(zr.get("zanim")),
+							float(zr.get("speed")), hp3.x, hp3.y, hp3.z, cp3.x, cp3.y, cp3.z])
 				if _alive(z):
 					_zsounds(z, delta)
 					_zlook(z, cam)
@@ -4516,8 +4528,9 @@ func _burst(z: Dictionary) -> void:
 		var bp0 := _v2(zd.get("burst", [(z["pos"] as Vector2).x, (z["pos"] as Vector2).y]))
 		var dz := ((z["pos"] as Vector2) - bp0)
 		var away := dz.normalized() if dz.length() > 0.05 else -(_sp - bp0).normalized()
-		z["pos"] = bp0 + away * 0.42
-		z["yaw"] = atan2(-away.x, -away.y)
+		# (1/1: den flyttades och vreds dit på en bildruta, ett synligt hopp: nu kliver den dit, se "tear")
+		z["tear_pos"] = bp0 + away * 0.42
+		z["tear_yaw"] = atan2(-away.x, -away.y)
 		z["state"] = "tear"
 		z["t"] = float(zd["tear_s"])
 		z["tear_k"] = 0
@@ -4705,6 +4718,8 @@ func _alive(z: Dictionary) -> bool:
 
 func _zstep(z: Dictionary, delta: float) -> void:
 	var rig: Node3D = z["node"]
+	if not String(z["state"]) in ["walk", "crawl"]:
+		z["v"] = 0.0 # står (eller rör sig på annat sätt): nästa gång den går börjar den från stillastående
 	match String(z["state"]):
 		"dormant":
 			_idle_wander(z, delta)
@@ -4718,9 +4733,12 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				rig.call("set_anim", "idle", 0.0)
 			else:
 				z["pos"] = (z["pos"] as Vector2) + wv.normalized() * ws
-				z["yaw"] = _turn(float(z["yaw"]), atan2(wv.x, wv.y), 4.0 * delta)
+				_zturn(z, atan2(wv.x, wv.y), 2.5, delta)
 		"warn":
 			z["t"] = float(z["t"]) - delta
+			if String(rig.get("zanim")) == "shamble":
+				# (1/1: väcktes medan den gick omkring: gick på stället, som på ett löpband, tills den fick gå)
+				rig.call("set_anim", "idle", 0.0)
 			if float(z["t"]) <= 0.0:
 				_sfx("sting", "near", -12.0)
 				match String(z["start"]):
@@ -4760,7 +4778,7 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			# vrålar mot skytten (står kvar, vänder sig mot en); sedan går den fortare, ivrig (rasar sista biten)
 			z["t"] = float(z["t"]) - delta
 			var tv := _sp - (z["pos"] as Vector2)
-			z["yaw"] = _turn(float(z["yaw"]), atan2(tv.x, tv.y), 5.0 * delta)
+			_zturn(z, atan2(tv.x, tv.y), 3.5, delta)
 			if float(z["t"]) <= 0.0:
 				z["state"] = "walk"
 				z["speed"] = minf(float(z["speed"]) * 1.35, RUN_MAX)
@@ -4807,7 +4825,15 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			var to := target - pos
 			var gs := float(rig.call("gait_speed")) if rig.has_method("gait_speed") and String(z["state"]) in ["walk", "crawl"] else 1.0
 			z["slow_t"] = maxf(0.0, float(z.get("slow_t", 0.0)) - delta)
-			var step := float(z["speed"]) * delta * gs * (0.45 if float(z["slow_t"]) > 0.0 else 1.0)
+			# farten byggs upp och tas ner (1/1: förut från stilla till full fart på en bild, från vrålet rakt in i
+			# rusningen; fötterna följer den verkliga farten)
+			var vt := float(z["speed"]) * (0.45 if float(z["slow_t"]) > 0.0 else 1.0)
+			var zv := move_toward(float(z.get("v", 0.0)), vt, (3.5 if vt > float(z.get("v", 0.0)) else 8.0) * delta)
+			z["v"] = zv
+			rig.set("speed", zv * 1.6)
+			# i en sväng saktar den in (går inte i sidled medan kroppen vänder)
+			var fd := wrapf(atan2(to.x, to.y) - float(z["yaw"]), -PI, PI) if to.length() > 0.01 else 0.0
+			var step := zv * delta * gs * lerpf(0.4, 1.0, clampf(cos(fd), 0.0, 1.0))
 			if _vault_t(z) >= 0.0:
 				step *= 0.5 # över bröstningen: långsammare (klättrar), sedan rusar den igen
 			if to.length() <= step:
@@ -4820,11 +4846,15 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				# sekund tog två liv utan att man hann göra något)
 			else:
 				z["pos"] = _wall_slide(z, pos, pos + to.normalized() * step)
-				z["yaw"] = _turn(float(z["yaw"]), atan2(to.x, to.y), 4.0 * delta)
+				_zturn(z, atan2(to.x, to.y), 3.0, delta)
 				_open_doors(z["pos"], to.normalized(), delta, 0.32, 3)
 		"tear":
 			# river plankor: ett ryck i taget, mot sig (bitarna flyger in på dess sida), grymtar mellan rycken
 			z["t"] = float(z["t"]) - delta
+			if z.has("tear_pos"):
+				# kliver fram till plankorna och vänder sig mot dem (mjukt)
+				z["pos"] = (z["pos"] as Vector2).lerp(z["tear_pos"] as Vector2, 1.0 - exp(-9.0 * delta))
+				_zturn(z, float(z["tear_yaw"]), 4.0, delta)
 			z["tear_next"] = float(z["tear_next"]) - delta
 			var tzd: Dictionary = z["zd"]
 			var bp := _v2(tzd.get("burst", [(z["pos"] as Vector2).x, (z["pos"] as Vector2).y]))
@@ -4852,6 +4882,13 @@ func _zstep(z: Dictionary, delta: float) -> void:
 		"trip":
 			# ramlade över något: ligger, tar sig upp på knä och reser sig, rusar vidare
 			z["t"] = float(z["t"]) - delta
+			var tv0 := float(z.get("trip_v", 0.0))
+			if tv0 > 0.01:
+				# farten den hade bär kroppen framåt i fallet (ca en halv meter i rusning), avtar
+				var fw := Vector2(sin(float(z["yaw"])), cos(float(z["yaw"])))
+				var p0: Vector2 = z["pos"]
+				z["pos"] = _wall_slide(z, p0, p0 + fw * tv0 * delta)
+				z["trip_v"] = tv0 * exp(-5.0 * delta)
 			if float(z["t"]) <= 0.55 and not bool(z.get("kneel", false)):
 				z["kneel"] = true
 				rig.call("set_anim", "crouch", 0.0)
@@ -5111,7 +5148,9 @@ func _placez(z: Dictionary) -> void:
 	var vy := 0.0
 	if vt >= 0.0:
 		# genom fönstret: upp på bröstningen, framåtlutad, och ned på insidan
-		vy = (float((z["vault"] as Array)[2]) + 0.05) * pow(sin(PI * vt), 0.6)
+		# (1/1: pow(sin, 0,6) lyfte den en tredjedel av höjden på första tjugondelen: ett hopp upp; nu klättrar
+		# den upp, över och ner)
+		vy = (float((z["vault"] as Array)[2]) + 0.05) * smoothstep(0.0, 0.42, vt) * (1.0 - smoothstep(0.62, 1.0, vt))
 		rig.rotation.x = 0.45 * sin(PI * vt)
 	elif z.has("vault"):
 		rig.rotation.x = 0.0
@@ -5456,6 +5495,21 @@ func _clear_zombies() -> void:
 static func _v2(a: Variant) -> Vector2:
 	var arr: Array = a
 	return Vector2(float(arr[0]), float(arr[1]))
+
+
+## Zombien vrider sig mot en riktning (1/1: förut med jämn vridfart, 4 rad/s från första bilden, som på en
+## skivtallrik): vridfarten växer (16 rad/s²), högst max_w, och planar ut mot riktningen. Ger vinkeln kvar.
+func _zturn(z: Dictionary, to: float, max_w: float, delta: float) -> float:
+	var yaw := float(z["yaw"])
+	var diff := wrapf(to - yaw, -PI, PI)
+	var want := clampf(diff * 6.0, -max_w, max_w)
+	var wv := move_toward(float(z.get("yaw_v", 0.0)), want, 16.0 * delta)
+	var stp := wv * delta
+	if signf(stp) == signf(diff) and absf(stp) > absf(diff):
+		stp = diff
+	z["yaw_v"] = wv
+	z["yaw"] = wrapf(yaw + stp, -PI, PI)
+	return diff
 
 
 static func _turn(from: float, to: float, step: float) -> float:
