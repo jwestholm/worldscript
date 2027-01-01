@@ -33,6 +33,7 @@ extends CanvasLayer
 ##   {"choose": {"left": {"label": "...", "branch": "B"}, "right": {...}, "default": "right", "s": 7,
 ##               "text": "LENA: ...", "voice": "lena_val"}}   vägval: bara pilar i bilden, radion säger vägarna
 ##   {"kick": [x, z], "n": 4, "gap": 0.75}   sparka sönder plankdörren framför (ingen fot syns; plankorna flyger in)
+##   {"hatch_open": [x, z], "s": 1.4}   fäll upp golvluckan närmast punkten (sorten har open(root, f); skrapar i plåt)
 ##   {"hush": {"s": 7.5, "branch": "STORM", "watch": ["torg_"], "text", "voice"}}   håll tyst: ett skott lägger in grenen
 ##   banans "crouch_m" / "look_down_deg": trånga banor, ögat lägre och blicken lite ned
 ##   {"end": true, "text": "LENA: ...", "voice": "lena_slut"}   slut; game_data.lost: {"text", "voice"} när liven är slut
@@ -140,7 +141,7 @@ var _heart_t := 0.0
 const SND := {"roar": "zombie_roar", "groan": "zombie_groan", "drag": "step_debris", "warn": "floor_creak", "sting": "stinger",
 	"heart": "heartbeat", "hit": "soft_splat", "fall": "thud", "grab": "breath", "flicker": "light_hum",
 	"out": "bulb_pop", "figure": "far_steps", "knock": "pipe_bang", "burst": "wood_crack", "drop": "thud",
-	"death": "zombie_death", "strain": "zombie_groan", "tear": "wood_crack"}
+	"death": "zombie_death", "strain": "zombie_groan", "tear": "wood_crack", "hatch": "door_hinge_metal"}
 var _voice: AudioStreamPlayer = null
 var _black: ColorRect = null
 var _pitch := 0.0      # blicken upp/ned (radianer; turn-stegets "pitch" i grader)
@@ -1676,46 +1677,82 @@ func _school_sign(sg: Array) -> Node3D:
 	var steel := StandardMaterial3D.new()
 	steel.albedo_color = Color(0.3, 0.3, 0.32)
 	steel.metallic = 0.6
-	for sx: float in [-1.05, 1.05]:
+	# (1/1: 2,5 m bred och texten gick utanför: en vanlig skolskylt, 1,7 x 0,56 m på två stolpar)
+	var bw := 1.7
+	var bh := 0.56
+	var by := 1.72
+	for sx: float in [-0.68, 0.68]:
 		var post := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
-		cm.top_radius = 0.04
-		cm.bottom_radius = 0.04
-		cm.height = 2.3
+		cm.top_radius = 0.03
+		cm.bottom_radius = 0.03
+		cm.height = by + bh * 0.5 + 0.02
 		post.mesh = cm
 		post.material_override = steel
-		post.position = Vector3(sx, 1.15, -0.04)
+		post.position = Vector3(sx, cm.height * 0.5, -0.04)
 		n.add_child(post)
 	var board := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(2.5, 0.85, 0.05)
+	bm.size = Vector3(bw, bh, 0.04)
 	board.mesh = bm
 	var blue := StandardMaterial3D.new()
 	blue.albedo_color = Color(0.06, 0.14, 0.3)
 	blue.roughness = 0.6
 	board.material_override = blue
-	board.position = Vector3(0, 1.85, 0)
+	board.position = Vector3(0, by, 0)
 	board.rotation.z = deg_to_rad(2.5)
 	n.add_child(board)
-	var t := Label3D.new()
-	t.text = String(sg[3]) if sg.size() > 3 else "SKOLA"
-	t.font_size = 72
-	t.pixel_size = 0.0042
-	t.outline_size = 0
-	t.modulate = Color(0.85, 0.86, 0.82)
-	t.position = Vector3(0, 1.88, 0.031)
+	# texten belyst som skylten (1/1: oskuggad lyste den vit i mörkret, svävande framför en svart skylt)
+	var t := _sign_label(String(sg[3]) if sg.size() > 3 else "SKOLA", 72, bw * 0.86, bh * 0.36, Color(0.88, 0.89, 0.85))
+	t.position = Vector3(0, by + bh * 0.1, 0.021)
 	t.rotation.z = deg_to_rad(2.5)
 	n.add_child(t)
-	var sub := Label3D.new()
-	sub.text = "F–9   Norrbacka kommun"
-	sub.font_size = 30
-	sub.pixel_size = 0.0042
-	sub.outline_size = 0
-	sub.modulate = Color(0.75, 0.77, 0.74)
-	sub.position = Vector3(0.02, 1.6, 0.031)
+	var sub := _sign_label("F–9   Norrbacka kommun", 32, bw * 0.6, bh * 0.14, Color(0.78, 0.8, 0.77))
+	sub.position = Vector3(0.0, by - bh * 0.26, 0.021)
 	sub.rotation.z = deg_to_rad(2.5)
 	n.add_child(sub)
+	# skyltbelysningen: en arm över skylten med en lampa som lyser ned på den (annars syns den inte i natten)
+	var arm := MeshInstance3D.new()
+	var am := BoxMesh.new()
+	am.size = Vector3(0.03, 0.03, 0.44)
+	arm.mesh = am
+	arm.material_override = steel
+	arm.position = Vector3(0.0, by + bh * 0.5 + 0.05, 0.2)
+	n.add_child(arm)
+	var head := MeshInstance3D.new()
+	var hm := BoxMesh.new()
+	hm.size = Vector3(0.5, 0.05, 0.09)
+	head.mesh = hm
+	head.material_override = steel
+	head.position = Vector3(0.0, by + bh * 0.5 + 0.05, 0.42)
+	n.add_child(head)
+	var sl := SpotLight3D.new()
+	sl.position = Vector3(0.0, by + bh * 0.5 + 0.02, 0.42)
+	sl.light_color = Color(1.0, 0.9, 0.74)
+	sl.light_energy = 1.6
+	sl.spot_range = 2.2
+	sl.spot_angle = 78.0
+	sl.spot_attenuation = 0.2
+	sl.spot_angle_attenuation = 0.4
+	sl.shadow_enabled = false
+	n.add_child(sl)
+	sl.rotation = Vector3(-deg_to_rad(36.0), 0.0, 0.0) # ljuset går längs -z: ned och bakåt mot skyltens mitt
 	return n
+
+
+## En skylttext som får plats i max_w x max_h meter (bildpunktens storlek ur teckensnittets mått), belyst.
+func _sign_label(text: String, fs: int, max_w: float, max_h: float, col: Color) -> Label3D:
+	var t := Label3D.new()
+	t.text = text
+	t.font_size = fs
+	t.outline_size = 0
+	t.modulate = col
+	t.shaded = true
+	t.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	var f: Font = t.font if t.font != null else ThemeDB.fallback_font
+	var sz := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	t.pixel_size = minf(max_w / maxf(1.0, sz.x), max_h / maxf(1.0, sz.y))
+	return t
 
 
 ## Månen över staden (en skiva med sken, MOON_SHADER).
@@ -3284,6 +3321,8 @@ func _run_steps(delta: float) -> void:
 		_kick_door_step(s)
 	elif s.has("door_open"):
 		_door_open_step(s, delta, first)
+	elif s.has("hatch_open"):
+		_hatch_open_step(s, first)
 	elif s.has("hush"):
 		# håll tyst: en flock utanför har inte sett en. Ett skott under tiden (eller en av dem som dör) väcker dem:
 		# grenen "branch" läggs in (de bryter sig in). Annars går man vidare när tiden gått.
@@ -5514,6 +5553,42 @@ func _door_open_step(s: Dictionary, delta: float, first: bool) -> void:
 			dd["theta"] = th_new
 			dd["pushed"] = true
 			dd["held_ms"] = Time.get_ticks_msec()
+	if _step_t >= dur:
+		_next()
+
+
+## Steg "hatch_open": luckan närmast punkten fälls upp på gångjärnet (långsamt i början, tung plåt). Sorten har
+## open(root, f); noden hittas ur världen (meta "entity"). Sedan nästa steg.
+func _hatch_open_step(s: Dictionary, first: bool) -> void:
+	var dur := float(s.get("s", 1.4))
+	if first:
+		var at := _v2(s["hatch_open"])
+		var best: Node3D = null
+		var bd := 2.0
+		var world_root: Node = main.get("world_root") if main != null else null
+		if world_root != null:
+			for n: Node in world_root.find_children("*", "Node3D", true, false):
+				var e: Variant = n.get_meta("entity", null)
+				if e is Dictionary and (n as Node3D).get_node_or_null("Hinge") != null:
+					var p3 := (n as Node3D).global_position
+					var d := Vector2(p3.x, p3.z).distance_to(at)
+					if d < bd:
+						bd = d
+						best = n
+		s["_n"] = best
+		s["_open"] = Callable()
+		if best != null:
+			var cat: Object = Catalog.shared()
+			var sc: Script = cat.call("script_of", cat.call("resolve", String((best.get_meta("entity") as Dictionary).get("kind", "")), "kind"))
+			if sc != null and sc.has_method("open"):
+				s["_open"] = Callable(sc, "open")
+			_sfx("hatch", at, -8.0, 0.1)
+		_log("HATCH_OPEN %s" % (String(best.name) if best != null else "-"))
+	var n: Variant = s.get("_n")
+	var op: Callable = s.get("_open", Callable())
+	if n is Node3D and is_instance_valid(n) and op.is_valid():
+		var f := clampf(_step_t / dur, 0.0, 1.0)
+		op.call(n, f * f * (3.0 - 2.0 * f))
 	if _step_t >= dur:
 		_next()
 

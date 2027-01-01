@@ -193,7 +193,8 @@ def furniture():
                 {"kind": "kitchen_hood", "at": rel("kok", 18.0, 39.8), "rot_deg": 180, "place": "wall"},
                 {"kind": "kitchen_unit", "at": rel("kok", 23.7, 37.5), "rot_deg": -90, "variant": 1},
                 {"kind": "old_cabinet", "at": rel("kok", 13.35, 36.4), "rot_deg": 90, "variant": 1},
-                {"kind": "floor_hatch", "at": rel("kok", 15.4, 38.7), "variant": 0},
+                # luckan är stängd tills man fäller upp den (hatch_open)
+                {"kind": "floor_hatch", "at": rel("kok", 15.4, 38.7), "variant": 0, "data": {"closed": True}},
                 {"kind": "cardboard_box", "at": rel("kok", 22.8, 35.6), "variant": 0},
                 {"kind": "debris", "at": rel("kok", 17.0, 36.5), "variant": 0}],
         "forrad2": [{"kind": "bookshelf", "at": rel("forrad2", 33, 24.3), "variant": 2}],
@@ -288,7 +289,9 @@ def world():
                 "origin": list(ORIGIN), "plinth_m": 0.3, "floors": [{"id": "1", "y": 0, "h": FLOOR_H}],
                 "wall_t": 0.2, "ext_t": 0.45, "rooms": rooms, "doors": doors,
                 "wall_mat": {"exterior": "brick", "interior": "concrete"},
-                "entrances": [{"at": [0, 17], "side": "-x", "w": 1.6}],
+                # köksdörren ut mot skolgården (1/1: där Lena säger "gå inte ut" fanns bara fönster), stängd, bakom luckan
+                "entrances": [{"at": [0, 17], "side": "-x", "w": 1.6},
+                              {"at": [13, 38.8], "side": "-x", "w": 0.9, "type": "plain", "state": "closed"}],
                 "door_wear": {"fallen": 0.0, "hanging": 0.0, "gone": 0.0}, "door_wear_scale": 0.6,
                 "style": {"interior_ambient": 0.28, "room_ambient": 0.5, "window_fill": 0.55, "broken_glass": 0.35,
                           "facade_decay": 0.5, "interior_ambient_color": [0.62, 0.66, 0.72]},
@@ -603,10 +606,13 @@ def steps():
         # fresh_s: en av flocken som dog före Lenas varning (en kula genom fönsterbågen vid läraren) väcker dem inte
         {"hush": {"s": 7.5, "branch": "STORM", "voice": "lena_stilla", "watch": ["torg_", "storm_"], "fresh_s": 15.0,
                   "text": "LENA: Stilla nu... skjut inte. De har inte sett dig. Gå bort till luckan, tyst."}},
-        {"turn": W(15.4, 38.7), "s": 1.2},
+        # fram till luckan och fäll upp den (den är stängd från början; 1/1)
+        {"go": P([(17.0, 37.6), (16.35, 38.05)]), "look": W(15.4, 38.7)},
+        {"turn": W(15.4, 38.7), "pitch": -38, "s": 0.9},
+        {"hatch_open": W(15.4, 38.7), "s": 1.5},
         {"text": "LENA: Luckan i golvet går ner i kulverten. Den går under parken, ända hit till Gallerian.", "s": 4.0, "hold": 1.0,
          "voice": "lena_kulvert"},
-        {"turn": W(15.5, 38.75), "pitch": -48, "s": 1.6},
+        {"turn": W(15.5, 38.75), "pitch": -52, "s": 1.0},
         {"scare": "knock", "at": W(15.4, 38.7), "y": -1.5},
         {"wait": 0.9},   # 31/12: 3,6 s stilla vid luckan kändes som att det hängde sig
         {"end": True, "drop": True, "next": True, "text": "LENA: Ner där, nu! Jag är kvar på radion.", "voice": "lena_ner"},

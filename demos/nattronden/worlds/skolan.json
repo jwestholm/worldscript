@@ -473,6 +473,16 @@
       ],
       "side": "-x",
       "w": 1.6
+     },
+     {
+      "at": [
+       13,
+       38.8
+      ],
+      "side": "-x",
+      "w": 0.9,
+      "type": "plain",
+      "state": "closed"
      }
     ],
     "door_wear": {
@@ -2700,7 +2710,10 @@
         0.218,
         0.74
        ],
-       "variant": 0
+       "variant": 0,
+       "data": {
+        "closed": true
+       }
       },
       {
        "kind": "cardboard_box",
