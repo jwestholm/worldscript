@@ -33,12 +33,14 @@ ROOMS = [r for r in G.ROOMS if r[0] != "vakt"] + [
     ("varu", [70, 10, 80, 22], "corridor", "kaj", "Varumottagningen", "flat"),
     ("btrapp", [74, -6, 80, 10], "corridor", "service", "Butikstrappan", "flat"),
 ]
-DOORS = [d for d in G.DOORS if d[0] != (47, 14)] + [
+DOORS = [d for d in G.DOORS if d[0] not in ((47, 14), (50, 9.5))] + [
+    ((50, 9.5), 3.2, "sliding", "dead"),     # apotekets entré: öppnades i bana 3, strömlös nu
     ((47, 14), 1.0, "plain", "open"),        # vaktrummets dörr (står öppen: man kom in här i slutet av bana 3)
     ((28, 5), 0.9, "plain", "shut"),         # Emmas förråd
     ((58, -0.5), 3.6, "plain", "gone"),      # klädbutiken -> serveringen
-    ((58, 8.0), 1.6, "sliding", "open"),     # apoteket -> serveringen
-    ((64, 10), 1.6, "sliding", "open"),      # serveringen -> matbutiken
+    # skjutdörrarna i den nya flygeln: strömlösa sedan dieseln dog (bana 4), står uppe
+    ((58, 8.0), 1.6, "sliding", "dead"),     # apoteket -> serveringen
+    ((64, 10), 1.6, "sliding", "dead"),      # serveringen -> matbutiken
     ((72, 10), 1.2, "plain", "open"),        # serveringen -> varumottagningen
     ((70, 19), 1.6, "plain", "gone"),        # matbutiken -> varumottagningen (bakre delen)
     ((77, 10), 1.6, "double", "open"),       # varumottagningen -> butikstrappan
@@ -115,7 +117,8 @@ def world():
     rooms += [{"id": rid, "floor": "o", "rect": r, "type": "corridor", "scheme": "torg" if rid.startswith("bal") or rid == "schakt" else "service",
                "decay": 0.4, "name": nm, "windows": "none", "ceiling": "flat", **({"open": True} if rid == "schakt" else {})}
               for rid, r, nm in UPPER]
-    doors = [{"floor": "g", "at": list(at), "w": w, "type": ty, "state": st} for at, w, ty, st in DOORS]
+    doors = [{"floor": "g", "at": list(at), "w": w, "type": ty, "state": st, **({"state_open": 1.0} if st == "dead" else {})}
+             for at, w, ty, st in DOORS]
     doors += [{"floor": "o", "at": list(at), "w": w, "type": ty, "state": st} for at, w, ty, st in UP_DOORS]
     for k, v in up_by_room.items():
         by_room[k] = v
@@ -165,6 +168,8 @@ def T(text, voice="", s=None, **kw):
     d = {"text": text, "s": s, "hold": s}
     if voice:
         d["voice"] = voice
+        if os.path.exists(os.path.join(DEMO, "audio", voice + ".wav")):
+            d["hold"] = 0.4  # rösten finns: steget väntar på den (inte på textens längd)
     d.update(kw)
     return d
 
@@ -340,7 +345,7 @@ def branches5():
             {"block": {"at": W(48.5, -6.0), "r": 1.2, "kinds": ["plank_door"], "ray_r": 0.5, "hits": 3, "y": 1.2, "hint_s": 7,
                        "hint": T("LENA: Plankorna! Skjut loss dem!", "b5_lena_plankor", 2.0)}},
             {"go": P([(48.6, -4.4), (48.5, -6.8), (48.0, -8.0), (44.0, -8.0)]), "look": W(36, -8)},
-            {"encounter": [Z((48.0, -4.5), (44, -8), [(48.4, -6.6), (46.0, -8.0)], "kund", time_s=6)]},
+            {"encounter": [Z((34.6, -8.6), (44, -8), [(39.5, -8.0)], "kund", time_s=9, start="feed")]},
             {"go": P([(44.0, -8.0), (41.5, -8.0)]), "look": W(41, -10)},
         ],
     }

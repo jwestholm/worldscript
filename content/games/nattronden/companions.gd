@@ -70,6 +70,14 @@ func begin_level() -> void:
 			g._flags["with_" + id] = true # (replikernas "alt": {"flag": "with_emma"})
 
 
+## Outrot: de har gått ombord (syns inte längre på taket).
+func hide_all() -> void:
+	for c: Dictionary in list:
+		if is_instance_valid(c["node"]):
+			(c["node"] as Node3D).visible = false
+		c["mode"] = "stay"
+
+
 func get_c(id: String) -> Dictionary:
 	for c: Dictionary in list:
 		if String(c["id"]) == id:

@@ -128,6 +128,8 @@ def T(text, voice="", s=None, **kw):
     d = {"text": text, "s": s, "hold": s}
     if voice:
         d["voice"] = voice
+        if os.path.exists(os.path.join(DEMO, "audio", voice + ".wav")):
+            d["hold"] = 0.4  # rösten finns: steget väntar på den (inte på textens längd)
     d.update(kw)
     return d
 
@@ -150,7 +152,7 @@ def steps6():
     return [
         {"go": P([(16.0, 25.0), (16.0, 22.5)]), "mps": 0.8, "look": W(*MAMMA_AT)},
         # mamman ropar någonstans på planet (hon hittas bara vid uppfarten, väg 15a)
-        T("MAMMAN (långt bort): Emma? ...Är det någon där?", "b6_mamma_rop2", 2.8),
+        T("MAMMAN (långt bort): Emma? ...Är det någon där?", "b6_mamma_rop2", 2.8, nowait=True),
         T("LENA: Kom. Upp till taket, nu.", "b6_lena_upp", 2.2),
         {"choose": {"left": {"label": "Uppfarten", "branch": "uppfarten"}, "right": {"label": "Trapphuset", "branch": "trapphuset"},
                     "voice": "b6_lena_val4", "text": "LENA: Uppfarten, där ser vi dem. Eller trapphuset, det är trångt."}},
@@ -173,12 +175,20 @@ def steps6():
         {"wait": 9.0},
         {"companion": {"id": "lena", "mode": "lead", "gap": 2.0}},
         {"go": P([(17.5, 8.8), (19.0, 8.4), (19.7, 7.5)]), "mps": 0.9, "look": W(21.5, 6.5)},
-        {"end": True, "victory": True, "text": "PILOTEN (radion): In, in, in!", "voice": "b6_pilot_in",
-         "endings": {
-             "alla": {"then": T("EMMA: Mamma.", "b6_emma_slut", 1.6)},
-             "emma": {"then": T("EMMA: Såg du mamma?", "b6_emma_sag", 2.0)},
-             "mamma": {"then": T("MAMMAN: Vänta... vi kan inte... Emma!", "b6_mamma_vanta", 3.0)},
-             "ingen": {"then": T("LENA: Det var de som fanns kvar.", "b6_lena_kvar", 2.6)}}},
+        T("PILOTEN (radion): In, in, in!", "b6_pilot_in", 2.0),
+        # slutet efter vilka som kom fram (förslaget: en tom plats där någon skulle ha suttit)
+        {"ending": {
+            "alla": T("EMMA: Mamma.", "b6_emma_slut", 1.6),
+            "emma": T("EMMA: Såg du mamma?", "b6_emma_sag", 2.0),
+            "mamma": T("MAMMAN: Vänta... vi kan inte... Emma!", "b6_mamma_vanta", 3.0),
+            "ingen": T("LENA: Det var de som fanns kvar.", "b6_lena_kvar", 2.6)}},
+        # outrot: helikoptern lyfter, sedd av en zombie som ligger kvar på taket (i ögonhöjd med asfalten)
+        {"heli": {"heli": [H(0, 20, TY + 1.5, 6.5, 180, 0), H(3, 20, TY + 1.7, 6.5, 182, 0), H(7, 20, TY + 6, 6.0, 190, 3),
+                           H(12, 15, 16, -4, 215, -9), H(20, 2, 30, -28, 235, -12), H(30, -20, 45, -60, 240, -10)],
+                  "land": W(*PAD)}},
+        {"wait": 2.2},
+        {"view": {"at": W(25.5, 10.5), "y": 0.22, "roll": 16}, "s": 11},
+        {"end": True, "victory": True},
     ]
 
 

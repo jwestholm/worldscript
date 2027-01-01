@@ -3168,6 +3168,11 @@ func _begin() -> void:
 	if main != null and "ambient_k" in main:
 		main.set("ambient_k", 1.0)
 	_flags = {}
+	if not _view.is_empty():
+		var tn0: Variant = main.get("torch")
+		if tn0 is Node3D:
+			(tn0 as Node3D).visible = true # (outrot släckte ficklampan)
+	_view = {}
 	_lvl_heli = {}
 	_block_pre = []
 	_ev_done = {}
@@ -3376,6 +3381,29 @@ func _run_steps(delta: float) -> void:
 		var keys: Array = hd.get("heli", [])
 		if not bool(hd.get("wait", false)) or keys.is_empty() or _clock - _lvl_heli_t0 >= float((keys[-1] as Array)[0]):
 			_next()
+	elif s.has("ending"):
+		# {"ending": {"alla": {text, voice}, "emma": ..., "mamma": ..., "ingen": ...}}: repliken efter vilka som kom fram
+		if first:
+			var ek: String = _co.ending_key()
+			_log("ENDING %s" % ek)
+			var line: Dictionary = (s["ending"] as Dictionary).get(ek, {})
+			s["_len"] = _radio(line) if line.has("text") else 0.0
+			s["_hold"] = float(line.get("hold", 2.0))
+		if _step_t >= maxf(float(s["_len"]), float(s["_hold"])) + 0.4:
+			_next()
+	elif s.has("view"):
+		# {"view": {"at": [x, z], "y": 0.25, "roll": 12}, "s": 9}: kameran läggs där (en zombie som ligger på taket)
+		# och följer helikoptern; steget väntar "s" sekunder. Torchen släcks (den som ligger har ingen lampa)
+		if first:
+			_view = s["view"]
+			_view_look = Vector3.INF
+			var tn: Variant = main.get("torch")
+			if tn is Node3D:
+				(tn as Node3D).visible = false
+			_co.hide_all()
+			_log("VIEW")
+		if _step_t >= float(s.get("s", 8.0)):
+			_next()
 	elif s.has("lure"):
 		# horden går mot ljudet (räcket): var och en till sin "lure_to" på "s" sekunder, sedan står de och tittar ned
 		_flags["lured"] = true
@@ -3490,6 +3518,8 @@ func _threat() -> Dictionary:
 	return best
 
 
+var _view := {}               # outrot: kamerans plats (steget "view")
+var _view_look := Vector3.INF
 var _lvl_heli := {}
 var _lvl_heli_t0 := 0.0
 
@@ -3691,6 +3721,19 @@ func _place_camera(delta: float) -> void:
 		return
 	if not _intro.is_empty():
 		_intro_cam(cam)
+		return
+	if not _view.is_empty():
+		# outrot (steget "view"): kameran ligger kvar där den lagts och följer helikoptern med blicken
+		var vp := _v2(_view["at"])
+		var eye_p := Vector3(vp.x, _floor + float(_view.get("y", 0.25)), vp.y)
+		cam.global_position = eye_p
+		var tgt := eye_p + Vector3(0, 1, -1)
+		if _heli != null and is_instance_valid(_heli):
+			tgt = _heli.global_position + Vector3(0, -0.5, 0)
+		_view_look = tgt if _view_look == Vector3.INF else _view_look.lerp(tgt, clampf(2.5 * delta, 0.0, 1.0))
+		if _view_look.distance_to(eye_p) > 0.1:
+			cam.look_at(_view_look, Vector3.UP)
+			cam.rotate_object_local(Vector3(0, 0, 1), deg_to_rad(float(_view.get("roll", 0.0))))
 		return
 	if _intro_next() and _black != null:
 		_black.color.a = 1.0 # introt börjar i svart (inte en bild av entrén först)
@@ -4637,8 +4680,23 @@ func _figure(from: Vector2, to: Vector2, dur: float, role: String, wait: float =
 
 ## Väcker nästa zombie i kön när ingen är på väg; true när alla är nere.
 func _encounter_step() -> bool:
+	var dt := get_process_delta_time()
 	for z: Dictionary in zombies:
 		if _alive(z) and not String(z["state"]) in ["dormant", "wander"]:
+			# (1/1) fast bakom något utom synhåll i 10 s: den somnar där, banan får aldrig stå och vänta för evigt
+			var dz := (z["pos"] as Vector2).distance_to(_sp)
+			if dz < float(z.get("prog_best", 1e9)) - 0.3:
+				z["prog_best"] = dz
+				z["prog_t"] = 0.0
+			z["prog_t"] = float(z.get("prog_t", 0.0)) + dt
+			var stuck_t := float(z["prog_t"])
+			if String(z["state"]) in ["walk", "crawl", "spot", "warn", "rise", "trip", "reel"] \
+					and ((stuck_t > 10.0 and not bool(z.get("seen", false))) or stuck_t > 20.0):
+				_log("STUCK_SLEEP zombie/%d" % zombies.find(z))
+				z["state"] = "dormant"
+				z["chase"] = false
+				(z["node"] as Node).call("set_anim", "idle", 0.0)
+				continue
 			return false
 	while not _queue.is_empty():
 		var z: Dictionary = _queue.pop_front()

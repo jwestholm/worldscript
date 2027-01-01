@@ -243,8 +243,8 @@ def steps():
         # en främmande kvinna på kanalen, avbruten; Lena kan inget göra
         # (1/1 2027, bana 4-6: det är Emmas mamma, som överlevde skolan; röst saknas tills den spelats in)
         {"text": "KVINNAN (radion): ...är det någon där? Jag letar efter min dotter... Emma. Jag är i parkeringshuset "
-                 "vid Gallerian, jag kommer inte längre—", "s": 6.5, "hold": 6.5, "voice": "kv_radio_mamma"},
-        {"text": "LENA: Jag kan inte hjälpa henne... jag kan inte. Fortsätt.", "s": 3.0, "hold": 3.0, "voice": "lena_kan_inte_henne"},
+                 "vid Gallerian, jag kommer inte längre—", "s": 6.5, "hold": 0.6, "voice": "kv_radio_mamma"},
+        {"text": "LENA: Jag kan inte hjälpa henne... jag kan inte. Fortsätt.", "s": 3.0, "hold": 0.8, "voice": "lena_kan_inte_henne"},
         {"choose": {"left": {"label": "Längs butikerna", "branch": "A"}, "right": {"label": "Rakt över", "branch": "B"},
                     "default": "right", "s": 8, "voice": "lena_gval",
                     "text": "LENA: Vänster längs butikerna. Höger rakt över ljusgården."}},
