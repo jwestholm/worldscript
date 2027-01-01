@@ -2267,6 +2267,9 @@ func _power_flick(root: Node, on: bool) -> void:
 
 func _on_struck(info: Dictionary) -> void:
 	var kind := String(info.get("kind", ""))
+	if kind == String(data.get("kind", "zombie")) and String(info.get("cause", "")) == "shot" and brk != null:
+		_struck_figure(info)
+		return
 	if not TOPPLE.has(kind) or String(info.get("cause", "")) != "shot" or brk == null:
 		return
 	# skotten räknas, inte träffarna (en kula genom dörr och bakstycke träffar två gånger)
@@ -2441,6 +2444,40 @@ func _hit(z: Dictionary, zone: String, at: Vector3, d: Vector3) -> void:
 	_gore(z, zone, at, d)
 	if int(z["hp"]) <= 0:
 		_kill(z, zone, d)
+
+
+## En zombie som står i världen (flocken på skolgården, inte spelets egna): blod, ett sår och ett ryck som vid en
+## riktig träff; huvudet eller andra träffen fäller den (1/1: kulan stannade förut i den utan att något hände, och
+## innan dess blev det träflisor och träljud). En fallen slutar vara ett mål (träffytan är den stående vilopositionen).
+func _struck_figure(info: Dictionary) -> void:
+	var at: Vector3 = info.get("at", Vector3.ZERO)
+	var d: Vector3 = (info.get("dir", Vector3.FORWARD) as Vector3).normalized()
+	var h: Dictionary = brk.call("pick", at - d * 0.15, d, 0.3)
+	var node: Node = h.get("mi") as Node if not h.is_empty() else null
+	while node != null and not node.has_method("stagger"):
+		node = node.get_parent()
+	if node == null or not (node is Node3D):
+		return
+	var rig := node as Node3D
+	var n := int(rig.get_meta("nr_hits", 0)) + 1
+	rig.set_meta("nr_hits", n)
+	var head := at.y - rig.global_position.y > 1.42
+	_blood_puff(at - d * 0.02, -d, 16 if head else 10, 1.6)
+	_wound(rig, at, d, 0.055 if head else 0.075)
+	_sfx("hit", Vector2(at.x, at.z), -6.0, at.y - _floor)
+	if head or n >= 2:
+		_blood_puff(at + d * 0.18, d, 24, 3.0)
+		_splat_behind(at + d * 0.2, d, 0.45)
+		if rig.has_method("die"):
+			if brk.has_method("_colliders_near"):
+				brk.call("_colliders_near", rig.global_position, 2.5)
+			rig.call("die", rig.global_transform.basis.z.dot(d) < 0.0, head, Vector3(d.x, 0.0, d.z).normalized() * (2.6 if head else 1.8))
+			_sfx("death", Vector2(rig.global_position.x, rig.global_position.z), -10.0 if head else -3.0, 1.5)
+		for mi: Node in rig.find_children("*", "MeshInstance3D", true, false):
+			mi.set_meta("ws_no_pick", true)
+		_log("FIGURE_DOWN %s" % String(info.get("entity", "")))
+	else:
+		rig.call("stagger")
 
 
 ## Blod där kulan tog (31/12: träffarna syntes inte, zombiefilm): en mörk puff ut ur ingångshålet mot skytten, ett

@@ -732,9 +732,85 @@ static func hull_points(piece: Dictionary, max_n: int = 48) -> PackedVector3Arra
 				seen[k] = true
 				all.append(p)
 	if all.size() <= max_n:
-		return all
+		return _thicken(all)
+	# ytterpunkterna i 26 riktningar först (1/1: var n:te hörn kunde ta bara den ena sidan av en tunn skiva, en
+	# snett hängande takplatta: punkterna låg i ett plan och Jolt kunde inte bygga formen), sedan var n:te
 	var out := PackedVector3Array()
-	var step := float(all.size()) / float(max_n)
-	for i: int in max_n:
-		out.append(all[int(i * step)])
+	var have := {}
+	for dv: Vector3 in _HULL_DIRS:
+		var bi := 0
+		var bd := -INF
+		for i: int in all.size():
+			var dd := all[i].dot(dv)
+			if dd > bd:
+				bd = dd
+				bi = i
+		if not have.has(bi):
+			have[bi] = true
+			out.append(all[bi])
+	var rest := max_n - out.size()
+	if rest > 0:
+		var step := float(all.size()) / float(rest)
+		for i: int in rest:
+			var k := int(i * step)
+			if not have.has(k):
+				have[k] = true
+				out.append(all[k])
+	return _thicken(out)
+
+
+const _HULL_DIRS: Array[Vector3] = [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0),
+	Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 1, 0), Vector3(1, -1, 0), Vector3(-1, 1, 0), Vector3(-1, -1, 0),
+	Vector3(1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(-1, 0, -1), Vector3(0, 1, 1), Vector3(0, 1, -1),
+	Vector3(0, -1, 1), Vector3(0, -1, -1), Vector3(1, 1, 1), Vector3(1, 1, -1), Vector3(1, -1, 1), Vector3(1, -1, -1),
+	Vector3(-1, 1, 1), Vector3(-1, 1, -1), Vector3(-1, -1, 1), Vector3(-1, -1, -1)]
+
+
+## Punkter som ligger (nästan) i ett plan får en tjocklek på några millimeter åt planets normal: en konvex form
+## behöver volym (en platt skiva eller ett papper gav fel i Jolt och ingen krockform alls).
+static func _thicken(pts: PackedVector3Array) -> PackedVector3Array:
+	if pts.size() < 3:
+		return pts
+	var c := Vector3.ZERO
+	for p: Vector3 in pts:
+		c += p
+	c /= float(pts.size())
+	var p0 := pts[0]
+	for p: Vector3 in pts:
+		if p.distance_squared_to(c) > p0.distance_squared_to(c):
+			p0 = p
+	var p1 := p0
+	for p: Vector3 in pts:
+		if p.distance_squared_to(p0) > p1.distance_squared_to(p0):
+			p1 = p
+	var ax := p1 - p0
+	if ax.length_squared() < 1e-10:
+		return pts
+	ax = ax.normalized()
+	var p2 := p0
+	var best := 0.0
+	for p: Vector3 in pts:
+		var off := (p - p0) - ax * (p - p0).dot(ax)
+		if off.length_squared() > best:
+			best = off.length_squared()
+			p2 = p
+	var n := ax.cross(p2 - p0)
+	if n.length_squared() < 1e-12:
+		return pts
+	n = n.normalized()
+	var lo := INF
+	var hi := -INF
+	for p: Vector3 in pts:
+		var dd := (p - p0).dot(n)
+		lo = minf(lo, dd)
+		hi = maxf(hi, dd)
+	const MIN_T := 0.006
+	if hi - lo >= MIN_T:
+		return pts
+	var out := PackedVector3Array()
+	var mid := (lo + hi) * 0.5
+	for p: Vector3 in pts:
+		var flat := p - n * ((p - p0).dot(n) - mid)
+		out.append(flat + n * MIN_T * 0.5)
+		out.append(flat - n * MIN_T * 0.5)
 	return out
