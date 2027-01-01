@@ -1940,10 +1940,15 @@ func _loading_step(delta: float) -> void:
 func _place_window() -> void:
 	var ua := OS.get_cmdline_user_args()
 	var wi := ua.find("--window")
-	if wi < 0 or wi + 1 >= ua.size() or DisplayServer.get_name() == "headless":
+	if wi < 0 or wi + 1 >= ua.size():
 		return
 	var v := ua[wi + 1].split(",")
 	if v.size() != 4:
+		return
+	if DisplayServer.get_name() == "headless":
+		# utan fönster: rotens vy får ändå fönstrets storlek (1/1: den var 64 x 64 bildpunkter, en zombie 20 m bort
+		# blev 3 x 4 punkter, och provkörningarnas skott och REGIONS räknas i bildpunkter: boten bommade)
+		get_tree().root.size = Vector2i(int(v[2]), int(v[3]))
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
