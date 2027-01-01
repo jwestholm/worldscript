@@ -1,4 +1,4 @@
-# NATTRONDEN: fortsättningen, bana 4 och 5 (förslag 1/1 2027, granskat av Codex, inte godkänt)
+# NATTRONDEN: fortsättningen, bana 4-6 (förslag 1/1 2027, granskat av Codex, inte godkänt)
 
 Jimmys idé (1/1): dörren till Lena öppnas och en trappa går upp. Vi möter henne, en zombie kommer in i rummet och vi
 tar hand om den. Hon berättar planen: ner igen, genom hela Gallerian, upp på nästa våning, och halvvägs fram finns
@@ -11,16 +11,20 @@ nedan), förvarning före varje zombie och ingen zombie nära under frysningen.
 
 Planritning: `plan_bana4_5.png` (orange = nytt). Textversionen står sist i filen.
 
-## Att förlora
+## Att förlora, och att skjuta fel
 
 - **Vi dör:** som förut (liven tar slut).
-- **Vi skjuter Lena:** hon faller. Radion: piloten ropar "Lena? Lena, svara!" och sedan blir det tyst. Omgången är
-  slut (samma slutkort som när man dör). Det gäller varje träff, även en i benet.
 - **Lena dör:** en zombie som når fram till Lena greppar henne. Hon skriker, och man har cirka 3 s (frysningen
-  oräknad) att skjuta den av henne. Hinner man inte dör hon och omgången är slut. Skjuter man fel i stunden och
-  träffar henne gäller regeln ovan.
-- Lena lär ut regeln själv första gången hon följer med: "Jag går bakom dig. Skjut inte mig... jag menar det." Ingen
-  text behövs.
+  oräknad) att skjuta den av henne. Zombien håller henne från sidan, så att huvudet och överkroppen är fria. Hinner
+  man inte dör hon och omgången är slut.
+- **Vi skjuter Lena:** som med piloten i introt (Jimmy 1/1). Hon skriker till och blir arg, och spelet fortsätter.
+  Hon reagerar på varje sorts skott en gång, och ett skott till medan hon skäller skriver inte över det hon säger.
+  - Första träffen: "AJ! Det är jag, för fan! Titta vart du skjuter!"
+  - Skott nära henne (en bom en halvmeter bort): "Akta! Du skjuter nästan på mig!"
+  - En träff till: "Sluta! SLUTA!"
+- **Emma och familjen på parkeringshuset** (om man räddar dem): skott på dem gör ingenting. Lena reagerar ("Akta
+  henne!", "Barnen!"), och barnet gråter. En zombie kan gripa dem också (3 s). Dör någon av dem är omgången inte slut,
+  men slutet blir ett annat (se Sluten).
 
 ## Slutet av bana 3 (ändras)
 
@@ -39,7 +43,8 @@ ovanför trapphuset. Det har ingen egen väg till övervåningens gallerior, bar
 **2. Vaktrummet.** Skärmarna lyser blått (kamerorna: skolgården, kulverten utan bild, ljusgården). Madrass på golvet,
 tomma konservburkar, ett skåp framför dörren till personalgången. Lena står med ficklampa och batong. Hon är mager och
 har inte pratat med någon på riktigt på två månader.
-- **LENA:** "Du... du är på riktigt." (Madrassen och burkarna berättar resten.)
+- **LENA:** "Herregud... du kom. Jag trodde inte att någon skulle komma. Kom in, kom in." (Madrassen och
+  burkarna berättar resten.)
 
 **3. Personaldörren.** Det dunkar på dörren bakom skåpet. Skåpet glider en decimeter, och sedan en till.
 - **LENA:** "Nej. Nej nej nej, den har hållit hela tiden..."
@@ -59,10 +64,10 @@ har inte pratat med någon på riktigt på två månader.
   i andra änden."
 - **PILOTEN (radion):** "Vi är där när ni är uppe. Skynda er." (Ingen siffra: en tidsgräns som inte spelar någon
   roll i spelet ska inte sägas.)
-- **LENA:** "Jag följer dig. Skjut inte mig... jag menar det."
-- **Emma** (förslag, Jimmy bestämmer): Lena tittar på en skärm med servicegången. "Flickan... hon har suttit där
-  inne sen i går. Hon öppnar inte för mig heller." En kort blick. Sedan går man. Det lämnar Emma öppen utan att
-  glömma henne.
+- **LENA:** "Jag följer dig. Håll dig nära."
+- Lena stannar vid en skärm. Den visar servicegången och en dörr som står på glänt, där en liten hand drar igen den.
+  **LENA:** "Flickan... hon sitter kvar i förrådet i servicegången. Hon öppnar inte för mig. Men om vi står utanför
+  dörren..." Hon säger inte mer. Det är det första vägvalet (se 6).
 
 **5. Ned igen.** Lena följer efter i trappan, och hennes ficklampa lyser förbi en.
 
@@ -71,6 +76,10 @@ Skärmarna, högtalarna och rulltrapporna dör. Bara nödskyltarna (de gröna me
 ficklampor lyser. Dieseln var tråden från introt: nu tar den slut.
 - **LENA:** "Dieseln... Nu ser jag ingenting längre. Följ de gröna skyltarna."
 - Hon såg senast övervåningen på skärmen innan den slocknade. Det hon säger vid rulltrappan (10) bygger på det.
+- **Vägval 1: Emma.** Pilarna och mätaren som i bana 3.
+  **LENA:** "Vänster, till flickan. Höger, rulltrapporna." Väljer man inget blir det höger.
+  - **Höger:** som nedan (7-15).
+  - **Vänster, Emma (svårare):** se "Omvägen till Emma" efter 15.
 - Från och med nu har Lena ingen kamerabild. Hon pratar bredvid en, lågt, i stället för i radion.
 
 **7. Apoteket.** Krossade hyllor och piller på golvet. Lugnt. Här laddar man om.
@@ -123,6 +132,24 @@ dörren till nödutgången slagit igen.
 **15. Nödutgången.** Dörren under den gröna skylten. Trappan upp mot taket. Vinden hörs. Banan slutar här, med en
 kapitelpaus.
 
+### Omvägen till Emma (vägval 1, vänster)
+
+Tillbaka västerut, i mörkret, mot servicegången man kom igenom i bana 3. Emma (cirka tio år) har suttit i förrådet
+vid servicegången sedan i går. Hennes mamma var kvinnan som ropade i skolan och tystnade.
+- **Ljusgården i mörker.** Bara nödskyltarna lyser. Ljudet från dieselns sista hosta har väckt dem. En kommer
+  ut från kiosken (det är ett vanligt möte).
+- **Servicegången.** Kablarna hänger fortfarande ned (man hukar). En krypare ligger under dem. Vid förrådsdörren
+  står en och kliar på dörren. Man skjuter den, och Emma gråter där inne.
+- **Dörren.** Lena sätter sig på huk vid dörren:
+  - **LENA:** "Emma? Det är Lena. Från vaktrummet, du vet, jag som pratade i högtalarna. Vi ska härifrån nu."
+  - Tystnad. Dörren öppnas en springa.
+  - **EMMA:** "Mamma sa att hon skulle komma."
+  - **LENA:** "Jag vet, gumman. Jag vet. Ta min hand."
+- **Tillbaka österut.** Emma håller Lena i handen, och de går långsammare. Skottlossningen har lockat fler: två möten
+  i ljusgården, och ett av dem går mot Emma. Sedan apoteket (7), och därifrån samma väg som höger.
+- Resten av banan har man två att skydda. I restaurangtorget (8) går zombien mot den som står närmast, Lena eller Emma.
+- Omvägen tar cirka 2 minuter till och har 3-4 möten till.
+
 ## Bana 5: Taket
 
 **16. Ut på taket.** Dörren slår upp i vinden. Natt, och stadens mörka hus runt omkring. Glastaket över ljusgården
@@ -149,7 +176,40 @@ kommer en i taget, när strålkastaren hittar dem.
 bländar. Lena springer först och klättrar in. Hon vänder sig och sträcker ut handen mot oss (vi ser handen). Man går in
 och helikoptern lyfter.
 - **LENA:** "Vi... vi är ute. Vi är ute!"
-- **PILOTEN (radion):** "Håll i er."
+- Radion sprakar, svagt. **KVINNAN (radion):** "...är ni kvar? Vi ser er lampa... snälla. Barnen orkar inte mer."
+  Hon är kvinnan från parkeringshuset i bana 3.
+- **PILOTEN (radion):** "Bränslet räcker hem. Eller en sväng över parkeringshuset... men då blir det knappt."
+- **Vägval 2: parkeringshuset.** **LENA:** "Vänster, parkeringshuset. Höger, hem." Väljer man inget blir det hem.
+  - **Höger, hem:** outrot från taket (21).
+  - **Vänster, parkeringshuset (svårare):** bana 6.
+
+## Bana 6: Parkeringshuset (vägval 2, vänster; kort, cirka 2 minuter)
+
+Helikoptern kan inte landa (bilar överallt, och det översta planet håller inte), så den står still bredvid det
+översta planet. Man sitter i dörren i kabinen som i introt och skjuter därifrån. Helikoptern gungar, och det gör det
+svårare att sikta.
+- Kvinnan och två barn står vid en bil längst bort på planet. Repstegen kastas ut.
+- **PILOTEN (radion):** "Stegen är ute! Få upp dem, jag kan inte hålla den här länge!"
+- Zombierna kommer uppför rampen och ur trapphuset, fler än förut och flera samtidigt (undantag från regeln om en i
+  taget: det är finalen). Strålkastaren följer dem. Familjen springer mot stegen, och den som kommer närmast dem
+  greppar (3 s).
+- Kvinnan lyfter upp barnen på stegen ett i taget. Lena drar in dem.
+- Bränslelampan blinkar. **PILOTEN (radion):** "Bränslet! Tio sekunder, sen drar vi!" Helikoptern lyfter när tiden är
+  ute, med eller utan alla. Här är tidsgränsen på riktigt.
+- Outrot sker från en zombie på parkeringsdäcket, i stället för på taket.
+
+## Sluten
+
+Outrot är detsamma (en zombies ögon ser helikoptern flyga iväg). Vilka som sitter i kabinen och den sista repliken
+skiljer sig:
+- **Alla räddade:** Lena har Emma i knät, och kvinnans barn sover mot sin mamma. **LENA:** "Alla. Vi fick med alla."
+- **Emma, inte familjen** (valde hem): Emma sover mot Lena. Lena tittar ut mot parkeringshuset som blir mindre.
+  Ingen säger något.
+- **Familjen, inte Emma:** **LENA:** "Flickan... vi skulle ha..." Hon tystnar.
+- **Ingen av dem:** tom kabin utom Lena. **PILOTEN (radion):** "Vi är ute. ...Vi är ute." Lena svarar inte.
+- **Någon dog på vägen:** samma som ovan utan den. Lena ser på platsen där hen satt.
+
+Det blir svårare ju fler man tar med sig: fler möten, fler att skydda, och bana 6 har en tidsgräns.
 
 **21. Outro, från en zombie.** Bilden byter till en zombies ögon vid nödutgången. Den är svajig, lite suddig och
 färglös. Den tittar upp mot helikoptern som lyfter. Strålkastaren sveper över den och bländar (vitt), och sedan
@@ -158,19 +218,13 @@ genom dörren. Svart. Slutkortet (DU ÖVERLEVDE!).
 
 ## Att bestämma (Jimmy)
 
-- **Kvinnan med barnen på parkeringshuset** (bana 3). Förslag: i outrot hörs radion en sista gång, svagt: "...är ni
-  kvar? Vi ser er lampa..." Piloten: "...Jag ser dem." Lena: "Vi kan inte lämna dem." Piloten: "Nej." Strålkastaren
-  vänder mot parkeringshuset innan det blir svart. Det knyter tråden och lämnar en fortsättning öppen. Eller så
-  utelämnas det.
-- **Emma** i servicegången (bana 3). Vägen tillbaka går inte genom servicegången. Ska hon nämnas ("Flickan i
-  servicegången... hon rör sig inte längre på kameran"), räddas eller lämnas?
 - **Micke**, den döda kollegan. Ger Lena ett förflutet. Bra, eller för mycket?
-- **Förlustregeln för Lena.** Codex tycker att en träff som förlorar direkt är hård, särskilt när piloten i introt
-  kunde skjutas och spela vidare. Förslaget följer din regel (en träff = förlust). Lättnaderna: hon syns tydligt,
-  förvarningen kommer alltid, och zombien har fri träffyta. Alternativ: första träffen (inte i huvudet) fäller henne
-  gråtande ("Du träffade mig!") och den andra förlorar.
-- De två förlusterna får olika ljud: skjuter man Lena hörs skottet och sedan tystnad i radion. Dör hon hörs hennes
-  skrik.
+- **Vägvalens förval:** när man inte väljer blir det den säkra vägen (ingen räddning). Eller ska det vara
+  räddningen, så att den som står still får den svåra vägen?
+- **Bana 6 från helikopterdörren:** helt annan känsla (skjuta från luften). Bra som final, eller hellre till fots på
+  däcket?
+- Att en zombie i slutet hinner döda Emma eller ett barn är mörkt. Ska det kunna hända, eller ska bara Lena och
+  spelaren kunna dö?
 
 ## Vad som behöver byggas (steg 2-4)
 
@@ -190,6 +244,10 @@ genom dörren. Svart. Slutkortet (DU ÖVERLEVDE!).
   - Ventilationshus.
   - Kundvagnar och frysdiskar (om de inte redan finns). Restaurangtorget och matbutiken möbleras med det som finns
     (bord, stolar, brickor, butikshyllor).
+- **Vägval:** `choose` finns redan (bana 3). Nytt är att valet kommer ihåg vem som följer med (Emma, familjen)
+  och att slutet väljs efter det.
+- **Bana 6:** en liten värld (parkeringsdäck, ramp, trapphus, bilar) och helikopterkabinen från introt som plats
+  att skjuta från (skott ur en gungande helikopter).
 - **Röster:** Lenas nya repliker, pilotens fyra och Mickes läte spelas in lokalt med Chatterbox (ElevenLabs har 75
   tecken kvar till den 31 januari). De byts ut senare.
 
@@ -207,9 +265,9 @@ BOTTENVÅNINGEN
              |  |        |Klä|       +--+
 +----+-----+ |  |        |   |       |Ru|
 |Last|Lagre| +--+        |   |       |  |
-|    |     +----|        +---|       |  |
-|    |     |Serv|        +---|   8   |  |
-+----+-----+    |        |Apo|       |  |
+|    |     +-+-+|        +---|       |  |
+|    |     |SeEv|        +---|   8   |  |
++----+-----+ +-+|        |Apo|       |  |
                 |        | 7 |       |  |
                 |       6+---|       |  |
                 +-----+--+   +-------|10|
@@ -258,4 +316,4 @@ TAKET
 |                                       |
 +---------------------------------------+
 ```
-(L = takluckan med stegen.)
+(E = Emmas förråd, L = takluckan med stegen. Bana 6, parkeringshuset, är en egen liten värld och står inte här.)
