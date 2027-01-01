@@ -62,6 +62,8 @@ var _tw_v := Vector2.ZERO
 var _look_y := 0.0       # blicken mot spelaren (mjuk)
 var _vroot := Vector3.ZERO # riggens fart (spelet flyttar den): ragdollen får den när den dör
 var _lastp := Vector3.INF
+var _lasty := 0.0
+var _yaw_rate := 0.0 # rad/s som spelet vrider den (den trippar med fötterna när den vrider sig på stället)
 const LEGS := [["l_hip", "l_knee", "l_thigh"], ["l_knee", "l_ankle", "l_shin"], ["r_hip", "r_knee", "r_thigh"], ["r_knee", "r_ankle", "r_shin"],
 	["l_shoulder", "l_elbow", "l_upper"], ["l_elbow", "l_hand", "l_fore"], ["r_shoulder", "r_elbow", "r_upper"], ["r_elbow", "r_hand", "r_fore"]]
 var _rag := {}          # led -> RigidBody3D
@@ -524,6 +526,10 @@ func _clip_pose(delta: float, cw: float) -> void:
 			want = {"crouch": 1.0}
 		_:
 			want = {"idle": 1.0}
+	# vrider sig på stället (vänder sig mot en): trippar med fötterna i stället för att snurra som på en skiva
+	var turn_w := smoothstep(0.4, 1.4, absf(_yaw_rate)) * 0.85
+	if turn_w > 0.0 and want.has("idle") and not want.has("walk"):
+		want = {"idle": 1.0 - turn_w, "walk": turn_w}
 	# ur huk reser den sig långsammare (1/1: upp på 0,15 s, som en fjäder)
 	var cwk := 7.0 if float(_cw.get("crouch", 0.0)) > 0.25 and float(want.get("crouch", 0.0)) < 0.5 else 12.0
 	var names := {} # (codex 1/1: ett klipp i både want och _cw fjädrades två gånger per bild)
@@ -534,7 +540,7 @@ func _clip_pose(delta: float, cw: float) -> void:
 	var cd: Dictionary = _data()["clips"]
 	# gång och lopp i samma fas, takten efter farten (spelets set_anim ger farten x 1,6)
 	# fjädrad: spelet sätter farten på en bild (till noll när den snubblar): stegen kortas inte på en bild
-	_vsm = _sp("vsm", _vsm, speed / 1.6, 8.0, delta, 0.0, 20.0)
+	_vsm = _sp("vsm", _vsm, maxf(speed / 1.6, absf(_yaw_rate) * 0.3 * turn_w), 8.0, delta, 0.0, 20.0)
 	var v := _vsm
 	var ph := _sway
 	# benens längd (lår och smalben): klippens fart är i källans benlängder per sekund (1/1: i bålhöjder, men riggens
@@ -1047,7 +1053,10 @@ func _process(delta: float) -> void:
 			var dp := gp - _lastp
 			# (codex 1/1) ett hopp (bakåtspolningen flyttar den) är ingen fart
 			_vroot = Vector3.ZERO if dp.length() > 0.5 else _vroot.lerp((dp / delta).limit_length(6.0), 0.7)
+			var dy := wrapf(global_rotation.y - _lasty, -PI, PI)
+			_yaw_rate = 0.0 if absf(dy) > 0.6 else lerpf(_yaw_rate, dy / delta, 0.3)
 		_lastp = gp
+		_lasty = global_rotation.y
 	# blicken sköts här (mjukt), inte i jägarens rigg (den slog om på en bild när spelaren kom bakom eller när
 	# spelet slog på blicken)
 	var lt: Variant = look_target
