@@ -54,7 +54,7 @@ UPPER = [
 ]
 UP_DOORS = [
     ((74, 8), 1.6, "double", "open"),        # butikstrappan -> övre gången
-    ((50, 7), 2.4, "double", "open"),        # övre gången -> östra balkongen (glasdörrarna)
+    ((50, 7), 2.4, "double", "gone"),        # övre gången -> östra balkongen (glasdörrarna; skjutdörrar när de finns)
     ((41, -6), 1.2, "plain", "open"),        # norra balkongen -> personalgången (nödutgångens väg)
     ((48.5, -6), 1.0, "plain", "open"),      # norra balkongens östra ände -> personalgången (plankdörren, väg 11b)
     ((41, -10), 1.2, "plain", "shut"),       # personalgången -> bron (kedjad)
@@ -241,7 +241,7 @@ def steps4():
                     "voice": "b4_lena_val2", "text": "LENA: Vänster, genom matbutiken. Höger, varumottagningen."}},
         # butikstrappan: den välta hyllan (skjut stolpen)
         {"go": P([(77.0, 12.0), (77.2, 9.4), (77.6, 8.4)]), "mps": 0.8, "look": W(76.6, 5.0)},
-        {"block": {"at": W(78.4, 6.9), "r": 1.8, "kinds": ["store_shelf"], "hits": 2, "y": 0.9, "hint_s": 7,
+        {"block": {"at": W(78.4, 6.9), "r": 1.8, "kinds": ["store_shelf"], "ray_r": 0.6, "hits": 2, "y": 0.9, "hint_s": 7,
                    "hint": T("LENA: Stolpen, den är sprucken. Skjut den!", "b4_lena_stolpen", 2.4)}},
         {"wait": 1.2},
         {"go": P([(77.6, 8.4), (78.3, 6.2), (78.3, -2.2), (77.0, -3.4), (75.7, -2.2), (75.7, 5.6)]), "mps": 0.8, "look": W(75.7, 8.0)},
@@ -337,7 +337,7 @@ def branches5():
         ],
         "pers": [  # personalgången: plankdörren i balkongens östra ände
             {"go": P([(49.0, 6.4), (49.3, 5.0), (49.3, -1.0), (48.6, -4.4)]), "mps": 0.8, "look": W(47.2, -7)},
-            {"block": {"at": W(48.5, -6.0), "r": 1.2, "kinds": ["plank_door"], "hits": 3, "y": 1.2, "hint_s": 7,
+            {"block": {"at": W(48.5, -6.0), "r": 1.2, "kinds": ["plank_door"], "ray_r": 0.5, "hits": 3, "y": 1.2, "hint_s": 7,
                        "hint": T("LENA: Plankorna! Skjut loss dem!", "b5_lena_plankor", 2.0)}},
             {"go": P([(48.6, -4.4), (48.5, -6.8), (48.0, -8.0), (44.0, -8.0)]), "look": W(36, -8)},
             {"encounter": [Z((48.0, -4.5), (44, -8), [(48.4, -6.6), (46.0, -8.0)], "kund", time_s=6)]},

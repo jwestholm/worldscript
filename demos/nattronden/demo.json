@@ -7749,6 +7749,7 @@
        "kinds": [
         "store_shelf"
        ],
+       "ray_r": 0.6,
        "hits": 2,
        "y": 0.9,
        "hint_s": 7,
@@ -8684,6 +8685,7 @@
         "kinds": [
          "plank_door"
         ],
+        "ray_r": 0.5,
         "hits": 3,
         "y": 1.2,
         "hint_s": 7,

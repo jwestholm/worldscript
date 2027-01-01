@@ -194,7 +194,10 @@ def main():
             # missat två gånger i rad: en annan först, om det finns någon (annars skjuter den vidare på den)
             fresh = [rid for rid in ready if not (misses.get(rid) and misses[rid][0] >= 2)]
             # (codex 1/1) alla missade: den som missades längst sedan först
-            for rid in (fresh or sorted(ready, key=lambda r_: misses[r_][1])):
+            order = fresh or sorted(ready, key=lambda r_: misses[r_][1])
+            if "block" in ready:
+                order = ["block"]  # (1/1) spärren först: så som banan är tänkt att spelas (horden får stå)
+            for rid in order:
                 x, y, w, h = regions[rid]
                 k = shots_at.get(rid, 0)
                 part = a.aim if a.aim != "mix" else ("leg" if k == 0 else "head")
