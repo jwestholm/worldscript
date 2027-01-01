@@ -271,7 +271,7 @@ def bake(src, clip, loop, loco):
             vs.extend(dz[on & np.roll(on, -1)])
         leg = float(np.linalg.norm(rest[src.idx["l_calf"]][:3, 3] - rest[src.idx["l_thigh"]][:3, 3])
                     + np.linalg.norm(rest[src.idx["l_foot"]][:3, 3] - rest[src.idx["l_calf"]][:3, 3]))
-        if vs:
+        if vs and leg > 1e-6:
             speed = float(np.median(vs)) / leg
     rnd = lambda v: [round(float(x), 4) for x in v]
     # källans vila (händernas och fötternas riktning när riggen inte har någon egen led att mäta mot)

@@ -349,6 +349,7 @@ func _lying_pose(back: bool) -> Dictionary:
 
 
 var _vsm := 0.0 # farten som styr takt och steglängd (fjädrad)
+var _amin := {} # klippets lägsta fotled över cykeln (gång, lopp), i den här riggens mått
 
 
 static func _data() -> Dictionary:
@@ -380,22 +381,32 @@ static func _data() -> Dictionary:
 	return _clipdata
 
 
-## Kortare steg (s < 1): benen dras mot sin medelriktning, och bäckenet följer så att den lägsta foten står kvar
-## lika högt (rakare ben når längre ned: annars gick fötterna genom golvet).
-func _stride(pose: Dictionary, c: Dictionary, s: float, hp: float) -> void:
+## Kortare steg (s < 1): benen dras mot sin medelriktning, och bäckenet följer så att den lägsta foten står på
+## golvet (rakare ben når längre ned: annars gick fötterna genom golvet) och svävet (loppet: båda fötterna i luften)
+## blir lika mycket lägre (codex 1/1: förut med klippets hela lyft: vid s nära noll guppade kroppen 30 cm på stela ben).
+func _stride(pose: Dictionary, nm: String, c: Dictionary, s: float, hp: float) -> void:
 	var nt: Dictionary = c.get("neutral", {})
 	if nt.is_empty():
 		return
 	var lt := (_rest["l_knee"] as Transform3D).origin.length()
 	var ls := (_rest["l_ankle"] as Transform3D).origin.length()
-	var low0 := minf((pose["l_thigh"] as Vector3).y * lt + (pose["l_shin"] as Vector3).y * ls,
-		(pose["r_thigh"] as Vector3).y * lt + (pose["r_shin"] as Vector3).y * ls)
+	if not _amin.has(nm):
+		# klippets lägsta fotled över cykeln (den står i marken), i riggens mått
+		var am := INF
+		for o: Dictionary in c["frames"]:
+			am = minf(am, (o["p"] as Vector3).y * hp + _low_foot(o, lt, ls))
+		_amin[nm] = am
+	var a0 := float(_amin[nm])
+	var a := (pose["p"] as Vector3).y * hp + _low_foot(pose, lt, ls) # fotleden nu, i klippet
 	for k: String in nt:
 		pose[k] = (nt[k] as Vector3).slerp(pose[k] as Vector3, s)
-	var low1 := minf((pose["l_thigh"] as Vector3).y * lt + (pose["l_shin"] as Vector3).y * ls,
-		(pose["r_thigh"] as Vector3).y * lt + (pose["r_shin"] as Vector3).y * ls)
 	var p: Vector3 = pose["p"]
-	pose["p"] = Vector3(p.x, p.y + (low0 - low1) / hp, p.z)
+	pose["p"] = Vector3(p.x, (a0 + s * (a - a0) - _low_foot(pose, lt, ls)) / hp, p.z)
+
+
+static func _low_foot(o: Dictionary, lt: float, ls: float) -> float:
+	return minf((o["l_thigh"] as Vector3).y * lt + (o["l_shin"] as Vector3).y * ls,
+		(o["r_thigh"] as Vector3).y * lt + (o["r_shin"] as Vector3).y * ls)
 
 
 ## Ett klipps pose vid tiden tt (s): bildrutorna blandas kubiskt (1/1: rakt mellan två bildrutor bytte lederna
@@ -529,7 +540,7 @@ func _clip_pose(delta: float, cw: float) -> void:
 			want = {"idle": 1.0}
 	# vrider sig på stället (vänder sig mot en): trippar med fötterna i stället för att snurra som på en skiva
 	var turn_w := smoothstep(0.4, 1.4, absf(_yaw_rate)) * 0.85
-	if turn_w > 0.0 and want.has("idle") and not want.has("walk"):
+	if turn_w > 0.0 and zanim == "idle":
 		want = {"idle": 1.0 - turn_w, "walk": turn_w}
 	# ur huk reser den sig långsammare (1/1: upp på 0,15 s, som en fjäder)
 	var cwk := 7.0 if float(_cw.get("crouch", 0.0)) > 0.25 and float(want.get("crouch", 0.0)) < 0.5 else 12.0
@@ -579,8 +590,8 @@ func _clip_pose(delta: float, cw: float) -> void:
 			_ct[nm] = float(_ct.get(nm, fposmod(ph * 3.1, float(c["dur"])))) + delta
 			tt = float(_ct[nm])
 		var cp := _clip_at(nm, tt)
-		if sc.has(nm) and float(sc[nm]) < 0.999:
-			_stride(cp, c, float(sc[nm]), hp)
+		if sc.has(nm) and float(sc[nm]) < 1.0:
+			_stride(cp, nm, c, float(sc[nm]), hp)
 		pose = cp if acc <= 0.0 else _mix(pose, cp, wv / (acc + wv))
 		acc += wv
 	if pose.is_empty():
@@ -1055,7 +1066,8 @@ func _process(delta: float) -> void:
 			# (codex 1/1) ett hopp (bakåtspolningen flyttar den) är ingen fart
 			_vroot = Vector3.ZERO if dp.length() > 0.5 else _vroot.lerp((dp / delta).limit_length(6.0), 0.7)
 			var dy := wrapf(global_rotation.y - _lasty, -PI, PI)
-			_yaw_rate = 0.0 if absf(dy) > 0.6 else lerpf(_yaw_rate, dy / delta, 0.3)
+			# (codex 1/1: en snäpp på 0,1 rad gav 1,8 rad/s på en bild: ett trippsteg) begränsad och jämnare
+			_yaw_rate = 0.0 if absf(dy) > 0.6 else lerpf(_yaw_rate, clampf(dy / delta, -5.0, 5.0), 0.15)
 		_lastp = gp
 		_lasty = global_rotation.y
 	# blicken sköts här (mjukt), inte i jägarens rigg (den slog om på en bild när spelaren kom bakom eller när
@@ -1204,4 +1216,6 @@ func _process(delta: float) -> void:
 		for key: String in _vel.keys():
 			if key.begins_with("cw:"):
 				_vel[key] = 0.0
+		_vsm = speed / 1.6 # (codex 1/1: reste sig med farten den hade när den föll)
+		_vel["vsm"] = 0.0
 	_sync_body()

@@ -39,7 +39,7 @@ def main():
     ap.add_argument("--colorsafe", default="", help="färglagret som på skjutbanan (mild | medium | strong)")
     a = ap.parse_args()
     cmd = ["godot4"] + (["--headless"] if a.headless else []) + ([] if a.sound else ["--audio-driver", "Dummy"]) + ["--path", ROOT] + (["--print-fps"] if os.environ.get("NR_FPS") else []) + ["--", "--demo", a.demo, "--window", a.window,
-           "--no-start-menu", "--stdin-shots", "--game-log"] + (["--break-log"] if os.environ.get("NR_BRK") else []) + (["--audio-log"] if os.environ.get("NR_AUDIO") else [])
+           "--no-start-menu", "--stdin-shots", "--game-log"] + (["--break-log"] if os.environ.get("NR_BRK") else []) + (["--audio-log"] if os.environ.get("NR_AUDIO") else []) + (["--spike-log"] if os.environ.get("NR_SPIKE") else [])
     if a.frames:
         cmd += ["--frames", a.frames, a.frame_s] + ([a.frame_from] if a.frame_from else [])
     if a.colorsafe:
@@ -159,7 +159,7 @@ def main():
                         continue  # (introts "helikopter" är hela bilden: inget mål för boten)
                     regions[rid] = (int(x), int(y), int(w), int(h))
                     seen.setdefault(rid, now)
-            elif ln.startswith("Project FPS") or ln.startswith("  frame ") or ln.startswith("BREAK ") or ln.startswith("  trimesh ") or ln.startswith("AUDIO "):
+            elif ln.startswith("Project FPS") or ln.startswith("SPIKE ") or ln.startswith("  frame ") or ln.startswith("BREAK ") or ln.startswith("  trimesh ") or ln.startswith("AUDIO "):
                 print(f"{now - t0:6.1f} {ln}")
             elif "SCRIPT ERROR" in ln or "ERROR:" in ln:
                 errors.append(ln)
@@ -187,7 +187,8 @@ def main():
                     misses.pop(rid, None)
             # missat två gånger i rad: en annan först, om det finns någon (annars skjuter den vidare på den)
             fresh = [rid for rid in ready if not (misses.get(rid) and misses[rid][0] >= 2)]
-            for rid in (fresh or ready):
+            # (codex 1/1) alla missade: den som missades längst sedan först
+            for rid in (fresh or sorted(ready, key=lambda r_: misses[r_][1])):
                 x, y, w, h = regions[rid]
                 k = shots_at.get(rid, 0)
                 part = a.aim if a.aim != "mix" else ("leg" if k == 0 else "head")

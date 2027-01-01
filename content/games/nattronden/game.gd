@@ -85,7 +85,8 @@ var _turn_to := 0.0
 var _lean := 0.0 # utjämnad, -1..1
 var _room_l := 9.0 # fritt åt vänster och höger om dukens punkt (kika inte in i väggen)
 var _room_r := 9.0
-var _room_t := 0.0
+var _room_i := 0 # vilken av de sex strålarna som går nu
+var _room_free := 2.0
 var _mv_prev := Vector3.ZERO   # rörelsemätning (ryck): förra kamerapos/yaw, fart och vinkelfart
 var _mv_v := 0.0
 var _mv_w := 0.0
@@ -3541,10 +3542,7 @@ func _measure_motion(pos: Vector3, yaw: float, delta: float) -> void:
 # --- lutning (Kinect, mus, Q/E) ---
 
 func _lean_step(delta: float) -> void:
-	_room_t -= delta
-	if _room_t <= 0.0:
-		_room_t = 0.15
-		_measure_room()
+	_measure_room()
 	var want := 0.0
 	var rs: Node = main.get_node_or_null("RemoteShots")
 	if rs != null and float(rs.get("_clock")) - float(rs.get("lean_at")) < 1.0:
@@ -3675,6 +3673,8 @@ func _kickable(kind: String) -> bool:
 
 ## Så långt kameran får flyttas åt sidan: duken (fönstret i världen, halva bredden plus marginal) ska inte gå in i en
 ## vägg, annars syns väggen genomskuren.
+## En stråle per bildruta, tre på varje sida (1/1: alla sex var 0,15 s, ca 1 ms styck: 6 ms på en bildruta, den
+## tappades ibland); sidan uppdateras när dess tre strålar gått.
 func _measure_room() -> void:
 	if brk == null or not brk.has_method("pick"):
 		return
@@ -3683,17 +3683,20 @@ func _measure_room() -> void:
 	var eye := float(rg.get("eye", 1.65)) if not rg.is_empty() else 1.65
 	var o := Vector3(_sp.x, _floor + eye, _sp.y)
 	var right := Vector3(-_dir.y, 0.0, _dir.x)
-	for side: int in [-1, 1]:
-		var free := 2.0
-		for dy: float in [-0.25, 0.0, 0.25]:
-			var h: Dictionary = brk.call("pick", o + Vector3(0, dy, 0), right * float(side), 2.0)
-			if h.has("pos"):
-				free = minf(free, (o + Vector3(0, dy, 0)).distance_to(h["pos"]))
-		var room := maxf(0.0, free - half - 0.12)
+	var side := -1 if _room_i < 3 else 1
+	var dy := 0.25 * float(_room_i % 3 - 1)
+	if _room_i % 3 == 0:
+		_room_free = 2.0
+	var h: Dictionary = brk.call("pick", o + Vector3(0, dy, 0), right * float(side), 2.0)
+	if h.has("pos"):
+		_room_free = minf(_room_free, (o + Vector3(0, dy, 0)).distance_to(h["pos"]))
+	if _room_i % 3 == 2:
+		var room := maxf(0.0, _room_free - half - 0.12)
 		if side < 0:
 			_room_l = room
 		else:
 			_room_r = room
+	_room_i = (_room_i + 1) % 6
 
 
 func _choose(c: Dictionary, delta: float, first: bool) -> bool:
@@ -5229,7 +5232,7 @@ func _seen(from: Vector3, to: Vector3) -> bool:
 	return ok
 
 
-const REGIONS_BUDGET_US := 6000
+const REGIONS_BUDGET_US := 2000
 
 
 func regions() -> Array:
