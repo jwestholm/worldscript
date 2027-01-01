@@ -4718,7 +4718,14 @@ func _alive(z: Dictionary) -> bool:
 
 func _zstep(z: Dictionary, delta: float) -> void:
 	var rig: Node3D = z["node"]
-	if not String(z["state"]) in ["walk", "crawl"]:
+	if String(z["state"]) == "spot" and float(z.get("v", 0.0)) > 0.01:
+		# har sett skytten och stannar: ett par steg till medan den bromsar (1/1: tvärstopp på en bild)
+		var sv := move_toward(float(z["v"]), 0.0, 5.0 * delta)
+		z["v"] = sv
+		var sf := Vector2(sin(float(z["yaw"])), cos(float(z["yaw"])))
+		var sp0: Vector2 = z["pos"]
+		z["pos"] = _wall_slide(z, sp0, sp0 + sf * sv * delta)
+	elif not String(z["state"]) in ["walk", "crawl"]:
 		z["v"] = 0.0 # står (eller rör sig på annat sätt): nästa gång den går börjar den från stillastående
 	match String(z["state"]):
 		"dormant":
@@ -4859,7 +4866,10 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			z["t"] = float(z["t"]) - delta
 			if z.has("tear_pos"):
 				# kliver fram till plankorna och vänder sig mot dem (mjukt)
-				z["pos"] = (z["pos"] as Vector2).lerp(z["tear_pos"] as Vector2, 1.0 - exp(-9.0 * delta))
+				var tto := (z["tear_pos"] as Vector2) - (z["pos"] as Vector2)
+				var tvv := (z.get("tear_vv", Vector2.ZERO) as Vector2).move_toward((tto * 6.0).limit_length(1.2), 8.0 * delta)
+				z["tear_vv"] = tvv
+				z["pos"] = (z["pos"] as Vector2) + tvv * delta
 				_zturn(z, float(z["tear_yaw"]), 4.0, delta)
 			z["tear_next"] = float(z["tear_next"]) - delta
 			var tzd: Dictionary = z["zd"]

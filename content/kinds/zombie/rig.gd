@@ -494,8 +494,10 @@ func _clip_pose(delta: float, cw: float) -> void:
 			want = {"crouch": 1.0}
 		_:
 			want = {"idle": 1.0}
+	# ur huk reser den sig långsammare (1/1: upp på 0,15 s, som en fjäder)
+	var cwk := 7.0 if float(_cw.get("crouch", 0.0)) > 0.25 and float(want.get("crouch", 0.0)) < 0.5 else 12.0
 	for nm: String in want.keys() + _cw.keys():
-		_cw[nm] = _sp("cw:" + nm, float(_cw.get(nm, 0.0)), float(want.get(nm, 0.0)), 12.0, delta)
+		_cw[nm] = _sp("cw:" + nm, float(_cw.get(nm, 0.0)), float(want.get(nm, 0.0)), cwk, delta)
 	var cd: Dictionary = _data()["clips"]
 	# gång och lopp i samma fas, takten efter farten (spelets set_anim ger farten x 1,6)
 	var v := speed / 1.6
