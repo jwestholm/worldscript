@@ -2024,7 +2024,8 @@ func _process_main(delta: float) -> void:
 	poll_t += delta
 	if poll_t > 0.5:
 		poll_t = 0.0
-		if not _edit_dirty and (editor == null or not editor.is_dragging()) and FileAccess.file_exists(world_path) and FileAccess.get_modified_time(world_path) != last_mtime:
+		# --no-watch: ingen omladdning när världsfilen ändras (provkörningar medan världen byggs om bredvid)
+		if not OS.get_cmdline_user_args().has("--no-watch") and not _edit_dirty and (editor == null or not editor.is_dragging()) and FileAccess.file_exists(world_path) and FileAccess.get_modified_time(world_path) != last_mtime:
 			if _load_world():
 				seed_override = ""
 				_rebuild()

@@ -159,6 +159,7 @@ var _cue_done := {}    # Lenas reaktioner som redan sagts på banan
 var _block := {}       # vägspärren som ska skjutas sönder (steget "block")
 var _block_hits := 0
 var _block_shots := {}
+var _block_pre: Array = []
 var _block_hint_t := 0.0
 var _co                # medföljarna (companions.gd): Lena, Emma, mamman (bana 4-6)
 var _flags := {}       # banans lägen som händelser satt (power_out: strömmen gick); repliker kan ha "alt" efter dem
@@ -252,7 +253,7 @@ func _new_game() -> void:
 		# en ny omgång (inte nästa bana): slutkortets räkning börjar om
 		_run = {"shots": 0, "hits": 0, "heads": 0, "killed": 0, "broken": 0, "time": 0.0, "lives0": _lives0()}
 		if _co != null:
-			_co.reset_game()
+			_co.reset_game(_level)
 	_broken = {}
 	_lvl_clock0 = _clock
 	lives = _carry if _carry > 0 else _lives0()
@@ -2395,6 +2396,15 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 		return {}
 	if not _intro.is_empty():
 		return _heli_shot(o, d)
+	if not _block.is_empty() and _block.has("ray_r"):
+		# vägspärr utan egen modell (hänglåset, gallret): skottet räknas om det går nära punkten
+		var ba := _v2(_block["at"])
+		var bp := Vector3(ba.x, _floor + float(_block.get("y", 1.0)), ba.y)
+		var tb := (bp - o).dot(d)
+		if tb > 0.0 and (o + d * tb).distance_to(bp) < float(_block["ray_r"]) and not _block_shots.has(-shots):
+			_block_shots[-shots] = true
+			_block_hits += 1
+			_log("BLOCK hit %d/%d (skottet nära)" % [_block_hits, int(_block.get("hits", 1))])
 	var best_t := INF
 	var best_z: Dictionary = {}
 	var best_zone := ""
@@ -3149,6 +3159,7 @@ func _begin() -> void:
 		main.set("ambient_k", 1.0)
 	_flags = {}
 	_lvl_heli = {}
+	_block_pre = []
 	_ev_done = {}
 	_cue_q = []
 	_bo_t = 0.0
@@ -3274,7 +3285,7 @@ func _run_steps(delta: float) -> void:
 	_eyes_t = _eyes_t + delta if eyes else 0.0
 	var moving := s.has("go") or s.has("turn")
 	var stop := moving and eyes and _eyes_t < 6.0
-	if not th.is_empty() and not eyes and (moving or s.has("wait")):
+	if not th.is_empty() and not eyes and (moving or s.has("wait") or (s.has("encounter") and String(th.get("victim", "player")) != "player")):
 		# anfaller den utanför bild (bakifrån): man vänder sig bara tills den syns i bildkanten, inte mot den;
 		# vridningen tar fart och bromsar in mjukt
 		var tp: Vector2 = th["pos"]
@@ -3461,7 +3472,9 @@ func _enemy_in_view() -> bool:
 func _threat() -> Dictionary:
 	var best := {}
 	for z: Dictionary in zombies:
-		if _alive(z) and bool(z.get("chase", false)) and String(z["state"]) in ACTIVE:
+		# (bana 4-6) en som går på Lena, Emma eller mamman är också ett hot: man vänder sig mot den
+		var on_co := String(z.get("victim", "player")) != "player" and String(z["state"]) in ["walk", "crawl", "cgrab"]
+		if _alive(z) and (bool(z.get("chase", false)) or on_co) and String(z["state"]) in ACTIVE:
 			if best.is_empty() or (z["pos"] as Vector2).distance_to(_sp) < (best["pos"] as Vector2).distance_to(_sp):
 				best = z
 	return best
@@ -3547,6 +3560,9 @@ func _block_step(b: Dictionary, first: bool) -> bool:
 		_block = b
 		_block_hits = 0
 		_block_shots = {}
+		for pi: Dictionary in _block_pre:
+			_block_struck(pi)
+		_block_pre = []
 		_block_hint_t = float(b.get("hint_s", 8.0))
 		_log("BLOCK %s" % str(b.get("kinds", [])))
 	if _block_hits >= int(b.get("hits", 1)):
@@ -3562,7 +3578,11 @@ func _block_step(b: Dictionary, first: bool) -> bool:
 
 ## Räknar skotten som träffar vägspärren (ett skott en gång, även om kulan går genom två delar).
 func _block_struck(info: Dictionary) -> void:
-	if _block.is_empty() or String(info.get("cause", "")) != "shot":
+	if String(info.get("cause", "")) != "shot":
+		return
+	if _block.is_empty():
+		# (codex) spärren kan skjutas innan man kommit fram: träffarna sparas och räknas när steget börjar
+		_block_pre.append(info)
 		return
 	var kinds: Array = _block.get("kinds", [])
 	if not kinds.is_empty() and not String(info.get("kind", "")) in kinds:
@@ -4721,7 +4741,7 @@ func _wake(z: Dictionary, chase: bool = false) -> void:
 		prev = p
 	var tsec := float(zd.get("time_s", data.get("time_s", 12.0)))
 	# bana 4-6: går den på skytten eller på en medföljare (Lena först)?
-	z["victim"] = _co.pick_victim(at, String(zd.get("target", "auto"))) if not _co.list.is_empty() else "player"
+	z["victim"] = _co.pick_victim(at, String(zd.get("target", "auto"))) if not _co.list.is_empty() and not chase else "player"
 	if String(z["victim"]) != "player":
 		_log("VICTIM zombie/%d %s" % [zombies.find(z), z["victim"]])
 	z["path"] = path
@@ -5060,7 +5080,11 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			if vic != "player" and (z["path"] as Array).size() <= 1:
 				if _co.alive(vic):
 					var cp: Vector2 = _co.pos_of(vic)
-					z["target"] = cp + ((z["pos"] as Vector2) - cp).normalized() * 0.6
+					# vid hennes sida (sett från skytten), inte bakom henne: skottlinjen mot zombien ska vara fri
+					var side := (cp - _sp).normalized().orthogonal()
+					if side.dot((z["pos"] as Vector2) - cp) < 0.0:
+						side = -side
+					z["target"] = cp + side * 0.6
 					z["path"] = [z["target"]]
 				else:
 					z["victim"] = "player"
@@ -5132,7 +5156,8 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				z["pos"] = target
 				if path.size() > 1:
 					path.pop_front()
-				elif String(z.get("victim", "player")) != "player" and _co.alive(String(z["victim"])):
+				elif String(z.get("victim", "player")) != "player" and _co.alive(String(z["victim"])) and not bool(z.get("chase", false)) \
+						and (z["pos"] as Vector2).distance_to(_co.pos_of(String(z["victim"]))) < 1.4:
 					_co.grab(String(z["victim"]), z)
 					_placez(z)
 					return

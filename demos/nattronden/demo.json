@@ -7734,8 +7734,8 @@
       ],
       "mps": 0.8,
       "look": [
-       98.4,
-       26.9
+       96.6,
+       25.0
       ]
      },
      {
@@ -7862,26 +7862,22 @@
          24.0
         ],
         [
-         50.4,
-         24.0
-        ],
-        [
-         49.2,
+         51.2,
          24.0
         ]
        ],
        "mps": 0.8,
        "look": [
-        48.0,
-        25.4
+        47.5,
+        24.6
        ]
       },
       {
        "encounter": [
         {
          "at": [
-          47.2,
-          24.6
+          46.6,
+          24.3
          ],
          "face": [
           48.0,
@@ -7889,14 +7885,31 @@
          ],
          "path": [
           [
-           47.9,
-           24.3
+           49.6,
+           24.0
           ]
          ],
          "role": "personal",
-         "time_s": 5,
+         "time_s": 6,
          "start": "stand"
         }
+       ]
+      },
+      {
+       "go": [
+        [
+         51.2,
+         24.0
+        ],
+        [
+         49.6,
+         24.0
+        ]
+       ],
+       "mps": 0.7,
+       "look": [
+        48.0,
+        25.4
        ]
       },
       {
@@ -7989,8 +8002,8 @@
        "encounter": [
         {
          "at": [
-          56.0,
-          32.5
+          67.0,
+          33.6
          ],
          "face": [
           63.0,
@@ -7998,12 +8011,12 @@
          ],
          "path": [
           [
-           60.0,
-           31.5
+           66.0,
+           31.6
           ]
          ],
          "role": "kund",
-         "time_s": 8
+         "time_s": 9
         }
        ]
       },
@@ -8300,7 +8313,16 @@
      26.6
     ],
     "start_y": 4.7,
+    "party": [
+     "lena"
+    ],
     "steps": [
+     {
+      "event": {
+       "lights": "off",
+       "set": "power_out"
+      }
+     },
      {
       "companion": {
        "id": "lena",
@@ -8383,8 +8405,8 @@
      },
      {
       "turn": [
-       61.0,
-       24.5
+       63.6,
+       23.2
       ],
       "s": 1.2,
       "pitch": 14
@@ -8472,7 +8494,7 @@
       ],
       "mps": 0.7,
       "look": [
-       61.0,
+       59.9,
        10.0
       ]
      },
@@ -8483,7 +8505,10 @@
         10.0
        ],
        "r": 0.9,
-       "kinds": [],
+       "kinds": [
+        "-"
+       ],
+       "ray_r": 0.35,
        "hits": 1,
        "y": 1.0,
        "hint_s": 7,
@@ -8639,7 +8664,7 @@
        ],
        "mps": 0.8,
        "look": [
-        68.5,
+        67.2,
         13.0
        ]
       },
@@ -8903,48 +8928,48 @@
      },
      {
       "at": [
-       68.4,
-       19.0
+       53.0,
+       20.5
       ],
       "face": [
        61.0,
        24.5
       ],
       "lure_to": [
-       67.5,
-       20.6
+       54.6,
+       20.8
       ],
       "role": "personal",
       "y": 4.7
      },
      {
       "at": [
-       69.0,
-       22.5
+       53.4,
+       26.0
       ],
       "face": [
        61.0,
        24.5
       ],
       "lure_to": [
-       67.4,
-       22.8
+       54.6,
+       25.8
       ],
       "role": "kund",
       "y": 4.7
      },
      {
       "at": [
-       68.6,
-       29.5
+       67.0,
+       33.2
       ],
       "face": [
        61.0,
        24.5
       ],
       "lure_to": [
-       67.4,
-       28.8
+       66.5,
+       31.5
       ],
       "role": "larare",
       "y": 4.7
@@ -9071,8 +9096,8 @@
        24.5
       ],
       "lure_to": [
-       56.0,
-       33.2
+       55.1,
+       33.0
       ],
       "role": "larare",
       "y": 4.7
@@ -9096,6 +9121,9 @@
      46.0,
      55.0
     ],
+    "party": [
+     "lena"
+    ],
     "steps": [
      {
       "go": [
@@ -9115,79 +9143,10 @@
       ]
      },
      {
-      "companion": {
-       "id": "mamma",
-       "mode": "stay",
-       "at": [
-        54.6,
-        46.2
-       ],
-       "face": [
-        46,
-        52
-       ]
-      }
-     },
-     {
-      "wait": 0.5
-     },
-     {
-      "text": "MAMMAN: Är det... Emma? EMMA!",
-      "s": 2.6,
-      "hold": 2.6,
-      "voice": "b6_mamma_emma",
-      "alt": [
-       {
-        "noflag": "with_emma",
-        "text": "MAMMAN: Har ni sett en liten flicka? Emma... hon är nio år.",
-        "voice": "b6_mamma_sett",
-        "s": 3.6,
-        "hold": 3.6
-       }
-      ]
-     },
-     {
-      "text": "EMMA: Det är mamma!",
-      "s": 2.0,
-      "hold": 2.0,
-      "voice": "b6_emma_mamma",
-      "alt": [
-       {
-        "noflag": "with_emma",
-        "skip": true
-       }
-      ]
-     },
-     {
-      "encounter": [
-       {
-        "at": [
-         50.3,
-         50.4
-        ],
-        "face": [
-         54.6,
-         46.2
-        ],
-        "path": [
-         [
-          52.8,
-          48.6
-         ]
-        ],
-        "role": "kund",
-        "time_s": 7,
-        "target": "mamma",
-        "start": "stand"
-       }
-      ]
-     },
-     {
-      "companion": {
-       "id": "mamma",
-       "mode": "follow",
-       "gap": 3.6
-      }
+      "text": "MAMMAN (långt bort): Emma? ...Är det någon där?",
+      "s": 2.8,
+      "hold": 2.8,
+      "voice": "b6_mamma_rop2"
      },
      {
       "text": "LENA: Kom. Upp till taket, nu.",
@@ -9306,7 +9265,8 @@
          ]
         ],
         "role": "kund",
-        "time_s": 8
+        "time_s": 8,
+        "y": 3.5
        },
        {
         "at": [
@@ -9324,7 +9284,8 @@
          ]
         ],
         "role": "personal",
-        "time_s": 8
+        "time_s": 8,
+        "y": 3.5
        },
        {
         "at": [
@@ -9342,7 +9303,8 @@
          ]
         ],
         "role": "kund",
-        "time_s": 8
+        "time_s": 8,
+        "y": 3.5
        }
       ]
      },
@@ -9365,7 +9327,8 @@
         ],
         "role": "kund",
         "time_s": 9,
-        "target": "lena"
+        "target": "lena",
+        "y": 3.5
        }
       ]
      },
@@ -9436,12 +9399,16 @@
        ],
        [
         49.0,
-        38.6
+        38.4
+       ],
+       [
+        49.7,
+        37.5
        ]
       ],
       "mps": 0.9,
       "look": [
-       50,
+       51.5,
        36.5
       ]
      },
@@ -9493,6 +9460,98 @@
         [
          46.0,
          52.5
+        ],
+        [
+         49.0,
+         52.0
+        ]
+       ],
+       "mps": 0.8,
+       "look": [
+        54.6,
+        46.2
+       ]
+      },
+      {
+       "companion": {
+        "id": "mamma",
+        "mode": "stay",
+        "at": [
+         54.6,
+         46.2
+        ],
+        "face": [
+         46,
+         52
+        ]
+       }
+      },
+      {
+       "wait": 0.5
+      },
+      {
+       "text": "MAMMAN: Är det... Emma? EMMA!",
+       "s": 2.6,
+       "hold": 2.6,
+       "voice": "b6_mamma_emma",
+       "alt": [
+        {
+         "noflag": "with_emma",
+         "text": "MAMMAN: Har ni sett en liten flicka? Emma... hon är nio år.",
+         "voice": "b6_mamma_sett",
+         "s": 3.6,
+         "hold": 3.6
+        }
+       ]
+      },
+      {
+       "text": "EMMA: Det är mamma!",
+       "s": 2.0,
+       "hold": 2.0,
+       "voice": "b6_emma_mamma",
+       "alt": [
+        {
+         "noflag": "with_emma",
+         "skip": true
+        }
+       ]
+      },
+      {
+       "encounter": [
+        {
+         "at": [
+          50.3,
+          50.4
+         ],
+         "face": [
+          54.6,
+          46.2
+         ],
+         "path": [
+          [
+           52.8,
+           48.6
+          ]
+         ],
+         "role": "kund",
+         "time_s": 7,
+         "target": "mamma",
+         "start": "stand"
+        }
+       ]
+      },
+      {
+       "companion": {
+        "id": "mamma",
+        "mode": "follow",
+        "gap": 3.6
+       }
+      },
+      {
+       "go": [
+        [
+         49.0,
+         52.0
         ],
         [
          52.0,
@@ -9620,8 +9679,8 @@
         ]
        ],
        "look": [
-        34.5,
-        38
+        35.8,
+        37.0
        ]
       },
       {
@@ -9631,7 +9690,10 @@
          38.0
         ],
         "r": 1.0,
-        "kinds": [],
+        "kinds": [
+         "-"
+        ],
+        "ray_r": 0.4,
         "hits": 2,
         "y": 1.9,
         "hint_s": 7,

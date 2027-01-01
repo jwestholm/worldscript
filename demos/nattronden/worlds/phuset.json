@@ -47,9 +47,25 @@
       "id": "p3",
       "floor": "g",
       "rect": [
-       0,
+       7,
        0,
        34,
+       26
+      ],
+      "type": "corridor",
+      "scheme": "kaj",
+      "decay": 0.5,
+      "name": "Plan 3",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "p3_v",
+      "floor": "g",
+      "rect": [
+       0,
+       8,
+       7,
        26
       ],
       "type": "corridor",
@@ -144,6 +160,16 @@
       "w": 1.2,
       "type": "plain",
       "state": "shut"
+     },
+     {
+      "floor": "g",
+      "at": [
+       7,
+       17
+      ],
+      "w": 17.4,
+      "type": "none",
+      "state": "gone"
      },
      {
       "floor": "t",
@@ -399,7 +425,7 @@
       {
        "kind": "ceiling_lamp",
        "at": [
-        0.294,
+        0.111,
         0.308
        ],
        "place": "ceiling",
@@ -408,7 +434,7 @@
       {
        "kind": "ceiling_lamp",
        "at": [
-        0.647,
+        0.556,
         0.308
        ],
        "place": "ceiling",
@@ -417,7 +443,7 @@
       {
        "kind": "ceiling_lamp",
        "at": [
-        0.294,
+        0.111,
         0.769
        ],
        "place": "ceiling",
@@ -426,7 +452,7 @@
       {
        "kind": "ceiling_lamp",
        "at": [
-        0.647,
+        0.556,
         0.769
        ],
        "place": "ceiling",
@@ -435,7 +461,7 @@
       {
        "kind": "car_estate",
        "at": [
-        0.279,
+        0.093,
         0.692
        ],
        "rot_deg": 90,
@@ -446,7 +472,7 @@
       {
        "kind": "car_estate",
        "at": [
-        0.279,
+        0.093,
         0.5
        ],
        "rot_deg": 95,
@@ -457,7 +483,7 @@
       {
        "kind": "car_estate",
        "at": [
-        0.618,
+        0.519,
         0.712
        ],
        "rot_deg": 268,
@@ -468,7 +494,7 @@
       {
        "kind": "car_estate",
        "at": [
-        0.632,
+        0.537,
         0.5
        ],
        "rot_deg": 272,
@@ -479,7 +505,7 @@
       {
        "kind": "car_estate",
        "at": [
-        0.397,
+        0.241,
         0.154
        ],
        "rot_deg": 180,
@@ -490,7 +516,7 @@
       {
        "kind": "car_estate",
        "at": [
-        0.588,
+        0.481,
         0.162
        ],
        "rot_deg": 176,
@@ -501,7 +527,7 @@
       {
        "kind": "car_estate",
        "at": [
-        0.765,
+        0.704,
         0.169
        ],
        "rot_deg": 182,
@@ -512,7 +538,7 @@
       {
        "kind": "plank_door",
        "at": [
-        0.9,
+        0.874,
         0.885
        ],
        "variant": 0,
@@ -520,6 +546,1141 @@
        "data": {
         "w": 4.2
        }
+      },
+      {
+       "kind": "perimeter_wall",
+       "at": [
+        0.022,
+        0.596
+       ],
+       "rot_deg": 0,
+       "data": {
+        "segments": [
+         [
+          37.0,
+          45.25,
+          37.0,
+          45.75
+         ]
+        ],
+        "height_m": 3.5,
+        "thickness_m": 0.5,
+        "decay": 0.08,
+        "plaster": [
+         0.6,
+         0.6,
+         0.58
+        ]
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.0,
+        0.607
+       ],
+       "rot_deg": 0,
+       "data": {
+        "text": "3",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.32,
+        "seed": 30,
+        "opacity": 0.8,
+        "y_off": 1.75
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "perimeter_wall",
+       "at": [
+        0.022,
+        0.769
+       ],
+       "rot_deg": 0,
+       "data": {
+        "segments": [
+         [
+          37.0,
+          49.75,
+          37.0,
+          50.25
+         ]
+        ],
+        "height_m": 3.5,
+        "thickness_m": 0.5,
+        "decay": 0.08,
+        "plaster": [
+         0.6,
+         0.6,
+         0.58
+        ]
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.0,
+        0.759
+       ],
+       "rot_deg": 180,
+       "data": {
+        "text": "3",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.32,
+        "seed": 41,
+        "opacity": 0.8,
+        "y_off": 1.75
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "perimeter_wall",
+       "at": [
+        0.022,
+        0.946
+       ],
+       "rot_deg": 0,
+       "data": {
+        "segments": [
+         [
+          37.0,
+          54.35,
+          37.0,
+          54.85
+         ]
+        ],
+        "height_m": 3.5,
+        "thickness_m": 0.5,
+        "decay": 0.08,
+        "plaster": [
+         0.6,
+         0.6,
+         0.58
+        ]
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.0,
+        0.957
+       ],
+       "rot_deg": 0,
+       "data": {
+        "text": "3",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.32,
+        "seed": 32,
+        "opacity": 0.8,
+        "y_off": 1.75
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "perimeter_wall",
+       "at": [
+        0.307,
+        0.308
+       ],
+       "rot_deg": 0,
+       "data": {
+        "segments": [
+         [
+          45.3,
+          37.75,
+          45.3,
+          38.25
+         ]
+        ],
+        "height_m": 3.5,
+        "thickness_m": 0.5,
+        "decay": 0.08,
+        "plaster": [
+         0.6,
+         0.6,
+         0.58
+        ]
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.307,
+        0.297
+       ],
+       "rot_deg": 180,
+       "data": {
+        "text": "3",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.32,
+        "seed": 43,
+        "opacity": 0.8,
+        "y_off": 1.75
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "perimeter_wall",
+       "at": [
+        0.307,
+        0.5
+       ],
+       "rot_deg": 0,
+       "data": {
+        "segments": [
+         [
+          45.3,
+          42.75,
+          45.3,
+          43.25
+         ]
+        ],
+        "height_m": 3.5,
+        "thickness_m": 0.5,
+        "decay": 0.08,
+        "plaster": [
+         0.6,
+         0.6,
+         0.58
+        ]
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.307,
+        0.51
+       ],
+       "rot_deg": 0,
+       "data": {
+        "text": "3",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.32,
+        "seed": 34,
+        "opacity": 0.8,
+        "y_off": 1.75
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "perimeter_wall",
+       "at": [
+        0.307,
+        0.673
+       ],
+       "rot_deg": 0,
+       "data": {
+        "segments": [
+         [
+          45.3,
+          47.25,
+          45.3,
+          47.75
+         ]
+        ],
+        "height_m": 3.5,
+        "thickness_m": 0.5,
+        "decay": 0.08,
+        "plaster": [
+         0.6,
+         0.6,
+         0.58
+        ]
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.307,
+        0.663
+       ],
+       "rot_deg": 180,
+       "data": {
+        "text": "3",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.32,
+        "seed": 45,
+        "opacity": 0.8,
+        "y_off": 1.75
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "perimeter_wall",
+       "at": [
+        0.759,
+        0.308
+       ],
+       "rot_deg": 0,
+       "data": {
+        "segments": [
+         [
+          57.5,
+          37.75,
+          57.5,
+          38.25
+         ]
+        ],
+        "height_m": 3.5,
+        "thickness_m": 0.5,
+        "decay": 0.08,
+        "plaster": [
+         0.6,
+         0.6,
+         0.58
+        ]
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.759,
+        0.318
+       ],
+       "rot_deg": 0,
+       "data": {
+        "text": "3",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.32,
+        "seed": 36,
+        "opacity": 0.8,
+        "y_off": 1.75
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "perimeter_wall",
+       "at": [
+        0.759,
+        0.5
+       ],
+       "rot_deg": 0,
+       "data": {
+        "segments": [
+         [
+          57.5,
+          42.75,
+          57.5,
+          43.25
+         ]
+        ],
+        "height_m": 3.5,
+        "thickness_m": 0.5,
+        "decay": 0.08,
+        "plaster": [
+         0.6,
+         0.6,
+         0.58
+        ]
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.759,
+        0.49
+       ],
+       "rot_deg": 180,
+       "data": {
+        "text": "3",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.32,
+        "seed": 47,
+        "opacity": 0.8,
+        "y_off": 1.75
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "perimeter_wall",
+       "at": [
+        0.759,
+        0.692
+       ],
+       "rot_deg": 0,
+       "data": {
+        "segments": [
+         [
+          57.5,
+          47.75,
+          57.5,
+          48.25
+         ]
+        ],
+        "height_m": 3.5,
+        "thickness_m": 0.5,
+        "decay": 0.08,
+        "plaster": [
+         0.6,
+         0.6,
+         0.58
+        ]
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.759,
+        0.703
+       ],
+       "rot_deg": 0,
+       "data": {
+        "text": "3",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.32,
+        "seed": 38,
+        "opacity": 0.8,
+        "y_off": 1.75
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "osm_areas",
+       "at": [
+        0.407,
+        0.615
+       ],
+       "rot_deg": 0,
+       "data": {
+        "a": [
+         [
+          [
+           -15.8,
+           -6.6,
+           -6.0,
+           -6.6,
+           -6.0,
+           8.5,
+           -15.8,
+           8.5,
+           -15.8,
+           0.96,
+           -16.0,
+           0.95,
+           -15.8,
+           0.94
+          ],
+          "parking",
+          11
+         ],
+         [
+          [
+           0.6,
+           -7.0,
+           10.0,
+           -7.0,
+           10.0,
+           -0.51,
+           10.6,
+           -0.5,
+           10.0,
+           -0.49,
+           10.0,
+           6.0,
+           0.6,
+           6.0
+          ],
+          "parking",
+          12
+         ],
+         [
+          [
+           -9.4,
+           -15.6,
+           0.09,
+           -15.6,
+           0.1,
+           -19.5,
+           0.11,
+           -15.6,
+           9.6,
+           -15.6,
+           9.6,
+           -9.1,
+           -9.4,
+           -9.1
+          ],
+          "parking",
+          13
+         ]
+        ]
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.389,
+        0.01
+       ],
+       "rot_deg": 0,
+       "data": {
+        "text": "PLAN 3",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.55,
+        "seed": 3,
+        "opacity": 0.85,
+        "y_off": 2.2
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.093,
+        0.99
+       ],
+       "rot_deg": 180,
+       "data": {
+        "text": "P3",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.7,
+        "seed": 7,
+        "opacity": 0.8,
+        "y_off": 1.9
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.574,
+        0.99
+       ],
+       "rot_deg": 180,
+       "data": {
+        "text": "GALLERIAN >",
+        "style_id": "graffiti_style.stencil",
+        "palette": 0,
+        "size": 0.3,
+        "seed": 8,
+        "opacity": 0.75,
+        "y_off": 2.2
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.991,
+        0.954
+       ],
+       "rot_deg": -90,
+       "data": {
+        "text": "UPPFART TAK",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.28,
+        "seed": 9,
+        "opacity": 0.75,
+        "y_off": 2.3
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        -0.009,
+        0.154
+       ],
+       "rot_deg": 90,
+       "data": {
+        "text": "TRAPPA",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.28,
+        "seed": 10,
+        "opacity": 0.75,
+        "y_off": 2.2
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.333,
+        0.992
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "place": "wall",
+       "over_door": true
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.011,
+        0.096
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "place": "wall"
+      },
+      {
+       "kind": "wall_conduit",
+       "at": [
+        0.185,
+        0.008
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "place": "wall"
+      },
+      {
+       "kind": "wall_conduit",
+       "at": [
+        0.63,
+        0.008
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "place": "wall"
+      },
+      {
+       "kind": "security_camera",
+       "at": [
+        0.993,
+        0.992
+       ],
+       "rot_deg": 180,
+       "variant": 0,
+       "place": "ceiling"
+      },
+      {
+       "kind": "wall_crack",
+       "at": [
+        0.444,
+        0.008
+       ],
+       "rot_deg": 0,
+       "data": {
+        "length_m": 1.4,
+        "angle_deg": 30,
+        "hang_y": 1.2
+       }
+      },
+      {
+       "kind": "pipe_run",
+       "at": [
+        0.037,
+        0.038
+       ],
+       "rot_deg": 0,
+       "data": {
+        "length_m": 19.0,
+        "pipes": [
+         [
+          0.0,
+          -0.22,
+          0.11,
+          true
+         ],
+         [
+          0.3,
+          -0.2,
+          0.07,
+          true
+         ],
+         [
+          0.55,
+          -0.16,
+          0.04,
+          false
+         ]
+        ],
+        "hanger_m": 1.8,
+        "condition": 0.7,
+        "y_off": 3.18
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "pipe_run",
+       "at": [
+        0.407,
+        0.969
+       ],
+       "rot_deg": 0,
+       "data": {
+        "length_m": 9.0,
+        "pipes": [
+         [
+          0.0,
+          -0.18,
+          0.05,
+          false
+         ],
+         [
+          0.2,
+          -0.18,
+          0.05,
+          false
+         ]
+        ],
+        "hanger_m": 1.5,
+        "condition": 0.5,
+        "y_off": 3.18
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "ceiling_wires",
+       "at": [
+        0.222,
+        0.404
+       ],
+       "rot_deg": 0,
+       "place": "ceiling"
+      },
+      {
+       "kind": "ceiling_wires",
+       "at": [
+        0.667,
+        0.827
+       ],
+       "rot_deg": 0,
+       "place": "ceiling"
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.333,
+        0.135
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "place": "ceiling"
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.704,
+        0.423
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "place": "ceiling"
+      },
+      {
+       "kind": "cobweb",
+       "at": [
+        0.989,
+        0.012
+       ],
+       "rot_deg": 0,
+       "place": "ceiling"
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.204,
+        0.288
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.444,
+        0.385
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.667,
+        0.308
+       ],
+       "rot_deg": 0,
+       "variant": 2
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.167,
+        0.865
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.611,
+        0.8
+       ],
+       "rot_deg": 0,
+       "variant": 2
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.852,
+        0.077
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.389,
+        0.577
+       ],
+       "rot_deg": 0,
+       "variant": 2
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.222,
+        0.615
+       ],
+       "rot_deg": 121.0,
+       "variant": 0
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.556,
+        0.404
+       ],
+       "rot_deg": 94.0,
+       "variant": 1
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.722,
+        0.946
+       ],
+       "rot_deg": 260.5,
+       "variant": 3
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.426,
+        0.046
+       ],
+       "rot_deg": 324.5,
+       "variant": 1
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.963,
+        0.046
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "car_estate",
+       "at": [
+        0.093,
+        0.869
+       ],
+       "rot_deg": 92,
+       "data": {
+        "color": "dark_blue"
+       }
+      },
+      {
+       "kind": "car_estate",
+       "at": [
+        0.363,
+        0.165
+       ],
+       "rot_deg": 174,
+       "data": {
+        "color": "red"
+       }
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.178,
+        0.958
+       ],
+       "rot_deg": 12,
+       "variant": 0
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.207,
+        0.969
+       ],
+       "rot_deg": -20,
+       "variant": 3
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.43,
+        0.762
+       ],
+       "rot_deg": 40,
+       "variant": 1
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.056,
+        0.942
+       ],
+       "rot_deg": 130,
+       "variant": 1
+      },
+      {
+       "kind": "mattress",
+       "at": [
+        0.704,
+        0.538
+       ],
+       "rot_deg": 80,
+       "variant": 0
+      },
+      {
+       "kind": "mattress",
+       "at": [
+        0.689,
+        0.454
+       ],
+       "rot_deg": 95,
+       "variant": 1
+      },
+      {
+       "kind": "pallet",
+       "at": [
+        0.726,
+        0.677
+       ],
+       "rot_deg": 90,
+       "variant": 1
+      },
+      {
+       "kind": "pallet",
+       "at": [
+        0.737,
+        0.6
+       ],
+       "rot_deg": 84,
+       "variant": 3
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.711,
+        0.754
+       ],
+       "rot_deg": 20,
+       "variant": 1
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.63,
+        0.419
+       ],
+       "rot_deg": 10,
+       "variant": 2
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.652,
+        0.408
+       ],
+       "rot_deg": -30,
+       "variant": 1
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.674,
+        0.508
+       ],
+       "rot_deg": 10,
+       "variant": 3
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.681,
+        0.5
+       ],
+       "rot_deg": 70,
+       "variant": 1
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.656,
+        0.488
+       ],
+       "rot_deg": 0,
+       "variant": 4
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.667,
+        0.569
+       ],
+       "rot_deg": 20,
+       "variant": 0
+      },
+      {
+       "kind": "rug",
+       "at": [
+        0.704,
+        0.5
+       ],
+       "rot_deg": 85,
+       "variant": 1,
+       "data": {
+        "w": 2.6,
+        "d": 2.2
+       }
+      },
+      {
+       "kind": "home_lamp",
+       "at": [
+        0.663,
+        0.431
+       ],
+       "rot_deg": 200,
+       "variant": 1,
+       "data": {
+        "on": true
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.667,
+        0.477
+       ],
+       "rot_deg": 30,
+       "variant": 0
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.652,
+        0.515
+       ],
+       "rot_deg": 0,
+       "variant": 5
+      },
+      {
+       "kind": "home_vessel",
+       "at": [
+        0.659,
+        0.523
+       ],
+       "rot_deg": 0,
+       "variant": 3
+      },
+      {
+       "kind": "clothesline",
+       "at": [
+        0.737,
+        0.485
+       ],
+       "rot_deg": 90,
+       "data": {
+        "length_m": 2.6,
+        "height_m": 1.9,
+        "count": 3
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.749,
+        0.5
+       ],
+       "rot_deg": -90,
+       "data": {
+        "text": "EMMA 9 ÅR",
+        "style_id": "graffiti_style.message",
+        "palette": 0,
+        "size": 0.12,
+        "seed": 12,
+        "opacity": 0.9,
+        "y_off": 1.55
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.749,
+        0.308
+       ],
+       "rot_deg": -90,
+       "data": {
+        "text": "VI ÄR KVAR",
+        "style_id": "graffiti_style.message",
+        "palette": 1,
+        "size": 0.1,
+        "seed": 13,
+        "opacity": 0.9,
+        "y_off": 1.5
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.789,
+        0.01
+       ],
+       "rot_deg": 0,
+       "data": {
+        "text": "HELIKOPTERN KOMMER",
+        "style_id": "graffiti_style.message_roller",
+        "palette": 0,
+        "size": 0.32,
+        "seed": 14,
+        "opacity": 0.85,
+        "y_off": 1.5
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.0,
+        0.586
+       ],
+       "rot_deg": 180,
+       "data": {
+        "text": "///",
+        "style_id": "graffiti_style.blood",
+        "palette": 0,
+        "size": 0.22,
+        "seed": 15,
+        "opacity": 0.8,
+        "y_off": 1.1
+       },
+       "place": "ceiling"
       }
      ],
      "trh": [
@@ -577,8 +1738,1137 @@
        "data": {
         "color": "red"
        }
+      },
+      {
+       "kind": "osm_areas",
+       "at": [
+        0.481,
+        0.692
+       ],
+       "rot_deg": 0,
+       "data": {
+        "a": [
+         [
+          [
+           -15.4,
+           -8.4,
+           -4.8,
+           -8.4,
+           -4.8,
+           7.2,
+           -15.4,
+           7.2,
+           -15.4,
+           -0.59,
+           -16.2,
+           -0.6,
+           -15.4,
+           -0.61
+          ],
+          "parking",
+          11
+         ],
+         [
+          [
+           -2.6,
+           -3.0,
+           7.6,
+           -3.0,
+           7.6,
+           7.4,
+           -2.6,
+           7.4
+          ],
+          "parking",
+          12
+         ]
+        ]
+       }
+      },
+      {
+       "kind": "street_furniture",
+       "at": [
+        0.481,
+        0.25
+       ],
+       "rot_deg": 0,
+       "data": {
+        "f": [
+         [
+          "crossing",
+          -1.5,
+          -0.75,
+          0.0,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          -1.5,
+          0.75,
+          0.0,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          1.5,
+          -0.75,
+          0.0,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          1.5,
+          0.75,
+          0.0,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          0.0,
+          0.0,
+          1.5707963267948966,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          1.487,
+          5.55,
+          1.8326,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          4.063,
+          4.063,
+          2.3562,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          5.55,
+          1.487,
+          2.8798,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          5.55,
+          -1.487,
+          3.4034,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          4.063,
+          -4.063,
+          3.927,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          1.487,
+          -5.55,
+          4.4506,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          -1.487,
+          -5.55,
+          4.9742,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          -4.063,
+          -4.063,
+          5.4978,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          -5.55,
+          -1.487,
+          6.0214,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          -5.55,
+          1.487,
+          6.545,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          -4.063,
+          4.063,
+          7.0686,
+          1.0,
+          0
+         ],
+         [
+          "crossing",
+          -1.487,
+          5.55,
+          7.5922,
+          1.0,
+          0
+         ]
+        ],
+        "y_off": -0.14
+       }
+      },
+      {
+       "kind": "lamp_post",
+       "at": [
+        0.204,
+        0.973
+       ],
+       "rot_deg": 0,
+       "data": {
+        "lit": "on",
+        "height_m": 4.2
+       }
+      },
+      {
+       "kind": "lamp_post",
+       "at": [
+        0.667,
+        0.973
+       ],
+       "rot_deg": 0,
+       "data": {
+        "lit": "on",
+        "height_m": 4.2
+       }
+      },
+      {
+       "kind": "lamp_post",
+       "at": [
+        0.259,
+        0.027
+       ],
+       "rot_deg": 0,
+       "data": {
+        "lit": "on",
+        "height_m": 4.2
+       }
+      },
+      {
+       "kind": "lamp_post",
+       "at": [
+        0.704,
+        0.027
+       ],
+       "rot_deg": 0,
+       "data": {
+        "lit": "on",
+        "height_m": 4.2
+       }
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.074,
+        0.288
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.722,
+        0.865
+       ],
+       "rot_deg": 0,
+       "variant": 2
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.352,
+        0.942
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.037,
+        0.046
+       ],
+       "rot_deg": 49.199999999999996,
+       "variant": 1
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.963,
+        0.942
+       ],
+       "rot_deg": 284.5,
+       "variant": 2
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.759,
+        0.481
+       ],
+       "rot_deg": 152.5,
+       "variant": 0
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.963,
+        0.038
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "car_estate",
+       "at": [
+        0.493,
+        0.931
+       ],
+       "rot_deg": 274,
+       "data": {
+        "color": "silver"
+       }
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.081,
+        0.958
+       ],
+       "rot_deg": 30,
+       "variant": 1
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.019,
+        0.992
+       ],
+       "rot_deg": 180,
+       "data": {
+        "text": "HJÄLP",
+        "style_id": "graffiti_style.message_roller",
+        "palette": 0,
+        "size": 0.32,
+        "seed": 21,
+        "opacity": 0.85,
+        "y_off": 0.62
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.992,
+        0.654
+       ],
+       "rot_deg": -90,
+       "data": {
+        "text": "P",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 0.55,
+        "seed": 22,
+        "opacity": 0.8,
+        "y_off": 0.55
+       },
+       "place": "ceiling"
+      }
+     ],
+     "p3_v": [
+      {
+       "kind": "graffiti",
+       "at": [
+        0.036,
+        0.5
+       ],
+       "rot_deg": 90,
+       "data": {
+        "text": "3",
+        "style_id": "graffiti_style.stencil",
+        "palette": 1,
+        "size": 1.1,
+        "seed": 5,
+        "opacity": 0.8,
+        "y_off": 1.7
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.643,
+        0.011
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "place": "wall",
+       "over_door": true
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.029,
+        0.222
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "place": "wall"
+      },
+      {
+       "kind": "fuse_box",
+       "at": [
+        0.021,
+        0.806
+       ],
+       "rot_deg": 90
+      },
+      {
+       "kind": "wall_conduit",
+       "at": [
+        0.029,
+        0.611
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "place": "wall"
+      },
+      {
+       "kind": "wall_conduit",
+       "at": [
+        0.714,
+        0.989
+       ],
+       "rot_deg": 180,
+       "variant": 3,
+       "place": "wall"
+      },
+      {
+       "kind": "security_camera",
+       "at": [
+        0.029,
+        0.989
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "place": "ceiling"
+      },
+      {
+       "kind": "wall_crack",
+       "at": [
+        0.029,
+        0.333
+       ],
+       "rot_deg": 90,
+       "data": {
+        "length_m": 1.0,
+        "angle_deg": -50,
+        "hang_y": 2.2
+       }
+      },
+      {
+       "kind": "pipe_run",
+       "at": [
+        0.143,
+        0.944
+       ],
+       "rot_deg": 0,
+       "data": {
+        "length_m": 13.5,
+        "pipes": [
+         [
+          0.0,
+          -0.22,
+          0.11,
+          true
+         ],
+         [
+          0.3,
+          -0.2,
+          0.07,
+          true
+         ]
+        ],
+        "hanger_m": 1.8,
+        "condition": 0.6,
+        "y_off": 3.18
+       },
+       "place": "ceiling"
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.5,
+        0.5
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "place": "ceiling"
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.571,
+        0.694
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.286,
+        0.917
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.429,
+        0.25
+       ],
+       "rot_deg": 111.0,
+       "variant": 2
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.171,
+        0.111
+       ],
+       "rot_deg": 0,
+       "variant": 2
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.036,
+        0.089
+       ],
+       "rot_deg": 90,
+       "data": {
+        "text": "STÄNG DÖRREN",
+        "style_id": "graffiti_style.blood",
+        "palette": 1,
+        "size": 0.16,
+        "seed": 16,
+        "opacity": 0.85,
+        "y_off": 1.6
+       },
+       "place": "ceiling"
+      }
+     ],
+     "tak_v": [
+      {
+       "kind": "lamp_post",
+       "at": [
+        0.143,
+        0.956
+       ],
+       "rot_deg": 0,
+       "data": {
+        "lit": "on",
+        "height_m": 4.2
+       }
+      },
+      {
+       "kind": "lamp_post",
+       "at": [
+        0.143,
+        0.333
+       ],
+       "rot_deg": 0,
+       "data": {
+        "lit": "on",
+        "height_m": 4.2
+       }
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.429,
+        0.667
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.286,
+        0.111
+       ],
+       "rot_deg": 50.0,
+       "variant": 3
       }
      ]
+    }
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "stad_gator",
+   "params": {
+    "kind": "osm_roads",
+    "data": {
+     "r": [
+      {
+       "p": [
+        -18,
+        61.5,
+        118,
+        61.5
+       ],
+       "w": 8.0,
+       "c": "secondary"
+      },
+      {
+       "p": [
+        -18,
+        22.0,
+        118,
+        22.0
+       ],
+       "w": 8.0,
+       "c": "tertiary"
+      },
+      {
+       "p": [
+        72.0,
+        -18,
+        72.0,
+        118
+       ],
+       "w": 8.0,
+       "c": "tertiary"
+      },
+      {
+       "p": [
+        18.0,
+        -18,
+        18.0,
+        118
+       ],
+       "w": 7.0,
+       "c": "residential"
+      }
+     ]
+    },
+    "at": [
+     [
+      0.0,
+      0.0,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "stad_ytor",
+   "params": {
+    "kind": "osm_areas",
+    "data": {
+     "a": [
+      [
+       [
+        -18,
+        56.3,
+        118,
+        56.3,
+        118,
+        57.5,
+        -18,
+        57.5
+       ],
+       "square",
+       1
+      ],
+      [
+       [
+        -18,
+        65.5,
+        118,
+        65.5,
+        118,
+        67.0,
+        -18,
+        67.0
+       ],
+       "square",
+       2
+      ],
+      [
+       [
+        76.5,
+        56,
+        110,
+        56,
+        110,
+        64,
+        76.5,
+        64
+       ],
+       "parking",
+       3
+      ]
+     ]
+    },
+    "at": [
+     [
+      0.0,
+      0.0,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "stad_hus",
+   "params": {
+    "kind": "osm_buildings",
+    "data": {
+     "b": [
+      {
+       "p": [
+        22,
+        67,
+        70,
+        67,
+        70,
+        98,
+        22,
+        98
+       ],
+       "h": 13.0,
+       "t": "retail",
+       "lv": 3,
+       "s": 3,
+       "r": "flat",
+       "ci": 1,
+       "sg": "GALLERIAN",
+       "sa": [
+        46,
+        50
+       ],
+       "ss": [
+        [
+         "APOTEK",
+         30.0,
+         37.0
+        ],
+        [
+         "KLÄDER",
+         0.0,
+         37.0
+        ]
+       ]
+      },
+      {
+       "p": [
+        78,
+        68,
+        110,
+        68,
+        110,
+        92,
+        78,
+        92
+       ],
+       "h": 18.0,
+       "t": "apartments",
+       "lv": 6,
+       "s": 11,
+       "r": "flat"
+      },
+      {
+       "p": [
+        -14,
+        68,
+        12,
+        68,
+        12,
+        90,
+        -14,
+        90
+       ],
+       "h": 15.0,
+       "t": "apartments",
+       "lv": 5,
+       "s": 12,
+       "r": "gabled"
+      },
+      {
+       "p": [
+        24,
+        -16,
+        50,
+        -16,
+        50,
+        14,
+        24,
+        14
+       ],
+       "h": 21.0,
+       "t": "apartments",
+       "lv": 7,
+       "s": 13,
+       "r": "flat"
+      },
+      {
+       "p": [
+        54,
+        -10,
+        66,
+        -10,
+        66,
+        15,
+        54,
+        15
+       ],
+       "h": 12.0,
+       "t": "office",
+       "lv": 4,
+       "s": 14,
+       "r": "flat"
+      },
+      {
+       "p": [
+        78,
+        -14,
+        112,
+        -14,
+        112,
+        14,
+        78,
+        14
+       ],
+       "h": 24.0,
+       "t": "apartments",
+       "lv": 8,
+       "s": 15,
+       "r": "flat"
+      },
+      {
+       "p": [
+        -14,
+        -14,
+        10,
+        -14,
+        10,
+        14,
+        -14,
+        14
+       ],
+       "h": 12.0,
+       "t": "apartments",
+       "lv": 4,
+       "s": 16,
+       "r": "hipped"
+      },
+      {
+       "p": [
+        80,
+        30,
+        104,
+        30,
+        104,
+        54,
+        80,
+        54
+       ],
+       "h": 9.0,
+       "t": "industrial",
+       "lv": 2,
+       "s": 17,
+       "r": "flat",
+       "sg": "BYGG & JÄRN",
+       "sa": [
+        60,
+        42
+       ]
+      },
+      {
+       "p": [
+        -14,
+        28,
+        10,
+        28,
+        10,
+        52,
+        -14,
+        52
+       ],
+       "h": 16.0,
+       "t": "apartments",
+       "lv": 5,
+       "s": 18,
+       "r": "flat"
+      },
+      {
+       "p": [
+        -14,
+        56,
+        8,
+        56,
+        8,
+        64,
+        -14,
+        64
+       ],
+       "h": 6.0,
+       "t": "retail",
+       "lv": 2,
+       "s": 19,
+       "r": "flat"
+      }
+     ]
+    },
+    "at": [
+     [
+      0.0,
+      0.0,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "stad_lyktor",
+   "params": {
+    "kind": "osm_lamps",
+    "data": {
+     "l": [
+      [
+       0,
+       65.9,
+       3.141592653589793,
+       0
+      ],
+      [
+       14,
+       26.8,
+       0.0,
+       0
+      ],
+      [
+       28,
+       65.9,
+       3.141592653589793,
+       0
+      ],
+      [
+       42,
+       26.8,
+       0.0,
+       0
+      ],
+      [
+       56,
+       65.9,
+       3.141592653589793,
+       0
+      ],
+      [
+       70,
+       26.8,
+       0.0,
+       0
+      ],
+      [
+       84,
+       65.9,
+       3.141592653589793,
+       0
+      ],
+      [
+       98,
+       26.8,
+       0.0,
+       0
+      ],
+      [
+       110,
+       65.9,
+       3.141592653589793,
+       0
+      ],
+      [
+       124,
+       26.8,
+       0.0,
+       0
+      ],
+      [
+       76.8,
+       0,
+       -1.5707963267948966,
+       0
+      ],
+      [
+       76.8,
+       42,
+       -1.5707963267948966,
+       0
+      ],
+      [
+       76.8,
+       86,
+       -1.5707963267948966,
+       0
+      ]
+     ]
+    },
+    "at": [
+     [
+      0.0,
+      0.0,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "use": "structure.place",
+   "id": "stad_gatan",
+   "params": {
+    "kind": "street_furniture",
+    "data": {
+     "f": [
+      [
+       "parked",
+       34.0,
+       59.0,
+       1.5707963267948966,
+       0,
+       0
+      ],
+      [
+       "parked",
+       53.5,
+       63.2,
+       1.8707963267948966,
+       2,
+       0
+      ],
+      [
+       "parked",
+       68.0,
+       60.0,
+       1.0707963267948966,
+       4,
+       0
+      ],
+      [
+       "parked",
+       60.0,
+       20.5,
+       1.5707963267948966,
+       1,
+       0
+      ],
+      [
+       "parked",
+       72.5,
+       48.0,
+       0.2,
+       3,
+       0
+      ],
+      [
+       "crossing",
+       72.0,
+       61.0,
+       1.5707963267948966,
+       8.0,
+       0
+      ],
+      [
+       "bus_stop",
+       28.0,
+       61.0,
+       1.5707963267948966,
+       9.0,
+       -1
+      ],
+      [
+       "bench",
+       86.0,
+       66.2,
+       3.141592653589793,
+       0,
+       0
+      ]
+     ]
+    },
+    "at": [
+     [
+      0.0,
+      0.0,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "use": "decor.graffiti",
+   "id": "klotter",
+   "params": {
+    "building": "phuset",
+    "count": 26,
+    "exterior_count": 10,
+    "texts": [
+     "DÖD",
+     "HJÄLP",
+     "TAKET",
+     "DE HÖR",
+     "GÅ INTE NER"
+    ],
+    "tags": [
+     "KRAX",
+     "ZEKO",
+     "VST"
+    ],
+    "blood_texts": [
+     "UT"
+    ],
+    "mix": {
+     "tag": 0.55,
+     "message": 0.25,
+     "throwup": 0.12,
+     "blood": 0.03,
+     "stencil": 0.05
     }
    }
   }

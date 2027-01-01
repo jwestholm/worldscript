@@ -31,7 +31,8 @@ def P(pts):
 
 # plan 3: ett stort däck (x 0-34, z 0-26); trapphuset i nordvästra hörnet, uppfarten längs östra sidan
 ROOMS = [
-    ("p3", [0, 0, 34, 26], "Plan 3", "g", "flat"),
+    ("p3", [7, 0, 34, 26], "Plan 3", "g", "flat"),
+    ("p3_v", [0, 8, 7, 26], "Plan 3", "g", "flat"),
     ("trh", [0, 0, 7, 8], "Trapphuset", "g", "flat"),
     ("tak", [7, 0, 34, 26], "Takdäcket", "t", "none"),
     ("tak_v", [0, 8, 7, 26], "Takdäcket", "t", "none"),
@@ -40,6 +41,7 @@ ROOMS = [
 DOORS = [
     ((16, 26), 1.2, "plain", "open", "g"),     # bron -> plan 3 (man kom in här)
     ((4.5, 8), 1.2, "plain", "shut", "g"),     # plan 3 -> trapphuset
+    ((7, 17), 17.4, "none", "gone", "g"),      # plan 3: däcket är ett (ingen vägg mellan delarna)
     # takdäcket är ett däck: bröstvärnen mellan dess delar bort (öppningar över hela väggarna)
     ((3.5, 8), 6.4, "none", "gone", "t"),
     ((7, 4), 7.4, "none", "gone", "t"),
@@ -73,6 +75,13 @@ def world():
         "trh": [lamp("trh", 3.5, 4, 1)],
         "tak": [car("tak", *c) for c in CARS_TAK],
     }
+    try:
+        import mk_phuset_decor as D
+        for k, v in D.decor(rel).items():
+            by_room.setdefault(k, []).extend(v)
+        extra_layers = D.layers() if hasattr(D, "layers") else []
+    except ImportError:
+        extra_layers = []
     rooms = [{"id": rid, "floor": fl, "rect": r, "type": "corridor", "scheme": "kaj", "decay": 0.5, "name": nm,
               "windows": "none", "ceiling": ce} for rid, r, nm, fl, ce in ROOMS]
     doors = [{"floor": fl, "at": list(at), "w": w, "type": ty, "state": st} for at, w, ty, st, fl in DOORS]
@@ -94,7 +103,7 @@ def world():
             {"use": "interior.furnish", "id": "inredning", "params": {
                 "building": "phuset", "keep_clear_m": 0, "min_passage_m": 0, "by_type": {}, "everywhere": [],
                 "by_room": by_room}},
-        ]}
+        ] + extra_layers}
 
 
 def main():
@@ -133,16 +142,8 @@ MAMMA_AT = (24.6, 16.2)
 def steps6():
     return [
         {"go": P([(16.0, 25.0), (16.0, 22.5)]), "mps": 0.8, "look": W(*MAMMA_AT)},
-        {"companion": {"id": "mamma", "mode": "stay", "at": W(*MAMMA_AT), "face": W(16, 22)}},
-        {"wait": 0.5},
-        # (förslaget, punkt 14: Emma känner igen henne; utan Emma frågar hon efter henne)
-        T("MAMMAN: Är det... Emma? EMMA!", "b6_mamma_emma", 2.6,
-          alt=[{"noflag": "with_emma", "text": "MAMMAN: Har ni sett en liten flicka? Emma... hon är nio år.",
-                                        "voice": "b6_mamma_sett", "s": 3.6, "hold": 3.6}]),
-        T("EMMA: Det är mamma!", "b6_emma_mamma", 2.0, alt=[{"noflag": "with_emma", "skip": True}]),
-        # en reser sig ur baksätet på bilen bredvid henne
-        {"encounter": [Z((20.3, 20.4), MAMMA_AT, [(22.8, 18.6)], "kund", time_s=7, target="mamma", start="stand")]},
-        {"companion": {"id": "mamma", "mode": "follow", "gap": 3.6}},
+        # mamman ropar någonstans på planet (hon hittas bara vid uppfarten, väg 15a)
+        T("MAMMAN (långt bort): Emma? ...Är det någon där?", "b6_mamma_rop2", 2.8),
         T("LENA: Kom. Upp till taket, nu.", "b6_lena_upp", 2.2),
         {"choose": {"left": {"label": "Uppfarten", "branch": "uppfarten"}, "right": {"label": "Trapphuset", "branch": "trapphuset"},
                     "voice": "b6_lena_val4", "text": "LENA: Uppfarten, där ser vi dem. Eller trapphuset, det är trångt."}},
@@ -154,17 +155,17 @@ def steps6():
                     "voice": "b6_lena_val5", "text": "LENA: Mellan bilarna. Eller rakt över, fort."}},
         # plattan: strålkastaren hittar dem en i taget
         {"go": P([(16.0, 9.5), (17.5, 8.8)]), "mps": 0.7, "look": W(*PAD)},
-        {"encounter": [Z((26.5, 2.6), PAD, [(22.0, 5.0)], "kund", time_s=8),
-                       Z((13.0, 2.2), PAD, [(16.5, 5.6)], "personal", time_s=8),
-                       Z((27.0, 10.0), PAD, [(21.5, 8.0)], "kund", time_s=8)]},
+        {"encounter": [Z((26.5, 2.6), PAD, [(22.0, 5.0)], "kund", time_s=8, y=TY),
+                       Z((13.0, 2.2), PAD, [(16.5, 5.6)], "personal", time_s=8, y=TY),
+                       Z((27.0, 10.0), PAD, [(21.5, 8.0)], "kund", time_s=8, y=TY)]},
         # en bakifrån, mot Lena
-        {"encounter": [Z((9.5, 21.5), (17, 9), [(13.0, 14.0)], "kund", time_s=9, target="lena")]},
+        {"encounter": [Z((9.5, 21.5), (17, 9), [(13.0, 14.0)], "kund", time_s=9, target="lena", y=TY)]},
         T("PILOTEN (radion): Fritt! Jag går ner!", "b6_pilot_fritt", 2.0),
         {"heli": {"heli": [H(0, 20, 20, 6.5, 180, 0), H(6, 20, 9, 6.5, 180, 0), H(10, 20, TY + 1.5, 6.5, 180, 0),
                            H(60, 20, TY + 1.5, 6.5, 180, 0)], "land": W(*PAD), "wait": False}},
         {"wait": 9.0},
         {"companion": {"id": "lena", "mode": "lead", "gap": 2.0}},
-        {"go": P([(17.5, 8.8), (19.0, 8.6)]), "mps": 0.9, "look": W(20, 6.5)},
+        {"go": P([(17.5, 8.8), (19.0, 8.4), (19.7, 7.5)]), "mps": 0.9, "look": W(21.5, 6.5)},
         {"end": True, "victory": True, "text": "PILOTEN (radion): In, in, in!", "voice": "b6_pilot_in",
          "endings": {
              "alla": {"then": T("EMMA: Mamma.", "b6_emma_slut", 1.6)},
@@ -176,8 +177,19 @@ def steps6():
 
 def branches6():
     return {
-        "uppfarten": [  # vägbommen vid uppfartens fot (skjut den), sedan uppför
-            {"go": P([(16.0, 22.5), (22.0, 23.8), (27.0, 24.2)]), "look": W(31, 21)},
+        "uppfarten": [  # mamman bakom en bil, sedan vägbommen vid uppfartens fot (skjut den), sedan uppför
+            {"go": P([(16.0, 22.5), (19.0, 22.0)]), "mps": 0.8, "look": W(*MAMMA_AT)},
+            {"companion": {"id": "mamma", "mode": "stay", "at": W(*MAMMA_AT), "face": W(16, 22)}},
+            {"wait": 0.5},
+            # (förslaget, punkt 14: Emma känner igen henne; utan Emma frågar hon efter henne)
+            T("MAMMAN: Är det... Emma? EMMA!", "b6_mamma_emma", 2.6,
+              alt=[{"noflag": "with_emma", "text": "MAMMAN: Har ni sett en liten flicka? Emma... hon är nio år.",
+                                                            "voice": "b6_mamma_sett", "s": 3.6, "hold": 3.6}]),
+            T("EMMA: Det är mamma!", "b6_emma_mamma", 2.0, alt=[{"noflag": "with_emma", "skip": True}]),
+            # en reser sig ur baksätet på bilen bredvid henne
+            {"encounter": [Z((20.3, 20.4), MAMMA_AT, [(22.8, 18.6)], "kund", time_s=7, target="mamma", start="stand")]},
+            {"companion": {"id": "mamma", "mode": "follow", "gap": 3.6}},
+            {"go": P([(19.0, 22.0), (22.0, 23.8), (27.0, 24.2)]), "look": W(31, 21)},
             {"block": {"at": W(30.6, 23.0), "r": 2.4, "kinds": ["plank_door"], "hits": 3, "y": 1.0, "hint_s": 7,
                        "hint": T("LENA: Bommen! Skjut sönder den!", "b6_lena_bommen", 2.0)}},
             {"go": P([(27.0, 24.2), (30.6, 24.6), (30.6, 21.0)]), "mps": 0.8, "look": W(30.6, 8)},
@@ -185,8 +197,8 @@ def branches6():
             {"go": P([(30.6, 21.0), (30.6, 6.0), (30.0, 3.0), (26.0, 3.6), (16.0, 12.0)]), "mps": 0.9, "look": W(*PAD)},
         ],
         "trapphuset": [  # dörren i trapphuset: gallret har fallit och kilat fast den
-            {"go": P([(16.0, 22.5), (10.0, 14.0), (5.6, 10.0)]), "look": W(4.5, 8)},
-            {"block": {"at": W(4.3, 8.0), "r": 1.0, "kinds": [], "hits": 2, "y": 1.9, "hint_s": 7,
+            {"go": P([(16.0, 22.5), (10.0, 14.0), (5.6, 10.0)]), "look": W(5.8, 7.0)},
+            {"block": {"at": W(4.3, 8.0), "r": 1.0, "kinds": ["-"], "ray_r": 0.4, "hits": 2, "y": 1.9, "hint_s": 7,
                        "hint": T("LENA: Gallret, det hänger i en skruv. Skjut det!", "b6_lena_gallret", 2.6)}},
             {"door_open": W(4.5, 8.0), "s": 1.4, "deg": 95},
             {"go": P([(5.6, 10.0), (4.95, 8.4), (4.95, 6.8), (4.95, 2.0), (3.5, 1.2), (2.05, 2.0), (2.05, 7.2), (2.6, 9.6),
@@ -212,7 +224,7 @@ BRIEF6 = T("LENA: Parkeringshuset. Taket är två våningar upp... Räck upp han
 
 def level6():
     return {"world": "phuset.json", "subtitle": "Bana 6: Parkeringshuset", "eye_m": 1.65, "time_s": 8, "floors": True,
-            "start": W(16.0, 25.0), "steps": steps6(), "branches": branches6(), "brief": BRIEF6, "dust": 60}
+            "start": W(16.0, 25.0), "party": ["lena"], "steps": steps6(), "branches": branches6(), "brief": BRIEF6, "dust": 60}
 
 
 if __name__ == "__main__":

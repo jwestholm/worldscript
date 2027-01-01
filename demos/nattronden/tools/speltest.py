@@ -39,7 +39,7 @@ def main():
     ap.add_argument("--colorsafe", default="", help="färglagret som på skjutbanan (mild | medium | strong)")
     a = ap.parse_args()
     cmd = ["godot4"] + (["--headless"] if a.headless else []) + ([] if a.sound else ["--audio-driver", "Dummy"]) + ["--path", ROOT] + (["--print-fps"] if os.environ.get("NR_FPS") else []) + ["--", "--demo", a.demo, "--window", a.window,
-           "--no-start-menu", "--stdin-shots", "--game-log"] + (["--break-log"] if os.environ.get("NR_BRK") else []) + (["--audio-log"] if os.environ.get("NR_AUDIO") else []) + (["--spike-log"] if os.environ.get("NR_SPIKE") else [])
+           "--no-start-menu", "--stdin-shots", "--game-log", "--no-watch"] + (["--break-log"] if os.environ.get("NR_BRK") else []) + (["--audio-log"] if os.environ.get("NR_AUDIO") else []) + (["--spike-log"] if os.environ.get("NR_SPIKE") else [])
     if a.frames:
         cmd += ["--frames", a.frames, a.frame_s] + ([a.frame_from] if a.frame_from else [])
     if a.colorsafe:

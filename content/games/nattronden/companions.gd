@@ -32,8 +32,13 @@ func _init(game) -> void:
 	g = game
 
 
-func reset_game() -> void:
-	party = {}
+var _snap := {}
+var _snap_level := -1
+
+
+## En ny omgång: från början tom; börjar man om på samma bana (förlorat) är sällskapet som när banan började.
+func reset_game(level: int = -1) -> void:
+	party = _snap.duplicate() if level == _snap_level else {}
 
 
 ## Ny bana: noderna byggs om (världen är ny); de som är med står bakom skytten tills ett steg säger annat.
@@ -43,6 +48,12 @@ func begin_level() -> void:
 			(c["node"] as Node).queue_free()
 	list = []
 	_trail = []
+	# banans "party": de som alltid är med här (direktstart på banan, omstart)
+	for pid: String in g.data.get("party", []):
+		if not party.has(pid):
+			party[pid] = "with"
+	_snap = party.duplicate()
+	_snap_level = g._level
 	var k := 0
 	for id: String in party:
 		if String(party[id]) == "with":
@@ -212,6 +223,11 @@ func grab(id: String, z: Dictionary) -> void:
 	var c := get_c(id)
 	if c.is_empty() or not bool(c["alive"]):
 		return
+	if not (c["grab_z"] as Dictionary).is_empty() and g._alive(c["grab_z"] as Dictionary):
+		# (codex) någon håller henne redan: den här går på skytten i stället
+		z["victim"] = "player"
+		z["chase"] = true
+		return
 	c["grab_z"] = z
 	c["grab_t"] = GRAB_S
 	z["state"] = "cgrab"
@@ -254,6 +270,11 @@ func ray(o: Vector3, d: Vector3, best_t: float) -> float:
 				who = c
 	if who.is_empty() or hit_t >= best_t:
 		return INF
+	if g.brk != null and g.brk.has_method("trace"):
+		# (codex) en vägg emellan tar kulan: ingen reaktion genom väggen
+		var tr: Dictionary = g.brk.call("trace", o, d, hit_t - 0.05, g._energy())
+		if float(tr["left"]) < g.MIN_HIT_J:
+			return INF
 	var n := int(who.get("hits", 0)) + 1
 	who["hits"] = n
 	g._log("COMPANION %s shot (%d)" % [who["id"], n])

@@ -1681,6 +1681,17 @@
        ],
        "place": "ceiling_scatter",
        "variants": 4
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.994,
+        0.286
+       ],
+       "rot_deg": -90,
+       "variant": 2,
+       "place": "wall",
+       "over_door": true
       }
      ],
      "kiosk": [
@@ -1816,6 +1827,859 @@
         0.275
        ],
        "rot_deg": 250
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.219,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "KEBAB & GRILL",
+        "color": [
+         0.9,
+         0.35,
+         0.1
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.469,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "w": 3.0,
+        "sign": "THAIKÖKET",
+        "color": [
+         0.85,
+         0.75,
+         0.2
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.719,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "KAFÉ KANELEN",
+        "color": [
+         0.75,
+         0.45,
+         0.25
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.162,
+        0.034
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "width_m": 0.6,
+        "color": "grey",
+        "counter": "grey_stone"
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.2,
+        0.034
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "width_m": 0.6,
+        "color": "grey",
+        "counter": "grey_stone"
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.237,
+        0.034
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "width_m": 0.6,
+        "color": "grey",
+        "counter": "grey_stone"
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.275,
+        0.034
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "width_m": 0.6,
+        "color": "grey",
+        "counter": "grey_stone"
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.412,
+        0.034
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "width_m": 0.6,
+        "color": "black",
+        "counter": "grey_stone"
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.45,
+        0.034
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "width_m": 0.6,
+        "color": "black",
+        "counter": "grey_stone"
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.487,
+        0.034
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "width_m": 0.6,
+        "color": "black",
+        "counter": "grey_stone"
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.525,
+        0.034
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "width_m": 0.6,
+        "color": "black",
+        "counter": "grey_stone"
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.662,
+        0.034
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "width_m": 0.6,
+        "color": "oak",
+        "counter": "black_stone"
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.7,
+        0.034
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "width_m": 0.6,
+        "color": "oak",
+        "counter": "black_stone"
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.737,
+        0.034
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "width_m": 0.6,
+        "color": "oak",
+        "counter": "black_stone"
+       }
+      },
+      {
+       "kind": "kitchen_unit",
+       "at": [
+        0.775,
+        0.034
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "width_m": 0.6,
+        "color": "oak",
+        "counter": "black_stone"
+       }
+      },
+      {
+       "kind": "kitchen_appliance",
+       "at": [
+        0.206,
+        0.028
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "kitchen_appliance",
+       "at": [
+        0.688,
+        0.028
+       ],
+       "rot_deg": 10,
+       "variant": 3,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "kitchen_appliance",
+       "at": [
+        0.763,
+        0.025
+       ],
+       "rot_deg": -8,
+       "variant": 8,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "kitchen_appliance",
+       "at": [
+        0.438,
+        0.028
+       ],
+       "rot_deg": 0,
+       "variant": 5,
+       "data": {
+        "y_off": 0.9
+       }
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.163,
+        0.175
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.125,
+        0.219
+       ],
+       "rot_deg": 160,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.206,
+        0.225
+       ],
+       "rot_deg": 200,
+       "variant": 1
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.188,
+        0.125
+       ],
+       "rot_deg": 20,
+       "variant": 0
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.15,
+        0.175
+       ],
+       "rot_deg": 10,
+       "variant": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.188,
+        0.181
+       ],
+       "rot_deg": -20,
+       "variant": 2,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.375,
+        0.212
+       ],
+       "rot_deg": 35,
+       "variant": 1
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.319,
+        0.275
+       ],
+       "rot_deg": 110,
+       "variant": 1
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.431,
+        0.287
+       ],
+       "rot_deg": 250,
+       "variant": 2
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.35,
+        0.3
+       ],
+       "rot_deg": 40,
+       "variant": 3,
+       "data": {
+        "y_off": 0.0
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.263,
+        0.325
+       ],
+       "rot_deg": 120,
+       "variant": 1,
+       "data": {
+        "y_off": 0.0
+       }
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.725,
+        0.65
+       ],
+       "rot_deg": 10,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.675,
+        0.6
+       ],
+       "rot_deg": 60,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.775,
+        0.6
+       ],
+       "rot_deg": 20,
+       "variant": 1
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.713,
+        0.656
+       ],
+       "rot_deg": 80,
+       "variant": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.744,
+        0.644
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.912,
+        0.55
+       ],
+       "rot_deg": 80,
+       "variant": 1
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.95,
+        0.637
+       ],
+       "rot_deg": 300,
+       "variant": 1
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.331,
+        0.125
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.294,
+        0.169
+       ],
+       "rot_deg": 170,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.369,
+        0.175
+       ],
+       "rot_deg": 200,
+       "variant": 0
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.319,
+        0.125
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.144,
+        0.338
+       ],
+       "rot_deg": 90,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.1,
+        0.294
+       ],
+       "rot_deg": 70,
+       "variant": 1
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.194,
+        0.388
+       ],
+       "rot_deg": 260,
+       "variant": 0
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.306,
+        0.356
+       ],
+       "rot_deg": 15,
+       "variant": 1
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.269,
+        0.412
+       ],
+       "rot_deg": 40,
+       "variant": 2
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.5,
+        0.388
+       ],
+       "rot_deg": 100,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.544,
+        0.344
+       ],
+       "rot_deg": 280,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.456,
+        0.438
+       ],
+       "rot_deg": 120,
+       "variant": 1
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.5,
+        0.375
+       ],
+       "rot_deg": 190,
+       "variant": 2,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.506,
+        0.406
+       ],
+       "rot_deg": 30,
+       "variant": 0,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.662,
+        0.131
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.625,
+        0.175
+       ],
+       "rot_deg": 180,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.706,
+        0.188
+       ],
+       "rot_deg": 160,
+       "variant": 2
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.6,
+        0.919
+       ],
+       "rot_deg": 10,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.556,
+        0.963
+       ],
+       "rot_deg": 160,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.644,
+        0.875
+       ],
+       "rot_deg": 330,
+       "variant": 1
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.6,
+        0.919
+       ],
+       "rot_deg": 50,
+       "variant": 1,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.425,
+        0.287
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "wilt": 0.9
+       }
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.062,
+        0.781
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "data": {
+        "wilt": 0.95
+       }
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.15,
+        0.637
+       ],
+       "rot_deg": 95,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.087,
+        0.65
+       ],
+       "rot_deg": 80,
+       "variant": 0
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.156,
+        0.625
+       ],
+       "rot_deg": 100,
+       "variant": 2,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "bench",
+       "at": [
+        0.028,
+        0.088
+       ],
+       "rot_deg": 90,
+       "data": {
+        "color": "brown"
+       }
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.969,
+        0.3
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "data": {
+        "wilt": 0.95
+       }
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.969,
+        0.959
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "wilt": 0.9
+       }
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.619,
+        0.138
+       ],
+       "rot_deg": 40,
+       "variant": 1
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.306,
+        0.388
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.594,
+        0.537
+       ],
+       "rot_deg": 200,
+       "variant": 3,
+       "data": {
+        "y_off": 0.0
+       }
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.531,
+        0.125
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.838,
+        0.4
+       ],
+       "rot_deg": 0,
+       "variant": 2
+      },
+      {
+       "kind": "ceiling_wires",
+       "at": [
+        0.163,
+        0.312
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "place": "ceiling"
+      },
+      {
+       "kind": "security_camera",
+       "at": [
+        0.987,
+        0.988
+       ],
+       "rot_deg": 180,
+       "variant": 0,
+       "place": "ceiling",
+       "data": {
+        "pan_deg": 0
+       }
+      },
+      {
+       "kind": "ceiling_peel",
+       "count": [
+        2,
+        4
+       ],
+       "place": "ceiling_scatter",
+       "variants": 6
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.875,
+        0.997
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "place": "wall",
+       "over_door": true
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.99,
+        0.688
+       ],
+       "rot_deg": -90,
+       "place": "ceiling",
+       "data": {
+        "y_off": 1.5,
+        "text": "STÄNGT",
+        "style_id": "graffiti_style.message",
+        "size": 0.3,
+        "palette": 1,
+        "seed": 3,
+        "slant": -0.05,
+        "opacity": 0.9
+       }
       }
      ],
      "mat": [
@@ -1884,6 +2748,367 @@
        "data": {
         "double": true
        }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.217,
+        0.25
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "double": true
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.321,
+        0.25
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "double": true
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.217,
+        0.775
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "double": true
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.321,
+        0.775
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "double": true
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.029,
+        0.1
+       ],
+       "rot_deg": 90,
+       "variant": 2,
+       "data": {
+        "double": false
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.029,
+        0.383
+       ],
+       "rot_deg": 90,
+       "variant": 1,
+       "data": {
+        "double": false
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.029,
+        0.487
+       ],
+       "rot_deg": 90,
+       "variant": 2,
+       "data": {
+        "double": false
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.029,
+        0.642
+       ],
+       "rot_deg": 90,
+       "variant": 0,
+       "data": {
+        "double": false
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.029,
+        0.908
+       ],
+       "rot_deg": 90,
+       "variant": 2,
+       "data": {
+        "double": false
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.133,
+        0.971
+       ],
+       "rot_deg": 180,
+       "variant": 0,
+       "data": {
+        "double": false
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.238,
+        0.971
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "data": {
+        "double": false
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.342,
+        0.971
+       ],
+       "rot_deg": 180,
+       "variant": 1,
+       "data": {
+        "double": false
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.642,
+        0.971
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "data": {
+        "double": false
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.746,
+        0.971
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "data": {
+        "double": false
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.971,
+        0.083
+       ],
+       "rot_deg": -90,
+       "variant": 2,
+       "data": {
+        "double": false
+       }
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.971,
+        0.525
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "double": false
+       }
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.408,
+        0.433
+       ],
+       "rot_deg": 30,
+       "variant": 3
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.417,
+        0.575
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.4,
+        0.608
+       ],
+       "rot_deg": 110,
+       "variant": 3
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.117,
+        0.542
+       ],
+       "rot_deg": 70,
+       "variant": 1
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.625,
+        0.408
+       ],
+       "rot_deg": 200,
+       "variant": 3
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.108,
+        0.167
+       ],
+       "rot_deg": 0,
+       "variant": 4
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.683,
+        0.883
+       ],
+       "rot_deg": 15,
+       "variant": 3
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.108,
+        0.667
+       ],
+       "rot_deg": 20,
+       "variant": 3
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.767,
+        0.875
+       ],
+       "rot_deg": -15,
+       "variant": 2
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.375,
+        0.075
+       ],
+       "rot_deg": 5,
+       "variant": 0
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.208,
+        0.633
+       ],
+       "rot_deg": 0,
+       "variant": 2
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.817,
+        0.1
+       ],
+       "rot_deg": 0,
+       "variant": 3
+      },
+      {
+       "kind": "ceiling_tile",
+       "count": [
+        1,
+        3
+       ],
+       "place": "ceiling_scatter",
+       "variants": 4
+      },
+      {
+       "kind": "ceiling_peel",
+       "count": [
+        0,
+        2
+       ],
+       "place": "ceiling_scatter",
+       "variants": 6
+      },
+      {
+       "kind": "security_camera",
+       "at": [
+        0.017,
+        0.983
+       ],
+       "rot_deg": 90,
+       "variant": 0,
+       "place": "ceiling",
+       "data": {
+        "pan_deg": 0
+       }
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.996,
+        0.75
+       ],
+       "rot_deg": -90,
+       "variant": 2,
+       "place": "wall",
+       "over_door": true
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.208,
+        0.013
+       ],
+       "rot_deg": 0,
+       "place": "ceiling",
+       "data": {
+        "y_off": 2.2,
+        "text": "ALLT ÄR TAGET",
+        "style_id": "graffiti_style.message",
+        "size": 0.22,
+        "palette": 0,
+        "seed": 7,
+        "slant": 0.04,
+        "opacity": 0.9
+       }
       }
      ],
      "varu": [
@@ -1912,6 +3137,207 @@
        ],
        "variant": 2,
        "rot_deg": 90
+      },
+      {
+       "kind": "pallet",
+       "at": [
+        0.1,
+        0.467
+       ],
+       "rot_deg": 90,
+       "variant": 3
+      },
+      {
+       "kind": "pallet",
+       "at": [
+        0.1,
+        0.917
+       ],
+       "rot_deg": 90,
+       "variant": 1
+      },
+      {
+       "kind": "pallet",
+       "at": [
+        0.46,
+        0.942
+       ],
+       "rot_deg": 3,
+       "variant": 2
+      },
+      {
+       "kind": "pallet",
+       "at": [
+        0.62,
+        0.942
+       ],
+       "rot_deg": -4,
+       "variant": 0
+      },
+      {
+       "kind": "pallet",
+       "at": [
+        0.925,
+        0.517
+       ],
+       "rot_deg": 90,
+       "variant": 2
+      },
+      {
+       "kind": "store_shelf",
+       "at": [
+        0.97,
+        0.742
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "data": {
+        "double": false
+       }
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.34,
+        0.85
+       ],
+       "rot_deg": 25,
+       "variant": 0
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.76,
+        0.833
+       ],
+       "rot_deg": -10,
+       "variant": 3
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.16,
+        0.558
+       ],
+       "rot_deg": 60,
+       "variant": 1
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.46,
+        0.942
+       ],
+       "rot_deg": 8,
+       "variant": 0
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.58,
+        0.858
+       ],
+       "rot_deg": 40,
+       "variant": 2
+      },
+      {
+       "kind": "fuse_box",
+       "at": [
+        0.4,
+        0.988
+       ],
+       "rot_deg": 180
+      },
+      {
+       "kind": "wall_conduit",
+       "at": [
+        0.6,
+        0.996
+       ],
+       "rot_deg": 180,
+       "variant": 1
+      },
+      {
+       "kind": "pipe_run",
+       "at": [
+        0.05,
+        0.933
+       ],
+       "rot_deg": 0,
+       "place": "ceiling",
+       "data": {
+        "length_m": 9.0
+       }
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.76,
+        0.658
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.8,
+        0.633
+       ],
+       "rot_deg": 0,
+       "variant": 3
+      },
+      {
+       "kind": "security_camera",
+       "at": [
+        0.98,
+        0.983
+       ],
+       "rot_deg": 180,
+       "variant": 0,
+       "place": "ceiling",
+       "data": {
+        "pan_deg": 0
+       }
+      },
+      {
+       "kind": "ceiling_peel",
+       "count": [
+        1,
+        2
+       ],
+       "place": "ceiling_scatter",
+       "variants": 6
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.7,
+        0.004
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "place": "wall",
+       "over_door": true
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.016,
+        0.375
+       ],
+       "rot_deg": 90,
+       "place": "ceiling",
+       "data": {
+        "y_off": 1.3,
+        "text": "SPRING",
+        "style_id": "graffiti_style.blood",
+        "size": 0.3,
+        "palette": 0,
+        "seed": 5,
+        "slant": 0.08,
+        "opacity": 0.9
+       }
       }
      ],
      "btrapp": [
@@ -1935,6 +3361,33 @@
        "data": {
         "double": false
        }
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.125,
+        0.956
+       ],
+       "rot_deg": 15,
+       "variant": 3
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.133,
+        0.906
+       ],
+       "rot_deg": -20,
+       "variant": 0
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.167,
+        0.838
+       ],
+       "rot_deg": 0,
+       "variant": 1
       }
      ],
      "ovre": [
@@ -1955,6 +3408,351 @@
        ],
        "place": "ceiling",
        "variant": 0
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.15,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "ELEKTROHUSET",
+        "color": [
+         0.2,
+         0.6,
+         0.9
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.317,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 1,
+       "data": {
+        "w": 3.0,
+        "sign": "KLOCKMAKARN",
+        "color": [
+         0.85,
+         0.8,
+         0.6
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.625,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "SPORT & FRITID",
+        "color": [
+         0.9,
+         0.25,
+         0.2
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.792,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "PARFYMERIET",
+        "color": [
+         0.85,
+         0.55,
+         0.7
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.229,
+        1.0
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "LEKOTEKET",
+        "color": [
+         0.3,
+         0.7,
+         0.9
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.396,
+        1.0
+       ],
+       "rot_deg": 180,
+       "variant": 1,
+       "data": {
+        "w": 3.0,
+        "sign": "MODE MARIA",
+        "color": [
+         0.9,
+         0.9,
+         0.85
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.562,
+        1.0
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "HEMTEX-HÖRNAN",
+        "color": [
+         0.6,
+         0.4,
+         0.3
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.729,
+        1.0
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "FOTO-BLIXTEN",
+        "color": [
+         0.95,
+         0.8,
+         0.2
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.896,
+        1.0
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "SKOMAKARN",
+        "color": [
+         0.6,
+         0.6,
+         0.6
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "bench",
+       "at": [
+        0.471,
+        0.083
+       ],
+       "rot_deg": 0,
+       "data": {
+        "color": "brown"
+       }
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.417,
+        0.075
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "wilt": 0.9
+       }
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.525,
+        0.075
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "data": {
+        "wilt": 0.95
+       }
+      },
+      {
+       "kind": "bench",
+       "at": [
+        0.483,
+        0.917
+       ],
+       "rot_deg": 180,
+       "data": {
+        "color": "grey"
+       }
+      },
+      {
+       "kind": "mannequin",
+       "at": [
+        0.383,
+        0.883
+       ],
+       "rot_deg": 80,
+       "variant": 3
+      },
+      {
+       "kind": "mannequin",
+       "at": [
+        0.35,
+        0.917
+       ],
+       "rot_deg": 190,
+       "variant": 2,
+       "data": {
+        "grey": true
+       }
+      },
+      {
+       "kind": "wheelchair",
+       "at": [
+        0.858,
+        0.883
+       ],
+       "rot_deg": 200,
+       "variant": 1
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.675,
+        0.092
+       ],
+       "rot_deg": 10,
+       "variant": 3
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.583,
+        0.9
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.708,
+        0.167
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.287,
+        0.867
+       ],
+       "rot_deg": 0,
+       "variant": 2
+      },
+      {
+       "kind": "security_camera",
+       "at": [
+        0.992,
+        0.033
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "place": "ceiling",
+       "data": {
+        "pan_deg": 0
+       }
+      },
+      {
+       "kind": "ceiling_peel",
+       "count": [
+        2,
+        4
+       ],
+       "place": "ceiling_scatter",
+       "variants": 6
+      },
+      {
+       "kind": "ceiling_wires",
+       "at": [
+        0.5,
+        0.167
+       ],
+       "rot_deg": 0,
+       "variant": 4,
+       "place": "ceiling"
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.002,
+        0.5
+       ],
+       "rot_deg": 90,
+       "variant": 2,
+       "place": "wall",
+       "over_door": true
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.007,
+        0.142
+       ],
+       "rot_deg": 90,
+       "place": "ceiling",
+       "data": {
+        "y_off": 1.55,
+        "text": "BRON ÄR LÅST",
+        "style_id": "graffiti_style.message",
+        "size": 0.13,
+        "palette": 1,
+        "seed": 8,
+        "slant": 0.03,
+        "opacity": 0.9
+       }
       }
      ],
      "btr_o": [
@@ -1966,6 +3764,35 @@
        ],
        "place": "ceiling",
        "variant": 1
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.883,
+        0.959
+       ],
+       "rot_deg": 20,
+       "variant": 2
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.892,
+        0.912
+       ],
+       "rot_deg": -8,
+       "variant": 0
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.008,
+        0.875
+       ],
+       "rot_deg": 90,
+       "variant": 2,
+       "place": "wall",
+       "over_door": true
       }
      ],
      "vakt": [
@@ -1985,6 +3812,290 @@
         0.65
        ],
        "rot_deg": 90
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.167,
+        0.919
+       ],
+       "rot_deg": 180,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.175,
+        0.812
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "home_electronics",
+       "at": [
+        0.133,
+        0.931
+       ],
+       "rot_deg": 180,
+       "variant": 3,
+       "data": {
+        "y_off": 0.75,
+        "on": false
+       }
+      },
+      {
+       "kind": "home_electronics",
+       "at": [
+        0.212,
+        0.944
+       ],
+       "rot_deg": 170,
+       "variant": 5,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "kitchen_appliance",
+       "at": [
+        0.246,
+        0.938
+       ],
+       "rot_deg": 190,
+       "variant": 3,
+       "data": {
+        "y_off": 0.75
+       }
+      },
+      {
+       "kind": "mattress",
+       "at": [
+        0.183,
+        0.094
+       ],
+       "rot_deg": 90,
+       "variant": 1
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.383,
+        0.056
+       ],
+       "rot_deg": 5,
+       "variant": 0
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.375,
+        0.062
+       ],
+       "rot_deg": 30,
+       "variant": 2
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.292,
+        0.062
+       ],
+       "rot_deg": 0,
+       "variant": 3
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.308,
+        0.125
+       ],
+       "rot_deg": 30,
+       "variant": 1
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.092,
+        0.2
+       ],
+       "rot_deg": 80,
+       "variant": 1
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.275,
+        0.188
+       ],
+       "rot_deg": 30,
+       "variant": 2,
+       "data": {
+        "y_off": 0.0
+       }
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.283,
+        0.7
+       ],
+       "rot_deg": 0,
+       "variant": 3
+      },
+      {
+       "kind": "wall_phone",
+       "at": [
+        0.008,
+        0.2
+       ],
+       "rot_deg": 90,
+       "place": "wall"
+      },
+      {
+       "kind": "picture",
+       "at": [
+        0.008,
+        0.862
+       ],
+       "rot_deg": 90,
+       "variant": 8,
+       "data": {
+        "hang_y": 1.6,
+        "subject": 11
+       }
+      },
+      {
+       "kind": "home_tv",
+       "at": [
+        0.1,
+        0.981
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "place": "wall",
+       "data": {
+        "hang_y": 1.35,
+        "on": false
+       }
+      },
+      {
+       "kind": "home_tv",
+       "at": [
+        0.196,
+        0.981
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "place": "wall",
+       "data": {
+        "hang_y": 1.35,
+        "on": false
+       }
+      },
+      {
+       "kind": "home_tv",
+       "at": [
+        0.1,
+        0.981
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "place": "wall",
+       "data": {
+        "hang_y": 1.95,
+        "on": false
+       }
+      },
+      {
+       "kind": "home_tv",
+       "at": [
+        0.196,
+        0.981
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "place": "wall",
+       "data": {
+        "hang_y": 1.95,
+        "on": false
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.192,
+        0.02
+       ],
+       "rot_deg": 0,
+       "place": "ceiling",
+       "data": {
+        "y_off": 1.15,
+        "text": "IIII IIII IIII IIII",
+        "style_id": "graffiti_style.scratch",
+        "size": 0.09,
+        "palette": 0,
+        "seed": 11,
+        "slant": 0.0,
+        "opacity": 0.8
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.192,
+        0.02
+       ],
+       "rot_deg": 0,
+       "place": "ceiling",
+       "data": {
+        "y_off": 0.98,
+        "text": "IIII IIII IIII IIII",
+        "style_id": "graffiti_style.scratch",
+        "size": 0.09,
+        "palette": 0,
+        "seed": 12,
+        "slant": 0.0,
+        "opacity": 0.8
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.192,
+        0.02
+       ],
+       "rot_deg": 0,
+       "place": "ceiling",
+       "data": {
+        "y_off": 0.81,
+        "text": "IIII IIII IIII IIII",
+        "style_id": "graffiti_style.scratch",
+        "size": 0.09,
+        "palette": 0,
+        "seed": 13,
+        "slant": 0.0,
+        "opacity": 0.8
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.192,
+        0.02
+       ],
+       "rot_deg": 0,
+       "place": "ceiling",
+       "data": {
+        "y_off": 0.64,
+        "text": "IIII IIII I",
+        "style_id": "graffiti_style.scratch",
+        "size": 0.09,
+        "palette": 0,
+        "seed": 14,
+        "slant": 0.0,
+        "opacity": 0.8
+       }
       }
      ],
      "pers": [
@@ -2016,6 +4127,268 @@
        "data": {
         "w": 0.9
        }
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.033,
+        0.075
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.067,
+        0.075
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.1,
+        0.075
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.133,
+        0.075
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "locker",
+       "at": [
+        0.167,
+        0.075
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "mattress",
+       "at": [
+        0.2,
+        0.863
+       ],
+       "rot_deg": 90,
+       "variant": 0
+      },
+      {
+       "kind": "pallet",
+       "at": [
+        0.039,
+        0.75
+       ],
+       "rot_deg": 90,
+       "variant": 1
+      },
+      {
+       "kind": "table",
+       "at": [
+        0.311,
+        0.6
+       ],
+       "rot_deg": 30,
+       "variant": 1
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.267,
+        0.35
+       ],
+       "rot_deg": 140,
+       "variant": 2
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.367,
+        0.4
+       ],
+       "rot_deg": 60,
+       "variant": 1
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.089,
+        0.875
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.328,
+        0.887
+       ],
+       "rot_deg": 12,
+       "variant": 3
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.144,
+        0.6
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.256,
+        0.7
+       ],
+       "rot_deg": 60,
+       "variant": 3
+      },
+      {
+       "kind": "wheelchair",
+       "at": [
+        0.367,
+        0.163
+       ],
+       "rot_deg": 20,
+       "variant": 0
+      },
+      {
+       "kind": "fuse_box",
+       "at": [
+        0.611,
+        0.962
+       ],
+       "rot_deg": 180
+      },
+      {
+       "kind": "wall_conduit",
+       "at": [
+        0.722,
+        0.018
+       ],
+       "rot_deg": 0,
+       "variant": 2
+      },
+      {
+       "kind": "wall_phone",
+       "at": [
+        0.394,
+        0.013
+       ],
+       "rot_deg": 0,
+       "place": "wall"
+      },
+      {
+       "kind": "pipe_run",
+       "at": [
+        0.017,
+        0.125
+       ],
+       "rot_deg": 0,
+       "place": "ceiling",
+       "data": {
+        "length_m": 17.4
+       }
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.194,
+        0.45
+       ],
+       "rot_deg": 0,
+       "variant": 2
+      },
+      {
+       "kind": "debris",
+       "at": [
+        0.222,
+        0.2
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "ceiling_peel",
+       "count": [
+        1,
+        3
+       ],
+       "place": "ceiling_scatter",
+       "variants": 6
+      },
+      {
+       "kind": "security_camera",
+       "at": [
+        0.989,
+        0.05
+       ],
+       "rot_deg": -90,
+       "variant": 0,
+       "place": "ceiling",
+       "data": {
+        "pan_deg": -45
+       }
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.5,
+        0.013
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "place": "wall",
+       "over_door": true
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.767,
+        0.96
+       ],
+       "rot_deg": 180,
+       "place": "ceiling",
+       "data": {
+        "y_off": 1.45,
+        "text": "STÄNG DÖRRARNA",
+        "style_id": "graffiti_style.message",
+        "size": 0.17,
+        "palette": 2,
+        "seed": 4,
+        "slant": -0.04,
+        "opacity": 0.9
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.278,
+        0.04
+       ],
+       "rot_deg": 0,
+       "place": "ceiling",
+       "data": {
+        "y_off": 1.5,
+        "text": "DE HÖR ER",
+        "style_id": "graffiti_style.blood",
+        "size": 0.26,
+        "palette": 0,
+        "seed": 9,
+        "slant": 0.05,
+        "opacity": 0.9
+       }
       }
      ],
      "bro": [
@@ -2027,6 +4400,107 @@
        ],
        "place": "ceiling",
        "variant": 1
+      },
+      {
+       "kind": "bench",
+       "at": [
+        0.125,
+        0.679
+       ],
+       "rot_deg": 90,
+       "data": {
+        "color": "grey"
+       }
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.9,
+        0.843
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "data": {
+        "wilt": 0.95
+       }
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.113,
+        0.3
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "wilt": 0.9
+       }
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.8,
+        0.386
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "litter",
+       "at": [
+        0.15,
+        0.171
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.875,
+        0.571
+       ],
+       "rot_deg": 40,
+       "variant": 1
+      },
+      {
+       "kind": "ceiling_peel",
+       "count": [
+        1,
+        3
+       ],
+       "place": "ceiling_scatter",
+       "variants": 6
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.5,
+        0.004
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "place": "wall",
+       "over_door": true
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.96,
+        0.607
+       ],
+       "rot_deg": -90,
+       "place": "ceiling",
+       "data": {
+        "y_off": 1.5,
+        "text": "P-HUSET →",
+        "style_id": "graffiti_style.message",
+        "size": 0.24,
+        "palette": 0,
+        "seed": 10,
+        "slant": 0.02,
+        "opacity": 0.9
+       }
       }
      ],
      "schakt": [
@@ -2038,6 +4512,308 @@
        ],
        "place": "ceiling",
        "variant": 0
+      }
+     ],
+     "forrad": [
+      {
+       "kind": "mattress",
+       "at": [
+        0.862,
+        0.633
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.125,
+        0.833
+       ],
+       "rot_deg": 10,
+       "variant": 0
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.125,
+        0.533
+       ],
+       "rot_deg": -5,
+       "variant": 2
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.3,
+        0.867
+       ],
+       "rot_deg": 80,
+       "variant": 3
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.725,
+        0.9
+       ],
+       "rot_deg": 0,
+       "variant": 1
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.875,
+        0.15
+       ],
+       "rot_deg": 40,
+       "variant": 3
+      },
+      {
+       "kind": "tin_can",
+       "at": [
+        0.125,
+        0.3
+       ],
+       "rot_deg": 120,
+       "variant": 1
+      },
+      {
+       "kind": "canteen_tray",
+       "at": [
+        0.625,
+        0.85
+       ],
+       "rot_deg": 20,
+       "variant": 2,
+       "data": {
+        "y_off": 0.0
+       }
+      },
+      {
+       "kind": "papers",
+       "at": [
+        0.35,
+        0.533
+       ],
+       "rot_deg": 0,
+       "variant": 0
+      },
+      {
+       "kind": "ceiling_tile",
+       "count": [
+        0,
+        1
+       ],
+       "place": "ceiling_scatter",
+       "variants": 4
+      }
+     ],
+     "bal_n": [
+      {
+       "kind": "shop_front",
+       "at": [
+        0.172,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "BOKHANDELN",
+        "color": [
+         0.2,
+         0.45,
+         0.75
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.7,
+        0.0
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "OPTIKERN",
+        "color": [
+         0.85,
+         0.85,
+         0.85
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.5,
+        0.012
+       ],
+       "rot_deg": 0,
+       "variant": 2,
+       "place": "wall",
+       "over_door": true
+      }
+     ],
+     "bal_s": [
+      {
+       "kind": "shop_front",
+       "at": [
+        0.433,
+        1.0
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "LEKSAKSLÅDAN",
+        "color": [
+         0.95,
+         0.3,
+         0.3
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.644,
+        1.0
+       ],
+       "rot_deg": 180,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "GULDSMEDEN",
+        "color": [
+         0.9,
+         0.75,
+         0.3
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "graffiti",
+       "at": [
+        0.867,
+        0.947
+       ],
+       "rot_deg": 180,
+       "place": "ceiling",
+       "data": {
+        "y_off": 2.2,
+        "text": "HJÄLP",
+        "style_id": "graffiti_style.message_roller",
+        "size": 0.4,
+        "palette": 0,
+        "seed": 6,
+        "slant": -0.05,
+        "opacity": 0.9
+       }
+      }
+     ],
+     "bal_v": [
+      {
+       "kind": "shop_front",
+       "at": [
+        0.0,
+        0.254
+       ],
+       "rot_deg": 90,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "BLOMSTERHÖRNAN",
+        "color": [
+         0.35,
+         0.75,
+         0.35
+        ],
+        "lit": false
+       }
+      },
+      {
+       "kind": "shop_front",
+       "at": [
+        0.0,
+        0.746
+       ],
+       "rot_deg": 90,
+       "variant": 2,
+       "data": {
+        "w": 3.0,
+        "sign": "FRISÖR SAX & KAM",
+        "color": [
+         0.8,
+         0.5,
+         0.8
+        ],
+        "lit": false
+       }
+      }
+     ],
+     "bal_o": [
+      {
+       "kind": "bench",
+       "at": [
+        0.2,
+        0.323
+       ],
+       "rot_deg": 90,
+       "data": {
+        "color": "brown"
+       }
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.167,
+        0.585
+       ],
+       "rot_deg": 0,
+       "variant": 0,
+       "data": {
+        "wilt": 0.9
+       }
+      },
+      {
+       "kind": "potted_plant",
+       "at": [
+        0.167,
+        0.054
+       ],
+       "rot_deg": 0,
+       "variant": 3,
+       "data": {
+        "wilt": 0.95
+       }
+      }
+     ],
+     "pers_s": [
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.117,
+        0.913
+       ],
+       "rot_deg": 5,
+       "variant": 0
+      },
+      {
+       "kind": "wheelchair",
+       "at": [
+        0.167,
+        0.163
+       ],
+       "rot_deg": 60,
+       "variant": 1
       }
      ]
     }

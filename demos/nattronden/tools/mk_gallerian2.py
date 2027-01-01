@@ -119,6 +119,14 @@ def world():
     doors += [{"floor": "o", "at": list(at), "w": w, "type": ty, "state": st} for at, w, ty, st in UP_DOORS]
     for k, v in up_by_room.items():
         by_room[k] = v
+    # dekoren (mk_gallerian2_decor.py): läggs till det som spelar med, rör inte rutten eller vägspärrarna
+    try:
+        import mk_gallerian2_decor as D
+        for k, v in D.decor(rel).items():
+            by_room.setdefault(k, []).extend(v)
+        extra_layers = D.layers() if hasattr(D, "layers") else []
+    except ImportError:
+        extra_layers = []
     return {
         "schema_version": 3, "world_id": "nattronden_gallerian_ovre", "title": "NATTRONDEN: Gallerian, övervåningen",
         "seed": "0x6a12", "size_m": 140, "margin_m": 20, "environment": "park", "season": "autumn", "time_of_day": "night",
@@ -138,7 +146,7 @@ def world():
             {"use": "interior.furnish", "id": "inredning", "params": {
                 "building": "gallerian", "keep_clear_m": 0, "min_passage_m": 0, "by_type": {}, "everywhere": everywhere,
                 "by_room": by_room}},
-        ]}
+        ] + extra_layers}
 
 
 def main():
@@ -232,7 +240,7 @@ def steps4():
         {"choose": {"left": {"label": "Matbutiken", "branch": "mat"}, "right": {"label": "Varumottagningen", "branch": "varu"},
                     "voice": "b4_lena_val2", "text": "LENA: Vänster, genom matbutiken. Höger, varumottagningen."}},
         # butikstrappan: den välta hyllan (skjut stolpen)
-        {"go": P([(77.0, 12.0), (77.2, 9.4), (77.6, 8.4)]), "mps": 0.8, "look": W(78.4, 6.9)},
+        {"go": P([(77.0, 12.0), (77.2, 9.4), (77.6, 8.4)]), "mps": 0.8, "look": W(76.6, 5.0)},
         {"block": {"at": W(78.4, 6.9), "r": 1.8, "kinds": ["store_shelf"], "hits": 2, "y": 0.9, "hint_s": 7,
                    "hint": T("LENA: Stolpen, den är sprucken. Skjut den!", "b4_lena_stolpen", 2.4)}},
         {"wait": 1.2},
@@ -246,9 +254,10 @@ def branches4():
         "emma": [  # tillbaka västerut i mörkret, till förrådet vid servicegången
             {"go": P([(47.0, 13.0), (41.0, 8.0), (35.0, 4.6), (32.6, 4.0)]), "look": W(22, 4)},
             {"encounter": [Z((33.2, -4.8), (34, 4), [(33.8, -1.0), (34.0, 2.4)], "kund", time_s=8, start="feed")]},
-            {"go": P([(32.6, 4.0), (30.4, 4.0), (29.2, 4.0)]), "mps": 0.8, "look": W(28.0, 5.4)},
+            {"go": P([(32.6, 4.0), (31.2, 4.0)]), "mps": 0.8, "look": W(27.5, 4.6)},
             # vid förrådsdörren står en och kliar
-            {"encounter": [Z((27.2, 4.6), (28.0, 5.0), [(27.9, 4.3)], "personal", time_s=5, start="stand")]},
+            {"encounter": [Z((26.6, 4.3), (28.0, 5.0), [(29.6, 4.0)], "personal", time_s=6, start="stand")]},
+            {"go": P([(31.2, 4.0), (29.6, 4.0)]), "mps": 0.7, "look": W(28.0, 5.4)},
             {"companion": {"id": "lena", "mode": "stay", "at": W(28.4, 4.5), "face": W(28.0, 5.5)}},
             T("LENA: Emma? Det är Lena, från vaktrummet. Vi ska härifrån nu.", "b4_lena_emma", 3.6),
             {"door_open": W(28.0, 5.0), "s": 1.6, "deg": 70},
@@ -257,7 +266,7 @@ def branches4():
             {"companion": {"id": "emma", "mode": "follow", "gap": 2.6, "at": W(28.0, 6.2), "face": W(28, 4)}},
             {"companion": {"id": "lena", "mode": "follow", "gap": 1.5}},
             {"go": P([(29.2, 4.0), (32.6, 4.0), (37.0, 6.0), (43.0, 9.5)]), "look": W(47, 10)},
-            {"encounter": [Z((36.0, 12.5), (43, 9.5), [(40.0, 11.5)], "kund", time_s=8)]},
+            {"encounter": [Z((47.0, 13.6), (43, 9.5), [(46.0, 11.6)], "kund", time_s=9)]},
             {"go": P([(43.0, 9.5), (47.0, 11.0)]), "look": W(52, 9)},
         ],
         "vidare": [],
@@ -279,9 +288,9 @@ def branches4():
 def _horde():
     pts = [  # (x, z) plan, räcket där den går
         ((33.5, -4.5), (34.5, -2.5)), ((36.5, -3.6), (36.8, -2.4)), ((38.8, -5.0), (38.9, -2.4)), ((43.5, -4.2), (43.2, -2.4)),
-        ((45.6, -3.5), (45.4, -2.4)), ((48.4, -1.0), (47.5, 0.6)), ((49.0, 2.5), (47.4, 2.8)), ((48.6, 9.5), (47.4, 8.8)),
+        ((45.6, -3.5), (45.4, -2.4)), ((33.0, 0.5), (34.6, 0.8)), ((33.4, 6.0), (34.6, 5.8)), ((47.0, 13.2), (46.5, 11.5)),
         ((34.0, 12.6), (35.5, 11.5)), ((38.0, 13.2), (38.2, 11.5)), ((41.5, 12.4), (41.5, 11.5)), ((45.0, 13.0), (44.6, 11.5)),
-        ((33.2, 4.0), (34.6, 4.2)), ((33.6, 8.0), (34.6, 7.6)), ((35.2, 17.0), (35.0, 13.0)), ((36.5, 19.5), (36.0, 13.2)),
+        ((33.2, 4.0), (34.6, 4.2)), ((33.6, 8.0), (34.6, 7.6)), ((35.2, 17.0), (35.0, 13.0)), ((36.5, 19.5), (35.1, 13.0)),
     ]
     roles = ["kund", "personal", "kund", "vaktmastare", "kund", "personal", "kund", "larare"]
     return [{"at": W(*a), "face": W(41, 4.5), "lure_to": W(*b), "role": roles[i % len(roles)], "y": OY} for i, (a, b) in enumerate(pts)]
@@ -289,12 +298,13 @@ def _horde():
 
 def steps5():
     return [
+        {"event": {"lights": "off", "set": "power_out"}},  # (dieseln dog i bana 4)
         {"companion": {"id": "lena", "mode": "follow", "gap": 1.5}},
         {"go": P([(75.7, 6.6), (75.7, 8.0), (73.0, 8.0), (66.0, 7.0), (58.0, 7.0)]), "look": W(50, 7)},
         {"encounter": [Z((52.5, 8.8), (58, 7), [(55.0, 7.6)], "kund", time_s=8)]},
         {"go": P([(58.0, 7.0), (52.2, 7.0)]), "mps": 0.7, "look": W(44, 4.5)},
         T("LENA: Stanna. ...Vi kommer aldrig förbi alla de där.", "b5_lena_stanna", 3.2),
-        {"turn": W(41, 4.5), "s": 1.2, "pitch": 14},
+        {"turn": W(43.6, 3.2), "s": 1.2, "pitch": 14},
         T("LENA: Ser du den stora takkronan? Skjut den.", "b5_lena_kronan", 2.8),
         {"block": {"at": W(41.0, 4.5), "r": 2.5, "kinds": ["ceiling_lamp"], "hits": 1, "y": 3.7, "hint_s": 8,
                    "hint": T("LENA: Kronan! Uppe i taket!", "b5_lena_kronan2", 2.0)}},
@@ -306,8 +316,8 @@ def steps5():
         {"choose": {"left": {"label": "Längs räcket", "branch": "racket"}, "right": {"label": "Personalgången", "branch": "pers"},
                     "voice": "b5_lena_val3", "text": "LENA: Längs räcket, bakom dem. Eller personalgången, det tar längre tid."}},
         # nödutgången: kedjan med hänglåset (höger om dörren, i midjehöjd)
-        {"go": P([(41.5, -8.0), (41.0, -8.6)]), "mps": 0.7, "look": W(41.0, -10.0)},
-        {"block": {"at": W(41.55, -10.0), "r": 0.9, "kinds": [], "hits": 1, "y": 1.0, "hint_s": 7,
+        {"go": P([(41.5, -8.0), (41.0, -8.6)]), "mps": 0.7, "look": W(39.9, -10.0)},
+        {"block": {"at": W(41.55, -10.0), "r": 0.9, "kinds": ["-"], "ray_r": 0.35, "hits": 1, "y": 1.0, "hint_s": 7,
                    "hint": T("LENA: Hänglåset! Skjut låset!", "b5_lena_laset", 2.0)}},
         {"door_open": W(41.0, -10.0), "s": 1.4, "deg": 95},
         {"go": P([(41.0, -8.6), (41.0, -11.0), (41.0, -17.0)]), "look": W(41, -24)},
@@ -326,7 +336,7 @@ def branches5():
             {"go": P([(41.6, -5.2), (41.5, -6.6), (41.5, -8.0)]), "mps": 0.8, "look": W(41, -10)},
         ],
         "pers": [  # personalgången: plankdörren i balkongens östra ände
-            {"go": P([(52.2, 7.0), (49.3, 7.0), (49.3, -1.0), (48.6, -4.4)]), "mps": 0.8, "look": W(48.5, -7)},
+            {"go": P([(52.2, 7.0), (49.3, 7.0), (49.3, -1.0), (48.6, -4.4)]), "mps": 0.8, "look": W(47.2, -7)},
             {"block": {"at": W(48.5, -6.0), "r": 1.2, "kinds": ["plank_door"], "hits": 3, "y": 1.2, "hint_s": 7,
                        "hint": T("LENA: Plankorna! Skjut loss dem!", "b5_lena_plankor", 2.0)}},
             {"go": P([(48.6, -4.4), (48.5, -6.8), (48.0, -8.0), (44.0, -8.0)]), "look": W(36, -8)},
@@ -355,7 +365,7 @@ def level4():
 
 def level5():
     return {"world": "gallerian_ovre.json", "subtitle": "Bana 5: Övervåningen", "eye_m": 1.65, "time_s": 8, "floors": True,
-            "start": W(75.7, 6.6), "start_y": OY, "steps": steps5(), "branches": branches5(), "companion_lines": COMPANION_LINES,
+            "start": W(75.7, 6.6), "start_y": OY, "party": ["lena"], "steps": steps5(), "branches": branches5(), "companion_lines": COMPANION_LINES,
             "horde": _horde(), "brief": BRIEF5, "dust": 140}
 
 
