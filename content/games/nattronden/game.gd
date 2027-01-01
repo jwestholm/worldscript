@@ -4726,10 +4726,16 @@ func _zstep(z: Dictionary, delta: float) -> void:
 		"wander":
 			var wto: Vector2 = (z["path"] as Array)[0]
 			var wv := wto - (z["pos"] as Vector2)
-			var ws := float(z["speed"]) * delta
-			if wv.length() <= ws:
+			# kommer igång och bromsar in (1/1: full fart på första bilden och tvärstopp)
+			var wsp := minf(float(z["speed"]), sqrt(2.0 * 2.0 * wv.length()) + 0.05)
+			wsp = move_toward(float(z.get("wv", 0.0)), wsp, 2.0 * delta)
+			z["wv"] = wsp
+			rig.set("speed", maxf(wsp, 0.2) * 1.6)
+			var ws := wsp * delta
+			if wv.length() <= maxf(ws, 0.004):
 				z["pos"] = wto
 				z["state"] = "dormant"
+				z["wv"] = 0.0
 				rig.call("set_anim", "idle", 0.0)
 			else:
 				z["pos"] = (z["pos"] as Vector2) + wv.normalized() * ws
