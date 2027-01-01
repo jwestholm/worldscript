@@ -545,6 +545,25 @@ static func _cockpit(st: SurfaceTool, mt: SurfaceTool, gl: SurfaceTool, gs: Surf
 		for k: int in 4:
 			_b(st, Vector3(0.915 * s, 0.11, -2.62 + k * 0.03), Vector3(0.02, 0.025, 0.03), YEL if k % 2 == 0 else BELT)
 		_b(st, Vector3(0.915 * s, -0.2, -2.2), Vector3(0.02, 0.22, 0.32), Color(0.14, 0.15, 0.11)) # kartfickan
+	# kartlamporna: svanhalsar på väggen bakom piloterna, dämpat röda
+	for s: float in [-1.0, 1.0]:
+		var base := Vector3(0.9 * s, 0.42, -1.78)
+		var pts := [base, base + Vector3(-0.03 * s, 0.08, -0.02), base + Vector3(-0.08 * s, 0.13, -0.06), base + Vector3(-0.14 * s, 0.13, -0.1)]
+		_b(st, base, Vector3(0.04, 0.05, 0.03), Color(0.08, 0.08, 0.08))
+		for k: int in 3:
+			_cyl(mt, pts[k], pts[k + 1], 0.007, DARK, 6)
+		var head: Vector3 = pts[3]
+		_cyl(st, head, head + Vector3(-0.03 * s, -0.03, -0.02), 0.018, Color(0.07, 0.07, 0.07), 8)
+		Geo.quad(gl, head + Vector3(-0.032 * s, -0.034, -0.022), Vector3(0.014, 0, 0), Vector3(0, 0, 0.014), Color(0.6, 0.08, 0.05))
+	# kartfacket mellan stolarna bakom mittkonsolen: kartor i rulle och vikta, en termos, en ficklampa
+	_b(st, Vector3(0, CF + 0.12, -1.86), Vector3(0.26, 0.24, 0.3), Color(0.1, 0.1, 0.1))
+	_b(st, Vector3(0, CF + 0.245, -1.86), Vector3(0.22, 0.01, 0.26), Color(0.03, 0.03, 0.03))
+	for k: int in 3:
+		var mx := -0.06 + k * 0.05
+		_b(st, Vector3(mx, CF + 0.29, -1.9 + k * 0.025), Vector3(0.012, 0.12, 0.18), [Color(0.75, 0.72, 0.6), Color(0.62, 0.7, 0.62), Color(0.78, 0.76, 0.7)][k], Basis(Vector3(0, 0, 1), 0.12 * (k - 1)))
+	_cyl(st, Vector3(0.08, CF + 0.24, -1.78), Vector3(0.1, CF + 0.42, -1.8), 0.02, Color(0.72, 0.7, 0.62), 8) # kartrulle
+	_cyl(st, Vector3(-0.085, CF + 0.24, -1.78), Vector3(-0.085, CF + 0.5, -1.78), 0.035, Color(0.14, 0.22, 0.16), 10) # termosen
+	_cyl(st, Vector3(-0.085, CF + 0.5, -1.78), Vector3(-0.085, CF + 0.54, -1.78), 0.03, Color(0.08, 0.08, 0.08), 10)
 	_b(st, Vector3(0.0, 0.8, -3.24), Vector3(0.07, 0.06, 0.06), Color(0.05, 0.05, 0.05))
 	Geo.quad(gl, Vector3(0.0, 0.8, -3.209), Vector3(0.022, 0, 0), Vector3(0, 0.018, 0), Color(0.35, 0.33, 0.25))
 
