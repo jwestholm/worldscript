@@ -864,8 +864,11 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	# glaset i ett fönster sitter i byggnadens skal men går sönder som glas (en egen spegelyta per fönster)
 	var wall_glass := shell and _is_wall_glass(mi)
 	var structural := shell and not wall_glass
-	var comps: Array = [F.soup()] if structural else _comps(mi, si)
-	var ci := 0 if structural else _comp_at(comps, local)
+	# en skinnad mesh (en figur med skelett): träffytan är vilopositionen, inte den som syns. Den delas inte upp i
+	# komponenter (en kropp tog 270 ms, 1/1) och går inte sönder; kulan stannar i den
+	var skinned := not structural and mi.skin != null
+	var comps: Array = [F.soup()] if structural else ([] if skinned else _comps(mi, si))
+	var ci := 0 if structural else (-1 if skinned else _comp_at(comps, local))
 	if structural:
 		var whole := F.soup()
 		whole["v"] = PackedVector3Array([local - Vector3.ONE * 5.0, local + Vector3.ONE * 5.0, local])
