@@ -1,0 +1,16 @@
+{
+ "catalog": 1,
+ "id": "vent_grate",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Ventilationsgaller i stål, ca 0,6 × 0,4 m, snett i en kvarvarande skruv. Placeras med y_off runt 1,9 m. Andra skottet lossar gallret.",
+ "tags": ["wall", "vent", "metal", "breakable"],
+ "footprint_m": [0.67, 0.08],
+ "height_m": 0.52,
+ "break": {
+  "name": "Ventilationsgaller", "material": "metal", "anchor": "fixed",
+  "hang": {"node": "Grate", "shot_release": true, "strength": 2, "swing": false,
+   "mass_kg": 4, "kick": 0.7}
+ }
+}

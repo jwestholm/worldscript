@@ -77,7 +77,7 @@ def world():
     by_room = {
         "p3": [lamp("p3", 10, 8), lamp("p3", 22, 8), lamp("p3", 10, 20), lamp("p3", 22, 20)]
               + [car("p3", *c) for c in CARS_P3]
-              # vägbommen vid uppfartens fot (väg 15a: skjut den) och ventilationsgallret (15b) i trapphuset
+              # vägbommen vid uppfartens fot (väg 15a: skjut den)
               + [{"kind": "boom_barrier", "at": rel("p3", 30.6, 23.0), "rot_deg": 0, "data": {"length_m": 4.2}}],
         "trh": [lamp("trh", 3.5, 4, 1)],
         "tak": [car("tak", *c) for c in CARS_TAK],
@@ -89,6 +89,9 @@ def world():
         extra_layers = D.layers() if hasattr(D, "layers") else []
     except ImportError:
         extra_layers = []
+    # Gallret hänger framför trapphusdörren på däckets sida (väg 15b).
+    by_room.setdefault("p3_v", []).append(
+        {"kind": "vent_grate", "at": rel("p3_v", 4.3, 8.25), "place": "wall", "data": {"y_off": 1.9}})
     rooms = [{"id": rid, "floor": fl, "rect": r, "type": "corridor", "scheme": "kaj", "decay": 0.5, "name": nm,
               "windows": "none", "ceiling": ce} for rid, r, nm, fl, ce in ROOMS]
     doors = [{"floor": fl, "at": list(at), "w": w, "type": ty, "state": st} for at, w, ty, st, fl in DOORS]
@@ -213,9 +216,9 @@ def branches6():
             {"encounter": [Z((30.6, 7.0), (30.6, 20), [(30.6, 14.0)], "kund", time_s=9, y=TY)]},
             {"go": P([(30.6, 21.0), (30.6, 6.0), (30.0, 3.0), (26.0, 3.6), (16.0, 12.0)]), "mps": 0.9, "look": W(*PAD)},
         ],
-        "trapphuset": [  # dörren i trapphuset: gallret har fallit och kilat fast den
+        "trapphuset": [  # gallret hänger i en skruv framför trapphusdörren
             {"go": P([(16.0, 22.5), (11.5, 15.5), (5.6, 10.0)]), "look": W(5.8, 7.0)},
-            {"block": {"at": W(4.3, 8.0), "r": 1.0, "kinds": ["-"], "ray_r": 0.4, "hits": 2, "y": 1.9, "hint_s": 7,
+            {"block": {"at": W(4.3, 8.25), "r": 1.0, "kinds": ["vent_grate"], "ray_r": 0.4, "hits": 2, "y": 1.9, "hint_s": 7,
                        "hint": T("LENA: Gallret, det hänger i en skruv. Skjut det!", "b6_lena_gallret", 2.6)}},
             {"door_open": W(4.5, 8.0), "s": 1.4, "deg": 95},
             {"go": P([(5.6, 10.0), (4.95, 8.4), (4.95, 6.8), (4.95, 2.0), (3.5, 1.2), (2.05, 2.0), (2.05, 7.2), (2.6, 9.6),

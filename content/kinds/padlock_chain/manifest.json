@@ -1,0 +1,16 @@
+{
+ "catalog": 1,
+ "id": "padlock_chain",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Grov stålkedja runt två fästöglor med ett stort mässingslås. Placeras med y_off i midjehöjd. Ett skott i låset eller kedjan slår upp bygeln så att båda faller.",
+ "tags": ["door", "wall", "metal", "breakable"],
+ "footprint_m": [0.6, 0.18],
+ "height_m": 0.43,
+ "break": {
+  "name": "Kedja med hänglås", "material": "metal", "anchor": "fixed",
+  "hang": {"node": "LockAndChain", "shape_node": "Lock", "shot_release": true, "strength": 1, "swing": false,
+   "mass_kg": 6, "kick": 0.7, "torn": ["metal_latch"]}
+ }
+}
