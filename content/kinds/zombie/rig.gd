@@ -604,7 +604,7 @@ func _clip_pose(delta: float, cw: float) -> void:
 		pose["head"] = (pose["head"] as Quaternion) * Quaternion(Vector3.RIGHT, -0.35 * inhale - 0.8 * yell + shake) \
 			* Quaternion(Vector3.FORWARD, shake * 0.6)
 		_roar_jaw = maxf(0.2 * inhale, 0.5 * yell)
-		var aw := maxf(inhale * 0.4, yell)
+		var aw := 1.0 - (1.0 - inhale * 0.4) * (1.0 - yell) # (1/1: maxf gav ett knyck där de möttes)
 		for sd: Array in [["l", 1.0], ["r", -1.0]]:
 			var sg := float(sd[1])
 			var nm := String(sd[0])
