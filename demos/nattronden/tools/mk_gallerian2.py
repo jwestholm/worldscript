@@ -241,6 +241,8 @@ def steps4():
         {"go": P([(62.5, 5.0), (64.5, 3.0)]), "look": W(72, 2)},
         {"scare": "knock", "at": W(72.5, -4.0), "y": 1.0, "times": [0.0, 0.4]},
         {"encounter": [Z((73.0, -4.5), (66, 3), [(71.0, -2.0), (68.5, 1.0)], "kund", time_s=8, target="lena")]},
+        # pinget bakom oss: apotekets skjutdörr (batteri) går upp igen, något kom efter (zombien öppnar den själv)
+        {"encounter": [Z((51.0, 12.5), (64.5, 3), [(53.0, 10.0), (57.0, 8.0), (59.8, 8.0), (62.4, 5.4)], "kund", time_s=11)]},
         {"companion": {"id": "lena", "mode": "follow", "gap": 1.5}},
         {"choose": {"left": {"label": "Matbutiken", "branch": "mat"}, "right": {"label": "Varumottagningen", "branch": "varu"},
                     "voice": "b4_lena_val2", "text": "LENA: Vänster, genom matbutiken. Höger, varumottagningen."}},

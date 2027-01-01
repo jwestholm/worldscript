@@ -3304,7 +3304,8 @@ func _run_steps(delta: float) -> void:
 	_eyes_t = _eyes_t + delta if eyes else 0.0
 	var moving := s.has("go") or s.has("turn")
 	var stop := moving and eyes and _eyes_t < 6.0
-	if not th.is_empty() and not eyes and (moving or s.has("wait") or (s.has("encounter") and String(th.get("victim", "player")) != "player")):
+	if not th.is_empty() and not eyes and (moving or s.has("wait") or (s.has("encounter") and (String(th.get("victim", "player")) != "player" \
+			or bool(th.get("enc", false)) or (th["pos"] as Vector2).distance_to(_sp) < 6.0))):
 		# anfaller den utanför bild (bakifrån): man vänder sig bara tills den syns i bildkanten, inte mot den;
 		# vridningen tar fart och bromsar in mjukt
 		var tp: Vector2 = th["pos"]
@@ -3434,6 +3435,7 @@ func _run_steps(delta: float) -> void:
 			for zd: Dictionary in s["encounter"]:
 				if _by_id.has(String(zd.get("id", ""))):
 					_queue.append(_by_id[String(zd["id"])])
+					(_by_id[String(zd["id"])] as Dictionary)["enc"] = true # (mötets egen: kameran vänder sig mot den)
 			if bool(s.get("all", false)):
 				# alla på en gång (en stormning genom fönstren), var och en med sin "delay"
 				for z: Dictionary in _queue:
@@ -3516,7 +3518,9 @@ func _threat() -> Dictionary:
 	for z: Dictionary in zombies:
 		# (bana 4-6) en som går på Lena, Emma eller mamman är också ett hot: man vänder sig mot den
 		var on_co := String(z.get("victim", "player")) != "player" and String(z["state"]) in ["walk", "crawl", "cgrab"]
-		if _alive(z) and (bool(z.get("chase", false)) or on_co) and String(z["state"]) in ACTIVE:
+		# (1/1) en mötets zombie som kommer bakifrån nära: annars greps man utan att kameran vände sig
+		var close := String(z["state"]) in ["walk", "crawl"] and (bool(z.get("enc", false)) or (z["pos"] as Vector2).distance_to(_sp) < 6.0)
+		if _alive(z) and (bool(z.get("chase", false)) or on_co or close) and String(z["state"]) in ACTIVE:
 			if best.is_empty() or (z["pos"] as Vector2).distance_to(_sp) < (best["pos"] as Vector2).distance_to(_sp):
 				best = z
 	return best
