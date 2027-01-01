@@ -249,6 +249,8 @@ func _lives0() -> int:
 	var k := ua.find("--nr-lives")
 	if k >= 0 and k + 1 < ua.size():
 		return maxi(1, int(ua[k + 1]))
+	if OS.has_environment("NR_LIVES"):
+		return maxi(1, int(OS.get_environment("NR_LIVES")))
 	return int(data.get("lives", 3))
 
 

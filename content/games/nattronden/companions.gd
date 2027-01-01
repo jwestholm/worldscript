@@ -13,7 +13,8 @@ extends RefCounted
 ## Skott på en medföljare: hon reagerar (en gång per sort: träff, en till), spelet går vidare (som piloten).
 
 const Hunter = preload("res://content/kinds/hunter/kind.gd")
-const GRAB_S := 4.0
+const GRAB_S := 8.0          # (1/1 kväll: 4 s räckte inte på skjutbanan)
+const LIVES := 3             # grepp hon tål: de två första sliter hon sig loss när tiden går ut
 const SPEED := 1.9
 ## Utseenden: väktaruniformen, Emmas jacka, mammans rock
 const LOOKS := {
@@ -153,7 +154,18 @@ func process(delta: float) -> void:
 				c["grab_t"] = float(c["grab_t"]) - delta
 				rig.call("set_anim", "cower", 0.0)
 				if float(c["grab_t"]) <= 0.0:
-					_die(c, gz)
+					c["lost"] = int(c.get("lost", 0)) + 1
+					if int(c["lost"]) < LIVES:
+						# hon sliter sig loss (en gång mindre kvar); zombien går på skytten
+						c["grab_z"] = {}
+						gz["state"] = "walk"
+						gz["victim"] = "player"
+						gz["chase"] = true
+						gz["path"] = [g._sp]
+						g._log("COMPANION %s tore free (%d/%d)" % [c["id"], int(c["lost"]), LIVES])
+						_say(c, "saved")
+					else:
+						_die(c, gz)
 				continue
 		var want := _want(c) if String(c["mode"]) == "stay" else _clear_of_view(_want(c))
 		var to := want - (c["pos"] as Vector2)
@@ -294,6 +306,8 @@ func ray(o: Vector3, d: Vector3, best_t: float) -> float:
 	for c: Dictionary in list:
 		if not bool(c["alive"]):
 			continue
+		if not (c["grab_z"] as Dictionary).is_empty():
+			continue   # (1/1 kväll) fasthållen: kulan går till zombien som håller henne, inte till henne
 		var rig: Node3D = c["node"]
 		if not rig.has_method("hit_segments"):
 			continue
