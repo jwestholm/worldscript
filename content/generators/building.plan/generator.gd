@@ -115,6 +115,9 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 	for d in p["doors"]:
 		doors.append({"floor": d["floor"], "at": Vector2(float(d["at"][0]), float(d["at"][1])), "w": float(d.get("w", 0.9)),
 			"type": d.get("type", "plain"), "state": d.get("state", "ajar"), "ext": false})
+		if d.get("type") == "sliding":
+			doors[-1]["state"] = d.get("state", "shut")
+			doors[-1]["state_open"] = d.get("state_open", 0.0)
 		if d.has("opens"):
 			doors[-1]["opens"] = String(d["opens"])
 		if d.has("locked"):
@@ -128,6 +131,9 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 		var ground_floor: String = en.get("floor", _floor_at(floors, order, 0.0))
 		doors.append({"floor": ground_floor, "at": Vector2(float(en["at"][0]), float(en["at"][1])), "w": float(en.get("w", 1.6)),
 			"type": en.get("type", "double"), "state": en.get("state", "open"), "ext": true, "side": en.get("side", "+z")})
+		if en.get("type") == "sliding":
+			doors[-1]["state"] = en.get("state", "shut")
+			doors[-1]["state_open"] = en.get("state_open", 0.0)
 		if en.has("porch"):
 			doors[-1]["porch"] = en["porch"]
 	# väggar per våning
@@ -276,6 +282,23 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 		if d4["type"] == "none":
 			continue
 		var state: String = d4["state"]
+		var hz4: bool = d4.get("horizontal", true)
+		var ang := 0.0 if hz4 else PI * 0.5
+		var did := "door%d" % i
+		var at4: Vector2 = d4["at"]
+		if d4["type"] == "sliding":
+			var wall_t: float = d4.get("wall_t", p["ext_t"] if d4["ext"] else p["wall_t"])
+			var opened := clampf(float(d4["state_open"]), 0.0, 1.0) if state == "dead" else float({"open": 1.0, "ajar": 0.5, "stuck_half": 0.5}.get(state, 0.0))
+			var data := {"type": "sliding", "w": d4["w"], "wall_t": wall_t, "state": state, "state_open": opened}
+			out.append(Layout.entity(did, p["door_kind"], 1, at4.x, d4["y"], at4.y, ang, 1.0, data))
+			if state != "gone":
+				var width: float = d4["w"]
+				var y: float = d4["y"]
+				st.add_sliding_door({"id": "%s/%s" % [lid, did], "at": at4,
+					"axis": Vector2(cos(ang), -sin(ang)), "offset": Structure.sliding_leaf_z(wall_t),
+					"w": width, "y0": y, "y1": y + (2.3 if width > 1.2 else 2.1),
+					"open": opened, "fixed": state in ["dead", "stuck_half"]})
+			continue
 		# slitage: bortplockade, nedfallna och hängande dörrar (inte ytterdörrar eller låsta)
 		if not d4["ext"] and state != "closed" and not d4.has("state_fixed"):
 			var u := rng.f(5, i)
@@ -285,8 +308,6 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 				if u < acc:
 					state = k
 					break
-		var hz4: bool = d4.get("horizontal", true)
-		var ang := 0.0 if hz4 else PI * 0.5
 		var swing: float = {"open": 92.0 + 8.0 * rng.f(1, i), "ajar": 25.0 + 50.0 * rng.f(1, i), "closed": 0.0, "shut": 0.0, "hanging": 55.0 + 30.0 * rng.f(1, i),
 			"fallen": 0.0, "gone": 0.0}.get(state, 30.0)
 		var side := 1.0 if rng.f(2, i) < 0.5 else -1.0
@@ -315,8 +336,6 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 		var wall_t: float = float(p["ext_t"]) if d4["ext"] else float(p["wall_t"])
 		var data := {"w": d4["w"], "type": d4["type"], "swing_deg": snappedf(swing * side, 0.1), "wall_t": wall_t, "state": state,
 			"paint": paint, "wear": snappedf(rng.f(7, i) * float(p.get("door_wear_scale", 1.0)), 0.01), "style": String(p.get("door_style", ""))}
-		var did := "door%d" % i
-		var at4: Vector2 = d4["at"]
 		if d4.has("locked"):
 			var lk: Dictionary = d4["locked"]
 			# sidan man står på: korridoren (annars +z)
@@ -434,6 +453,8 @@ func _walls_for_floor(p: Dictionary, f: Dictionary, rooms: Array, doors: Array, 
 					if on and along > s0 - 0.01 and along < s1 + 0.01:
 						d["horizontal"] = hz
 						d["at"] = Vector2(dat.x, c) if hz else Vector2(c, dat.y)
+						if d["type"] == "sliding":
+							d["wall_t"] = t
 						ops.append({"s0": along - d["w"] * 0.5, "s1": along + d["w"] * 0.5, "y0": y0, "y1": y0 + (2.3 if d["w"] > 1.2 else 2.1), "kind": "door"})
 				if ext:
 					var room: Dictionary = rb if ra.is_empty() else ra

@@ -21,11 +21,12 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var v := clampi(int(e.get("variant", 0)), 0, 2)
 	var w := snappedf(clampf(float(p.get("w", 3.0)), 1.2, 8.0), 0.05)
 	var root: Node3D = HauntNode.new()
-	var mi := MeshInstance3D.new()
-	mi.position.z = ZW
-	mi.mesh = style.cached("shop_front:%d:%.2f" % [v, w], func() -> ArrayMesh: return _build(v, w, style))
-	root.add_child(mi)
-	mi.set_instance_shader_parameter("seed", float(absi(hash(String(e.get("id", "")))) % 1000) * 0.37)
+	if not p.get("sign_only", false):
+		var mi := MeshInstance3D.new()
+		mi.position.z = ZW
+		mi.mesh = style.cached("shop_front:%d:%.2f" % [v, w], func() -> ArrayMesh: return _build(v, w, style))
+		root.add_child(mi)
+		mi.set_instance_shader_parameter("seed", float(absi(hash(String(e.get("id", "")))) % 1000) * 0.37)
 	var text := String(p.get("sign", ""))
 	if text != "":
 		var col: Array = p.get("color", [0.8, 0.2, 0.15])

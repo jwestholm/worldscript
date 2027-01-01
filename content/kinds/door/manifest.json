@@ -4,8 +4,9 @@
  "type": "kind",
  "script": "kind.gd",
  "render": "node",
+ "variants": 2,
  "editable": false,
- "summary": "Dörr i en byggnad: karm och dörrblad (plain med speglar, cell med titthål och matlucka, double med glas). Tillstånd open, ajar, closed, hanging (i ett gångjärn), fallen (på golvet), gone. Bladen rör sig när man går emot dem.",
+ "summary": "Dörr i en byggnad: plain med speglar, cell med titthål och matlucka, double med glas, sliding med två automatiska glasblad. Skjutdörren har också lägena dead och stuck_half.",
  "tags": [
   "door",
   "interior",
@@ -52,6 +53,13 @@
    "type": "string",
    "default": "open"
   },
+  "state_open": {
+   "type": "num",
+   "min": 0,
+   "max": 1,
+   "default": 0,
+   "doc": "öppningsgrad för en strömlös skjutdörr (state: dead)"
+  },
   "wear": {
    "type": "num",
    "min": 0,
@@ -83,5 +91,6 @@
    "doc": "tomt = institution; home = spegeldörr med tre fyllningar och mässingsbeslag"
   }
  },
- "wall_fit": false
+ "wall_fit": false,
+ "break": {"by_variant": {"1": {"anchor": "fixed"}}}
 }

@@ -2924,6 +2924,7 @@ func _kill(z: Dictionary, zone: String, d: Vector3) -> void:
 	_cue_done["first_charge"] = true
 	_cue("first_kill")
 	var rig: Node3D = z["node"]
+	rig.remove_from_group("sliding_door_activators")
 	var was_crawl := String(z["state"]) in ["crawl", "trip"]
 	z["state"] = "down"
 	z["down_at"] = _clock
@@ -4711,6 +4712,7 @@ func _spawn(zd: Dictionary) -> Dictionary:
 	var params: Dictionary = zd.get("params", {}).duplicate()
 	params["role"] = String(zd.get("role", params.get("role", "personal")))
 	var rig: Node3D = _kind.call("node", {"id": "zombie/%d" % zombies.size()}, params, main.get("style"), main.get("ctx"))
+	rig.add_to_group("sliding_door_activators")
 	_root.add_child(rig)
 	var face := _v2(zd["face"]) if zd.has("face") else at + Vector2(sin(float(hash(str(zd)) % 628) * 0.01), cos(float(hash(str(zd)) % 628) * 0.01))
 	var start := String(zd.get("start", "stand"))

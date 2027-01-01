@@ -75,6 +75,21 @@ static func render(recipe: String, p: Dictionary, seed_value: int) -> PackedFloa
 	return x
 
 
+## Dörrklocka: två avklingande elektroniska toner med mjuk attack och en svag överton.
+static func door_chime() -> AudioStreamWAV:
+	var x := _buf(0.64)
+	for note in 2:
+		var start := int(float(note) * 0.23 * SR)
+		var hz := 1040.0 if note == 0 else 780.0
+		var duration := 0.32 if note == 0 else 0.41
+		for i in int(duration * SR):
+			var t := float(i) / SR
+			var phase := TAU * hz * t
+			var env := smoothstep(0.0, 0.005, t) * exp(-t / 0.105) * (1.0 - smoothstep(duration - 0.06, duration, t))
+			x[start + i] += (sin(phase) + sin(phase * 2.0) * 0.16) * env * 0.68
+	return to_wav(x, false)
+
+
 static func to_wav(x: PackedFloat32Array, loop: bool) -> AudioStreamWAV:
 	var data := PackedByteArray()
 	data.resize(x.size() * 2)

@@ -778,7 +778,80 @@ func _init() -> void:
 
 	# Träffprovet och Tween-testet behöver en aktiv scen och körs efter _init().
 	_test_building_ramp.call_deferred(cat, st_day)
+	_test_sliding_door.call_deferred(cat, st_day)
 	_test_interaction.call_deferred(ds_st)
+
+
+func _test_sliding_door(cat: Catalog, style: Object) -> void:
+	var generator: Object = cat.instance("building.plan")
+	var params := Schema.with_defaults({
+		"origin": [30, 30], "plinth_m": 0.3,
+		"floors": [{"id": "g", "y": 0.0, "h": 3.2}],
+		"rooms": [{"id": "a", "floor": "g", "rect": [0, 0, 6, 16]},
+			{"id": "b", "floor": "g", "rect": [6, 0, 12, 16]}],
+		"doors": [
+			{"floor": "g", "at": [6, 3], "type": "sliding", "w": 1.6},
+			{"floor": "g", "at": [6, 8], "type": "sliding", "w": 1.6, "state": "dead", "state_open": 0.75},
+			{"floor": "g", "at": [6, 13], "type": "sliding", "w": 1.6, "state": "stuck_half"}],
+	}, cat.get_entry("building.plan")["params"])
+	var ctx := preload("res://engine/world/world_context.gd").new()
+	var entities: Array = generator.run(ctx, params, preload("res://engine/core/rng.gd").new(1), "butik")
+	var st := ctx.structure
+	_ok(st.sliding_doors.size() == 3 and entities.size() == 4, "byggplanen skapar tre skjutdörrar")
+	if st.sliding_doors.size() != 3 or entities.size() != 4:
+		return
+	var world := Node3D.new()
+	root.add_child(world)
+	for e: Dictionary in entities:
+		var kind: String = e["kind"]
+		var look := Schema.with_defaults(e["data"], cat.get_entry(kind)["params"])
+		world.add_child(SceneBuilder._make_node(cat.instance(kind), e, look, style, ctx))
+	var door := world.get_node("door0")
+	var left := door.get_node("Slide0") as MeshInstance3D
+	var right := door.get_node("Slide1") as MeshInstance3D
+	_ok(is_equal_approx(left.position.x, -0.4) and is_equal_approx(right.position.x, 0.4)
+		and is_equal_approx(float(world.get_node("door1/Slide1").position.x), 1.0)
+		and is_equal_approx(float(world.get_node("door2/Slide1").position.x), 0.8),
+		"två blad i öppningen och rätt bladlägen för dead och stuck_half")
+	var a: Dictionary = st.sliding_doors[0]
+	var near := PackedVector3Array([Vector3(33.6, float(a["y0"]) + 1.65, 33)])
+	var away := PackedVector3Array([Vector3(33.4, near[0].y, 33), Vector3(36, near[0].y + 3.2, 33)])
+	var threshold := Vector2(36.13, 33)
+	_ok(st.step_sliding_doors(0.1, away).is_empty() and a["open"] == 0.0
+		and st.push_doors(threshold, a["y0"], 0.25, 0.1) != threshold,
+		"stängda blad blockerar passage och reagerar bara inom räckvidd på våningen")
+	var started := st.step_sliding_doors(0.1, near)
+	var departed := st.step_sliding_doors(0.1, away)
+	var returned := st.step_sliding_doors(0.3, near)
+	_ok(started.size() == 1 and departed.is_empty() and returned.is_empty() and a["open"] == 1.0
+		and st.push_doors(threshold, a["y0"], 0.25, 0.1) == threshold,
+		"blad öppnas av en närliggande punkt, med ett pling per öppning och fri passage")
+	st.step_sliding_doors(1.9, away)
+	_ok(a["open"] == 1.0, "skjutdörren väntar innan den stängs")
+	st.step_sliding_doors(0.3, away)
+	_ok(a["open"] > 0.0 and a["open"] < 1.0 and st.step_sliding_doors(0.1, near).size() == 1,
+		"skjutdörren vänder och plingar när någon närmar sig under stängning")
+	st.step_sliding_doors(3.0, away)
+	_ok(a["open"] == 0.0, "skjutdörren stängs efter att punkten lämnar")
+	var at_fixed := PackedVector3Array([Vector3(36, a["y0"], 38), Vector3(36, a["y0"], 43)])
+	_ok(st.step_sliding_doors(1.0, at_fixed).is_empty()
+		and st.sliding_doors[1]["open"] == 0.75 and st.sliding_doors[2]["open"] == 0.5,
+		"dead och stuck_half står still och plingar inte trots närvaro")
+	var damage := preload("res://engine/damage/breakables.gd").new()
+	world.add_child(damage)
+	damage.setup(ctx, world, null)
+	var hit := damage.shoot(left.global_position + Vector3(-2, 1.25, 0), Vector3.RIGHT, {"penetration": 0})
+	_ok(hit.get("material") == "glass" and hit.get("broke", false), "skott genom öppningen krossar glasbladets ruta")
+	for job: Dictionary in damage._jobs:
+		damage._job_done(job, true)
+	damage._jobs_tick()
+	_ok(left.mesh.get_faces().size() < right.mesh.get_faces().size()
+		and damage.break_of(entities[1]).get("anchor") == "fixed",
+		"den träffade rutan försvinner ur bladet, det andra bladet och infästningen sitter kvar")
+	var chime := Synth.door_chime()
+	_ok(is_equal_approx(chime.get_length(), 0.64) and chime.data == Synth.door_chime().data,
+		"dörrklockan syntetiseras likadant varje gång")
+	world.free()
 
 
 func _test_building_ramp(cat: Catalog, style: Object) -> void:

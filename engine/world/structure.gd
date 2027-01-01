@@ -11,6 +11,7 @@ var walks: Array = []      # {"rect": Rect2, "y0", "y1", "axis": "" | "x" | "z",
 var holes: Array = []      # Rect2: terrängen ritas inte och är inte gångbar här
 var rooms: Array = []      # {"id", "rect": Rect2, "y", "h", "type", "floor_mat", "owner", ...}
 var doors: Array = []      # rörliga dörrblad: {"id", "hinge", "u" (stängd riktning), "n" (öppningssida), "w", "y0", "y1", "theta", "min", "max", "vel", "fixed"}
+var sliding_doors: Array[Dictionary] = [] # varje post styr båda bladen i en öppning
 var buildings := {}        # lager-id -> upplöst byggnad (väggbitar, öppningar, golv, tak) för presentationen
 var ceilings := {}         # nyckel -> {"rect": Rect2, "y0": golv, "y1": högsta tak, "at": Callable(x, z) -> takytans höjd}
                            # (presentationen ritar taken och lägger in sin form här; ceiling_at frågar)
@@ -299,6 +300,56 @@ func add_door(d: Dictionary) -> void:
 	doors.append(d)
 
 
+func add_sliding_door(d: Dictionary) -> void:
+	d["hold"] = 2.0 if float(d["open"]) == 1.0 else 0.0
+	sliding_doors.append(d)
+	_nav_cache.clear()
+
+
+## Bladens mitt i dörrens lokala koordinater. De löper längs väggens utsida.
+static func sliding_leaf_x(width: float, opened: float, leaf: int) -> float:
+	return (-1.0 if leaf == 0 else 1.0) * width * (0.25 + 0.5 * opened)
+
+
+static func sliding_leaf_z(wall_t: float) -> float:
+	return wall_t * 0.5 + 0.035
+
+
+## Uppdaterar avkänningen från kamerans och aktörernas världspunkter.
+## Returnerar läget för varje dörr som börjar öppnas denna bild.
+func step_sliding_doors(dt: float, points: PackedVector3Array) -> Array[Vector3]:
+	var opening: Array[Vector3] = []
+	for d in sliding_doors:
+		if d["fixed"]:
+			continue
+		var at: Vector2 = d["at"]
+		var y0: float = d["y0"]
+		var y1: float = d["y1"]
+		var near := false
+		for p in points:
+			if p.y >= y0 - 0.3 and p.y <= y1 + 0.2 and at.distance_squared_to(Vector2(p.x, p.z)) <= 2.5 * 2.5:
+				near = true
+				break
+		var opened: float = d["open"]
+		if near and float(d["hold"]) <= 0.0 and opened < 1.0:
+			opening.append(Vector3(at.x, y1 + 0.08, at.y))
+		d["hold"] = 2.0 if near else maxf(0.0, float(d["hold"]) - dt)
+		var target := 1.0 if float(d["hold"]) > 0.0 else 0.0
+		d["open"] = move_toward(opened, target, dt * (2.5 if target > opened else 1.6))
+	return opening
+
+
+## Närmaste punkt på något av de två bladen (i markplanet).
+static func _sliding_leaf_point(d: Dictionary, p: Vector2) -> Vector2:
+	var axis: Vector2 = d["axis"]
+	var width: float = d["w"]
+	var normal := Vector2(-axis.y, axis.x)
+	var center: Vector2 = d["at"] + normal * float(d["offset"])
+	var x := (p - center).dot(axis)
+	var leaf_x := sliding_leaf_x(width, float(d["open"]), 0 if x < 0.0 else 1)
+	return center + axis * clampf(x, leaf_x - width * 0.25, leaf_x + width * 0.25)
+
+
 static func leaf_dir(d: Dictionary) -> Vector2:
 	var th: float = d["theta"]
 	return (d["u"] as Vector2) * cos(th) + (d["n"] as Vector2) * sin(th)
@@ -360,6 +411,17 @@ func push_doors(p: Vector2, y: float, r: float, dt: float, block := true) -> Vec
 		if dd < r:
 			var away := (p - q).normalized() if dd > 1e-4 else Vector2(-l.y, l.x)
 			p = q + away * r
+	if block:
+		for d in sliding_doors:
+			if y + 1.6 < float(d["y0"]) or y > float(d["y1"]):
+				continue
+			var q := _sliding_leaf_point(d, p)
+			var dd := p.distance_to(q)
+			var limit := r + 0.022
+			if dd < limit:
+				var axis: Vector2 = d["axis"]
+				var away := (p - q) / dd if dd > 1e-4 else Vector2(-axis.y, axis.x)
+				p = q + away * limit
 	return p
 
 
@@ -442,6 +504,10 @@ func _fixed_leaf_near(p: Vector2, y: float, r: float) -> bool:
 		var q := Geometry2D.get_closest_point_to_segment(p, h, h + leaf_dir(d) * float(d["w"]))
 		if p.distance_to(q) < r:
 			return true
+	for d in sliding_doors:
+		if d["fixed"] and y + 1.6 >= float(d["y0"]) and y <= float(d["y1"]):
+			if p.distance_to(_sliding_leaf_point(d, p)) < r + 0.022:
+				return true
 	return false
 
 

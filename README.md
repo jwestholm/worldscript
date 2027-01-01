@@ -94,6 +94,22 @@ godot4 --headless --path . -- --catalog /tmp/catalog.json
 
 Senare lager undviker tidigare lagers reserverade ytor: skogen växer inte på stigen, på gården eller runt tornet. Om du tar bort ett lager påverkas inte de andra lagrens slump.
 
+### Automatiska skjutdörrar
+
+Lägg till exempel `{"floor":"g","at":[58,8],"w":1.6,"type":"sliding","state":"shut"}` i
+`building.plan` under `doors`. Varje blad behöver plats längs väggen motsvarande halva
+öppningens bredd. Dörren känner av kameran och synliga aktörer inom 2,5 m på samma
+våning och börjar stängas efter två sekunder utan någon i närheten. Spel som skapar
+egna figurer kan lägga deras `Node3D` i gruppen `sliding_door_activators`.
+
+`state: "dead"` håller dörren strömlös och tyst vid `state_open` (0 är stängt, 1
+helt öppet). `state: "stuck_half"` håller dörren halvöppen.
+
+Spelskript kan anropa `main.audio.play_door_chime(at)` med en världsposition
+(`Vector3`). För ett pling två meter bakom spelaren kan spelet exempelvis använda
+`main.cam.global_position + main.cam.global_transform.basis.z * 2.0`.
+Metoden tar även en valfri volym i dB och fungerar i världar utan ljudlandskap.
+
 ## Exportera (fristående, offline)
 
 Kräver exportmallarna för 4.6.3 i `~/.local/share/godot/export_templates/4.6.3.stable/`.

@@ -10,6 +10,7 @@ const WorldBuilder = preload("res://engine/pipeline/world_builder.gd")
 const Style = preload("res://engine/presentation/style.gd")
 const SceneBuilder = preload("res://engine/presentation/scene_builder.gd")
 const WallCheck = preload("res://engine/presentation/wall_check.gd")
+const Structure = preload("res://engine/world/structure.gd")
 const Atmosphere = preload("res://engine/presentation/atmosphere.gd")
 const Prof = preload("res://engine/core/prof.gd")
 const ActorSystem = preload("res://engine/actors/actor_system.gd")
@@ -777,9 +778,9 @@ func eye_height() -> float:
 	return float(demo.get("player", {}).get("eye_m", 1.65))
 
 
-## Dörrbladen: kameran (även på tur) knuffar dem, de svänger vidare och knarrar.
+## Gångjärnsdörrar svänger vidare efter en knuff. Skjutdörrar känner av kameran och aktörerna.
 func _doors_step(dt: float) -> void:
-	if ctx.get("structure") == null or ctx.structure.doors.is_empty():
+	if ctx.get("structure") == null:
 		return
 	ctx.structure.step_doors(dt)
 	audio.doors_tick(ctx.structure.doors, dt)
@@ -793,6 +794,28 @@ func _doors_step(dt: float) -> void:
 		var hn: Node3D = door_nodes.get(d["id"])
 		if hn:
 			hn.rotation.y = float(d["rot_sign"]) * th
+	if ctx.structure.sliding_doors.is_empty():
+		return
+	var points := PackedVector3Array([cam.global_position])
+	for actor in actors.actors.values():
+		var n: Node3D = actor.node
+		if is_instance_valid(n) and n.is_visible_in_tree():
+			points.append(n.global_position)
+	for n in get_tree().get_nodes_in_group("sliding_door_activators"):
+		if n is Node3D and n.is_visible_in_tree() and not n.is_queued_for_deletion():
+			points.append(n.global_position)
+	for at: Vector3 in ctx.structure.step_sliding_doors(dt, points):
+		audio.play_door_chime(at)
+	for d: Dictionary in ctx.structure.sliding_doors:
+		var door := world_root.get_node_or_null("Objects/" + String(d["id"]).replace("/", "_").replace(":", "_"))
+		if door == null:
+			continue # en uppskjuten nod synkas när den har laddats in
+		for i in 2:
+			var leaf := door.get_node_or_null("Slide%d" % i) as Node3D
+			if leaf:
+				var x := Structure.sliding_leaf_x(float(d["w"]), float(d["open"]), i)
+				if not is_equal_approx(leaf.position.x, x):
+					leaf.position.x = x
 
 
 ## Svävande damm runt spelaren: syns bara där ljus (ficklampan, fönster) faller.

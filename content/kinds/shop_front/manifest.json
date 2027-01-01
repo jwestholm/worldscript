@@ -13,6 +13,7 @@
  "params": {
   "w": {"type": "num", "min": 1.2, "max": 8, "default": 3.0, "doc": "öppningens bredd (m)"},
   "sign": {"type": "string", "default": "", "doc": "butikens namn på skylten (tomt: ingen skylt)"},
+  "sign_only": {"type": "bool", "default": false, "doc": "bygg bara skylten, till exempel över en automatdörr"},
   "color": {"type": "array", "default": [0.8, 0.2, 0.15], "doc": "skyltens färg"},
   "lit": {"type": "bool", "default": false, "doc": "skylten lyser (färgat sken på golvet framför)"}
  },

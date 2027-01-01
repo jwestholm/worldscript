@@ -37,8 +37,8 @@ DOORS = [d for d in G.DOORS if d[0] != (47, 14)] + [
     ((47, 14), 1.0, "plain", "open"),        # vaktrummets dörr (står öppen: man kom in här i slutet av bana 3)
     ((28, 5), 0.9, "plain", "shut"),         # Emmas förråd
     ((58, -0.5), 3.6, "plain", "gone"),      # klädbutiken -> serveringen
-    ((58, 8.0), 1.6, "double", "open"),      # apoteket -> serveringen
-    ((64, 10), 1.6, "double", "open"),       # serveringen -> matbutiken
+    ((58, 8.0), 1.6, "sliding", "open"),     # apoteket -> serveringen
+    ((64, 10), 1.6, "sliding", "open"),      # serveringen -> matbutiken
     ((72, 10), 1.2, "plain", "open"),        # serveringen -> varumottagningen
     ((70, 19), 1.6, "plain", "gone"),        # matbutiken -> varumottagningen (bakre delen)
     ((77, 10), 1.6, "double", "open"),       # varumottagningen -> butikstrappan
