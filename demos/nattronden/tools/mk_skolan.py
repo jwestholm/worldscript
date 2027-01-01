@@ -190,11 +190,15 @@ def furniture():
         "kok": [lamp("kok", 18.5, 37.5, 3), {"kind": "plank_door", "at": rel("kok", 20.5, 35.0), "variant": 1, "data": {"w": 0.9}},
                 {"kind": "kitchen_unit", "at": rel("kok", 18.0, 39.7), "rot_deg": 180, "variant": 0},
                 {"kind": "kitchen_sink", "at": rel("kok", 20.5, 39.7), "rot_deg": 180},
-                {"kind": "kitchen_hood", "at": rel("kok", 18.0, 39.8), "rot_deg": 180, "place": "wall"},
-                {"kind": "kitchen_unit", "at": rel("kok", 23.7, 37.5), "rot_deg": -90, "variant": 1},
+                # spisen med fläkten på östra väggen (fläkten hängde framför ett fönster, över en lådsektion)
+                {"kind": "kitchen_unit", "at": rel("kok", 23.7, 37.5), "rot_deg": -90, "variant": 2},
+                {"kind": "kitchen_hood", "at": rel("kok", 23.8, 37.5), "rot_deg": -90, "place": "wall"},
+                # klädskåpet framför fönstret (en barrikad; mötet nedan hukar vid det och det välter när man skjuter)
                 {"kind": "old_cabinet", "at": rel("kok", 13.35, 36.4), "rot_deg": 90, "variant": 1},
                 # luckan är stängd tills man fäller upp den (hatch_open)
                 {"kind": "floor_hatch", "at": rel("kok", 15.4, 38.7), "variant": 0, "data": {"closed": True}},
+                # nödutgången över köksdörren: det gröna skenet drar blicken dit när Lena säger "gå inte ut"
+                {"kind": "exit_sign", "at": rel("kok", 13.0, 38.8), "rot_deg": 90, "variant": 2, "place": "wall", "over_door": True},
                 {"kind": "cardboard_box", "at": rel("kok", 22.8, 35.6), "variant": 0},
                 {"kind": "debris", "at": rel("kok", 17.0, 36.5), "variant": 0}],
         "forrad2": [{"kind": "bookshelf", "at": rel("forrad2", 33, 24.3), "variant": 2}],

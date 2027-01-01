@@ -2678,22 +2678,22 @@
        "rot_deg": 180
       },
       {
-       "kind": "kitchen_hood",
-       "at": [
-        0.455,
-        0.96
-       ],
-       "rot_deg": 180,
-       "place": "wall"
-      },
-      {
        "kind": "kitchen_unit",
        "at": [
         0.973,
         0.5
        ],
        "rot_deg": -90,
-       "variant": 1
+       "variant": 2
+      },
+      {
+       "kind": "kitchen_hood",
+       "at": [
+        0.982,
+        0.5
+       ],
+       "rot_deg": -90,
+       "place": "wall"
       },
       {
        "kind": "old_cabinet",
@@ -2714,6 +2714,17 @@
        "data": {
         "closed": true
        }
+      },
+      {
+       "kind": "exit_sign",
+       "at": [
+        0.0,
+        0.76
+       ],
+       "rot_deg": 90,
+       "variant": 2,
+       "place": "wall",
+       "over_door": true
       },
       {
        "kind": "cardboard_box",

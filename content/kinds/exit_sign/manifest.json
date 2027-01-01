@@ -1,0 +1,6 @@
+{"catalog": 1, "id": "exit_sign", "type": "kind", "script": "kind.gd", "render": "node",
+ "summary": "Nödutgångsskylt över en dörr: grön lysande låda med vit springande gubbe och pil, i en vit ram på väggen, och ett svagt grönt sken nedåt. Lokalt: väggen bakom (-z), skylten sitter 2,3 m upp. Variant 0: pilen åt vänster, 1: åt höger, 2: nedåt (dörren under).",
+ "tags": ["sign", "exit", "emergency", "lit", "wall", "interior", "school"],
+ "footprint_m": [0.42, 0.08], "solid": false, "height_m": 2.45, "variants": 3,
+ "break": {"material": "plastic", "anchor": "wall", "mass_kg": 1.5, "value_sek": 400, "name": "Nödutgångsskylt"},
+ "params": {}}
