@@ -1,0 +1,20 @@
+{
+ "catalog": 1,
+ "id": "chandelier",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Kristallkrona för ett ljusschakt: tre mässingsringar med glasprismor och ett svagt varmt ljus. Placeras med place ceiling. Första träffen brister säkringen och kronan gungar i kedjan. Andra träffen sliter av kedjan och glaset krossas vid nedslaget.",
+ "tags": ["ceiling", "light", "interior", "breakable"],
+ "footprint_m": [2.2, 2.2],
+ "height_m": 1.8,
+ "params": {
+  "ceiling_h": {"type": "num", "min": 2.0, "max": 24.0, "default": 5.0, "doc": "takhöjd över origo (sätts av interior.furnish för place ceiling)"},
+  "drop_m": {"type": "num", "min": 0.25, "max": 4.0, "default": 1.2, "doc": "kedjans längd från taket till kronans topp (m)"}
+ },
+ "break": {
+  "name": "Kristallkrona", "material": "metal", "anchor": "ceiling",
+  "hang": {"node": "Pendant", "shape_node": "Crown", "shot_release": true, "strength": 2, "mass_kg": 19,
+   "kick": 8.0, "first_torn": ["brass_catch"], "torn": ["brass_chain"]}
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "catalog": 1,
+ "id": "boom_barrier",
+ "type": "kind",
+ "script": "kind.gd",
+ "render": "node",
+ "summary": "Vägbom för en parkeringsinfart: motorlåda på en fast stolpe och en rödvit aluminiumbom som ligger vågrätt längs lokal x. Efter tre träffar i armen lossnar den vid gångjärnet och faller.",
+ "tags": ["parking", "barrier", "street_furniture", "breakable"],
+ "footprint_m": [4.5, 0.4],
+ "height_m": 1.18,
+ "params": {
+  "length_m": {"type": "num", "min": 1.5, "max": 5.5, "default": 4.0, "doc": "bommens längd från gångjärnet (m)"}
+ },
+ "break": {
+  "name": "Vägbom", "material": "metal", "anchor": "fixed",
+  "hang": {"node": "Arm", "shot_release": true, "strength": 3, "swing": false, "mass_kg": 8}
+ }
+}

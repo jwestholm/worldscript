@@ -972,6 +972,7 @@ func _test_interaction(style: Object) -> void:
 	_test_car(style)
 	_test_zombie_body()
 	_test_nattronden_events()
+	await _test_nattronden_props(style)
 	_test_ricochet_rule()
 	_test_break_helpers()
 	_test_host_protocol()
@@ -985,6 +986,92 @@ func _test_interaction(style: Object) -> void:
 	Catalog._shared = null
 	print("\n%d ok, %d fel" % [passed, failed])
 	quit(1 if failed > 0 else 0)
+
+
+func _test_nattronden_props(style: Object) -> void:
+	var B := preload("res://engine/damage/breakables.gd")
+	var Scene := preload("res://engine/presentation/scene_builder.gd")
+	var cat := Catalog.shared()
+	var scene := Node3D.new()
+	root.add_child(scene)
+	var brk := B.new()
+	scene.add_child(brk)
+	var props: Dictionary = {}
+	for kind: String in ["chandelier", "boom_barrier"]:
+		var e := Layout.entity(kind, kind, 0, 0.0 if kind == "chandelier" else 7.0, 0.0, 0.0, 0.0)
+		var p := Schema.with_defaults({}, cat.get_entry(kind)["params"])
+		var item := Scene._make_node(cat.instance(kind), e, p, style, null)
+		scene.add_child(item)
+		props[kind] = item
+	var lamp: Node3D = props["chandelier"]
+	var boom: Node3D = props["boom_barrier"]
+	var crown := lamp.get_node("Pendant/Crown") as Node3D
+	var arm := boom.get_node("Arm") as Node3D
+	var box := brk._node_box(crown)
+	var arm_box := brk._node_box(arm)
+	_ok(absf(box.size.x - 2.2) < 0.05 and absf(box.size.y - 1.8) < 0.05 and absf(box.end.y - 3.8) < 0.03,
+		"Kristallkronan är ca 2,2 × 1,8 m och hänger 1,2 m under taket")
+	_ok(absf(arm_box.end.x - (arm.global_position.x + 4.0)) < 0.01 and absf(arm.global_position.y - 1.0) < 0.1,
+		"Vägbommen är 4 m lång och sitter ca 1 m över marken")
+	var long_lamp: Node3D = cat.instance("chandelier").node({}, {"ceiling_h": 8.0, "drop_m": 2.5}, style, null)
+	var long_boom: Node3D = cat.instance("boom_barrier").node({}, {"length_m": 5.2}, style, null)
+	scene.add_child(long_lamp)
+	scene.add_child(long_boom)
+	var long_crown := long_lamp.get_node("Pendant/Crown") as Node3D
+	var long_arm := long_boom.get_node("Arm") as Node3D
+	_ok(is_equal_approx(long_crown.position.y + (long_crown.get_parent() as Node3D).position.y, 5.5)
+		and is_equal_approx(brk._node_box(long_arm).end.x - long_arm.position.x, 5.2),
+		"drop_m och length_m ändrar kedjans respektive bommens längd")
+	long_lamp.free()
+	long_boom.free()
+
+	var floor_body := StaticBody3D.new()
+	var floor_shape := CollisionShape3D.new()
+	floor_shape.shape = WorldBoundaryShape3D.new()
+	floor_body.add_child(floor_shape)
+	scene.add_child(floor_body)
+	var hits: Array = []
+	var falls: Array = []
+	var glass: Array = []
+	brk.struck.connect(func(info: Dictionary) -> void: hits.append(info))
+	brk.fell.connect(func(info: Dictionary) -> void: falls.append(info))
+	brk.broke.connect(func(info: Dictionary) -> void:
+		if info.get("kind") == "chandelier" and info.get("cause") == "fall" and info.get("material") == "glass":
+			glass.append(info))
+	brk.setup(null, scene, null)
+	var shot := {"energy_j": 900.0, "penetration": 2}
+	var first := brk.shoot(Vector3(0, 3.37, 3), Vector3.FORWARD, shot)
+	var pend := crown.get_parent() as Node3D
+	var lamp_body := brk._body_of(crown)
+	for i: int in 10:
+		await physics_frame
+	var swings := lamp_body != null and lamp_body.info.has("joint") and lamp_body.rotation.length() > 0.001
+	_ok(first.get("kind") == "chandelier" and first.get("broke", false) and swings
+		and brk._comps(lamp.get_child(0), 1).is_empty(),
+		"Första skottet river säkringen och sätter kronan i gung även om kulan passerar genom den")
+	var target := crown.to_global(Vector3(0, -0.25, 0))
+	var second := brk.shoot(target + Vector3.BACK * 0.3, Vector3.FORWARD, {"penetration": 0})
+	_ok(second.get("kind") == "chandelier" and second.get("broke", false) and lamp_body != null
+		and not lamp_body.info.has("joint") and pend.get_parent() == lamp_body
+		and not (crown.get_child(1) as Light3D).visible,
+		"Andra skottet sliter av kedjan, släcker ljuset och ger kronan fri kropp")
+
+	for x: float in [5.8, 7.0, 8.5]:
+		brk.shoot(Vector3(x, 0.96, 3), Vector3.FORWARD, {"penetration": 0})
+		if x < 8.5:
+			_ok(arm.get_parent() == boom, "Vägbommen sitter kvar efter träffen vid x %.1f" % x)
+	var boom_body := brk._body_of(arm)
+	_ok(boom_body != null and not boom_body.info.has("joint") and boom.get_child_count() == 1
+		and hits.back().get("kind") == "boom_barrier" and hits.back().get("broke", false),
+		"Tredje träffen lossar hela bommen från motorlådan och skickar struck")
+	for i: int in 110:
+		await physics_frame
+		if not glass.is_empty() and falls.any(func(info: Dictionary) -> bool: return info.get("kind") == "boom_barrier"):
+			break
+	_ok(falls.any(func(info: Dictionary) -> bool: return info.get("kind") == "chandelier") and not glass.is_empty(),
+		"Kristallkronan skickar fell och glaset krossas mot golvet")
+	_ok(falls.any(func(info: Dictionary) -> bool: return info.get("kind") == "boom_barrier"), "Vägbommen faller och skickar fell")
+	scene.queue_free()
 
 
 func _test_editor_pointer() -> void:
