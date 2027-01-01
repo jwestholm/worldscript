@@ -297,6 +297,28 @@ func click() -> void:
 			main.call("reset_world")
 
 
+var _keys: Array = []        # (1/1 kväll) tangenttryck sedan förra bildrutan (skjutbanans KEY LEFT/RIGHT/ENTER varar en bildruta)
+
+
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventKey and (ev as InputEventKey).pressed and not (ev as InputEventKey).echo:
+		_keys.append((ev as InputEventKey).keycode)
+		if OS.has_environment("NR_DBG_KEYS"):
+			_log("KEY_IN %d" % (ev as InputEventKey).keycode)
+
+
+var _keys_held := {}
+var _keys_frame: Array = []  # de som kom före den här bildrutan (_process tar över dem)
+
+
+func _key_hit(codes: Array) -> bool:
+	for k: Variant in codes:
+		if _keys_frame.has(k):
+			_keys_frame.erase(k)
+			return true
+	return false
+
+
 var _ammo_used := 0          # (1/1 kväll) skott i hela omgången: magasinen i game_data "magazines" (18, 18, 15)
 var _reload_at := -1.0       # klockan när magasinpausen ska börja (skottet hinner avgöras först)
 var _mag_hint: Label = null
@@ -3037,6 +3059,17 @@ func _debug_shoot_kind(kind: String) -> void:
 
 
 func _process(delta: float) -> void:
+	_keys_frame = _keys
+	_keys = []
+	# (headless och skjutbanan) trycket kan komma utan händelse: flanken på tangentens läge räknas också
+	for kc: int in [KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		var down := Input.is_physical_key_pressed(kc as Key) or Input.is_key_pressed(kc as Key)
+		if down and not _keys_held.has(kc) and not _keys_frame.has(kc):
+			_keys_frame.append(kc)
+		if down:
+			_keys_held[kc] = true
+		else:
+			_keys_held.erase(kc)
 	if main == null:
 		return
 	_clock += delta
@@ -3082,7 +3115,7 @@ func _process(delta: float) -> void:
 		"reload":
 			# magasinet tomt: allt står still tills skytten bytt (Enter eller handen upp)
 			_brief_t += delta
-			if _brief_t > 1.5 and (Input.is_action_just_pressed("ui_accept") or Input.is_physical_key_pressed(KEY_ENTER)):
+			if _brief_t > 1.5 and (_key_hit([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]) or Input.is_physical_key_pressed(KEY_ENTER)):
 				_reload_end()
 		"play":
 			if _reload_at > 0.0 and _clock >= _reload_at and not _frozen_now():
@@ -4153,8 +4186,8 @@ func _choose(c: Dictionary, delta: float, first: bool) -> bool:
 		_choice_armed = side
 		_log("CHOICE_ARMED %s" % ("left" if side < 0 else "right"))
 	# tangentbordet (skjutbanan skickar KEY LEFT/RIGHT/ENTER): pilen markerar, Enter bekräftar
-	for kk: Array in [["ui_left", -1], ["ui_right", 1]]:
-		if Input.is_action_just_pressed(String(kk[0])) and (_choice_armed != int(kk[1]) or not _choice_by_key):
+	for kk: Array in [[KEY_LEFT, -1], [KEY_RIGHT, 1]]:
+		if _key_hit([kk[0]]) and (_choice_armed != int(kk[1]) or not _choice_by_key):
 			_choice_armed = int(kk[1])
 			_choice_by_key = true
 			_log("CHOICE_ARMED %s (tangent)" % ("left" if _choice_armed < 0 else "right"))
@@ -4162,7 +4195,7 @@ func _choose(c: Dictionary, delta: float, first: bool) -> bool:
 	if _choice_armed != 0 and _choice_by_key:
 		var blink_k := 1.0 if fmod(_step_t, 0.5) < 0.3 else 0.55
 		_draw_meter(_choice_armed, blink_k, true)
-		if Input.is_action_just_pressed("ui_accept"):
+		if _key_hit([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]):
 			chosen = "left" if _choice_armed < 0 else "right"
 	elif _choice_armed != 0:
 		# utvald sida: pilen fylld och blinkar tills man kliver tillbaka

@@ -71,11 +71,7 @@
   ],
   "zombie_light": 0.0,
   "rewind_s": 4.0,
-  "magazines": [
-   18,
-   18,
-   15
-  ],
+  "magazines": [],
   "steps": [
    {
     "intro": {

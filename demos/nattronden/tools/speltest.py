@@ -74,6 +74,7 @@ def main():
     regions = {}
     vs = (800, 600)
     choosing_until = 0.0
+    key_plan = []
     choose_out = float('inf')
     fired_on = set()
     hold_fire = False
@@ -97,6 +98,9 @@ def main():
                     # valet är ett kliv: stå i mitten, kliv ut åt sidan tills spelet säger CHOICE_ARMED, kliv tillbaka
                     choosing_until = now + 12.0
                     choose_out = now + 1.0
+                    if os.environ.get("NR_KEYS"):
+                        # (1/1 kväll) tangentbordet i stället för Kinect: pil (markerar), sedan Enter (bekräftar)
+                        key_plan = [(now + 2.0, "KEY " + ("LEFT" if a.lean == "left" else "RIGHT")), (now + 3.5, "KEY ENTER")]
                 if " CHOICE_ARMED " in ln:
                     choose_out = float("inf")
                 if " CHOSE " in ln:
@@ -177,7 +181,10 @@ def main():
             enter_at = 0.0
             send("KEY ENTER")
             print(f"{now - t0:6.1f} Enter (pausen)")
-        if choosing_until > now and lean_v != 0.0:
+        while key_plan and now >= key_plan[0][0]:
+            send(key_plan.pop(0)[1])
+            print(f"{now - t0:6.1f} tangent (vägvalet)")
+        if choosing_until > now and lean_v != 0.0 and not os.environ.get("NR_KEYS"):
             # (1/1) valet kan börja efter en omladdning: mitten 2 s, ut 6 s, om igen tills spelet säger CHOICE_ARMED
             ph = (now - choose_out) % 8.0 if choose_out != float("inf") else -1.0
             send(f"LEAN {lean_v if 0.0 <= ph - 2.0 < 6.0 or 0.0 <= now - choose_out < 6.0 else 0.0:.2f}")

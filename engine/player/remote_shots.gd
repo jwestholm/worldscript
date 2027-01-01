@@ -410,6 +410,8 @@ func _key(name: String) -> void:
 		ev.pressed = pressed
 		Input.parse_input_event(ev)
 		if pressed:
+			# (1/1 kväll) två bildrutor: trycket kom efter spelets _process i den här, annars såg spelet det aldrig
+			await get_tree().process_frame
 			await get_tree().process_frame
 
 

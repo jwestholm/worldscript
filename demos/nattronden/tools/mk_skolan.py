@@ -730,9 +730,9 @@ def demo():
                       "zombie_light": 0.0,
                       # biten: VHS-bandet spolas bakåt och allt hoppar tillbaka 4 s (livet är förlorat ändå)
                       "rewind_s": 4.0,
-                      # magasinen (1/1 kväll): två CO2-magasin á 18, sedan pistolen (15), sedan luftgeväret; efter
-                      # vart och ett pausar spelet tills man bytt (Enter eller handen upp)
-                      "magazines": [18, 18, 15],
+                      # magasinpaus (1/1 kväll, avstängd: magasinen är fyllda och man får använda det man har).
+                      # På: t.ex. [18, 18, 15] = paus efter vart och ett tills man bytt (Enter eller handen upp)
+                      "magazines": [],
                       "steps": st, "branches": branches(),
                       # banorna i följd: skolan (stegen ovan), kulverten (mk_kulvert.py), Gallerian (mk_gallerian.py); liven följer med
                       "levels": [{"world": "skolan.json", "cues": CUES, "dust": 70, "life": LIFE, "on_break": ON_BREAK, "dead": DEAD, "blood": BLOOD},

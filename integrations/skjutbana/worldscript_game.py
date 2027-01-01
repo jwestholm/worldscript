@@ -357,9 +357,23 @@ class WorldScriptGame:
         except (TypeError, ValueError, AttributeError):
             t = time.time()
         age = min(max(time.time() - t, 0.0), 0.4)
+        sh = self._shot
+        burst_s = float(self.options.get("burst_s", 1.0)) if isinstance(getattr(self, "options", None), dict) else 1.0
+        if self.scan and sh is not None and not sh["done"]:
+            if t - sh["peak"] <= burst_s:
+                # (1/1 kväll) dubbel- och trippelskott: alla räknas, skanningen får ge lika många träffar
+                sh["n"] += 1
+                sh["last"] = t
+            else:
+                # pausen har synts (~1 s): skott nu är fusk och räknas inte
+                sh["late"] += 1
+                print(f"[WORLDSCRIPT] skott i pausen ({t - sh['peak']:.2f} s efter seriens första): räknas inte", flush=True)
+                return
+        elif self.scan:
+            self._shot = dict(peak=t, last=t, n=1, late=0, hits=0, hit=False, scan_on=False, done=False,
+                              regions=tuple(self._regions))
         self._send(f"SHOT {t:.6f} {age:.4f}\n")
-        if self.scan and (self._shot is None or t - self._shot["peak"] > 0.6):
-            self._shot = dict(peak=t, hit=False, scan_on=False, done=False, regions=tuple(self._regions))
+        self._last_peak = t   # VHS-bilden först när det varit tyst 0,55 s
 
     def _on_hit(self, hit):
         gx = float(getattr(hit, "game_x", -1.0))
@@ -381,7 +395,11 @@ class WorldScriptGame:
         sh = self._shot
         if sh is not None and not getattr(hit, "is_simulated", False):
             if sh.get("scan_hit"):
-                return   # skanningen har redan gett skottets träff
+                return   # skanningen har redan gett seriens träffar
+            if sh["hits"] >= sh["n"]:
+                print("[WORLDSCRIPT] träff utöver seriens skott (skott i pausen): räknas inte", flush=True)
+                return
+            sh["hits"] += 1
             sh["hit"] = True
             self._scan_known.append((gx, gy))
         self.hits_sent += 1
@@ -856,7 +874,7 @@ class WorldScriptGame:
         # (1/1 kväll) pausen och VHS-bilden först, sedan svepet: strax före randen (settle 0,6 s), men efter kamerans
         # efterbilder för den vanliga vägen (~0,5 s efter skottet), som inte ska se VHS-bilden
         early = float(self._opt("scan_fx_s", "0.55"))
-        if not sh["scan_on"] and early >= 0.0 and now - sh["peak"] >= early:
+        if not sh["scan_on"] and early >= 0.0 and now - max(sh["peak"], getattr(self, "_last_peak", 0.0)) >= early:
             sh["scan_on"] = True
             self._send(f"SCAN 1 {int(sh['peak'] * 1000) % 100000}\n")
         if (not sh["scan_on"] and illum_assist.state in ("pass", "processing") and info.get("kind") == "measure"
@@ -867,12 +885,12 @@ class WorldScriptGame:
             busy = illum_assist.working_on(sh["peak"], tol=0.6)
         except Exception:
             busy = False
-        waiting = busy or now - sh["peak"] < self.illum_settle_s + 0.4
+        waiting = busy or now - sh["last"] < self.illum_settle_s + 0.4
         if waiting and now - sh["peak"] < 6.0 and now - self._hold_sent > 0.15:
             self._hold_sent = now
             self._send("HOLD 0.5\n")   # frysbilden står kvar medan skanningen pågår
         found = next((r for r in results if r.get("kind") == "measure" and r.get("peak_ts")
-                      and abs(float(r["peak_ts"]) - sh["peak"]) <= 0.6), None)
+                      and sh["peak"] - 0.6 <= float(r["peak_ts"]) <= sh["last"] + 0.6), None)
         if found is None and waiting and now - sh["peak"] < 8.0:
             if results:
                 self._ref_copy(illum_assist)
@@ -884,8 +902,9 @@ class WorldScriptGame:
             self._ref_copy(illum_assist)
             return
         valid = bool(found.get("valid") and not found.get("error"))
+        want = max(0, sh["n"] - sh["hits"])   # träffar skanningen får ge: seriens skott minus de vanliga vägen gav
         rh = None
-        if valid and sh.get("regions") and not sh["hit"]:
+        if valid and sh.get("regions") and want > 0:
             try:
                 rh = self._region_hole(illum_assist, sh["regions"])
             except Exception as exc:
@@ -898,7 +917,9 @@ class WorldScriptGame:
             self.hits_sent += 1
             self._send(f"HIT {x:.2f} {y:.2f} {self.viewport.width} {self.viewport.height} s{self.hits_sent} 0 near={rid}\n")
             print(f"[WORLDSCRIPT] skanningen: nytt hål i {rid} vid {x:.0f},{y:.0f}", flush=True)
-            return
+            want -= 1
+            if want <= 0:
+                return
         allh = [h for h in (found.get("holes") or []) if h.get("game_xy")]
         # en rad av fläckar i samma höjd är randens kant (en bildruta där randen låg fel), inte hål
         row = lambda h: sum(1 for o in allh if o is not h and abs(o["game_xy"][1] - h["game_xy"][1]) <= 4.0) >= 2
@@ -910,13 +931,19 @@ class WorldScriptGame:
               f" (vanliga vägen {'träff' if sh['hit'] else 'inget'})", flush=True)
         if not cands:
             return
-        x, y = float(cands[0]["game_xy"][0]), float(cands[0]["game_xy"][1])
-        self._scan_known.append((x, y))
-        if sh["hit"]:
-            return
-        sh["scan_hit"] = True
-        self.hits_sent += 1
-        self._send(f"HIT {x:.2f} {y:.2f} {self.viewport.width} {self.viewport.height} s{self.hits_sent} 0\n")
+        # hål nära varandra (inom 6 px) är samma hål; högst så många som serien hade skott kvar
+        picked = []
+        for h in cands:
+            x, y = float(h["game_xy"][0]), float(h["game_xy"][1])
+            if all((x - a) ** 2 + (y - b) ** 2 > 36 for a, b in picked):
+                picked.append((x, y))
+        for i, (x, y) in enumerate(picked[:max(sh["n"], 1)]):
+            self._scan_known.append((x, y))
+            if i >= want:
+                continue      # hålet finns redan som träff (vanliga vägen) eller hör till skott i pausen
+            sh["scan_hit"] = True
+            self.hits_sent += 1
+            self._send(f"HIT {x:.2f} {y:.2f} {self.viewport.width} {self.viewport.height} s{self.hits_sent} 0\n")
 
     def _forward_test_holes(self):
         """Skjutbanans projicerade provskott (automations-API:ts testShot) ritas i skjutbanans fönster, som ligger
