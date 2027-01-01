@@ -39,8 +39,11 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		var lb := Label3D.new()
 		lb.text = text
 		lb.font_size = 96
-		lb.pixel_size = 0.0032
 		lb.outline_size = 0
+		# texten får plats på skylten (krymps om den är för lång; 1/1, skolskylten gick utanför sin)
+		var fnt: Font = lb.font if lb.font != null else ThemeDB.fallback_font
+		var tsz := fnt.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 96)
+		lb.pixel_size = minf(0.0032, minf((bm.size.x - 0.25) / maxf(1.0, tsz.x), 0.44 / maxf(1.0, tsz.y)))
 		lb.position = Vector3(0, OH + 0.42, ZW + 0.165)
 		lb.modulate = Color(col[0], col[1], col[2])
 		var lit := bool(p.get("lit", false))

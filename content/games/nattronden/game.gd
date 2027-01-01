@@ -151,6 +151,7 @@ var _near := ""        # set_near_target(): värden såg ett hål inne i det må
 const GO_ACCEL := 0.9     # gången: m/s² (tar fart och bromsar)
 const TURN_W := 1.8       # blickens högsta vridfart i gången (rad/s)
 const TURN_ACC := 4.0     # och hur fort vridfarten ändras (rad/s²)
+const LOOK_LEAD_M := 1.5  # gå-stegets "look": blicken börjar vända dit så här långt före slutet
 const LOW_PAD_M := 0.07  # liggande/krypande: så mycket tjockare träffytor
 const NEAR_M := 0.3     # så nära kroppen räknas en sådan träff
 var _cue_done := {}    # Lenas reaktioner som redan sagts på banan
@@ -3378,7 +3379,15 @@ func _go(s: Dictionary, delta: float, first: bool) -> bool:
 			_sp += to.normalized() * step
 			step = 0.0
 		if to.length() > 0.01:
-			_dir = _turn_smooth(_dir, to.normalized(), delta)
+			var face := to.normalized()
+			if s.has("look") and rem < LOOK_LEAD_M:
+				# (1/1) blicken börjar vända mot "look" de sista metrarna: annars gick man de sista stegen rakt mot
+				# en vägg (ut ur klassrummet, in i korridoren) och vände sig först när man stod still
+				var lk0: Array = s["look"]
+				var lw := (Vector2(float(lk0[0]), float(lk0[1])) - _sp).normalized()
+				var f := smoothstep(LOOK_LEAD_M, 0.2, rem)
+				face = face.slerp(lw, f) if face.dot(lw) > -0.95 else (face if f < 0.5 else lw)
+			_dir = _turn_smooth(_dir, face, delta)
 			_open_doors(_sp, to.normalized(), delta, 0.45, 6)
 	_bob += delta * mps * 1.9
 	if _go_i >= pts.size():
