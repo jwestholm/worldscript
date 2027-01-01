@@ -3,7 +3,7 @@ extends SceneTree
 ## griper, snubblar, kryper), med fast bildtakt, och varje leds läge (relativt kroppen) skrivs per bild. Ut: ryck per
 ## led och del av följden (accelerationens topp och 95:e percentil, antal "knyck": bilder där leden accelererar mer än
 ## KNYCK), och med [bilder a-b] en bildremsa från sidan och framifrån.
-##   godot4 --audio-driver Dummy --fixed-fps 60 --path . --script res://tools/zombie_motion.gd -- <ut-prefix> [följd] [a-b[/n]] [roll] [side|front]
+##   godot4 --audio-driver Dummy --fixed-fps 60 --path . --script res://tools/zombie_motion.gd -- <ut-prefix> [följd] [a-b[/n]] [roll] [side|front|oblique]
 ## följd: steg skilda med ";", varje steg "namn sekunder [fart]":
 ##   idle | shamble | crawl | lie | crouch | grab | feed (set_anim), rage <0-1>, roar, stagger, turn <grader> <s>,
 ##   look on | look off (blicken mot en kamera som går förbi), pass (kameran går förbi bakom den),
@@ -159,8 +159,7 @@ func _run() -> void:
 		var grab_now := win.x >= 0.0 and t + dt >= win.x and t + dt <= win.y and (rows.size() + 1) % every == 0
 		if grab_now:
 			# kameran före bildrutan (bilden som läses efter den är den som ritades med kameran här)
-			var vi := 0 if view == "side" else 1
-			var off := Vector3(2.6, 0.1, 0.2) if vi == 0 else Vector3(0.5, 0.2, 2.6)
+			var off: Vector3 = {"side": Vector3(2.6, 0.1, 0.2), "front": Vector3(0.5, 0.2, 2.6), "oblique": Vector3(1.6, 0.9, 1.9)}.get(view, Vector3(2.6, 0.1, 0.2))
 			cam.global_position = focus + Basis(Vector3.UP, yaw) * off
 			cam.look_at(focus, Vector3.UP)
 		await process_frame
