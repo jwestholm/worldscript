@@ -5,6 +5,7 @@ extends RefCounted
 
 const Geo = preload("res://engine/presentation/geo.gd")
 const Wear = preload("res://engine/presentation/wear.gd")
+const Structure = preload("res://engine/world/structure.gd")
 const GLASS = preload("res://content/kinds/door/sprayed_glass.gdshader")
 
 
@@ -12,6 +13,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	var w: float = p["w"]
 	var t: float = p["wall_t"]
 	var typ: String = p["type"]
+	if typ == "sliding":
+		return _sliding(p, style)
 	var state: String = p.get("state", "open")
 	var pc: Array = p["paint"]
 	var paint := Color(pc[0], pc[1], pc[2])
@@ -73,6 +76,65 @@ func node(e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 	mi2.set_instance_shader_parameter("damage", clampf(wear * 0.6, 0.0, 1.0))
 	mi2.set_meta("in_wall", true) # karmen sitter i väggen med flit (väggkontrollen hoppar över den)
 	root.add_child(mi2)
+	return root
+
+
+## Automatdörr på väggens +z-sida: överliggande skena, givare och två blad i samma plan.
+static func _sliding(p: Dictionary, style: Object) -> Node3D:
+	var w: float = p["w"]
+	var t: float = p["wall_t"]
+	var h := 2.3 if w > 1.2 else 2.1
+	var z := Structure.sliding_leaf_z(t)
+	var alu := Wear.material(style, "chrome", [0.61, 0.63, 0.65], 0.48)
+	var root := Node3D.new()
+	var frame := Geo.begin()
+	var sensor := Geo.begin()
+	for side in [-1.0, 1.0]:
+		Geo.box(frame, Vector3(side * (w * 0.5 + 0.02), h * 0.5, 0), Vector3(0.026, h * 0.5, t * 0.5 + 0.015), Color.WHITE)
+		var zs: float = side * (t * 0.5 + 0.055)
+		Geo.box(sensor, Vector3(0, h + 0.075, zs), Vector3(0.105, 0.037, 0.031), Color(0.09, 0.10, 0.11))
+	Geo.box(frame, Vector3(0, h + 0.062, z), Vector3(w + 0.045, 0.062, 0.04), Color.WHITE)
+	var header := MeshInstance3D.new()
+	var header_mesh := ArrayMesh.new()
+	Geo.commit(frame, header_mesh, alu, "metal")
+	Geo.commit(sensor, header_mesh, style.vc_mat("sliding_sensor", 0.38), "plastic")
+	header.mesh = header_mesh
+	header.set_meta("in_wall", true)
+	root.add_child(header)
+	if p.get("state") == "gone":
+		return root
+
+	var opened := clampf(float(p.get("state_open", 0.0)), 0.0, 1.0)
+	match p.get("state"):
+		"open": opened = 1.0
+		"ajar", "stuck_half": opened = 0.5
+	var rail := Geo.begin()
+	var glass := Geo.begin()
+	var hw := w * 0.25 - 0.004
+	var hh := h * 0.5 - 0.017
+	var cy := hh + 0.012
+	for side in [-1.0, 1.0]:
+		Geo.box(rail, Vector3(side * (hw - 0.018), cy, 0), Vector3(0.018, hh, 0.022), Color.WHITE)
+	Geo.box(rail, Vector3(0, cy - hh + 0.034, 0), Vector3(hw - 0.036, 0.034, 0.022), Color.WHITE)
+	Geo.box(rail, Vector3(0, cy + hh - 0.02, 0), Vector3(hw - 0.036, 0.02, 0.022), Color.WHITE)
+	Geo.box(glass, Vector3(0, cy + 0.014, 0), Vector3(hw - 0.036, hh - 0.054, 0.005), Color.WHITE)
+	var glass_mat: Material = style.cached("sliding_glass", func() -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(0.64, 0.77, 0.79, 0.19)
+		m.roughness = 0.1
+		m.metallic_specular = 0.85
+		return m)
+	var mesh := ArrayMesh.new()
+	Geo.commit(rail, mesh, alu, "metal")
+	Geo.commit(glass, mesh, glass_mat, "glass")
+	for i in 2:
+		var leaf := MeshInstance3D.new()
+		leaf.name = "Slide%d" % i
+		leaf.mesh = mesh
+		leaf.set_meta("ws_break_max_m", h) # rutan är högre än den vanliga gränsen för brytbara delar
+		leaf.position = Vector3(Structure.sliding_leaf_x(w, opened, i), 0.0, z)
+		root.add_child(leaf)
 	return root
 
 

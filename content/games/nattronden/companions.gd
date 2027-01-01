@@ -113,6 +113,7 @@ func _make(id: String, at: Vector2, face: Vector2, mode: String, gap: float) -> 
 	var p: Dictionary = (LOOKS.get(id, LOOKS["lena"]) as Dictionary).duplicate()
 	var rig: Node3D = Hunter.new().node({"id": "companion/" + id}, p, g.main.get("style"), g.main.get("ctx"))
 	rig.name = "Companion_" + id
+	rig.add_to_group("sliding_door_activators")
 	if p.has("scale"):
 		rig.scale = Vector3.ONE * float(p["scale"])
 	g._root.add_child(rig)
@@ -266,6 +267,7 @@ func _die(c: Dictionary, z: Dictionary) -> void:
 	party[String(c["id"])] = "dead"
 	g._flags.erase("with_" + String(c["id"]))
 	var rig: Node3D = c["node"]
+	rig.remove_from_group("sliding_door_activators")
 	rig.rotation.x = -1.4
 	rig.position.y = float(c["y"]) + 0.15
 	z["state"] = "walk"

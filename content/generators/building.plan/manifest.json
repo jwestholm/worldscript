@@ -56,7 +56,7 @@
   "doors": {
    "type": "any",
    "default": [],
-   "doc": "[{floor, at:[x,z], w?, type?: plain|cell|double|none, state?: open|ajar|shut|closed|gone} (shut = stängd men går att öppna, closed = låst), opens?: +x|-x|+z|-z (vart bladet öppnar)]"
+   "doc": "[{floor, at:[x,z], w?, type?: plain|cell|double|sliding|none, state?: open|ajar|shut|closed|gone, state_open?, opens?: +x|-x|+z|-z}]. För gångjärnsdörrar är shut öppningsbar och closed låst. Skjutdörrar är automatiska och börjar normalt stängda. State dead håller läget state_open (0–1, standard 0), stuck_half håller halvöppet."
   },
   "stairs": {
    "type": "any",

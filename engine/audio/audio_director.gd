@@ -20,6 +20,7 @@ var eye := 1.65
 ## Var örat är när det inte är kameran (skjutbanevyn: kameran står bakom duken, örat i dukens plan).
 var ear: Node3D = null
 var enabled := true
+var _door_chime: AudioStreamWAV
 var volume_db := 0.0
 
 var streams := {} # sound id -> Array[AudioStreamWAV]
@@ -538,6 +539,25 @@ func door_moved(at: Vector3, speed: float) -> void:
 	if sid == "":
 		return
 	play(sid, [at.x, at.y, at.z], clampf(-14.0 + speed * 6.0, -14.0, 0.0))
+
+
+## Samma dörrpling var som helst i världen, även utan ljudlandskap.
+func play_door_chime(at: Vector3, db: float = -9.0) -> AudioStreamPlayer3D:
+	if not enabled or not is_inside_tree():
+		return null
+	if _door_chime == null:
+		_door_chime = Synth.door_chime()
+	var p := AudioStreamPlayer3D.new()
+	p.stream = _door_chime
+	p.bus = BUS_WORLD
+	p.volume_db = db
+	p.unit_size = 3.0
+	p.max_distance = 30.0
+	add_child(p)
+	p.global_position = at
+	p.finished.connect(p.queue_free)
+	p.play()
+	return p
 
 
 ## Dörrarnas ljud varje bildruta (soundscape.doors per dörrtyp: hinge = slinga, shut = slag mot karmen,

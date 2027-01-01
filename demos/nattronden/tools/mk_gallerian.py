@@ -37,7 +37,7 @@ DOORS = [
     ((22, 4.0), 1.4, "double", "open"),       # lagret -> servicegången
     ((32, 4.0), 1.4, "double", "open"),       # servicegången -> torget
     ((50, -0.5), 3.6, "plain", "gone"),       # klädbutikens skyltfönster (shop_front)
-    ((50, 9.5), 3.6, "plain", "gone"),        # apotekets
+    ((50, 9.5), 3.2, "sliding", "shut"),     # apotekets entré
     ((32, -2.0), 3.6, "plain", "gone"),       # kioskens (gallret nere)
     ((40, -6.0), 3.6, "plain", "gone"),       # skobutikens (krossat)
     ((47, 14), 1.0, "plain", "shut"),         # trapphuset (stängd; Lena öppnar, door_open i slutet)
@@ -88,10 +88,12 @@ def shelf(room, x, z, v, rot=0, double=True):
     return {"kind": "store_shelf", "at": rel(room, x, z), "variant": v, "rot_deg": rot, "data": {"double": double}}
 
 
-def front(room, x, z, rot, w, v, sign="", color=None, lit=False):
+def front(room, x, z, rot, w, v, sign="", color=None, lit=False, sign_only=False):
     p = {"w": w}
     if sign:
         p.update({"sign": sign, "color": color or [0.8, 0.2, 0.15], "lit": lit})
+    if sign_only:
+        p["sign_only"] = True
     return {"kind": "shop_front", "at": rel(room, x, z), "rot_deg": rot, "variant": v, "data": p}
 
 
@@ -120,7 +122,7 @@ def furniture():
     torget = [
         lamp("torget", 36, 0, 0), lamp("torget", 44, 0, 0), lamp("torget", 36, 9, 0), lamp("torget", 45, 9, 0),
         front("torget", 50, -0.5, -90, 3.6, 0, "MODEHUSET NOVA", [0.85, 0.75, 0.6]),
-        front("torget", 50, 9.5, -90, 3.6, 1, "APOTEK", [0.2, 0.85, 0.4], True),
+        front("torget", 50, 9.5, -90, 3.6, 1, "APOTEK", [0.2, 0.85, 0.4], True, sign_only=True),
         front("torget", 32, -2.0, 90, 3.6, 2, "TIDNINGAR & TOBAK", [0.85, 0.6, 0.15]),
         front("torget", 40, -6.0, 0, 3.6, 1, "SKOHÖRNAN", [0.75, 0.15, 0.15]),
         {"kind": "bench", "at": rel("torget", 39.5, 13.45), "rot_deg": 180, "data": {"color": "brown"}},
