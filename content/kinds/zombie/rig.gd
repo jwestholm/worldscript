@@ -96,6 +96,7 @@ const RAG_TILT := {"chest": 0.25, "head": 0.1, "l_hip": 0.35, "r_hip": 0.35, "l_
 func build(style: Object, p: Dictionary) -> void:
 	super(style, p)
 	_sway = fposmod(float(hash(str(p))) * 0.001, TAU)
+	_cphase = fposmod(_sway * 1.17, 1.0) # (1/1: alla började på noll: de som kom samtidigt klev i takt, som kloner)
 	if String(p.get("outfit_mesh", "")) != "":
 		_body = Body.load_outfit(String(p["outfit_mesh"]))
 	if not _body.is_empty():
