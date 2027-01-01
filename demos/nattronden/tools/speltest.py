@@ -122,10 +122,12 @@ def main():
                         print(f"{now - t0:6.1f} skjuter igen")
                 if " BRIEF bana" in ln:
                     enter_at = now + float(os.environ.get("NR_PAUSE_S", "3"))  # pausen mellan banorna: "Enter" efter en stund (NR_PAUSE_S)
-                if " END " in ln:
-                    result = ln
-                    # NR_CHAIN=1: en vunnen bana går vidare till nästa (game_data.levels); vänta på nästa END
-                    if os.environ.get("NR_CHAIN") and " END won" in ln and ends < int(os.environ.get("NR_CHAIN")):
+                if " END " in ln or " VICTORY " in ln:
+                    result = ln if " END " in ln or not result else result + " | " + ln.strip()
+                    # NR_CHAIN=1: en vunnen bana går vidare till nästa (game_data.levels); vänta på nästa END.
+                    # VICTORY (hela spelet vunnet) är alltid slutet (1/1: med NR_CHAIN=3 och tre banor väntade den
+                    # på ett fjärde END som aldrig kom, och Godot stod kvar tills tiden gick ut)
+                    if " VICTORY " not in ln and os.environ.get("NR_CHAIN") and " END won" in ln and ends < int(os.environ.get("NR_CHAIN")):
                         ends += 1
                         continue
                     # NR_END_WAIT=s: stå kvar efter slutet (se slutkortet i bilderna)
