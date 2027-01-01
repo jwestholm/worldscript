@@ -408,6 +408,30 @@ static func _q(a: Array) -> Quaternion:
 	return Quaternion(float(a[0]), float(a[1]), float(a[2]), float(a[3]))
 
 
+## Var zombie är sin egen (1/1: med klippen gick alla exakt likadant, kloner; det handskrivna, huvudet på sned och
+## den slappa armen, skrevs över av klippet). Ovanpå klippet, fast per zombie: huvudet hänger åt ena sidan, ryggen
+## mer eller mindre krum, den ena armen slapp och dinglande, den andra halvt lyft. I rusningen mindre (armarna fram).
+func _character(pose: Dictionary) -> void:
+	var h := absi(hash(str(_sway)))
+	var lean := 1.0 if h % 2 == 0 else -1.0
+	var tilt := (0.14 + float((h >> 3) % 9) * 0.02) * lean       # huvudet på sned, 0,14-0,3 rad
+	var hunch := float((h >> 7) % 7) * 0.025                      # ryggen, 0-0,15 rad till
+	var limp := "l" if (h >> 11) % 2 == 0 else "r"               # den slappa armen
+	var k := 1.0 - 0.6 * clampf(_rage_w, 0.0, 1.0)
+	pose["head"] = (pose["head"] as Quaternion) * Quaternion(Vector3.FORWARD, tilt * k)
+	pose["chest"] = Quaternion(Vector3.RIGHT, hunch * k) * (pose["chest"] as Quaternion)
+	for sd: String in ["l", "r"]:
+		var sg := 1.0 if sd == "l" else -1.0
+		if sd == limp:
+			# hänger rakt ner och dinglar med kroppen
+			pose[sd + "_upper"] = (pose[sd + "_upper"] as Vector3).slerp(Vector3(sg * 0.12, -1.0, 0.08).normalized(), 0.55 * k)
+			pose[sd + "_fore"] = (pose[sd + "_fore"] as Vector3).slerp(Vector3(sg * 0.05, -1.0, 0.12).normalized(), 0.55 * k)
+		else:
+			# halvt lyft mot en, armbågen böjd
+			pose[sd + "_upper"] = (pose[sd + "_upper"] as Vector3).slerp(Vector3(sg * 0.25, -0.55, 0.8).normalized(), 0.3 * k)
+			pose[sd + "_fore"] = (pose[sd + "_fore"] as Vector3).slerp(Vector3(-sg * 0.1, -0.2, 1.0).normalized(), 0.3 * k)
+
+
 ## Ett klipp ovanpå posen som rörelse: skillnaden mellan klippet vid tt och dess första bildruta, med vikten wv.
 func _additive(pose: Dictionary, name: String, tt: float, wv: float) -> Dictionary:
 	if not _clip0.has(name):
@@ -506,6 +530,7 @@ func _clip_pose(delta: float, cw: float) -> void:
 		acc += wv
 	if pose.is_empty():
 		return
+	_character(pose)
 	# rusningen: benen ur loppet, men armarna sträcks fram mot bytet (inte som en joggare) och bålen lutar fram
 	var rw := float(_cw.get("jog", 0.0))
 	if rw > 0.01:
