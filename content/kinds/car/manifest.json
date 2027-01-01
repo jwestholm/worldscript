@@ -1,0 +1,23 @@
+{
+ "catalog": 1, "id": "car", "type": "kind", "script": "kind.gd", "render": "node", "has_plate": true,
+ "summary": "Märkeslös bil med svensk skylt, öppningsbara dörrar, krossbara rutor och lyktor samt punkterbara däck.",
+ "tags": ["vehicle", "car", "swedish", "parked", "breakable"],
+ "footprint_m": [2.28, 5.4],
+ "params": {
+  "model": {"type": "enum", "values": ["estate", "sedan", "hatchback", "city", "suv", "van"], "default": "estate", "doc": "kombi, sedan, halvkombi, stadsbil, SUV eller skåpbil"},
+  "color": {"type": "any", "default": "dark_blue", "doc": "dark_blue, black, silver, red, white, green, beige eller [r,g,b] i sRGB (0–1)"},
+  "plate": {"type": "string", "optional": true, "doc": "svenskt registreringsnummer; annars härleds ett fiktivt från entitetens id"},
+  "dirty": {"type": "bool", "default": false, "doc": "vägsmuts längs trösklar och hjulhus"},
+  "flat_tires": {"type": "array", "items": {"type": "enum", "values": ["fl", "fr", "rl", "rr"]}, "default": [], "doc": "punkterade hjul (f/r först = fram/bak, l/r sist = vänster/höger)"},
+  "broken_windows": {"type": "array", "items": {"type": "enum", "values": ["front", "rear", "fl", "fr", "rl", "rr", "ql", "qr"]}, "default": [], "doc": "krossade rutor (ql/qr är fasta sidoglas bakom dörrarna på personbilarna)"},
+  "broken_lights": {"type": "array", "items": {"type": "enum", "values": ["fl", "fr", "rl", "rr"]}, "default": [], "doc": "krossade lyktor"},
+  "doors": {"type": "object", "default": {}, "doc": "Öppningsgrad 0–1. Nodens set_door(id, amount, duration_s = 0.35) animerar, get_state() ger sparbara data.",
+   "fields": {
+    "fl": {"type": "num", "min": 0, "max": 1, "optional": true},
+    "fr": {"type": "num", "min": 0, "max": 1, "optional": true},
+    "rl": {"type": "num", "min": 0, "max": 1, "optional": true},
+    "rr": {"type": "num", "min": 0, "max": 1, "optional": true}
+   }}
+ },
+ "break": {"anchor": "fixed", "material": "metal", "mass_kg": 1500, "name": "Bil"}
+}

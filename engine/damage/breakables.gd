@@ -907,7 +907,9 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	_hits[key] = n_hits
 	var mode: String = m.get("mode", "split")
 	# väggar, golv och andra stora saker (husskal, terräng) går aldrig sönder: de får märken
-	var big := structural or _largest(cbox.size) * _scale_of(mi) > BIG_M
+	# En uttryckligt bräcklig del (t.ex. en bred glasskiva) kan vara större än standardgränsen.
+	var max_part_m := float(mi.get_meta("ws_break_max_m", BIG_M))
+	var big := structural or _largest(cbox.size) * _scale_of(mi) > max_part_m
 	var need := _shots_needed(m, cbox, mi)
 	var loose := sname in (brk.get("loose", []) as Array)
 	# genomslag: vad kulan förlorar i den här delen och var den kommer ut (stora saker och väggar stoppar)
@@ -1032,6 +1034,9 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 			_leak(ent_node, pos, nrm, liq)
 			_prof("leak", tlk)
 			res["liquid"] = liq
+	# Föremål kan reagera på en bearbetad träff, t.ex. ändra form eller spara delens skick.
+	if is_instance_valid(ent_node) and ent_node.has_method("on_breakable_hit"):
+		ent_node.call("on_breakable_hit", res)
 	struck.emit(res)
 	return res
 
