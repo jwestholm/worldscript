@@ -737,7 +737,11 @@ static func hull_points(piece: Dictionary, max_n: int = 48) -> PackedVector3Arra
 	# snett hängande takplatta: punkterna låg i ett plan och Jolt kunde inte bygga formen), sedan var n:te
 	var out := PackedVector3Array()
 	var have := {}
-	for dv: Vector3 in _HULL_DIRS:
+	# splitter har en liten budget (12-16): då bara axlarna och hörnen (14 riktningar), och aldrig fler än max_n
+	var dirs: Array[Vector3] = _HULL_DIRS if max_n >= _HULL_DIRS.size() else _HULL_DIRS_FEW
+	for dv: Vector3 in dirs:
+		if out.size() >= max_n:
+			break
 		var bi := 0
 		var bd := -INF
 		for i: int in all.size():
@@ -763,6 +767,9 @@ const _HULL_DIRS: Array[Vector3] = [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3
 	Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 1, 0), Vector3(1, -1, 0), Vector3(-1, 1, 0), Vector3(-1, -1, 0),
 	Vector3(1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(-1, 0, -1), Vector3(0, 1, 1), Vector3(0, 1, -1),
 	Vector3(0, -1, 1), Vector3(0, -1, -1), Vector3(1, 1, 1), Vector3(1, 1, -1), Vector3(1, -1, 1), Vector3(1, -1, -1),
+	Vector3(-1, 1, 1), Vector3(-1, 1, -1), Vector3(-1, -1, 1), Vector3(-1, -1, -1)]
+const _HULL_DIRS_FEW: Array[Vector3] = [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0),
+	Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 1, 1), Vector3(1, 1, -1), Vector3(1, -1, 1), Vector3(1, -1, -1),
 	Vector3(-1, 1, 1), Vector3(-1, 1, -1), Vector3(-1, -1, 1), Vector3(-1, -1, -1)]
 
 
@@ -809,8 +816,13 @@ static func _thicken(pts: PackedVector3Array) -> PackedVector3Array:
 		return pts
 	var out := PackedVector3Array()
 	var mid := (lo + hi) * 0.5
+	var seen := {}
 	for p: Vector3 in pts:
 		var flat := p - n * ((p - p0).dot(n) - mid)
+		var k := _key(flat) # (codex 1/1) punkter som blir samma efter projiceringen tas en gång
+		if seen.has(k):
+			continue
+		seen[k] = true
 		out.append(flat + n * MIN_T * 0.5)
 		out.append(flat - n * MIN_T * 0.5)
 	return out

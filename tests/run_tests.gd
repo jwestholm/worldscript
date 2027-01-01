@@ -1195,6 +1195,38 @@ func _test_wall_shots() -> void:
 	var slant := b.wall_cost(Vector3(1, 1.5, -0.06), Vector3(1, 0, 1).normalized(), Vector3.FORWARD)
 	_ok(float(slant.get("cost", 0.0)) > float(stud.get("cost", 0.0)) * 1.3, "snett genom väggen kostar mer")
 	b.free()
+	# krockformens punkter (1/1): en snett hängande platt skiva får några mm tjocklek (Jolt kunde inte bygga den),
+	# och en liten budget (splitter) håller sig
+	var F := preload("res://engine/damage/fracture.gd")
+	var tilt := Basis(Vector3.RIGHT, deg_to_rad(35.0)) * Basis(Vector3.UP, deg_to_rad(20.0))
+	var plate := PackedVector3Array()
+	for ix: int in 10:
+		for iz: int in 10:
+			plate.append(tilt * Vector3(-0.3 + ix * 0.066, 0.0, -0.3 + iz * 0.066))
+	var hp: PackedVector3Array = F.hull_points({"outer": {"v": plate}, "inner": F.soup()}, 32)
+	var pn := tilt * Vector3.UP
+	var plo := INF
+	var phi := -INF
+	for q: Vector3 in hp:
+		plo = minf(plo, q.dot(pn))
+		phi = maxf(phi, q.dot(pn))
+	var cube := PackedVector3Array()
+	for ix: int in 5:
+		for iy: int in 5:
+			for iz: int in 5:
+				cube.append(Vector3(ix, iy, iz) * 0.05)
+	var hc: PackedVector3Array = F.hull_points({"outer": {"v": cube}, "inner": F.soup()}, 12)
+	_ok(phi - plo > 0.005 and phi - plo < 0.008 and hc.size() <= 12 and hc.size() >= 8,
+		"krockformens punkter: platt skiva %.1f mm tjock, splitterbudget 12 ger %d punkter" % [(phi - plo) * 1000.0, hc.size()])
+	# nödutgångsskylten slocknar när den skjuts sönder: motorn gör en kopia av fronten med on = 0
+	var esm := ShaderMaterial.new()
+	esm.shader = preload("res://content/kinds/exit_sign/lit.gdshader")
+	esm.set_shader_parameter("on", 1.0)
+	var eb := preload("res://engine/damage/breakables.gd").new()
+	var dead: Variant = eb.call("_dead_mat", esm)
+	_ok(dead is ShaderMaterial and float((dead as ShaderMaterial).get_shader_parameter("on")) == 0.0 and float(esm.get_shader_parameter("on")) == 1.0,
+		"nödutgångsskyltens front får en släckt kopia (on = 0), originalet lyser kvar på de andra")
+	eb.free()
 	var box := AABB(Vector3(-0.3, 0.0, -0.2), Vector3(0.6, 0.42, 0.4))
 	var cb: float = preload("res://engine/damage/breakables.gd")._through(mats["cardboard"], box, Vector3(0.0, 0.2, -0.2), Vector3.BACK)[0]
 	_ok(cb < 40.0, "en papplåda tar knappt något av kulan (%.0f J)" % cb)

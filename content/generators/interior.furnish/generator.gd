@@ -123,7 +123,7 @@ func run(ctx: Object, p: Dictionary, rng: Rng, lid: String) -> Array:
 					var fixed_at: bool = rule.has("at")
 					for dp in doors:
 						# over_door: sitter över dörren med flit (nödutgångsskylt), står inte i vägen
-						if pos.distance_to(dp) < maxf(hw, hd) + 0.75 and not String(rule.get("place", "floor")).begins_with("ceiling") and not rule.get("over_door", false):
+						if pos.distance_to(dp) < maxf(hw, hd) + 0.75 and not String(rule.get("place", "floor")).begins_with("ceiling") and not (rule.get("over_door", false) and pl == "wall"):
 							ok = false
 					for sr in stairs:
 						if (sr as Rect2).has_point(pos) and room["type"] == "stair":

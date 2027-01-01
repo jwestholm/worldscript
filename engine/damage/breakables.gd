@@ -590,6 +590,10 @@ func probe(hit: Dictionary, dir: Vector3) -> Dictionary:
 	var sname := _surface_name(mi.mesh, si)
 	var mat_id := "glass" if shell else material_of(sname, brk, man)
 	var local: Vector3 = mi.global_transform.affine_inverse() * (hit["pos"] as Vector3)
+	if mi.skin != null:
+		# en skinnad figur: kulan stannar i den, som i _apply_inner (codex 1/1: probe lät den gå igenom)
+		out.merge({"cost": INF, "material": mat_id})
+		return out
 	var comps := _comps(mi, si)
 	var ci := _comp_at(comps, local)
 	if ci < 0:

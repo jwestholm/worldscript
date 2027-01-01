@@ -5,6 +5,7 @@ extends RefCounted
 const Prop = preload("res://content/kinds/_shared/prop.gd")
 const Rng = preload("res://engine/core/rng.gd")
 const Geo = preload("res://engine/presentation/geo.gd")
+const LIT = preload("res://content/kinds/exit_sign/lit.gdshader")
 const Y := 2.3
 const Z0 := -0.065 # väggen (möbleringen ställer fotavtrycket, 0,08 djupt, 3 cm från väggen)
 const W := 0.4
@@ -70,10 +71,11 @@ static func _glow(root: Node3D, e: Dictionary, _style: Object) -> void:
 		Geo.quad(st, Vector3(ax - dirx * 0.012, Y, z + 0.002), Vector3(0.03, 0, 0), Vector3(0, 0.007, 0), WHITE)
 		Geo.tri(st, Vector3(ax + dirx * 0.014, Y + 0.028, z + 0.002), Vector3(ax + dirx * 0.014, Y - 0.028, z + 0.002), Vector3(ax + dirx * 0.05, Y, z + 0.002), Vector3(0, 0, 1), WHITE)
 	var mesh := ArrayMesh.new()
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.vertex_color_use_as_albedo = true
-	Geo.commit(st, mesh, m)
+	var m := ShaderMaterial.new()
+	m.shader = LIT
+	m.set_shader_parameter("on", 1.0)
+	# ytan heter screen: skjuts den sönder spricker den som en skärm och slocknar (och lampan med den)
+	Geo.commit(st, mesh, m, "screen")
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	root.add_child(mi)

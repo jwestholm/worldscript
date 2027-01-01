@@ -2452,13 +2452,9 @@ func _hit(z: Dictionary, zone: String, at: Vector3, d: Vector3) -> void:
 func _struck_figure(info: Dictionary) -> void:
 	var at: Vector3 = info.get("at", Vector3.ZERO)
 	var d: Vector3 = (info.get("dir", Vector3.FORWARD) as Vector3).normalized()
-	var h: Dictionary = brk.call("pick", at - d * 0.15, d, 0.3)
-	var node: Node = h.get("mi") as Node if not h.is_empty() else null
-	while node != null and not node.has_method("stagger"):
-		node = node.get_parent()
-	if node == null or not (node is Node3D):
+	var rig := _figure_node(String(info.get("entity", "")), at, d)
+	if rig == null:
 		return
-	var rig := node as Node3D
 	var n := int(rig.get_meta("nr_hits", 0)) + 1
 	rig.set_meta("nr_hits", n)
 	var head := at.y - rig.global_position.y > 1.42
@@ -2478,6 +2474,31 @@ func _struck_figure(info: Dictionary) -> void:
 		_log("FIGURE_DOWN %s" % String(info.get("entity", "")))
 	else:
 		rig.call("stagger")
+
+
+## Figuren med entitetens id: först det strålen träffar vid kulan (billigt), annars en sökning i världen (codex 1/1:
+## strålen kunde ta ett föremål kulan redan passerat, eller en annan figur bredvid).
+func _figure_node(id: String, at: Vector3, d: Vector3) -> Node3D:
+	var h: Dictionary = brk.call("pick", at - d * 0.15, d, 0.3)
+	var node: Node = h.get("mi") as Node if not h.is_empty() else null
+	while node != null and not node.has_meta("entity"):
+		node = node.get_parent()
+	if node == null or not (node.get_meta("entity") is Dictionary) or String((node.get_meta("entity") as Dictionary).get("id", "")) != id:
+		node = null
+		var wr: Node = main.get("world_root") if main != null else null
+		if wr != null:
+			for c: Node in wr.find_children("*", "Node3D", true, false):
+				if c.has_meta("entity") and c.get_meta("entity") is Dictionary and String((c.get_meta("entity") as Dictionary).get("id", "")) == id:
+					node = c
+					break
+	if node == null:
+		return null
+	if node.has_method("stagger"):
+		return node as Node3D
+	for c: Node in node.find_children("*", "Node3D", true, false):
+		if c.has_method("stagger"):
+			return c as Node3D
+	return null
 
 
 ## Blod där kulan tog (31/12: träffarna syntes inte, zombiefilm): en mörk puff ut ur ingångshålet mot skytten, ett
