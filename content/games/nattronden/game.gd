@@ -43,6 +43,7 @@ extends CanvasLayer
 ## Mot hårda ytor (betong, sten, plåt, golvet) studsar kulan ibland när den tar snett; en studs kan träffa en zombie.
 
 const RangeView = preload("res://engine/player/range_view.gd")
+const HeliCabin = preload("res://content/games/nattronden/heli_cabin.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 const CHARGE_M := 3.8 # så nära rusar zombien sista biten (vrål, dubbel fart): zombiefilm, inte stapplande docka
 const CHARGE_X := 2.4
@@ -379,7 +380,7 @@ var _exp_tw: Tween = null
 var _react_done := {}
 const HELI_SEAT := Vector3(0.1, 0.35, 0.15)   # ögat inne i kabinen, vid den öppna dörren (höger sida)
 const HELI_DOOR := Vector3(1.15, -0.05, 0.15)  # dörrkanten där man kliver ut
-const HELI_ANCHOR := Vector3(1.0, 1.0, -0.25)  # där repet sitter fast
+const HELI_ANCHOR := Vector3(1.34, 0.85, -0.25)  # där repet sitter fast: ringen i FRIES-bommens yttre ände
 
 
 func _intro_step(d: Dictionary, delta: float, first: bool) -> bool:
@@ -875,72 +876,9 @@ func _intro_end(d: Dictionary) -> void:
 	_heli_rotor = null
 
 
-## Cockpit: piloten i hjälm (höger stol), den tomma andrapilotstolen, instrumentbrädans lampor (gröna, gula, en röd)
-## som lyser upp hjälmen framifrån; genom vindrutan syns staden. Syns genom öppningen i skottväggen i introts början.
+## Pilotens träffytor (cockpit och piloten byggs i heli_cabin.gd; syns genom öppningen i skottväggen i introts början).
 const PILOT_BOXES := [[Vector3(0.3, 0.3, 0.3), Vector3(0.45, 0.63, -2.18)],   # hjälmen (codex: en box för hela piloten
 	[Vector3(0.46, 0.56, 0.32), Vector3(0.45, 0.2, -2.12)]]                       # täckte tom luft bredvid hjälmen)
-
-
-func _cockpit_build(h: Node3D) -> void:
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.09, 0.1, 0.08)
-	dark.roughness = 0.8
-	var suit := StandardMaterial3D.new()
-	suit.albedo_color = Color(0.14, 0.15, 0.11)
-	suit.roughness = 0.9
-	var helm := StandardMaterial3D.new()
-	helm.albedo_color = Color(0.2, 0.22, 0.17)
-	helm.roughness = 0.35
-	var visor := StandardMaterial3D.new()
-	visor.albedo_color = Color(0.02, 0.02, 0.03)
-	visor.roughness = 0.05
-	visor.metallic = 0.8
-	var put := func(mesh: Mesh, at: Vector3, m: Material, rot: Vector3 = Vector3.ZERO) -> void:
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.material_override = m
-		mi.position = at
-		mi.rotation = rot
-		h.add_child(mi)
-	var bx := func(sz: Vector3) -> BoxMesh:
-		var b := BoxMesh.new()
-		b.size = sz
-		return b
-	for sx: float in [-0.45, 0.45]:
-		put.call(bx.call(Vector3(0.5, 0.08, 0.5)), Vector3(sx, -0.2, -2.25), dark)            # sitsen
-		put.call(bx.call(Vector3(0.5, 0.52, 0.08)), Vector3(sx, 0.08, -1.95), dark, Vector3(0.12, 0, 0))  # ryggen
-	# piloten: bål, armar mot spakarna, hjälmen med visir och mikrofon
-	put.call(bx.call(Vector3(0.42, 0.52, 0.26)), Vector3(0.45, 0.2, -2.12), suit, Vector3(0.12, 0, 0))
-	var head := SphereMesh.new()
-	head.radius = 0.14
-	head.height = 0.3
-	put.call(head, Vector3(0.45, 0.63, -2.18), helm)
-	put.call(bx.call(Vector3(0.22, 0.07, 0.04)), Vector3(0.45, 0.63, -2.31), visor, Vector3(0.15, 0, 0))
-	put.call(bx.call(Vector3(0.03, 0.03, 0.12)), Vector3(0.38, 0.55, -2.3), dark, Vector3(0, 0.4, 0))
-	for ax: float in [0.25, 0.65]:
-		var arm := CylinderMesh.new()
-		arm.top_radius = 0.045
-		arm.bottom_radius = 0.04
-		arm.height = 0.45
-		put.call(arm, Vector3(ax, 0.1, -2.35), suit, Vector3(-1.0, 0, 0.15 if ax < 0.45 else -0.15))
-	# instrumentbrädans lampor
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	for i: int in 22:
-		var c := Color(0.25, 0.95, 0.45) if i % 3 != 0 else Color(1.0, 0.7, 0.2)
-		if i == 7:
-			c = Color(1.0, 0.15, 0.1)
-		var lm := StandardMaterial3D.new()
-		lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		lm.albedo_color = c * 0.9
-		put.call(bx.call(Vector3(rng.randf_range(0.03, 0.09), rng.randf_range(0.02, 0.05), 0.01)),
-			Vector3(rng.randf_range(-0.75, 0.75), rng.randf_range(0.17, 0.26), -2.895), lm, Vector3(-0.5, 0, 0))
-	var glow := OmniLight3D.new()
-	glow.light_color = Color(0.45, 0.95, 0.65)
-	glow.light_energy = 0.75 # (projektorn 31/12: cockpit var nästan svart, bara hjälmens glans syntes)
-	glow.omni_range = 1.3
-	glow.position = Vector3(0.3, 0.2, -2.8) # framför instrumentbrädan, under taket (taket lyste grönt)
-	h.add_child(glow)
 
 
 ## Strålkastarens kägla i luften (damm och fukt som lyses upp): en lång kon från lampan, additiv, mjuk mot kanterna och
@@ -1107,10 +1045,9 @@ func _heli_build() -> Node3D:
 		[Vector3(0.8, 0.36, 0.06), Vector3(0.15, 0.93, -1.62), inner], [Vector3(0.8, 0.29, 0.06), Vector3(0.15, -0.345, -1.62), inner],
 		[Vector3(0.1, 1.6, 0.62), Vector3(1.02, 0.31, -1.31), body],
 		[Vector3(0.1, 1.6, 0.45), Vector3(1.02, 0.31, 1.2), body], [Vector3(0.1, 0.14, 3.1), Vector3(1.02, 1.05, -0.1), body],
-		[Vector3(1.0, 0.45, 2.9), Vector3(-0.45, -0.25, -0.1), inner],
 		[Vector3(1.9, 0.06, 1.7), Vector3(0, -0.47, -2.5), inner], [Vector3(1.9, 0.06, 1.2), Vector3(0, 0.88, -2.25), body],
 		[Vector3(0.06, 0.62, 1.7), Vector3(-0.95, -0.16, -2.5), body], [Vector3(0.06, 0.62, 1.7), Vector3(0.95, -0.16, -2.5), body],
-		[Vector3(1.9, 0.5, 0.45), Vector3(0, -0.27, -3.4), body], [Vector3(1.7, 0.3, 0.3), Vector3(0, 0.12, -3.05), inner],
+		[Vector3(1.9, 0.5, 0.45), Vector3(0, -0.27, -3.4), body], [Vector3(1.7, 0.3, 0.3), Vector3(0, 0.12, -3.05), inner, true],
 		[Vector3(0.06, 0.75, 0.06), Vector3(-0.93, 0.52, -3.25), body], [Vector3(0.06, 0.75, 0.06), Vector3(0.93, 0.52, -3.25), body],
 		[Vector3(0.05, 0.62, 0.05), Vector3(0.0, 0.55, -3.3), body], [Vector3(1.9, 0.06, 0.06), Vector3(0, 0.88, -2.9), body],
 		[Vector3(2.2, 0.3, 3.3), Vector3(0, -0.72, -0.1), body],
@@ -1121,8 +1058,11 @@ func _heli_build() -> Node3D:
 		[Vector3(0.06, 0.62, 0.06), Vector3(0.95, -0.82, 0.6), body], [Vector3(0.06, 0.62, 0.06), Vector3(-0.95, -0.82, 0.6), body],
 	]
 	_heli_parts = parts
-	_cockpit_build(h)
+	# inredningen: kabinen och cockpit i detalj (heli_cabin.gd); lådorna här är skalet och träffytorna
+	HeliCabin.build(h, body)
 	for p: Array in parts:
+		if p.size() > 3 and bool(p[3]):
+			continue # bara träffyta (instrumentpanelen byggs i heli_cabin.gd)
 		var m := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = p[0]
