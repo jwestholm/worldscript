@@ -15,11 +15,17 @@ extends RefCounted
 const Hunter = preload("res://content/kinds/hunter/kind.gd")
 const GRAB_S := 3.0
 const SPEED := 1.9
-## Utseenden (jägarfiguren tills de får egna modeller): väktaruniformen, Emmas jacka, mammans rock
+## Utseenden: väktaruniformen, Emmas jacka, mammans rock
 const LOOKS := {
-	"lena": {"shirt_color": [0.12, 0.14, 0.22], "trouser_color": [0.1, 0.1, 0.12], "hat": "none", "rifle": false, "skin_color": [0.86, 0.72, 0.62]},
-	"emma": {"shirt_color": [0.75, 0.35, 0.45], "trouser_color": [0.2, 0.22, 0.35], "hat": "none", "rifle": false, "scale": 0.72},
-	"mamma": {"shirt_color": [0.45, 0.38, 0.3], "trouser_color": [0.18, 0.18, 0.2], "hat": "none", "rifle": false},
+	"lena": {"body": "female", "hair": "ponytail", "hair_color": [0.46, 0.34, 0.20], "jacket": true,
+		"shirt_color": [0.12, 0.14, 0.22], "trouser_color": [0.1, 0.1, 0.12], "skin_color": [0.86, 0.72, 0.62],
+		"hat": "none", "rifle": false},
+	"emma": {"body": "female", "child": true, "hair": "long", "hair_color": [0.85, 0.71, 0.43], "outfit": "jacket",
+		"shirt_color": [0.75, 0.35, 0.45], "trouser_color": [0.2, 0.22, 0.35], "skin_color": [0.84, 0.67, 0.56],
+		"hat": "none", "rifle": false, "scale": 0.72},
+	"mamma": {"body": "female", "hair": "bun", "hair_color": [0.30, 0.19, 0.12], "outfit": "coat",
+		"shirt_color": [0.65, 0.55, 0.42], "trouser_color": [0.18, 0.18, 0.2], "skin_color": [0.80, 0.62, 0.50],
+		"hat": "none", "rifle": false},
 }
 
 var g # spelet (game.gd)
@@ -125,7 +131,7 @@ func process(delta: float) -> void:
 				_say(c, "saved")
 			else:
 				c["grab_t"] = float(c["grab_t"]) - delta
-				rig.call("set_anim", "look", 0.0)
+				rig.call("set_anim", "cower", 0.0)
 				if float(c["grab_t"]) <= 0.0:
 					_die(c, gz)
 				continue
@@ -175,7 +181,7 @@ func _place(c: Dictionary) -> void:
 	var p: Vector2 = c["pos"]
 	c["y"] = g._ground_y(p, float(c["y"]))
 	rig.position = Vector3(p.x, float(c["y"]), p.y)
-	rig.rotation.y = float(c["yaw"]) + PI # (jägarfigurens framsida är -z)
+	rig.rotation.y = float(c["yaw"]) # jägarfigurens framsida är +Z
 
 
 ## Vem zombien går på: "player" (skytten) eller en medföljares id.

@@ -1,11 +1,17 @@
 {"catalog": 1, "id": "hunter", "type": "kind", "script": "kind.gd", "render": "node", "actor": true,
- "summary": "Jägare (humanoid): rödrutig flanellskjorta, jeans, mössa, kängor, jaktgevär. Animationer: idle, walk, wave, look.",
+ "summary": "Procedurell humanoid. Standard: jägare med flanellskjorta, jeans, mössa, kängor och jaktgevär. Valfria kroppsproportioner, frisyr och väktarjacka.",
  "tags": ["actor", "human", "person", "hunter", "npc", "rifle", "civilian"],
  "footprint_m": [0.6, 0.6],
- "animations": ["idle", "walk", "wave", "look"],
+ "animations": ["idle", "walk", "wave", "look", "aim", "crouch", "cower", "point"],
  "params": {
    "shirt": {"type": "string", "default": "red_flannel"},
    "pants": {"type": "string", "default": "jeans"},
    "hat": {"type": "string", "default": "orange_beanie"},
-   "rifle": {"type": "bool", "default": true}
+   "rifle": {"type": "bool", "default": true},
+   "outfit": {"type": "string", "default": "hunter", "doc": "hunter, urban, jacket eller coat."},
+   "body": {"type": "string", "default": "", "doc": "female ger smalare axlar och kortare kropp."},
+   "hair": {"type": "string", "default": "none", "doc": "ponytail, bun, long eller none."},
+   "hair_color": {"type": "any", "default": [0.26, 0.17, 0.11], "doc": "Hårfärg som RGB eller färgsträng."},
+   "jacket": {"type": "bool", "default": false, "doc": "Väktarjacka med reflexband."},
+   "child": {"type": "bool", "default": false, "doc": "Barnproportioner med större huvud i förhållande till kroppen."}
  }}
