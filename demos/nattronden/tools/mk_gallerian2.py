@@ -268,7 +268,7 @@ def branches4():
             # vid förrådsdörren står en och kliar
             {"encounter": [Z((26.6, 4.3), (28.0, 5.0), [(29.6, 4.0)], "personal", time_s=6, start="stand")]},
             {"go": P([(31.2, 4.0), (29.6, 4.0)]), "mps": 0.7, "look": W(28.0, 5.4)},
-            {"companion": {"id": "lena", "mode": "stay", "at": W(28.4, 4.5), "face": W(28.0, 5.5)}},
+            {"companion": {"id": "lena", "mode": "stay", "at": W(27.3, 4.6), "face": W(28.0, 5.3)}},  # vid sidan av dörren, inte framför den
             T("LENA: Emma? Det är Lena, från vaktrummet. Vi ska härifrån nu.", "b4_lena_emma", 3.6),
             {"door_open": W(28.0, 5.0), "s": 1.6, "deg": 70},
             T("EMMA: Mamma sa att hon skulle komma.", "b4_emma_mamma", 3.0),
@@ -314,9 +314,9 @@ def steps5():
         {"encounter": [Z((52.5, 8.8), (58, 7), [(55.0, 7.6)], "kund", time_s=8)]},
         {"go": P([(58.0, 7.0), (51.0, 7.0), (49.0, 6.4)]), "mps": 0.7, "look": W(44, 4.5)},
         T("LENA: Stanna. ...Vi kommer aldrig förbi alla de där.", "b5_lena_stanna", 3.2),
-        {"turn": W(43.6, 3.2), "s": 1.2, "pitch": 14},
+        {"turn": W(43.6, 3.2), "s": 1.2, "pitch": 4},  # (1/1 kväll: 14° skar bort kronan i nederkanten)
         T("LENA: Ser du den stora takkronan? Skjut den.", "b5_lena_kronan", 2.8),
-        {"block": {"at": W(41.0, 4.5), "r": 2.5, "kinds": ["chandelier"], "hits": 2, "y": 2.8, "hint_s": 8,
+        {"block": {"at": W(41.0, 4.5), "r": 2.5, "kinds": ["chandelier"], "hits": 2, "y": 1.9, "ray_r": 0.55, "hint_s": 8,
                    "hint": T("LENA: Kronan! Uppe i taket!", "b5_lena_kronan2", 2.0)}},
         {"event": {"sfx": "glass_big", "db": 4.0}},
         {"turn": W(41, 4.5), "s": 1.0, "pitch": -12},

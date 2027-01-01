@@ -572,12 +572,16 @@ class WorldScriptGame:
                 self._ref_prev = None
                 self._send("SCAN 0\n")
                 self._send("MARKS CLEAR\n")
-                try:
-                    from src.engine.illum_assist import illum_assist
-                    illum_assist.reset()   # tavlan kan ha lappats: ny jämförelsebild innan nästa skott mäts
-                except Exception:
-                    pass
-                print("[WORLDSCRIPT] fortsätter: skanningen tar en ny jämförelsebild", flush=True)
+                # (1/1 kväll) ingen ny jämförelsebild här: den gav två vita svep över bilden vid varje banstart utan
+                # skott. Lappade hål ljusnar (räknas inte som nya); flyttad tavla ger en ogiltig mätning, och då tar
+                # skjutbanan själv en ny referens. Bara VHS-skanningen när man faktiskt skjuter.
+                if str(self._opt("scan_reset_on_resume", "false")).lower() in ("1", "true", "yes", "ja"):
+                    try:
+                        from src.engine.illum_assist import illum_assist
+                        illum_assist.reset()
+                    except Exception:
+                        pass
+                print("[WORLDSCRIPT] fortsätter efter pausen", flush=True)
         self._take_ordinary()
         while True:
             try:
@@ -849,6 +853,12 @@ class WorldScriptGame:
             return
         now = time.time()
         info = illum_assist.pass_info or {}
+        # (1/1 kväll) pausen och VHS-bilden först, sedan svepet: strax före randen (settle 0,6 s), men efter kamerans
+        # efterbilder för den vanliga vägen (~0,5 s efter skottet), som inte ska se VHS-bilden
+        early = float(self._opt("scan_fx_s", "0.55"))
+        if not sh["scan_on"] and early >= 0.0 and now - sh["peak"] >= early:
+            sh["scan_on"] = True
+            self._send(f"SCAN 1 {int(sh['peak'] * 1000) % 100000}\n")
         if (not sh["scan_on"] and illum_assist.state in ("pass", "processing") and info.get("kind") == "measure"
                 and abs(float(info.get("peak_ts") or 0.0) - sh["peak"]) < 0.6):
             sh["scan_on"] = True

@@ -71,6 +71,11 @@
   ],
   "zombie_light": 0.0,
   "rewind_s": 4.0,
+  "magazines": [
+   18,
+   18,
+   15
+  ],
   "steps": [
    {
     "intro": {
@@ -7953,12 +7958,12 @@
         "id": "lena",
         "mode": "stay",
         "at": [
-         48.4,
-         24.5
+         47.3,
+         24.6
         ],
         "face": [
          48.0,
-         25.5
+         25.3
         ]
        }
       },
@@ -8450,7 +8455,7 @@
        23.2
       ],
       "s": 1.2,
-      "pitch": 14
+      "pitch": 4
      },
      {
       "text": "LENA: Ser du den stora takkronan? Skjut den.",
@@ -8469,7 +8474,8 @@
         "chandelier"
        ],
        "hits": 2,
-       "y": 2.8,
+       "y": 1.9,
+       "ray_r": 0.55,
        "hint_s": 8,
        "hint": {
         "text": "LENA: Kronan! Uppe i taket!",

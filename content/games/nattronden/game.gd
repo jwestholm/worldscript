@@ -107,6 +107,7 @@ var _by_id := {} # zombiens id -> zombien (alla utplacerade från början)
 var _choice_hold := 0.0
 var _choice_side := 0
 var _choice_armed := 0      # sidan man klivit ut åt (väntar på att man kliver tillbaka till skjutplatsen)
+var _choice_by_key := false # (1/1 kväll) vald med piltangent: Enter bekräftar (om Kinect inte fungerar)
 var _choice_centred := false # har stått i mitten sedan valet började (den som redan står åt sidan väljer inte)
 var _brief_pending := false # nästa bana börjar med en paus: briefing på radion, tavlan lappas, Enter/handen upp
 var _brief_t := 0.0
@@ -208,9 +209,10 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 		var wf := String(main.call("world_file")) if main.has_method("world_file") else ""
 		var ua := OS.get_cmdline_user_args()
 		var li := ua.find("--nr-level")
-		if li >= 0 and li + 1 < ua.size() and _carry < 0 and not has_meta("nr_level_done"):
+		var lvl_arg := ua[li + 1] if li >= 0 and li + 1 < ua.size() else OS.get_environment("NR_LEVEL") # (skjutbanan: miljön)
+		if lvl_arg != "" and _carry < 0 and not has_meta("nr_level_done"):
 			set_meta("nr_level_done", true)
-			_level = clampi(int(ua[li + 1]) - 1, 0, levels.size() - 1)
+			_level = clampi(int(lvl_arg) - 1, 0, levels.size() - 1)
 		elif _level >= levels.size() or String((levels[_level] as Dictionary).get("world", "")) != wf:
 			# (bana 4 och 5 delar värld: banan man var på, eller nästa, gäller före den första med världen)
 			for k: int in levels.size():
@@ -253,6 +255,7 @@ func _new_game() -> void:
 	if _carry <= 0:
 		# en ny omgång (inte nästa bana): slutkortets räkning börjar om
 		_run = {"shots": 0, "hits": 0, "heads": 0, "killed": 0, "broken": 0, "time": 0.0, "lives0": _lives0()}
+		_ammo_used = 0
 		if _co != null:
 			_co.reset_game(_level)
 	_broken = {}
@@ -293,9 +296,21 @@ func click() -> void:
 			main.call("reset_world")
 
 
+var _ammo_used := 0          # (1/1 kväll) skott i hela omgången: magasinen i game_data "magazines" (18, 18, 15)
+var _reload_at := -1.0       # klockan när magasinpausen ska börja (skottet hinner avgöras först)
+var _mag_hint: Label = null
+
+
 func shot(_hit: Dictionary) -> void:
 	if _state == "play":
 		shots += 1
+		_ammo_used += 1
+		var acc := 0
+		for m: Variant in _base.get("magazines", []):
+			acc += int(m)
+			if _ammo_used == acc:
+				_reload_at = _clock + 1.2
+				_log("MAG tomt efter %d skott" % _ammo_used)
 		if _flags.has("lured"):
 			_horde_shot()
 
@@ -2076,6 +2091,7 @@ func _snd(role: String) -> String:
 
 
 ## Spelar rollens ljud: vid en punkt på golvet (Vector2, höjd y över golvet) eller "near" (i örat).
+var _last_roar := -9.0
 func _sfx(role: String, where: Variant, db: float = -6.0, y: float = 1.5) -> void:
 	var a := _audio()
 	if a == null or _snd(role) == "":
@@ -2083,7 +2099,18 @@ func _sfx(role: String, where: Variant, db: float = -6.0, y: float = 1.5) -> voi
 	var w: Variant = where
 	if where is Vector2:
 		w = [(where as Vector2).x, _floor + y, (where as Vector2).y]
-	a.call("play", _snd(role), w, db)
+	var zv := role == "roar" or role == "groan"
+	if role == "roar":
+		# (1/1 kväll) för högt och enformigt: lägre, och inte två skrik ovanpå varandra
+		if _clock - _last_roar < 0.9:
+			return
+		_last_roar = _clock
+		db -= 4.0
+	elif role == "groan":
+		db -= 2.0
+	var pl: Variant = a.call("play", _snd(role), w, db)
+	if zv and pl is AudioStreamPlayer3D:
+		(pl as AudioStreamPlayer3D).pitch_scale = randf_range(0.78, 1.2) # olika röster
 
 
 ## Zombiernas ljud: stön med ojämna mellanrum när de går eller kryper, ett släpande steg, svagare stön från dem
@@ -3063,8 +3090,10 @@ func _process(delta: float) -> void:
 			_patch_icon.modulate.a = 0.55 + 0.3 * sin(_brief_t * 2.6)
 			_patch_icon.queue_redraw()
 			if was < _brief_said + 0.6 and _brief_t >= _brief_said + 0.6:
-				# Lena har sagt sitt (texten borta): värden tänder duken och visar hålen som ska lappas
-				print("[WS] PATCH light")
+				# Lena har sagt sitt (texten borta): lapp-ikonen och handen. (1/1 kväll: ingen helvit duk längre,
+				# "[WS] PATCH light" skickas inte; bara VHS-skanningen när man faktiskt skjuter)
+				if bool(data.get("patch_light", false)):
+					print("[WS] PATCH light")
 				_patch_icon.visible = true
 				_brief_hint.visible = true
 			# Enter (värden skickar KEY ENTER, även när Kinect ser en hand upp); inte de första sekunderna
@@ -3081,7 +3110,15 @@ func _process(delta: float) -> void:
 				print("[WS] RESUME board")
 				_log("BRIEF_END efter %.1f s" % _brief_t)
 				_begin()
+		"reload":
+			# magasinet tomt: allt står still tills skytten bytt (Enter eller handen upp)
+			_brief_t += delta
+			if _brief_t > 1.5 and (Input.is_action_just_pressed("ui_accept") or Input.is_physical_key_pressed(KEY_ENTER)):
+				_reload_end()
 		"play":
+			if _reload_at > 0.0 and _clock >= _reload_at and not _frozen_now():
+				_reload_start()
+				return
 			_zlight_step()
 			_snap_step(delta)
 			_lean_step(delta)
@@ -3132,6 +3169,66 @@ func _process(delta: float) -> void:
 
 ## Paus mellan banorna: svart bild, Lenas briefing (banans "brief": {voice, text}), tavlan kan lappas. Värden får
 ## "[WS] PAUSE board" (skott räknas inte; när spelet går vidare: "[WS] RESUME board" = tavlan kan ha ändrats).
+func _frozen_now() -> bool:
+	var rs: Node = main.get_node_or_null("RemoteShots") if main != null else null
+	return rs != null and bool(rs.get("_scan_on"))
+
+
+func _reload_start() -> void:
+	_reload_at = -1.0
+	_state = "reload"
+	_brief_t = 0.0
+	print("[WS] PAUSE board") # värden: handen upp = Enter, skanningen slutar
+	_log("RELOAD efter %d skott" % _ammo_used)
+	_pause_icon.visible = true
+	if _mag_hint == null:
+		_mag_hint = _label(24)
+		_mag_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_mag_hint.anchor_left = 0.0
+		_mag_hint.anchor_right = 1.0
+		_mag_hint.anchor_top = 1.0
+		_mag_hint.anchor_bottom = 1.0
+		_mag_hint.offset_top = -80.0
+		_mag_hint.offset_bottom = -40.0
+		_mag_hint.modulate = Color(1, 1, 1, 0.8)
+		add_child(_mag_hint)
+	var left_mags := 0
+	var acc := 0
+	for m: Variant in _base.get("magazines", []):
+		acc += int(m)
+		if acc > _ammo_used:
+			left_mags += 1
+	_mag_hint.text = ("Byt magasin" if left_mags > 0 else "Byt vapen") + " – Enter eller räck upp handen"
+	_mag_hint.visible = true
+	for z: Dictionary in zombies:
+		var nd: Node = z.get("node")
+		if nd != null and is_instance_valid(nd):
+			nd.process_mode = Node.PROCESS_MODE_DISABLED
+	if _co != null:
+		for c: Dictionary in _co.list:
+			var cn: Node = c.get("node")
+			if cn != null and is_instance_valid(cn):
+				cn.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _reload_end() -> void:
+	_state = "play"
+	_pause_icon.visible = false
+	if _mag_hint != null:
+		_mag_hint.visible = false
+	print("[WS] RESUME board")
+	_log("RELOAD_END")
+	for z: Dictionary in zombies:
+		var nd: Node = z.get("node")
+		if nd != null and is_instance_valid(nd):
+			nd.process_mode = Node.PROCESS_MODE_INHERIT
+	if _co != null:
+		for c: Dictionary in _co.list:
+			var cn: Node = c.get("node")
+			if cn != null and is_instance_valid(cn):
+				cn.process_mode = Node.PROCESS_MODE_INHERIT
+
+
 func _brief_start() -> void:
 	_state = "brief"
 	_brief_t = 0.0
@@ -3891,6 +3988,12 @@ func _lean_step(delta: float) -> void:
 	var rs: Node = main.get_node_or_null("RemoteShots")
 	if rs != null and float(rs.get("_clock")) - float(rs.get("lean_at")) < 1.0:
 		want = float(rs.get("lean"))
+	elif OS.has_environment("NR_AUTO_LEAN") and _si < _steps.size() and (_steps[_si] as Dictionary).has("choose"):
+		# (provkörning på banan utan Kinect) kliver ut åt NR_AUTO_LEAN-hållet när repliken sagts, sedan tillbaka
+		var ch: Dictionary = (_steps[_si] as Dictionary)["choose"]
+		var t0 := float(ch.get("_said", 0.0)) * 0.6 + 0.6
+		if _step_t > t0 and _step_t < t0 + 1.8:
+			want = -1.0 if OS.get_environment("NR_AUTO_LEAN") == "left" else 1.0
 	elif Input.is_physical_key_pressed(KEY_Q):
 		want = -1.0
 	elif Input.is_physical_key_pressed(KEY_E):
@@ -4050,6 +4153,7 @@ func _choose(c: Dictionary, delta: float, first: bool) -> bool:
 		_choice_hold = 0.0
 		_choice_side = 0
 		_choice_armed = 0
+		_choice_by_key = false
 		_choice_centred = false
 		_meter_l.text = "◀"
 		_meter_r.text = "▶"
@@ -4079,8 +4183,19 @@ func _choose(c: Dictionary, delta: float, first: bool) -> bool:
 	if side != 0 and _choice_hold >= CHOOSE_HOLD_S and _choice_armed != side:
 		_choice_armed = side
 		_log("CHOICE_ARMED %s" % ("left" if side < 0 else "right"))
+	# tangentbordet (skjutbanan skickar KEY LEFT/RIGHT/ENTER): pilen markerar, Enter bekräftar
+	for kk: Array in [["ui_left", -1], ["ui_right", 1]]:
+		if Input.is_action_just_pressed(String(kk[0])) and (_choice_armed != int(kk[1]) or not _choice_by_key):
+			_choice_armed = int(kk[1])
+			_choice_by_key = true
+			_log("CHOICE_ARMED %s (tangent)" % ("left" if _choice_armed < 0 else "right"))
 	var chosen := ""
-	if _choice_armed != 0:
+	if _choice_armed != 0 and _choice_by_key:
+		var blink_k := 1.0 if fmod(_step_t, 0.5) < 0.3 else 0.55
+		_draw_meter(_choice_armed, blink_k, true)
+		if Input.is_action_just_pressed("ui_accept"):
+			chosen = "left" if _choice_armed < 0 else "right"
+	elif _choice_armed != 0:
 		# utvald sida: pilen fylld och blinkar tills man kliver tillbaka
 		var blink := 1.0 if fmod(_step_t, 0.5) < 0.3 else 0.55
 		_draw_meter(_choice_armed, blink, true)
