@@ -61,6 +61,8 @@ static func build(h: Node3D, body: Material) -> void:
 	_coil(mt, Vector3(-0.32, C, 0.95), Vector3(-0.32, 0.66, 0.95), DARK)
 	_headset(st, mt, Vector3(0.5, 0.62, 0.9), -0.4)
 	_coil(mt, Vector3(0.5, C, 0.9), Vector3(0.5, 0.7, 0.9), DARK)
+	_ready_light(st, h)
+	_straps(st, mt)
 	_cockpit(st, mt, gl, gs, h)
 	_seat_pilot(st, mt, PX, false)
 	_seat_pilot(st, mt, -PX, true)
@@ -87,6 +89,13 @@ static func build(h: Node3D, body: Material) -> void:
 	h.add_child(mi)
 	_screens(h)
 	_placards(h)
+	# den främre taklampans röda sken (mörkeranpassat) över skottväggen
+	var red := OmniLight3D.new()
+	red.light_color = Color(1.0, 0.18, 0.1)
+	red.light_energy = 0.22
+	red.omni_range = 1.5
+	red.position = Vector3(0.0, C - 0.12, -0.95)
+	h.add_child(red)
 	# skärmarnas och panelens sken i cockpit (projektorn 31/12: cockpit var nästan svart, bara hjälmens glans syntes)
 	var glow_l := OmniLight3D.new()
 	glow_l.light_color = Color(0.45, 0.95, 0.65)
@@ -341,6 +350,24 @@ static func _troop_seat(st: SurfaceTool, mt: SurfaceTool, o: Vector3, f: Vector3
 		_b(mt, pan + f * 0.08 + r * 0.04 * s + up * 0.03, Vector3(0.05, 0.012, 0.045), METAL, bs)
 
 
+## Spännband på golvet: två gula band som ligger i löst rullade slingor vid de bakre stolarna, med spärrspännen,
+## och ett som är krokat i en surrningsring.
+static func _straps(st: SurfaceTool, mt: SurfaceTool) -> void:
+	var yel := Color(0.78, 0.6, 0.12)
+	for c: Vector3 in [Vector3(-0.55, F + 0.008, 0.62), Vector3(0.28, F + 0.008, 0.7)]:
+		var prev := Vector3.INF
+		for k: int in 19:
+			var a := k * 0.55
+			var r := 0.12 - k * 0.0035
+			var p := c + Vector3(cos(a) * r, 0.002 * (k % 3), sin(a) * r * 0.8)
+			if prev != Vector3.INF:
+				_strap(st, prev, p, Vector3.UP.cross(p - prev).normalized(), 0.035, 0.004, yel)
+			prev = p
+		_b(mt, c + Vector3(0.16, 0.012, 0.02), Vector3(0.09, 0.025, 0.05), Color(0.45, 0.46, 0.44), Basis(Vector3.UP, 0.4))
+	_strap(st, Vector3(0.44, F + 0.01, 0.74), Vector3(0.62, F + 0.012, 0.95), Vector3.UP.cross(Vector3(0.18, 0, 0.21)).normalized(), 0.035, 0.004, yel)
+	_b(mt, Vector3(0.62, F + 0.016, 0.95), Vector3(0.04, 0.012, 0.03), Color(0.45, 0.46, 0.44))
+
+
 ## Dörren: handtag på stolparna, utlösarhandtaget för FRIES, repväskan, skjutdörrens skenor, dörren uppskjuten.
 static func _door_area(st: SurfaceTool, mt: SurfaceTool, _gl: SurfaceTool) -> void:
 	for z: float in [DZ0 - 0.07, DZ1 + 0.07]:
@@ -586,7 +613,18 @@ static func _pilot(st: SurfaceTool, mt: SurfaceTool, h: Node3D) -> void:
 		_cyl(st, hip, knee, 0.07, SUIT, 8)
 		_cyl(st, knee, foot, 0.055, SUIT, 8)
 		_b(st, foot + Vector3(0, -0.02, -0.04), Vector3(0.1, 0.09, 0.22), BELT, Basis(Vector3.RIGHT, 0.3))
-	# hjälmen: glansig klot (egen nod), visirhus, visir, fäste för mörkerglasögon, batteripack, hörselkåporna, mikrofonen
+	_cyl(st, Vector3(x - 0.12, 0.55, -2.16), Vector3(x - 0.2, 0.3, -2.05), 0.006, BELT, 5) # sladden
+	_pilot_head(h, Vector3(x, 0.52, -2.14))
+
+
+## Pilotens huvud: egen nod ("PilotHead", pivå i nacken) så att han kan vrida på huvudet (animate). Glansig
+## hjälm, visirhus, visir, mörkerglasögonen på sitt fäste (två tuber, uppfällda halvvägs), batteripacket bak,
+## hörselkåporna, mikrofonen.
+static func _pilot_head(h: Node3D, neck: Vector3) -> void:
+	var head := Node3D.new()
+	head.name = "PilotHead"
+	head.position = neck
+	h.add_child(head)
 	var helm := StandardMaterial3D.new()
 	helm.albedo_color = Color(0.2, 0.22, 0.17)
 	helm.roughness = 0.35
@@ -596,18 +634,75 @@ static func _pilot(st: SurfaceTool, mt: SurfaceTool, h: Node3D) -> void:
 	sm.height = 0.3
 	hm.mesh = sm
 	hm.material_override = helm
-	hm.position = Vector3(x, 0.63, -2.18)
-	h.add_child(hm)
-	_b(st, Vector3(x, 0.745, -2.26), Vector3(0.24, 0.06, 0.12), Color(0.17, 0.19, 0.15), Basis(Vector3.RIGHT, 0.35))
-	var vis := Color(0.02, 0.02, 0.03)
-	_b(st, Vector3(x, 0.64, -2.31), Vector3(0.23, 0.08, 0.04), vis, Basis(Vector3.RIGHT, 0.15))
-	_b(mt, Vector3(x, 0.71, -2.335), Vector3(0.05, 0.05, 0.04), Color(0.2, 0.2, 0.2))
-	_b(st, Vector3(x, 0.66, -2.03), Vector3(0.11, 0.065, 0.05), Color(0.1, 0.1, 0.09))
+	var c := Vector3(0.0, 0.11, -0.04) # hjälmens mitt relativt nacken
+	hm.position = c
+	head.add_child(hm)
+	var st := Geo.begin()
+	var mt := Geo.begin()
+	_b(st, c + Vector3(0, 0.115, -0.08), Vector3(0.24, 0.06, 0.12), Color(0.17, 0.19, 0.15), Basis(Vector3.RIGHT, 0.35))
+	_b(st, c + Vector3(0, 0.01, -0.13), Vector3(0.23, 0.08, 0.04), Color(0.02, 0.02, 0.03), Basis(Vector3.RIGHT, 0.15))
+	_b(mt, c + Vector3(0, 0.08, -0.155), Vector3(0.05, 0.05, 0.04), Color(0.2, 0.2, 0.2))
 	for s: float in [-1.0, 1.0]:
-		_b(st, Vector3(x + 0.135 * s, 0.6, -2.18), Vector3(0.04, 0.11, 0.1), Color(0.15, 0.16, 0.13))
-	_cyl(mt, Vector3(x - 0.13, 0.57, -2.2), Vector3(x - 0.06, 0.53, -2.32), 0.006, DARK, 5)
-	_b(st, Vector3(x - 0.055, 0.528, -2.325), Vector3(0.03, 0.025, 0.025), BELT)
-	_cyl(st, Vector3(x - 0.12, 0.55, -2.16), Vector3(x - 0.2, 0.3, -2.05), 0.006, BELT, 5) # sladden
+		_cyl(st, c + Vector3(0.033 * s, 0.07, -0.17), c + Vector3(0.033 * s, 0.045, -0.26), 0.02, Color(0.08, 0.085, 0.08), 8)
+		_cyl(st, c + Vector3(0.033 * s, 0.045, -0.26), c + Vector3(0.033 * s, 0.042, -0.272), 0.016, Color(0.02, 0.03, 0.03), 8)
+		_b(st, c + Vector3(0.135 * s, -0.03, 0.0), Vector3(0.04, 0.11, 0.1), Color(0.15, 0.16, 0.13))
+	_b(st, c + Vector3(0, 0.03, 0.15), Vector3(0.11, 0.065, 0.05), Color(0.1, 0.1, 0.09))
+	_cyl(mt, c + Vector3(-0.13, -0.06, -0.02), c + Vector3(-0.06, -0.1, -0.14), 0.006, DARK, 5)
+	_b(st, c + Vector3(-0.055, -0.102, -0.145), Vector3(0.03, 0.025, 0.025), BELT)
+	var mesh := ArrayMesh.new()
+	Geo.commit(st, mesh, _mat(0.6, 0.0))
+	Geo.commit(mt, mesh, _mat(0.42, 0.65))
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	head.add_child(mi)
+
+
+## Klarsignalen över dörren: röd lampa medan man flyger, grön när det är dags att fira ner sig (set i animate).
+static func _ready_light(st: SurfaceTool, h: Node3D) -> void:
+	var at := Vector3(XR - 0.03, DOOR_TOP - 0.06, 0.45)
+	_b(st, at, Vector3(0.06, 0.08, 0.16), Color(0.1, 0.1, 0.1))
+	for k: int in 2:
+		var lamp := MeshInstance3D.new()
+		lamp.name = "ReadyRed" if k == 0 else "ReadyGreen"
+		var lm := SphereMesh.new()
+		lm.radius = 0.025
+		lm.height = 0.03
+		lamp.mesh = lm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(0.9, 0.08, 0.05) if k == 0 else Color(0.1, 0.9, 0.25)
+		lamp.material_override = m
+		lamp.position = at + Vector3(-0.035, -0.02, -0.04 + k * 0.08)
+		h.add_child(lamp)
+	var l := OmniLight3D.new()
+	l.name = "ReadyGlow"
+	l.position = at + Vector3(-0.12, -0.05, 0.0)
+	l.light_color = Color(1.0, 0.1, 0.05)
+	l.light_energy = 0.35
+	l.omni_range = 1.4
+	h.add_child(l)
+
+
+## Introts liv i kabinen: piloten vrider på huvudet (tittar ut åt sidorna, ned på instrumenten, en blick bakåt
+## när han pratar), klarsignalen grön när go är sant (annars röd, den släckta lampan mörk).
+static func animate(h: Node3D, t: float, go: bool, talking: bool) -> void:
+	var head := h.get_node_or_null("PilotHead") as Node3D
+	if head != null:
+		var yaw := 0.22 * sin(t * 0.37) + 0.12 * sin(t * 0.91 + 1.3)
+		var pitch := -0.08 + 0.06 * sin(t * 0.53)
+		if talking:
+			yaw = lerpf(yaw, 0.65, 0.5 + 0.5 * sin(t * 0.8)) # en blick bakåt över axeln mot kabinen
+		head.rotation = Vector3(pitch, yaw, 0.04 * sin(t * 0.29))
+	for nm: String in ["ReadyRed", "ReadyGreen"]:
+		var lamp := h.get_node_or_null(nm) as MeshInstance3D
+		if lamp != null:
+			var on := go == (nm == "ReadyGreen")
+			var m := lamp.material_override as StandardMaterial3D
+			var base := Color(0.9, 0.08, 0.05) if nm == "ReadyRed" else Color(0.1, 0.9, 0.25)
+			m.albedo_color = base if on else base * Color(0.12, 0.12, 0.12)
+	var gl := h.get_node_or_null("ReadyGlow") as OmniLight3D
+	if gl != null:
+		gl.light_color = Color(0.1, 1.0, 0.25) if go else Color(1.0, 0.1, 0.05)
 
 
 ## Den bakre kroppen (utanpå): från kabinens bakre vägg smalnar den av mot stjärtbommen; skjutdörren ligger

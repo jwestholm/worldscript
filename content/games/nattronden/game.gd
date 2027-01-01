@@ -674,6 +674,9 @@ func _heli_update(d: Dictionary, delta: float) -> void:
 	var r: Array = d.get("rope", [1e9, 1e9])
 	var r0 := float(r[0])
 	var r1 := float(r[1])
+	# kabinens liv: piloten vrider på huvudet (en blick bakåt när han pratar), klarsignalen blir grön när repet
+	# kastas ut
+	HeliCabin.animate(_heli, _it, _it > r0 - 2.6, _clock < _radio_until)
 	if _heli_spot != null:
 		# strålkastaren: framför helikoptern när den flyger, sveper över skolgården när den svävar
 		var gt := Vector3(land.x + 7.0 * sin(_it * 0.45), _floor, land.y + 5.0 * sin(_it * 0.31))
