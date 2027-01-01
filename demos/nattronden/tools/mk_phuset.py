@@ -66,12 +66,19 @@ def rel(room, x, z):
 
 def world():
     lamp = lambda room, x, z, v=1: {"kind": "ceiling_lamp", "at": rel(room, x, z), "place": "ceiling", "variant": v}
-    car = lambda room, x, z, rot, col: {"kind": "car_estate", "at": rel(room, x, z), "rot_deg": rot, "data": {"color": col}}
+    models = ["estate", "sedan", "hatchback", "city", "suv", "van"]
+    cnt = [0]
+
+    def car(room, x, z, rot, col):
+        cnt[0] += 1
+        m = models[(cnt[0] * 5) % len(models)]
+        return {"kind": "car", "at": rel(room, x, z), "rot_deg": rot,
+                "data": {"color": col, "model": m, "dirty": cnt[0] % 2 == 0, "flat_tires": ["rl"] if cnt[0] % 4 == 1 else []}}
     by_room = {
         "p3": [lamp("p3", 10, 8), lamp("p3", 22, 8), lamp("p3", 10, 20), lamp("p3", 22, 20)]
               + [car("p3", *c) for c in CARS_P3]
               # vägbommen vid uppfartens fot (väg 15a: skjut den) och ventilationsgallret (15b) i trapphuset
-              + [{"kind": "plank_door", "at": rel("p3", 30.6, 23.0), "variant": 0, "rot_deg": 0, "data": {"w": 4.2}}],
+              + [{"kind": "boom_barrier", "at": rel("p3", 30.6, 23.0), "rot_deg": 0, "data": {"length_m": 4.2}}],
         "trh": [lamp("trh", 3.5, 4, 1)],
         "tak": [car("tak", *c) for c in CARS_TAK],
     }
@@ -155,9 +162,9 @@ def steps6():
                     "voice": "b6_lena_val5", "text": "LENA: Mellan bilarna. Eller rakt över, fort."}},
         # plattan: strålkastaren hittar dem en i taget
         {"go": P([(16.0, 9.5), (17.5, 8.8)]), "mps": 0.7, "look": W(*PAD)},
-        {"encounter": [Z((26.5, 2.6), PAD, [(22.0, 5.0)], "kund", time_s=8, y=TY),
+        {"encounter": [Z((22.5, 1.2), PAD, [(21.0, 4.2)], "kund", time_s=8, y=TY),
                        Z((13.0, 2.2), PAD, [(16.5, 5.6)], "personal", time_s=8, y=TY),
-                       Z((27.0, 10.0), PAD, [(21.5, 8.0)], "kund", time_s=8, y=TY)]},
+                       Z((24.5, 12.5), PAD, [(21.5, 8.6)], "kund", time_s=8, y=TY)]},
         # en bakifrån, mot Lena
         {"encounter": [Z((9.5, 21.5), (17, 9), [(13.0, 14.0)], "kund", time_s=9, target="lena", y=TY)]},
         T("PILOTEN (radion): Fritt! Jag går ner!", "b6_pilot_fritt", 2.0),
@@ -190,14 +197,14 @@ def branches6():
             {"encounter": [Z((20.3, 20.4), MAMMA_AT, [(22.8, 18.6)], "kund", time_s=7, target="mamma", start="stand")]},
             {"companion": {"id": "mamma", "mode": "follow", "gap": 3.6}},
             {"go": P([(19.0, 22.0), (22.0, 23.8), (27.0, 24.2)]), "look": W(31, 21)},
-            {"block": {"at": W(30.6, 23.0), "r": 2.4, "kinds": ["plank_door"], "hits": 3, "y": 1.0, "hint_s": 7,
+            {"block": {"at": W(30.6, 23.0), "r": 2.4, "kinds": ["boom_barrier"], "ray_r": 0.45, "hits": 2, "y": 1.0, "hint_s": 7,
                        "hint": T("LENA: Bommen! Skjut sönder den!", "b6_lena_bommen", 2.0)}},
             {"go": P([(27.0, 24.2), (30.6, 24.6), (30.6, 21.0)]), "mps": 0.8, "look": W(30.6, 8)},
             {"encounter": [Z((30.6, 7.0), (30.6, 20), [(30.6, 14.0)], "kund", time_s=9, y=TY)]},
             {"go": P([(30.6, 21.0), (30.6, 6.0), (30.0, 3.0), (26.0, 3.6), (16.0, 12.0)]), "mps": 0.9, "look": W(*PAD)},
         ],
         "trapphuset": [  # dörren i trapphuset: gallret har fallit och kilat fast den
-            {"go": P([(16.0, 22.5), (10.0, 14.0), (5.6, 10.0)]), "look": W(5.8, 7.0)},
+            {"go": P([(16.0, 22.5), (11.5, 15.5), (5.6, 10.0)]), "look": W(5.8, 7.0)},
             {"block": {"at": W(4.3, 8.0), "r": 1.0, "kinds": ["-"], "ray_r": 0.4, "hits": 2, "y": 1.9, "hint_s": 7,
                        "hint": T("LENA: Gallret, det hänger i en skruv. Skjut det!", "b6_lena_gallret", 2.6)}},
             {"door_open": W(4.5, 8.0), "s": 1.4, "deg": 95},
@@ -223,7 +230,7 @@ BRIEF6 = T("LENA: Parkeringshuset. Taket är två våningar upp... Räck upp han
 
 
 def level6():
-    return {"world": "phuset.json", "subtitle": "Bana 6: Parkeringshuset", "eye_m": 1.65, "time_s": 8, "floors": True,
+    return {"world": "phuset.json", "subtitle": "Bana 6: Parkeringshuset", "eye_m": 1.65, "time_s": 8, "floors": True, "lives_min": 3,
             "start": W(16.0, 25.0), "party": ["lena"], "steps": steps6(), "branches": branches6(), "brief": BRIEF6, "dust": 60}
 
 

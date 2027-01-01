@@ -34,7 +34,7 @@ func node(_e: Dictionary, p: Dictionary, style: Object, _ctx: Object) -> Node3D:
 		# tända fönster efter mörkret (dag: inga, kvällssol: några, natt: många)
 		var dk := float(style.get("dark")) if style.get("dark") != null else 0.0
 		fm.set_shader_parameter("lit_strength", 2.6 * clampf((dk - 0.15) * 1.6, 0.0, 1.0))
-		fm.set_shader_parameter("lit_share", lerpf(0.12, 0.38, clampf(dk, 0.0, 1.0)))
+		fm.set_shader_parameter("lit_share", float(p["lit_share"]) if p.has("lit_share") else lerpf(0.12, 0.38, clampf(dk, 0.0, 1.0)))
 		Geo.commit(walls, mesh, fm, "walls")
 	var rm := ShaderMaterial.new()
 	rm.shader = ROOF

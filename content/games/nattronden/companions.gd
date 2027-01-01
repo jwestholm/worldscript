@@ -146,7 +146,7 @@ func process(delta: float) -> void:
 				if float(c["grab_t"]) <= 0.0:
 					_die(c, gz)
 				continue
-		var want := _want(c)
+		var want := _want(c) if String(c["mode"]) == "stay" else _clear_of_view(_want(c))
 		var to := want - (c["pos"] as Vector2)
 		var d := to.length()
 		var sp := 0.0
@@ -164,6 +164,24 @@ func process(delta: float) -> void:
 				c["yaw"] = lerp_angle(float(c["yaw"]), atan2(fv.x, fv.y), clampf(4.0 * delta, 0.0, 1.0))
 		rig.call("set_anim", "walk" if sp > 0.2 else "idle", sp)
 		_place(c)
+
+
+## Aldrig tätt inpå kameran eller mitt framför den (hon skymde halva bilden när man vände sig): minst 1,1 m bort,
+## och framför kameran inom 3 m minst 1 m åt sidan.
+func _clear_of_view(p: Vector2) -> Vector2:
+	var sp: Vector2 = g._sp
+	var fw: Vector2 = g._dir
+	var v := p - sp
+	var ahead := v.dot(fw)
+	var side := Vector2(-fw.y, fw.x)
+	var lat := v.dot(side)
+	if ahead > -0.2 and ahead < 3.0 and absf(lat) < 0.8:
+		lat = 0.8 if lat >= 0.0 else -0.8
+		p = sp + fw * ahead + side * lat
+		v = p - sp
+	if v.length() < 1.1:
+		p = sp + (v.normalized() if v.length() > 0.01 else -fw) * 1.1
+	return p
 
 
 ## Dit hon vill: efter skytten längs vägen, före längs rutten, eller kvar.

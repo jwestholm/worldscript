@@ -217,6 +217,7 @@
      },
      {
       "id": "uppfarten",
+      "type": "ramp",
       "from": "g",
       "to": "t",
       "w": 4.6,
@@ -459,92 +460,116 @@
        "variant": 1
       },
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.093,
         0.692
        ],
        "rot_deg": 90,
        "data": {
-        "color": "silver"
+        "color": "silver",
+        "model": "van",
+        "dirty": false,
+        "flat_tires": [
+         "rl"
+        ]
        }
       },
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.093,
         0.5
        ],
        "rot_deg": 95,
        "data": {
-        "color": "white"
+        "color": "white",
+        "model": "suv",
+        "dirty": true,
+        "flat_tires": []
        }
       },
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.519,
         0.712
        ],
        "rot_deg": 268,
        "data": {
-        "color": "dark_blue"
+        "color": "dark_blue",
+        "model": "city",
+        "dirty": false,
+        "flat_tires": []
        }
       },
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.537,
         0.5
        ],
        "rot_deg": 272,
        "data": {
-        "color": "red"
+        "color": "red",
+        "model": "hatchback",
+        "dirty": true,
+        "flat_tires": []
        }
       },
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.241,
         0.154
        ],
        "rot_deg": 180,
        "data": {
-        "color": "black"
+        "color": "black",
+        "model": "sedan",
+        "dirty": false,
+        "flat_tires": [
+         "rl"
+        ]
        }
       },
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.481,
         0.162
        ],
        "rot_deg": 176,
        "data": {
-        "color": "silver"
+        "color": "silver",
+        "model": "estate",
+        "dirty": true,
+        "flat_tires": []
        }
       },
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.704,
         0.169
        ],
        "rot_deg": 182,
        "data": {
-        "color": "white"
+        "color": "white",
+        "model": "van",
+        "dirty": false,
+        "flat_tires": []
        }
       },
       {
-       "kind": "plank_door",
+       "kind": "boom_barrier",
        "at": [
         0.874,
         0.885
        ],
-       "variant": 0,
        "rot_deg": 0,
        "data": {
-        "w": 4.2
+        "length_m": 4.2
        }
       },
       {
@@ -1389,25 +1414,30 @@
        "variant": 1
       },
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.093,
         0.869
        ],
        "rot_deg": 92,
        "data": {
-        "color": "dark_blue"
+        "color": "green",
+        "model": "van"
        }
       },
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.363,
         0.165
        ],
        "rot_deg": 174,
        "data": {
-        "color": "red"
+        "color": "beige",
+        "model": "city",
+        "broken_windows": [
+         "fl"
+        ]
        }
       },
       {
@@ -1483,12 +1513,30 @@
        "variant": 3
       },
       {
-       "kind": "table",
+       "kind": "cardboard_box",
        "at": [
-        0.711,
-        0.754
+        0.707,
+        0.765
        ],
        "rot_deg": 20,
+       "variant": 2
+      },
+      {
+       "kind": "cardboard_box",
+       "at": [
+        0.726,
+        0.785
+       ],
+       "rot_deg": -15,
+       "variant": 0
+      },
+      {
+       "kind": "chair",
+       "at": [
+        0.681,
+        0.792
+       ],
+       "rot_deg": 200,
        "variant": 1
       },
       {
@@ -1696,47 +1744,61 @@
      ],
      "tak": [
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.185,
         0.692
        ],
        "rot_deg": 90,
        "data": {
-        "color": "white"
+        "color": "white",
+        "model": "suv",
+        "dirty": true,
+        "flat_tires": []
        }
       },
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.196,
         0.481
        ],
        "rot_deg": 84,
        "data": {
-        "color": "silver"
+        "color": "silver",
+        "model": "city",
+        "dirty": false,
+        "flat_tires": [
+         "rl"
+        ]
        }
       },
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.481,
         0.769
        ],
        "rot_deg": 268,
        "data": {
-        "color": "black"
+        "color": "black",
+        "model": "hatchback",
+        "dirty": true,
+        "flat_tires": []
        }
       },
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.648,
         0.538
        ],
        "rot_deg": 10,
        "data": {
-        "color": "red"
+        "color": "red",
+        "model": "sedan",
+        "dirty": false,
+        "flat_tires": []
        }
       },
       {
@@ -2046,14 +2108,15 @@
        "variant": 0
       },
       {
-       "kind": "car_estate",
+       "kind": "car",
        "at": [
         0.493,
         0.931
        ],
        "rot_deg": 274,
        "data": {
-        "color": "silver"
+        "color": "silver",
+        "model": "suv"
        }
       },
       {
@@ -2652,7 +2715,8 @@
        "s": 19,
        "r": "flat"
       }
-     ]
+     ],
+     "lit_share": 0.02
     },
     "at": [
      [

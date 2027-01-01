@@ -4505,13 +4505,15 @@
      ],
      "schakt": [
       {
-       "kind": "ceiling_lamp",
+       "kind": "chandelier",
        "at": [
         0.5,
         0.5
        ],
        "place": "ceiling",
-       "variant": 0
+       "data": {
+        "drop_m": 1.6
+       }
       }
      ],
      "forrad": [

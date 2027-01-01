@@ -107,7 +107,7 @@ def world():
                  {"kind": "plank_door", "at": rel("pers", 48.5, -6.0), "variant": 1, "data": {"w": 0.9}}],
         "bro": [lamp("bro", 41, -17, 1)],
         # takkronan: SKELETT, en taklampa mitt i schaktet (en riktig kristallkrona kommer sedan)
-        "schakt": [lamp("schakt", 41, 4.5, 0)],
+        "schakt": [{"kind": "chandelier", "at": rel("schakt", 41, 4.5), "place": "ceiling", "data": {"drop_m": 1.6}}],
     }
     rooms = [{"id": rid, "floor": "g", "rect": r, "type": t, "scheme": sc, "decay": 0.3 if rid in ("torget", "serv") else 0.5,
               "name": nm, "windows": "none", "ceiling": ce, **({"loose_tiles": True} if ce == "dropped" else {})}
@@ -302,11 +302,11 @@ def steps5():
         {"companion": {"id": "lena", "mode": "follow", "gap": 1.5}},
         {"go": P([(75.7, 6.6), (75.7, 8.0), (73.0, 8.0), (66.0, 7.0), (58.0, 7.0)]), "look": W(50, 7)},
         {"encounter": [Z((52.5, 8.8), (58, 7), [(55.0, 7.6)], "kund", time_s=8)]},
-        {"go": P([(58.0, 7.0), (52.2, 7.0)]), "mps": 0.7, "look": W(44, 4.5)},
+        {"go": P([(58.0, 7.0), (51.0, 7.0), (49.0, 6.4)]), "mps": 0.7, "look": W(44, 4.5)},
         T("LENA: Stanna. ...Vi kommer aldrig förbi alla de där.", "b5_lena_stanna", 3.2),
         {"turn": W(43.6, 3.2), "s": 1.2, "pitch": 14},
         T("LENA: Ser du den stora takkronan? Skjut den.", "b5_lena_kronan", 2.8),
-        {"block": {"at": W(41.0, 4.5), "r": 2.5, "kinds": ["ceiling_lamp"], "hits": 1, "y": 3.7, "hint_s": 8,
+        {"block": {"at": W(41.0, 4.5), "r": 2.5, "kinds": ["chandelier"], "hits": 2, "y": 2.8, "hint_s": 8,
                    "hint": T("LENA: Kronan! Uppe i taket!", "b5_lena_kronan2", 2.0)}},
         {"event": {"sfx": "glass_big", "db": 4.0}},
         {"turn": W(41, 4.5), "s": 1.0, "pitch": -12},
@@ -316,7 +316,7 @@ def steps5():
         {"choose": {"left": {"label": "Längs räcket", "branch": "racket"}, "right": {"label": "Personalgången", "branch": "pers"},
                     "voice": "b5_lena_val3", "text": "LENA: Längs räcket, bakom dem. Eller personalgången, det tar längre tid."}},
         # nödutgången: kedjan med hänglåset (höger om dörren, i midjehöjd)
-        {"go": P([(41.5, -8.0), (41.0, -8.6)]), "mps": 0.7, "look": W(39.9, -10.0)},
+        {"go": P([(41.5, -8.0), (41.0, -8.6)]), "mps": 0.7, "look": W(41.0, -10.0)},
         {"block": {"at": W(41.55, -10.0), "r": 0.9, "kinds": ["-"], "ray_r": 0.35, "hits": 1, "y": 1.0, "hint_s": 7,
                    "hint": T("LENA: Hänglåset! Skjut låset!", "b5_lena_laset", 2.0)}},
         {"door_open": W(41.0, -10.0), "s": 1.4, "deg": 95},
@@ -331,12 +331,12 @@ def branches5():
     return {
         "racket": [  # längs norra balkongen, bakom deras ryggar
             T("LENA: Gå. Titta inte på dem.", "b5_lena_ga", 2.0, nowait=True),
-            {"go": P([(52.2, 7.0), (49.3, 7.0), (49.3, -1.0), (48.6, -4.8), (44.0, -5.2), (41.6, -5.2)]), "mps": 0.7,
+            {"go": P([(49.0, 6.4), (49.3, 5.0), (49.3, -1.0), (48.6, -4.8), (44.0, -5.2), (41.6, -5.2)]), "mps": 0.7,
              "look": W(41, -7)},
             {"go": P([(41.6, -5.2), (41.5, -6.6), (41.5, -8.0)]), "mps": 0.8, "look": W(41, -10)},
         ],
         "pers": [  # personalgången: plankdörren i balkongens östra ände
-            {"go": P([(52.2, 7.0), (49.3, 7.0), (49.3, -1.0), (48.6, -4.4)]), "mps": 0.8, "look": W(47.2, -7)},
+            {"go": P([(49.0, 6.4), (49.3, 5.0), (49.3, -1.0), (48.6, -4.4)]), "mps": 0.8, "look": W(47.2, -7)},
             {"block": {"at": W(48.5, -6.0), "r": 1.2, "kinds": ["plank_door"], "hits": 3, "y": 1.2, "hint_s": 7,
                        "hint": T("LENA: Plankorna! Skjut loss dem!", "b5_lena_plankor", 2.0)}},
             {"go": P([(48.6, -4.4), (48.5, -6.8), (48.0, -8.0), (44.0, -8.0)]), "look": W(36, -8)},
@@ -358,13 +358,13 @@ def level6():
 
 
 def level4():
-    return {"world": "gallerian_ovre.json", "subtitle": "Bana 4: Vaktrummet", "eye_m": 1.65, "time_s": 8, "floors": True,
+    return {"world": "gallerian_ovre.json", "subtitle": "Bana 4: Vaktrummet", "eye_m": 1.65, "time_s": 8, "floors": True, "lives_min": 3,
             "start": W(47.0, 14.6), "steps": steps4(), "branches": branches4(), "companion_lines": COMPANION_LINES,
             "ducks": G.DUCKS, "brief": BRIEF4, "dust": 140}
 
 
 def level5():
-    return {"world": "gallerian_ovre.json", "subtitle": "Bana 5: Övervåningen", "eye_m": 1.65, "time_s": 8, "floors": True,
+    return {"world": "gallerian_ovre.json", "subtitle": "Bana 5: Övervåningen", "eye_m": 1.65, "time_s": 8, "floors": True, "lives_min": 3,
             "start": W(75.7, 6.6), "start_y": OY, "party": ["lena"], "steps": steps5(), "branches": branches5(), "companion_lines": COMPANION_LINES,
             "horde": _horde(), "brief": BRIEF5, "dust": 140}
 

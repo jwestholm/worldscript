@@ -257,6 +257,8 @@ func _new_game() -> void:
 	_broken = {}
 	_lvl_clock0 = _clock
 	lives = _carry if _carry > 0 else _lives0()
+	if data.has("lives_min") and not OS.get_cmdline_user_args().has("--nr-lives"):
+		lives = maxi(lives, int(data["lives_min"])) # (bana 4-6: en ny bana börjar med minst så många liv)
 	_log("LIVES %d" % lives)
 	_carry = -1
 	shots = 0
@@ -2440,6 +2442,13 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 			_co.near_miss(o, d)
 	if best_z.is_empty():
 		_log("MISS ray")
+		if OS.has_environment("NR_DBG_MISS"):
+			for z: Dictionary in zombies:
+				if _alive(z):
+					var sg: Array = _segs_at(z, age_s)[0]
+					var hp: Vector3 = sg[1]
+					var tt := (hp - o).dot(d)
+					_log("  MISSDBG zombie/%d head %s ray@%s o %s vis %s" % [zombies.find(z), str(hp), str(o + d * tt), str(o), str((z["node"] as Node3D).visible)])
 		return {}
 	var layers: Array = []
 	var t_us := Time.get_ticks_usec()

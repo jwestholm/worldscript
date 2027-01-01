@@ -179,8 +179,8 @@ def _plan3(o):
     o.add("debris", 33.0, 1.2, g, variant=1, h=0.4)
     o.add("debris", 1.2, 10.0, g, variant=2, h=0.4)
     # fler övergivna bilar (car_estate; färgerna som finns)
-    o.add("car_estate", 9.5, 22.6, g, rot=92, data={"color": "dark_blue"}, h=1.5)
-    o.add("car_estate", 16.8, 4.3, g, rot=174, data={"color": "red"}, h=1.5)
+    o.add("car", 9.5, 22.6, g, rot=92, data={"color": "green", "model": "van"}, h=1.5)
+    o.add("car", 16.8, 4.3, g, rot=174, data={"color": "beige", "model": "city", "broken_windows": ["fl"]}, h=1.5)
     o.add("cardboard_box", 11.8, 24.9, g, variant=0, rot=12, h=0.42)
     o.add("cardboard_box", 12.6, 25.2, g, variant=3, rot=-20, h=0.42)
     o.add("tin_can", 18.6, 19.8, g, variant=1, rot=40, h=0.15)
@@ -191,7 +191,9 @@ def _plan3(o):
     o.add("mattress", 25.6, 11.8, g, variant=1, rot=95, h=0.15)
     o.add("pallet", 26.6, 17.6, g, variant=1, rot=90, h=0.45)
     o.add("pallet", 26.9, 15.6, g, variant=3, rot=84, h=0.5)
-    o.add("table", 26.2, 19.6, g, variant=1, rot=20, h=0.75)
+    o.add("cardboard_box", 26.1, 19.9, g, variant=2, rot=20, h=0.42)
+    o.add("cardboard_box", 26.6, 20.4, g, variant=0, rot=-15, h=0.42)
+    o.add("chair", 25.4, 20.6, g, variant=1, rot=200, h=0.9)
     o.add("cardboard_box", 24.0, 10.9, g, variant=2, rot=10, h=0.42)
     o.add("cardboard_box", 24.6, 10.6, g, variant=1, rot=-30, h=0.42)
     o.add("tin_can", 25.2, 13.2, g, variant=3, rot=10, h=0.15)
@@ -250,7 +252,7 @@ def _roof(o):
     for x, z, v in [(8.0, 1.2, 1), (33.0, 24.5, 2), (2.0, 10.0, 3), (27.5, 12.5, 0)]:
         o.add("papers", x, z, t, variant=v, rot=z * 41 % 360, h=0.05)
     o.add("debris", 33.0, 1.0, t, variant=0, h=0.4)
-    o.add("car_estate", 20.3, 24.2, t, rot=274, data={"color": "silver"}, h=1.5)
+    o.add("car", 20.3, 24.2, t, rot=274, data={"color": "silver", "model": "suv"}, h=1.5)
     o.add("cardboard_box", 9.2, 24.9, t, variant=1, rot=30, h=0.42)
     o.add("graffiti", 7.5, 25.78, t, rot=180, place="ceiling",
           data={"text": "HJÄLP", "style_id": "graffiti_style.message_roller", "palette": 0, "size": 0.32, "seed": 21,
@@ -330,7 +332,7 @@ def layers():
     return [
         {"use": "structure.place", "id": "stad_gator", "params": {"kind": "osm_roads", "data": {"r": roads}, "at": org}},
         {"use": "structure.place", "id": "stad_ytor", "params": {"kind": "osm_areas", "data": {"a": areas}, "at": org}},
-        {"use": "structure.place", "id": "stad_hus", "params": {"kind": "osm_buildings", "data": {"b": b}, "at": org}},
+        {"use": "structure.place", "id": "stad_hus", "params": {"kind": "osm_buildings", "data": {"b": b, "lit_share": 0.02}, "at": org}},
         {"use": "structure.place", "id": "stad_lyktor", "params": {"kind": "osm_lamps", "data": {"l": lamps}, "at": org}},
         {"use": "structure.place", "id": "stad_gatan", "params": {"kind": "street_furniture", "data": {"f": furn}, "at": org}},
         {"use": "decor.graffiti", "id": "klotter", "params": {
