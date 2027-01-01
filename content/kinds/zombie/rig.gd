@@ -496,7 +496,10 @@ func _clip_pose(delta: float, cw: float) -> void:
 			want = {"idle": 1.0}
 	# ur huk reser den sig långsammare (1/1: upp på 0,15 s, som en fjäder)
 	var cwk := 7.0 if float(_cw.get("crouch", 0.0)) > 0.25 and float(want.get("crouch", 0.0)) < 0.5 else 12.0
+	var names := {} # (codex 1/1: ett klipp i både want och _cw fjädrades två gånger per bild)
 	for nm: String in want.keys() + _cw.keys():
+		names[nm] = true
+	for nm: String in names:
 		_cw[nm] = _sp("cw:" + nm, float(_cw.get(nm, 0.0)), float(want.get(nm, 0.0)), cwk, delta)
 	var cd: Dictionary = _data()["clips"]
 	# gång och lopp i samma fas, takten efter farten (spelets set_anim ger farten x 1,6)
@@ -812,7 +815,8 @@ func _rag_start(push: Vector3) -> void:
 			# konens vinkel i dödsposen: axeln sitter i föräldern, segmentet i barnet
 			var pa := String(jd[0])
 			var ax_d := ((gx[pa] as Transform3D).basis * ((rg[pa] as Transform3D).basis.inverse() * xax)).normalized()
-			var sg_d := ((gx[child] as Transform3D).basis * ((rg[child] as Transform3D).basis.inverse() * seg_rest)).normalized()
+			# (codex 1/1: Jolt mäter mellan de två ledaxlarna, båda lutade: barnets lutade axel, inte dess segment)
+			var sg_d := ((gx[child] as Transform3D).basis * ((rg[child] as Transform3D).basis.inverse() * xax)).normalized()
 			c.set_param(ConeTwistJoint3D.PARAM_SWING_SPAN, maxf(float(jd[3]), ax_d.angle_to(sg_d) + 0.08))
 			var yax := basis_r.z.cross(xax).normalized() if absf(xax.dot(basis_r.z)) < 0.95 else basis_r.y
 			c.top_level = true
@@ -831,7 +835,8 @@ func _rag_start(push: Vector3) -> void:
 		if _dead_back and push.length() > 0.1:
 			# skjuten framifrån: benen går fram under den medan bålen slås bakåt, så den faller på rygg (1/1: en
 			# framåtböjd zombie vek sig annars framåt till en boll, en hukande blev sittande)
-			var fw := -push.normalized() * push.length()
+			# (codex 1/1: mot skottets riktning blev det mest åt sidan vid ett snett skott) kroppens framåt
+			var fw := global_transform.basis.z.normalized() * push.length()
 			if n in ["l_knee", "r_knee"]:
 				b.linear_velocity = _vroot + fw * 0.7
 			elif n in ["l_hip", "r_hip"]:
@@ -996,7 +1001,9 @@ func _process(delta: float) -> void:
 	if is_inside_tree():
 		var gp := global_position
 		if _lastp != Vector3.INF and delta > 0.0:
-			_vroot = _vroot.lerp(((gp - _lastp) / delta).limit_length(6.0), 0.5)
+			var dp := gp - _lastp
+			# (codex 1/1) ett hopp (bakåtspolningen flyttar den) är ingen fart
+			_vroot = Vector3.ZERO if dp.length() > 0.5 else _vroot.lerp((dp / delta).limit_length(6.0), 0.7)
 		_lastp = gp
 	# blicken sköts här (mjukt), inte i jägarens rigg (den slog om på en bild när spelaren kom bakom eller när
 	# spelet slog på blicken)
@@ -1137,4 +1144,11 @@ func _process(delta: float) -> void:
 		(j["head"] as Node3D).rotation.x += absf(roll) * 0.8 * cw # rycker upp med varje drag
 	if clips and cw < 0.995 and not _data().is_empty():
 		_clip_pose(delta, cw)
+	elif not _ovl.is_empty() or not _vel.is_empty():
+		# (codex 1/1) liggande: träffklippen spelas inte upp senare när den reser sig, och klippfjädrarnas farter
+		# ligger inte kvar (de började annars med gammal fart)
+		_ovl.clear()
+		for key: String in _vel.keys():
+			if key.begins_with("cw:"):
+				_vel[key] = 0.0
 	_sync_body()

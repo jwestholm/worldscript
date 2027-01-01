@@ -4722,7 +4722,7 @@ func _zstep(z: Dictionary, delta: float) -> void:
 		# har sett skytten och stannar: ett par steg till medan den bromsar (1/1: tvärstopp på en bild)
 		var sv := move_toward(float(z["v"]), 0.0, 5.0 * delta)
 		z["v"] = sv
-		var sf := Vector2(sin(float(z["yaw"])), cos(float(z["yaw"])))
+		var sf: Vector2 = z.get("vdir", Vector2(sin(float(z["yaw"])), cos(float(z["yaw"]))))
 		var sp0: Vector2 = z["pos"]
 		z["pos"] = _wall_slide(z, sp0, sp0 + sf * sv * delta)
 	elif not String(z["state"]) in ["walk", "crawl"]:
@@ -4734,12 +4734,12 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			var wto: Vector2 = (z["path"] as Array)[0]
 			var wv := wto - (z["pos"] as Vector2)
 			# kommer igång och bromsar in (1/1: full fart på första bilden och tvärstopp)
-			var wsp := minf(float(z["speed"]), sqrt(2.0 * 2.0 * wv.length()) + 0.05)
+			var wsp := minf(float(z["speed"]), sqrt(2.0 * 2.0 * wv.length())) # (codex 1/1: +0,05 gav tvärstopp)
 			wsp = move_toward(float(z.get("wv", 0.0)), wsp, 2.0 * delta)
 			z["wv"] = wsp
 			rig.set("speed", maxf(wsp, 0.2) * 1.6)
 			var ws := wsp * delta
-			if wv.length() <= maxf(ws, 0.004):
+			if wv.length() <= maxf(ws, 0.002):
 				z["pos"] = wto
 				z["state"] = "dormant"
 				z["wv"] = 0.0
@@ -4817,6 +4817,11 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				_sfx("roar", z["pos"], 3.0, 1.6)
 				z["groan_t"] = 2.5
 				_log("SPOT zombie/%d %.1f m" % [zombies.find(z), (z["pos"] as Vector2).distance_to(_sp)])
+				# (codex 1/1) bromsningen börjar redan nu, annars stod den still en bild och gled sedan igen
+				var sv0 := move_toward(float(z.get("v", 0.0)), 0.0, 5.0 * delta)
+				z["v"] = sv0
+				var sd0: Vector2 = z.get("vdir", Vector2(sin(float(z["yaw"])), cos(float(z["yaw"]))))
+				z["pos"] = _wall_slide(z, z["pos"] as Vector2, (z["pos"] as Vector2) + sd0 * sv0 * delta)
 				_placez(z)
 				return
 			if String(z["state"]) == "walk" and not bool(z.get("charged", false)) and left < CHARGE_M and float(z["calm_t"]) <= 0.0:
@@ -4847,8 +4852,16 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			# i en sväng saktar den in (går inte i sidled medan kroppen vänder)
 			var fd := wrapf(atan2(to.x, to.y) - float(z["yaw"]), -PI, PI) if to.length() > 0.01 else 0.0
 			var step := zv * delta * gs * lerpf(0.4, 1.0, clampf(cos(fd), 0.0, 1.0))
-			if _vault_t(z) >= 0.0:
+			var vt0 := _vault_t(z)
+			if vt0 >= 0.0:
 				step *= 0.5 # över bröstningen: långsammare (klättrar), sedan rusar den igen
+			# på bröstningen: hukar och kravlar över (1/1: gick med gångklippet i luften), sedan springer den igen
+			if z.has("vault") and String(z["state"]) == "walk":
+				var on_sill := vt0 > 0.12 and vt0 < 0.78
+				if on_sill and String(rig.get("zanim")) != "crouch":
+					rig.call("set_anim", "crouch", 0.0)
+				elif not on_sill and String(rig.get("zanim")) == "crouch":
+					rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
 			if to.length() <= step:
 				z["pos"] = target
 				if path.size() > 1:
@@ -4859,6 +4872,7 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				# sekund tog två liv utan att man hann göra något)
 			else:
 				z["pos"] = _wall_slide(z, pos, pos + to.normalized() * step)
+				z["vdir"] = to.normalized() # (gångriktningen: bromsningen och fallet fortsätter åt det hållet)
 				_zturn(z, atan2(to.x, to.y), 3.0, delta)
 				_open_doors(z["pos"], to.normalized(), delta, 0.32, 3)
 		"tear":
@@ -4869,7 +4883,7 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				var tto := (z["tear_pos"] as Vector2) - (z["pos"] as Vector2)
 				var tvv := (z.get("tear_vv", Vector2.ZERO) as Vector2).move_toward((tto * 6.0).limit_length(1.2), 8.0 * delta)
 				z["tear_vv"] = tvv
-				z["pos"] = (z["pos"] as Vector2) + tvv * delta
+				z["pos"] = _wall_slide(z, z["pos"] as Vector2, (z["pos"] as Vector2) + tvv * delta)
 				_zturn(z, float(z["tear_yaw"]), 4.0, delta)
 			z["tear_next"] = float(z["tear_next"]) - delta
 			var tzd: Dictionary = z["zd"]
@@ -4901,7 +4915,7 @@ func _zstep(z: Dictionary, delta: float) -> void:
 			var tv0 := float(z.get("trip_v", 0.0))
 			if tv0 > 0.01:
 				# farten den hade bär kroppen framåt i fallet (ca en halv meter i rusning), avtar
-				var fw := Vector2(sin(float(z["yaw"])), cos(float(z["yaw"])))
+				var fw: Vector2 = z.get("vdir", Vector2(sin(float(z["yaw"])), cos(float(z["yaw"]))))
 				var p0: Vector2 = z["pos"]
 				z["pos"] = _wall_slide(z, p0, p0 + fw * tv0 * delta)
 				z["trip_v"] = tv0 * exp(-5.0 * delta)
@@ -5519,10 +5533,14 @@ func _zturn(z: Dictionary, to: float, max_w: float, delta: float) -> float:
 	var yaw := float(z["yaw"])
 	var diff := wrapf(to - yaw, -PI, PI)
 	var want := clampf(diff * 6.0, -max_w, max_w)
-	var wv := move_toward(float(z.get("yaw_v", 0.0)), want, 16.0 * delta)
+	# (codex 1/1) en fart från förra gången den vred sig (länge sedan) gäller inte
+	var wv0 := float(z.get("yaw_v", 0.0)) if _clock - float(z.get("yaw_t", -9.0)) < 0.1 else 0.0
+	z["yaw_t"] = _clock
+	var wv := move_toward(wv0, want, 16.0 * delta)
 	var stp := wv * delta
-	if signf(stp) == signf(diff) and absf(stp) > absf(diff):
+	if signf(stp) == signf(diff) and absf(stp) >= absf(diff):
 		stp = diff
+		wv = 0.0 # framme: vrider inte förbi nästa bild
 	z["yaw_v"] = wv
 	z["yaw"] = wrapf(yaw + stp, -PI, PI)
 	return diff
