@@ -5160,6 +5160,11 @@ func _rewind_step(delta: float) -> void:
 		zg["state"] = "crawl" if bool(zg.get("crawling", false)) else "walk"
 		if zg.has("base_speed"):
 			zg["speed"] = float(zg["base_speed"])
+		# (1/1: riggen stod kvar i greppet: den gled fram med armarna uppe och benen stilla efter varje bett)
+		var zr: Node3D = zg["node"]
+		zr.call("set_anim", "crawl" if bool(zg.get("crawling", false)) else "shamble", float(zg["speed"]) * 1.6)
+		zr.set("rage", 0.0)
+		zg["v"] = 0.0
 	# historiken efter målet gäller inte längre
 	_snaps.resize(b + 1)
 	_rw = {}
