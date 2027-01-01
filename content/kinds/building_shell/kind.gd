@@ -83,6 +83,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 	var rs := Geo.stream(hash(e["id"]))
 	var walls := Mesher.new()
 	var floors := Mesher.new()
+	var ramps := Mesher.new()
 	var trim := Geo.begin()   # karmar, galler, räcken, bjälkar (vertexfärg)
 	var glass := Geo.begin()
 	var dark := Geo.begin()   # mörka hål (oval glugg, sotiga bjälkar)
@@ -228,9 +229,15 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 			_shutters(trim, wd, O, rs)
 		panes.append([wg, spec["windows"][i]])
 		lights.append(spec["windows"][i])
-	# ---------- trappor ----------
+	# ---------- trappor och ramper ----------
 	for s in spec["stairs"]:
-		_stairs(trim, stone, walls, schemes, s, O, origin, rs)
+		if s.get("type") == "ramp":
+			var lane: Dictionary = s["lanes"][0]
+			_ramp_prism(ramps, lane, lane["rect"], -float(lane["thickness"]), 0.0, O)
+			for edge: Rect2 in s["edges"]:
+				_ramp_prism(ramps, lane, edge, 0.0, s["edge_height"], O)
+		else:
+			_stairs(trim, stone, walls, schemes, s, O, origin, rs)
 	for stp in spec.get("steps", []):
 		_entrance(trim, stone, roofm, roof_n, stp, O, g, facade, rs, glass)
 	# ---------- tak ----------
@@ -302,10 +309,14 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		m.shader = WALL_SHADER
 		m.set_shader_parameter("seed", float(style.seed % 97))
 		return m))
-	floors.commit(mesh, style.cached("bshell_floor", func() -> ShaderMaterial:
+	var floor_material: Material = style.cached("bshell_floor", func() -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = FLOOR_SHADER
-		return m))
+		return m)
+	floors.commit(mesh, floor_material)
+	if ramps.n > 0:
+		ramps.commit(mesh, floor_material)
+		mesh.surface_set_name(mesh.get_surface_count() - 1, "concrete")
 	Geo.commit(trim, mesh, style.aged_mat("bshell_trim", 0.7)) # karmar, socklar, lister: damm, fläckar, repor
 	Geo.commit(dark, mesh, style.vc_mat("bshell_dark", 1.0))
 	stone.generate_normals()
@@ -961,6 +972,24 @@ static func _shutters(trim: SurfaceTool, w: Dictionary, O: Vector3, rs: Object) 
 		Geo.box(trim, hinge - Vector3(0, hh * 0.6, 0), Vector3(0.012, 0.05, 0.012), Color(0.25, 0.22, 0.2))
 
 # ---------- trappor ----------
+
+## Gjuten platta eller kantbalk med lodräta sidor och samma lutning som gångytan.
+static func _ramp_prism(m: Mesher, lane: Dictionary, r: Rect2, bottom: float, top: float, O: Vector3) -> void:
+	var y := Structure.walk_plane_height(lane, r.position.x, r.position.y)
+	var dx := Vector3(r.size.x, Structure.walk_plane_height(lane, r.end.x, r.position.y) - y, 0)
+	var dz := Vector3(0, Structure.walk_plane_height(lane, r.position.x, r.end.y) - y, r.size.y)
+	var c := Vector3(r.position.x, y + bottom, r.position.y) - O
+	var up := Vector3.UP * (top - bottom)
+	var col := Color(0.55, 0.54, 0.5).srgb_to_linear()
+	var bounds := Color(r.position.x, r.position.y, r.end.x, r.end.y)
+	var material := Vector2(FLOOR_MATS["concrete"], 0.25)
+	m.quad(c + up, dz, dx, col, bounds, Vector2.ZERO, material)
+	m.quad(c, dx, dz, col, bounds, Vector2.ZERO, material)
+	m.quad(c, up, dx, col, bounds, Vector2.ZERO, material)
+	m.quad(c + dz, dx, up, col, bounds, Vector2.ZERO, material)
+	m.quad(c, dz, up, col, bounds, Vector2.ZERO, material)
+	m.quad(c + dx, up, dz, col, bounds, Vector2.ZERO, material)
+
 
 func _stairs(trim: SurfaceTool, stone: SurfaceTool, walls_m: Mesher, schemes: Dictionary, s: Dictionary, O: Vector3, origin: Vector2, rs: Object) -> void:
 	var concrete := Color(0.55, 0.54, 0.5)

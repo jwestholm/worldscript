@@ -12,6 +12,7 @@ extends Node3D
 const F = preload("res://engine/damage/fracture.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 const Rng = preload("res://engine/core/rng.gd")
+const Structure = preload("res://engine/world/structure.gd")
 const DebrisBody = preload("res://engine/damage/debris_body.gd")
 const RangeView = preload("res://engine/player/range_view.gd")
 const MARK_SHADER = preload("res://engine/presentation/shaders/impact_mark.gdshader")
@@ -582,7 +583,10 @@ func probe(hit: Dictionary, dir: Vector3) -> Dictionary:
 	if shell and not _is_wall_glass(mi):
 		var wc := {} if mi.has_meta("ws_grid") else wall_cost(hit["pos"] as Vector3, dir, hit["normal"] as Vector3)
 		if wc.is_empty():
-			out.merge({"cost": INF, "material": "plaster"})
+			var brk := break_of(e)
+			var surface_name := _surface_name(mi.mesh, _surface_of(mi.mesh, int(hit["face"])))
+			var material := material_of(surface_name, brk, _manifest(e)) if _known(surface_name, brk) else "plaster"
+			out.merge({"cost": INF, "material": material})
 		else:
 			out.merge({"cost": float(wc["cost"]), "material": String(wc["material"]), "advance_m": float(wc["advance_m"])})
 		return out
@@ -2465,7 +2469,7 @@ func _colliders_near(at: Vector3, r: float) -> void:
 			_static_for(n as Node3D, true)
 
 
-## Väggar, bjälklag och marken som enkla lådor (de som är närmare än r från at). Byggs alla under
+## Väggar, bjälklag och marken som enkla former (de som är närmare än r från at). Byggs alla under
 ## laddningen; förut byggdes de vid första skottet och det kostade 7 ms mitt i skottet.
 func _structure_colliders(at: Vector3, r: float) -> void:
 	if ctx != null and ctx.get("structure") != null:
@@ -2505,16 +2509,31 @@ func _structure_colliders(at: Vector3, r: float) -> void:
 			if not rc.grow(r + 2.0).has_point(Vector2(at.x, at.z)):
 				continue
 			_walks_done[i] = true
-			if String(wk.get("axis", "")) != "":
-				continue # ramper (trappor) hoppas över
+			var sloped := String(wk.get("axis", "")) != ""
+			var thickness := float(wk.get("thickness", 0.0))
+			if sloped and thickness <= 0.0:
+				continue # trapplopp utan eget bjälklag
 			var sb := StaticBody3D.new()
 			var sh := CollisionShape3D.new()
-			var bs := BoxShape3D.new()
-			bs.size = Vector3(rc.size.x, 0.1, rc.size.y)
-			sh.shape = bs
+			var center := Vector3(rc.get_center().x, float(wk["y0"]), rc.get_center().y)
+			if sloped:
+				var points := PackedVector3Array()
+				for x: float in [rc.position.x, rc.end.x]:
+					for z: float in [rc.position.y, rc.end.y]:
+						var top := Vector3(x, Structure.walk_plane_height(wk, x, z), z) - center
+						points.append(top)
+						points.append(top - Vector3.UP * thickness)
+				var slab := ConvexPolygonShape3D.new()
+				slab.points = points
+				sh.shape = slab
+			else:
+				var bs := BoxShape3D.new()
+				bs.size = Vector3(rc.size.x, 0.1, rc.size.y)
+				sh.shape = bs
+				center.y -= 0.05
 			sb.add_child(sh)
 			add_child(sb)
-			sb.global_position = Vector3(rc.get_center().x, float(wk["y0"]) - 0.05, rc.get_center().y)
+			sb.global_position = center
 			sb.set_meta("ws_floor", true)
 	if _ground == null and ctx != null and ctx.has_method("height"):
 		_ground = StaticBody3D.new()

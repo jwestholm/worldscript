@@ -47,8 +47,8 @@ DOORS = [
 ]
 STAIRS = [
     {"id": "trapphuset", "from": "g", "to": "t", "rect": [0.6, 0.6, 6.4, 7.4], "entry": "+z"},
-    # uppfarten (väg 15a): längs östra väggen, upp mot norr (SKELETT: trappsteg tills en ramp finns)
-    {"id": "uppfarten", "from": "g", "to": "t", "w": 4.6, "path": [[30.6, 24.0], [30.6, 6.0]]},
+    # uppfarten (väg 15a): längs östra väggen, upp mot norr
+    {"id": "uppfarten", "type": "ramp", "from": "g", "to": "t", "w": 4.6, "path": [[30.6, 24.0], [30.6, 6.0]]},
 ]
 # bilarna: [x, z, vridning, färg] (plan 3 och takdäcket)
 CARS_P3 = [(9.5, 18.0, 90, "silver"), (9.5, 13.0, 95, "white"), (21.0, 18.5, 268, "dark_blue"), (21.5, 13.0, 272, "red"),

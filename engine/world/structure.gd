@@ -78,10 +78,12 @@ func move_owner(owner: String, xf: Transform2D, lift: float = 0.0, lift_base: bo
 		_nav_cache.clear()
 
 
-func add_walk(rect: Rect2, y0: float, y1: float, axis: String, owner: String, polygon: PackedVector2Array = PackedVector2Array()) -> void:
+func add_walk(rect: Rect2, y0: float, y1: float, axis: String, owner: String, polygon: PackedVector2Array = PackedVector2Array(), thickness: float = 0.0) -> void:
 	var walk := {"rect": rect, "y0": y0, "y1": y1, "axis": axis, "owner": owner}
 	if not polygon.is_empty():
 		walk["polygon"] = polygon
+	if thickness > 0.0:
+		walk["thickness"] = thickness
 	walks.append(walk)
 
 
@@ -107,6 +109,12 @@ static func walk_height(w: Dictionary, x: float, z: float) -> float:
 		return NAN
 	if w.has("polygon") and not Geometry2D.is_point_in_polygon(Vector2(x, z), w["polygon"]):
 		return NAN
+	return walk_plane_height(w, x, z)
+
+
+## Planets höjd även på rektangelns slutkanter, för geometri och fysik.
+static func walk_plane_height(w: Dictionary, x: float, z: float) -> float:
+	var r: Rect2 = w["rect"]
 	match w["axis"]:
 		"x":
 			return lerpf(w["y0"], w["y1"], (x - r.position.x) / r.size.x)
