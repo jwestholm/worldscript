@@ -41,13 +41,12 @@ const SUIT := Color(0.22, 0.24, 0.19)
 const VEST := Color(0.13, 0.14, 0.1)
 
 
-## Bygger allt som barn till h. body: kroppens material (den bakre kroppen, dörren, skenorna).
-static func build(h: Node3D, body: Material) -> void:
+## Bygger allt som barn till h. (Kroppen utanpå, skjutdörren och skenorna byggs i heli_model.gd; _body används inte.)
+static func build(h: Node3D, _body: Material) -> void:
 	var st := Geo.begin()    # matt: quilt, golv, stolar, paneler, piloten
 	var mt := Geo.begin()    # metall: stolpar, bommen, ringar, spakar
 	var gl := Geo.begin()    # lyser: lampor, bakbelysta remsor, knappar
 	var gs := Geo.begin()    # glas: vindrutor och fönster (svag spegling)
-	var hb := Geo.begin()    # kroppen utanpå
 	_cabin_shell(st, mt, gs)
 	_cabin_floor(st, mt)
 	_cabin_ceiling(st, mt, gl)
@@ -67,7 +66,6 @@ static func build(h: Node3D, body: Material) -> void:
 	_seat_pilot(st, mt, PX, false)
 	_seat_pilot(st, mt, -PX, true)
 	_pilot(st, mt, h)
-	_aft_body(hb)
 	var mesh := ArrayMesh.new()
 	Geo.commit(st, mesh, _mat(0.85, 0.0), "kabin")
 	Geo.commit(mt, mesh, _mat(0.42, 0.65), "metall")
@@ -82,7 +80,6 @@ static func build(h: Node3D, body: Material) -> void:
 	glass.metallic_specular = 0.9
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
 	Geo.commit(gs, mesh, glass, "glas")
-	Geo.commit(hb, mesh, body, "kropp")
 	var mi := MeshInstance3D.new()
 	mi.name = "Kabin"
 	mi.mesh = mesh
@@ -386,9 +383,7 @@ static func _door_area(st: SurfaceTool, mt: SurfaceTool, _gl: SurfaceTool) -> vo
 	_cyl(st, Vector3(0.62, F, -0.72), Vector3(0.62, F + 0.26, -0.72), 0.14, Color(0.24, 0.25, 0.17), 10)
 	_cyl(st, Vector3(0.62, F + 0.26, -0.72), Vector3(0.62, F + 0.27, -0.72), 0.11, Color(0.15, 0.15, 0.11), 10)
 	_strap(st, Vector3(0.62, F + 0.27, -0.6), Vector3(0.62, F + 0.36, -0.72), Vector3(1, 0, 0), 0.035, 0.008, BELT)
-	# skjutdörrens skenor utanpå (över och under öppningen, bakåt längs kroppen)
-	_b(mt, Vector3(1.1, 1.0, 1.0), Vector3(0.05, 0.04, 4.0), Color(0.25, 0.26, 0.25))
-	_b(mt, Vector3(1.1, -0.44, 1.0), Vector3(0.05, 0.035, 4.0), Color(0.25, 0.26, 0.25))
+	# (skjutdörren och dess skenor utanpå byggs med skalet i heli_model.gd)
 
 
 ## Skottväggen i kabinen: brandsläckaren, förbandsväskan, intercomlådan, ficklampan.
@@ -754,35 +749,6 @@ static func animate(h: Node3D, t: float, go: bool, talking: bool) -> void:
 	var gl := h.get_node_or_null("ReadyGlow") as OmniLight3D
 	if gl != null:
 		gl.light_color = Color(0.1, 1.0, 0.25) if go else Color(1.0, 0.1, 0.05)
-
-
-## Den bakre kroppen (utanpå): från kabinens bakre vägg smalnar den av mot stjärtbommen; skjutdörren ligger
-## uppskjuten bakåt längs höger sida, med fönster.
-static func _aft_body(hb: SurfaceTool) -> void:
-	var col := Color(0.07, 0.08, 0.07)
-	var z0 := 1.43
-	var z1 := 3.0
-	var z2 := 4.4
-	var s0 := [Vector3(-1.05, -0.6, z0), Vector3(1.05, -0.6, z0), Vector3(1.05, 1.12, z0), Vector3(-1.05, 1.12, z0)]
-	var s1 := [Vector3(-0.98, -0.42, z1), Vector3(0.98, -0.42, z1), Vector3(0.98, 1.14, z1), Vector3(-0.98, 1.14, z1)]
-	var s2 := [Vector3(-0.24, 0.54, z2), Vector3(0.24, 0.54, z2), Vector3(0.24, 0.98, z2), Vector3(-0.24, 0.98, z2)]
-	_loft(hb, s0, s1, col)
-	_loft(hb, s1, s2, col)
-	# skjutdörren: panel utanpå, fönster, handtag
-	_b(hb, Vector3(1.1, 0.27, 1.99), Vector3(0.03, 1.38, 1.98), Color(0.075, 0.085, 0.075))
-	_b(hb, Vector3(1.118, 0.55, 2.2), Vector3(0.01, 0.42, 0.62), Color(0.02, 0.025, 0.035))
-	_b(hb, Vector3(1.12, 0.2, 1.1), Vector3(0.02, 0.04, 0.14), Color(0.25, 0.25, 0.24))
-
-
-## Sidorna mellan två fyrkantiga tvärsnitt (a, b: fyra hörn i samma ordning).
-static func _loft(st: SurfaceTool, a: Array, b: Array, col: Color) -> void:
-	var ctr := Vector3.ZERO
-	for p: Vector3 in a + b:
-		ctr += p
-	ctr /= 8.0
-	for i: int in 4:
-		var j := (i + 1) % 4
-		Geo.face4(st, a[i], a[j], b[j], b[i], ctr, col)
 
 
 ## Skärmarna i instrumentpanelen: fyra ritade bilder (attityd, karta, motor, attityd), dämpat självlysande.

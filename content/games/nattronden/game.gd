@@ -44,6 +44,7 @@ extends CanvasLayer
 
 const RangeView = preload("res://engine/player/range_view.gd")
 const HeliCabin = preload("res://content/games/nattronden/heli_cabin.gd")
+const HeliModel = preload("res://content/games/nattronden/heli_model.gd")
 const Catalog = preload("res://engine/core/catalog.gd")
 const CHARGE_M := 3.8 # så nära rusar zombien sista biten (vrål, dubbel fart): zombiefilm, inte stapplande docka
 const CHARGE_X := 2.4
@@ -1081,8 +1082,9 @@ func _intro_abort() -> void:
 		main.call("_apply_range")
 
 
-## Helikoptern av enkla former: kabinen (golv, tak, väggar, den öppna dörren på höger sida), nosen, stjärtbommen,
-## mederna, rotorn som en mörk skiva. Rött ljus i kabinen, blinkande lanterna, strålkastare under nosen, repet.
+## Helikoptern: skalet utanpå av släta ytor (heli_model.gd: kropp, vindruta, kåpor, mederna, fenestron, rotorn),
+## kabinen och cockpit inifrån (heli_cabin.gd). Lådorna nedan är bara träffytor för skotten i introt (och de inre
+## väggarna bakom kabinens quilt). Ljus i kabinen, blinkande antikollisionsljus, strålkastare under nosen, repet.
 func _heli_build() -> Node3D:
 	var h := Node3D.new()
 	h.name = "Helikopter"
@@ -1113,11 +1115,11 @@ func _heli_build() -> Node3D:
 		[Vector3(0.06, 0.62, 0.06), Vector3(0.95, -0.82, 0.6), body], [Vector3(0.06, 0.62, 0.06), Vector3(-0.95, -0.82, 0.6), body],
 	]
 	_heli_parts = parts
-	# inredningen: kabinen och cockpit i detalj (heli_cabin.gd); lådorna här är skalet och träffytorna
+	# inredningen: kabinen och cockpit i detalj (heli_cabin.gd); av lådorna syns bara de inre väggarna
 	HeliCabin.build(h, body)
 	for p: Array in parts:
-		if p.size() > 3 and bool(p[3]):
-			continue # bara träffyta (instrumentpanelen byggs i heli_cabin.gd)
+		if (p.size() > 3 and bool(p[3])) or p[2] != inner:
+			continue # bara träffyta (skalet och instrumentpanelen byggs i heli_model.gd och heli_cabin.gd)
 		var m := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = p[0]
@@ -1126,31 +1128,10 @@ func _heli_build() -> Node3D:
 		m.position = p[1]
 		h.add_child(m)
 	_heli_rotor = Node3D.new()
+	_heli_rotor.name = "Rotor"
 	_heli_rotor.position = Vector3(0, 1.8, 0.1)
 	h.add_child(_heli_rotor)
-	var disc := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 5.6
-	cm.bottom_radius = 5.6
-	cm.height = 0.02
-	disc.mesh = cm
-	var dm := StandardMaterial3D.new()
-	dm.albedo_color = Color(0.05, 0.05, 0.05, 0.16)
-	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	disc.material_override = dm
-	_heli_rotor.add_child(disc)
-	for k: int in 2:
-		var bl := MeshInstance3D.new()
-		var bb := BoxMesh.new()
-		bb.size = Vector3(11.0, 0.03, 0.28)
-		bl.mesh = bb
-		var blm := body.duplicate() as StandardMaterial3D
-		blm.albedo_color = Color(0.04, 0.04, 0.04, 0.35)
-		blm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		bl.material_override = blm
-		bl.rotation.y = k * PI * 0.5
-		_heli_rotor.add_child(bl)
+	var hm := HeliModel.build(h, _heli_rotor)
 	var cab := OmniLight3D.new()
 	cab.light_color = Color(0.55, 0.72, 0.78)
 	cab.light_energy = 0.8
@@ -1160,20 +1141,8 @@ func _heli_build() -> Node3D:
 	_heli_beacon = OmniLight3D.new()
 	_heli_beacon.light_color = Color(1.0, 0.1, 0.05)
 	_heli_beacon.omni_range = 3.0 # (räckvidd 7 m färgade dörrkarmen och kabinen röda vid varje blink)
-	_heli_beacon.position = Vector3(0, 1.75, 4.6)
+	_heli_beacon.position = hm["beacon"] + Vector3(0, 0.12, 0)
 	h.add_child(_heli_beacon)
-	for side: int in [-1, 1]:
-		var nav := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.06
-		sm.height = 0.12
-		nav.mesh = sm
-		var nm := StandardMaterial3D.new()
-		nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		nm.albedo_color = Color(0.2, 1.0, 0.3) if side > 0 else Color(1.0, 0.15, 0.1)
-		nav.material_override = nm
-		nav.position = Vector3(1.0 * side, -0.1, -3.2)
-		h.add_child(nav)
 	_heli_spot = SpotLight3D.new()
 	_heli_spot.light_color = Color(1.0, 0.97, 0.9)
 	_heli_spot.spot_range = 90.0
