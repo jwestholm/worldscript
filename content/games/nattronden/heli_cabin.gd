@@ -589,8 +589,26 @@ static func _seat_pilot(st: SurfaceTool, mt: SurfaceTool, sx: float, empty: bool
 	_b(st, Vector3(sx, -0.118, -2.2), Vector3(0.42, 0.045, 0.42), Color(0.12, 0.13, 0.11))
 	var tilt := Basis(Vector3.RIGHT, 0.18)
 	# (ryggen slutar vid axlarna: med nackstöd dolde den pilotens hjälm från kabinen)
-	_b(st, Vector3(sx, 0.14, -1.98), Vector3(0.46, 0.56, 0.08), sc, tilt)
-	_b(st, Vector3(sx, 0.14, -2.03), Vector3(0.4, 0.48, 0.03), Color(0.12, 0.13, 0.11), tilt)
+	# ryggen smalnar av upptill (axlarna och armarna syns vid sidorna bakifrån), pansarskålens kant i metall,
+	# dynan med sömmar, remöppningen upptill och ett typskylt bak
+	_b(st, Vector3(sx, 0.06, -1.985), Vector3(0.46, 0.4, 0.08), sc, tilt)
+	_b(st, Vector3(sx, 0.285, -1.95), Vector3(0.3, 0.12, 0.075), sc, tilt)
+	for s2: float in [-1.0, 1.0]:
+		_b(st, Vector3(sx + 0.19 * s2, 0.235, -1.96), Vector3(0.08, 0.06, 0.075), sc, tilt * Basis(Vector3.FORWARD, 0.6 * s2))
+	_b(mt, Vector3(sx, 0.35, -1.935), Vector3(0.31, 0.018, 0.085), Color(0.3, 0.31, 0.29), tilt)
+	for s2: float in [-1.0, 1.0]:
+		_b(mt, Vector3(sx + 0.232 * s2, 0.06, -1.985), Vector3(0.012, 0.4, 0.085), Color(0.3, 0.31, 0.29), tilt)
+	_b(st, Vector3(sx, 0.12, -2.03), Vector3(0.4, 0.44, 0.03), Color(0.12, 0.13, 0.11), tilt)
+	for k: int in 3:
+		_b(st, Vector3(sx, -0.02 + 0.13 * k, -2.05 + 0.024 * k), Vector3(0.38, 0.008, 0.012), Color(0.07, 0.075, 0.07), tilt)
+	_b(st, Vector3(sx, 0.325, -1.92), Vector3(0.18, 0.025, 0.02), Color(0.03, 0.03, 0.03), tilt)
+	_b(mt, Vector3(sx - 0.1, 0.0, -1.94), Vector3(0.07, 0.04, 0.004), Color(0.5, 0.5, 0.46), tilt)
+	if not empty:
+		# axelremmarna: ur öppningen i ryggen, över axlarna och ned till låset på bröstet
+		for s2: float in [-1.0, 1.0]:
+			_strap(st, Vector3(sx + 0.07 * s2, 0.33, -1.94), Vector3(sx + 0.09 * s2, 0.475, -2.05), Vector3(1, 0, 0), 0.045, 0.008, BELT)
+			_strap(st, Vector3(sx + 0.09 * s2, 0.47, -2.06), Vector3(sx + 0.06 * s2, 0.2, -2.26), Vector3(1, 0, 0), 0.045, 0.008, BELT)
+		_b(mt, Vector3(sx, 0.16, -2.27), Vector3(0.09, 0.09, 0.025), METAL)
 	for s: float in [-1.0, 1.0]:
 		_b(st, Vector3(sx + 0.25 * s, 0.1, -2.07), Vector3(0.035, 0.44, 0.3), Color(0.24, 0.26, 0.22))
 		_b(mt, Vector3(sx + 0.25 * s, -0.1, -2.33), Vector3(0.04, 0.03, 0.05), METAL)
@@ -614,9 +632,15 @@ static func _pilot(st: SurfaceTool, mt: SurfaceTool, h: Node3D) -> void:
 	for p: Vector3 in [Vector3(x - 0.1, 0.2, -2.25), Vector3(x + 0.1, 0.2, -2.25), Vector3(x - 0.1, 0.32, -2.235), Vector3(x + 0.08, 0.33, -2.235)]:
 		_b(st, p, Vector3(0.1, 0.09, 0.05), Color(0.16, 0.17, 0.12), back)
 	_b(st, Vector3(x - 0.02, 0.4, -2.24), Vector3(0.02, 0.05, 0.02), Color(0.35, 0.8, 0.45)) # kemljus i västen (glöder inte)
+	# axlarna: en rundad rulle tvärs över (bredare än stolsryggens topp: syns bakifrån), axelficka med flagga
+	_cyl(st, Vector3(x - 0.235, 0.425, -2.09), Vector3(x + 0.235, 0.425, -2.09), 0.065, SUIT, 10)
 	for s: float in [-1.0, 1.0]:
-		_b(st, Vector3(x + 0.2 * s, 0.42, -2.08), Vector3(0.12, 0.1, 0.15), SUIT)
-	_cyl(st, Vector3(x, 0.46, -2.1), Vector3(x, 0.55, -2.14), 0.05, SUIT, 8)
+		_b(st, Vector3(x + 0.2 * s, 0.4, -2.08), Vector3(0.11, 0.1, 0.15), SUIT)
+	_b(st, Vector3(x - 0.27, 0.36, -2.08), Vector3(0.012, 0.05, 0.075), Color(0.1, 0.16, 0.3)) # flaggan på ärmen
+	_b(st, Vector3(x - 0.271, 0.36, -2.08), Vector3(0.012, 0.012, 0.075), Color(0.55, 0.48, 0.12))
+	_b(st, Vector3(x - 0.271, 0.36, -2.095), Vector3(0.012, 0.05, 0.012), Color(0.55, 0.48, 0.12))
+	_cyl(st, Vector3(x, 0.46, -2.1), Vector3(x, 0.55, -2.14), 0.05, Color(0.5, 0.42, 0.35), 8) # nacken
+	_cyl(st, Vector3(x, 0.455, -2.095), Vector3(x, 0.5, -2.11), 0.066, SUIT, 10) # kragen
 	# armarna: höger till cykliska spaken (x, -0.02, -2.41), vänster till kollektivens huvud
 	var arms := [[Vector3(x + 0.2, 0.42, -2.08), Vector3(x + 0.19, 0.1, -2.2), Vector3(x + 0.03, 0.02, -2.39)],
 		[Vector3(x - 0.2, 0.42, -2.08), Vector3(x - 0.24, 0.08, -2.12), Vector3(x - 0.27, -0.07, -2.4)]]
@@ -649,12 +673,15 @@ static func _pilot_head(h: Node3D, neck: Vector3) -> void:
 	helm.roughness = 0.35
 	var hm := MeshInstance3D.new()
 	var sm := SphereMesh.new()
-	sm.radius = 0.14
-	sm.height = 0.3
+	sm.radius = 0.122
+	sm.height = 0.27
+	sm.radial_segments = 24
+	sm.rings = 12
 	hm.mesh = sm
 	hm.material_override = helm
 	var c := Vector3(0.0, 0.11, -0.04) # hjälmens mitt relativt nacken
 	hm.position = c
+	hm.scale = Vector3(1.0, 1.0, 1.1) # längre fram-bak än bred (en flyghjälm, inte ett klot)
 	head.add_child(hm)
 	var st := Geo.begin()
 	var mt := Geo.begin()
@@ -664,8 +691,13 @@ static func _pilot_head(h: Node3D, neck: Vector3) -> void:
 	for s: float in [-1.0, 1.0]:
 		_cyl(st, c + Vector3(0.033 * s, 0.07, -0.17), c + Vector3(0.033 * s, 0.045, -0.26), 0.02, Color(0.08, 0.085, 0.08), 8)
 		_cyl(st, c + Vector3(0.033 * s, 0.045, -0.26), c + Vector3(0.033 * s, 0.042, -0.272), 0.016, Color(0.02, 0.03, 0.03), 8)
-		_b(st, c + Vector3(0.135 * s, -0.03, 0.0), Vector3(0.04, 0.11, 0.1), Color(0.15, 0.16, 0.13))
-	_b(st, c + Vector3(0, 0.03, 0.15), Vector3(0.11, 0.065, 0.05), Color(0.1, 0.1, 0.09))
+		# hörselkåporna: platta skivor i hjälmens sida (inte klossar som sticker ut)
+		_cyl(st, c + Vector3(0.1 * s, -0.045, 0.005), c + Vector3(0.127 * s, -0.045, 0.005), 0.052, Color(0.15, 0.16, 0.13), 12)
+	# batteripacket för mörkerglasögonen bak, med sladden ned mot kragen; reflexband; nackremmen
+	_b(st, c + Vector3(0, 0.045, 0.13), Vector3(0.1, 0.055, 0.04), Color(0.1, 0.1, 0.09), Basis(Vector3.RIGHT, -0.5))
+	_cyl(st, c + Vector3(0.03, 0.02, 0.145), c + Vector3(0.05, -0.1, 0.11), 0.006, DARK, 5)
+	_b(st, c + Vector3(0, -0.01, 0.135), Vector3(0.09, 0.012, 0.01), Color(0.55, 0.56, 0.5), Basis(Vector3.RIGHT, -0.3))
+	_b(st, c + Vector3(0, -0.1, 0.09), Vector3(0.14, 0.02, 0.02), BELT)
 	_cyl(mt, c + Vector3(-0.13, -0.06, -0.02), c + Vector3(-0.06, -0.1, -0.14), 0.006, DARK, 5)
 	_b(st, c + Vector3(-0.055, -0.102, -0.145), Vector3(0.03, 0.025, 0.025), BELT)
 	var mesh := ArrayMesh.new()
