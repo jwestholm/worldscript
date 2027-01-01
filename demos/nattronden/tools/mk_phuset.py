@@ -207,7 +207,7 @@ def branches6():
             {"encounter": [Z((20.3, 20.4), MAMMA_AT, [(22.8, 18.6)], "kund", time_s=7, target="mamma", start="stand")]},
             {"companion": {"id": "mamma", "mode": "follow", "gap": 3.6}},
             {"go": P([(19.0, 22.0), (22.0, 23.8), (27.0, 24.2)]), "look": W(31, 21)},
-            {"block": {"at": W(30.6, 23.0), "r": 2.4, "kinds": ["boom_barrier"], "ray_r": 0.45, "hits": 2, "y": 1.0, "hint_s": 7,
+            {"block": {"at": W(30.6, 23.0), "r": 2.4, "kinds": ["boom_barrier"], "ray_r": 0.45, "hits": 3, "y": 1.0, "hint_s": 7,
                        "hint": T("LENA: Bommen! Skjut sönder den!", "b6_lena_bommen", 2.0)}},
             {"go": P([(27.0, 24.2), (30.6, 24.6), (30.6, 21.0)]), "mps": 0.8, "look": W(30.6, 8)},
             {"encounter": [Z((30.6, 7.0), (30.6, 20), [(30.6, 14.0)], "kund", time_s=9, y=TY)]},

@@ -13,7 +13,7 @@ extends RefCounted
 ## Skott på en medföljare: hon reagerar (en gång per sort: träff, en till), spelet går vidare (som piloten).
 
 const Hunter = preload("res://content/kinds/hunter/kind.gd")
-const GRAB_S := 3.0
+const GRAB_S := 4.0
 const SPEED := 1.9
 ## Utseenden: väktaruniformen, Emmas jacka, mammans rock
 const LOOKS := {
@@ -233,7 +233,7 @@ func pick_victim(zpos: Vector2, want: String) -> String:
 		dl = zpos.distance_to(lena["pos"] as Vector2)
 	var best := "player"
 	var bd := dp
-	if dl < dp + 1.0:
+	if dl < dp - 1.5:  # (1/1) Lena bara när hon står klart närmare: annars går de på skytten
 		best = "lena"
 		bd = dl
 	for c: Dictionary in list:

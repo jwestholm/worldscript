@@ -160,6 +160,7 @@ var _block := {}       # vägspärren som ska skjutas sönder (steget "block")
 var _block_hits := 0
 var _block_shots := {}
 var _block_pre: Array = []
+var _block_ray_shot := -1 # skottet som redan räknats som "nära" (samma skott ska inte räknas igen som träff)
 var _block_hint_t := 0.0
 var _co                # medföljarna (companions.gd): Lena, Emma, mamman (bana 4-6)
 var _flags := {}       # banans lägen som händelser satt (power_out: strömmen gick); repliker kan ha "alt" efter dem
@@ -2405,6 +2406,7 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 		var tb := (bp - o).dot(d)
 		if tb > 0.0 and (o + d * tb).distance_to(bp) < float(_block["ray_r"]) and not _block_shots.has(-shots):
 			_block_shots[-shots] = true
+			_block_ray_shot = shots
 			_block_hits += 1
 			_log("BLOCK hit %d/%d (skottet nära)" % [_block_hits, int(_block.get("hits", 1))])
 	var best_t := INF
@@ -3175,6 +3177,8 @@ func _begin() -> void:
 	_view = {}
 	_lvl_heli = {}
 	_block_pre = []
+	_block = {} # (codex) en spärr från förra omgången
+	_block_ray_shot = -1
 	_ev_done = {}
 	_cue_q = []
 	_bo_t = 0.0
@@ -3632,7 +3636,7 @@ func _block_struck(info: Dictionary) -> void:
 	if Vector2(at.x, at.z).distance_to(c) > float(_block.get("r", 1.2)):
 		return
 	var sid := int(info.get("shot", 0))
-	if _block_shots.has(sid):
+	if _block_shots.has(sid) or _block_ray_shot == shots:
 		return
 	_block_shots[sid] = true
 	_block_hits += 1
@@ -5226,7 +5230,8 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				if path.size() > 1:
 					path.pop_front()
 				elif String(z.get("victim", "player")) != "player" and _co.alive(String(z["victim"])) and not bool(z.get("chase", false)) \
-						and (z["pos"] as Vector2).distance_to(_co.pos_of(String(z["victim"]))) < 1.4:
+						and (z["pos"] as Vector2).distance_to(_co.pos_of(String(z["victim"]))) < 1.4 \
+						and absf(float(z.get("y", _floor)) - float(_co.get_c(String(z["victim"])).get("y", _floor))) < 1.2:
 					_co.grab(String(z["victim"]), z)
 					_placez(z)
 					return

@@ -277,7 +277,7 @@ def branches4():
         "vidare": [],
         "mat": [  # genom matbutiken: fri sikt mellan hyllorna
             {"go": P([(64.5, 3.0), (64.0, 9.2), (64.0, 12.0), (64.2, 19.0)]), "look": W(70, 19)},
-            {"encounter": [Z((68.5, 14.0), (64, 17), [(66.0, 18.5)], "kund", time_s=8)]},
+            {"encounter": [Z((69.2, 20.6), (64, 17), [(66.0, 19.8)], "kund", time_s=8)]},
             {"go": P([(64.2, 19.0), (69.0, 19.0), (73.0, 18.0), (77.0, 14.5), (77.0, 12.0)]), "look": W(77, 8)},
         ],
         "varu": [  # varumottagningen: kort, ett blindhörn
