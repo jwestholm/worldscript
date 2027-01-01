@@ -14,7 +14,8 @@ const PARENT := {"jaw": "head", "pelvis": "", "chest": "pelvis", "neck": "chest"
 	"l_ankle": "l_knee", "r_hip": "pelvis", "r_knee": "r_hip", "r_ankle": "r_knee"}
 
 var zanim := "idle"
-var zw := {"arms": 0.0, "crawl": 0.0, "grab": 0.0, "lie": 0.0}
+var zw := {"arms": 0.0, "crawl": 0.0, "grab": 0.0, "lie": 0.0, "crawl_t": 0.0, "lie_t": 0.0}
+var _fresh := true # första bildrutan: vikterna börjar vid målet (se zw["crawl"])
 var _hitk := 0.0
 var _lost := {}
 var _sway := 0.0
@@ -617,9 +618,14 @@ func _clip_pose(delta: float, cw: float) -> void:
 	# i sidled
 	_roar_jaw = 0.0
 	var gwv := 1.0 if zanim == "grab" else 0.0
-	_grab_w = _sp("grabw", _grab_w, gwv, 22.0, delta)
-	if _grab_w > 0.01:
-		_grab_t = _grab_t + delta if gwv > 0.0 else 0.0
+	# in snabbt (utfallet), ut lugnare (1/1: med 22 slog händerna ner i löpningen med 225 m/s²)
+	_grab_w = _sp("grabw", _grab_w, gwv, 22.0 if gwv > 0.0 else 9.0, delta)
+	if _grab_w <= 0.01:
+		_grab_t = 0.0
+	else:
+		# klockan går tills greppet tonat ut (1/1: den nollställdes när greppet släppte, medan vikten var nära 1:
+		# huvudet, bålen och händerna hoppade i sin svängning)
+		_grab_t += delta
 		var gt := _grab_t + _sway
 		var snap := absf(sin(gt * 7.5))
 		var thr := sin(gt * 9.0) * 0.22 + sin(gt * 23.0) * 0.06
@@ -1139,9 +1145,22 @@ func _process(delta: float) -> void:
 	(j["chest"] as Node3D).rotation.y += _look_y * 0.2
 	# armarna sträcks fram bara i rusningen och greppet (inte som en docka hela tiden); annars hänger de
 	zw["arms"] = _sp("arms", zw["arms"], maxf(rage, 1.0 if zanim == "grab" else 0.0) if zanim in ["idle", "shamble", "grab"] else 0.0, 9.0, delta)
-	zw["crawl"] = _sp("crawl", zw["crawl"], 1.0 if zanim in ["crawl", "lie"] else 0.0, 11.0, delta)
+	# ner på golvet och upp igen: målet går först genom en snabbare fjäder, så rörelsen tar fart mjukt (1/1: från
+	# stillhet fick fjädern full acceleration direkt, 90-140 m/s² i fötter och händer när den föll eller reste sig)
+	var crawl_to := 1.0 if zanim in ["crawl", "lie"] else 0.0
+	var lie_to := 1.0 if zanim == "lie" else 0.0
+	if _fresh:
+		# första bildrutan: ställningen börjar där den ska (en som lades ut liggande föll annars synligt ner)
+		_fresh = false
+		zw["crawl_t"] = crawl_to
+		zw["crawl"] = crawl_to
+		zw["lie_t"] = lie_to
+		zw["lie"] = lie_to
+	zw["crawl_t"] = _sp("crawl_t", float(zw.get("crawl_t", 0.0)), crawl_to, 20.0, delta)
+	zw["crawl"] = _sp("crawl", zw["crawl"], zw["crawl_t"], 11.0, delta)
 	zw["grab"] = _sp("grab", zw["grab"], 1.0 if zanim == "grab" else 0.0, 15.0, delta)
-	zw["lie"] = _sp("lie", zw["lie"], 1.0 if zanim == "lie" else 0.0, 9.0, delta)
+	zw["lie_t"] = _sp("lie_t", float(zw.get("lie_t", 0.0)), lie_to, 16.0, delta)
+	zw["lie"] = _sp("lie", zw["lie"], zw["lie_t"], 9.0, delta)
 	var hk := _spring(_hitk, _hitv, 0.0, 8.0, delta)
 	_hitk = hk.x
 	_hitv = hk.y
@@ -1152,12 +1171,14 @@ func _process(delta: float) -> void:
 	var tt := t + _sway
 	_gait(float(w["walk"]) * (1.0 - cw))
 	# hopsjunken: bålen framåt, huvudet på sned
-	(j["chest"] as Node3D).rotation.x += 0.22 * (1.0 - cw) - 0.6 * _hitk
+	# träffen: hos en krypare bara ett ryck i bålen (1/1: bäckenet flyttades bakåt, och en liggande kropp gled då 15
+	# cm längs golvet på en bildruta)
+	(j["chest"] as Node3D).rotation.x += 0.22 * (1.0 - cw) - 0.6 * _hitk * (1.0 - 0.5 * cw)
 	var lean := 1.0 if int(_sway * 100.0) % 2 == 0 else -1.0 # åt vilket håll kroppen hänger (per zombie)
 	(j["head"] as Node3D).rotation.z += (0.25 * sin(tt * 0.7) + 0.32 * lean) * (1.0 - cw)
 	(j["chest"] as Node3D).rotation.z += 0.1 * lean * (1.0 - cw)
 	(j["head"] as Node3D).rotation.x += 0.15 * (1.0 - cw)
-	(j["pelvis"] as Node3D).position.z -= 0.18 * _hitk
+	(j["pelvis"] as Node3D).position.z -= 0.18 * _hitk * (1.0 - cw)
 	(j["pelvis"] as Node3D).rotation.z += 0.06 * sin(tt * 1.3) * (1.0 - cw)
 	# haltar: höger knä stelt (i gången sköter _gait det)
 	# armarna framåt, lite isär, svajar
