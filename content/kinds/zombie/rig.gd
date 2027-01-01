@@ -1053,9 +1053,9 @@ func _sp(key: String, x: float, to: float, w: float, dt: float, lo: float = 0.0,
 
 
 ## Detaljnivå (1/1: 19 riggar kostade 8-11 ms per bildruta även långt bort och utanför bilden, i helikoptern):
-## utanför bilden räknas posen var 6:e bildruta, i bild 14-30 m bort varannan och längre bort var 3:e, med den
+## utanför bilden räknas posen var 6:e bildruta, i bild 22-40 m bort varannan och längre bort var 3:e, med den
 ## samlade tiden (fjädrarna är exakta, så ett större tidssteg ger samma rörelse). Nära och i bild: varje
-## bildruta. Ragdollen och döden räknas alltid varje bildruta. lod = false stänger av det (mätverktygen).
+## bildruta (var 14 m: på projektorn kan 30 Hz i armar och ben synas som ryck, och de flesta möten är under 15 m). Ragdollen och döden räknas alltid varje bildruta. lod = false stänger av det (mätverktygen).
 var lod := true
 var _lod_dt := 0.0
 var _lod_k := -1
@@ -1087,9 +1087,9 @@ func _lod_every() -> int:
 	for pl: Plane in _fr_planes:
 		if pl.distance_to(c) > 1.3:
 			return 6 # utanför bilden (med marginal för armar och ben)
-	if d < 14.0:
+	if d < 22.0:
 		return 1
-	return 2 if d < 30.0 else 3
+	return 2 if d < 40.0 else 3
 
 
 func _process(delta: float) -> void:
