@@ -45,7 +45,7 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 			"name": r.get("name", r["id"]), "floor_mat": r.get("floor_mat", ""), "turn": turn,
 			"window_count": int(r.get("window_count", 0)), "window_sides": r.get("window_sides", []), "wall_mat": String(r.get("wall_mat", ""))}
 		# valfria rumsnycklar som skalet läser: lösa takplattor (egna föremål) och fönster utan galler
-		for opt: String in ["loose_tiles", "bars"]:
+		for opt: String in ["loose_tiles", "bars", "open"]:
 			if r.has(opt):
 				rr[opt] = bool(r[opt])
 		if rr["ceiling"] == "slope":
@@ -190,8 +190,10 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 			if s["to"] == r["floor"]:
 				for hr0: Rect2 in s.get("holes", [s["rect"]]):
 					holes.append(Rect2(hr0.position + o, hr0.size))
-		for part in _subtract(wr, holes):
-			st.add_walk(part, y, y, "", lid)
+		# ett öppet rum (ljusschakt) har inget golv: man ser ned till våningen under
+		if not bool(r.get("open", false)):
+			for part in _subtract(wr, holes):
+				st.add_walk(part, y, y, "", lid)
 		ctx.add_anchor(rw["id"], {"pos": wr.get_center(), "radius": wr.size.length() * 0.5, "type": "room", "room_type": r["type"],
 			"rect": [snappedf(wr.position.x, 0.01), snappedf(wr.position.y, 0.01), snappedf(wr.end.x, 0.01), snappedf(wr.end.y, 0.01)],
 			"y": snappedf(y, 0.01), "h": f2["h"], "name": r["name"]})
@@ -406,6 +408,11 @@ func _walls_for_floor(p: Dictionary, f: Dictionary, rooms: Array, doors: Array, 
 				var ext := ra.is_empty() or rb.is_empty()
 				var t: float = float(p["ext_t"]) if ext else float(p["wall_t"])
 				var top: float = next_y if ext else y_ceil
+				# mot ett öppet rum (ljusschaktet) står ett bröstvärn i stället för en vägg
+				var railing := not ext and (bool(ra.get("open", false)) != bool(rb.get("open", false)))
+				if railing:
+					_emit(pieces, hz, c, s0, s1, y0, y0 + 1.05, 0.14, ra, rb, [], k == 0, k == cuts.size() - 2, float(p["ext_t"]), y0, String(p.get("wall_mat", {}).get("interior", "")))
+					continue
 				var base: float = y0
 				if ext and y0 > -0.05 and y0 < 0.05:
 					base = -float(p["plinth_m"]) - 0.4

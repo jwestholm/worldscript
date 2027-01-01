@@ -669,6 +669,12 @@ def _gallerian_level():
     return mk_gallerian.level()
 
 
+def _gallerian2_levels():
+    sys.path.insert(0, HERE)
+    import mk_gallerian2
+    return [mk_gallerian2.level4(), mk_gallerian2.level5(), mk_gallerian2.level6()]
+
+
 def _kulvert_level():
     sys.path.insert(0, HERE)
     import mk_kulvert
@@ -729,7 +735,7 @@ def demo():
                       "levels": [{"world": "skolan.json", "cues": CUES, "dust": 70, "life": LIFE, "on_break": ON_BREAK, "dead": DEAD, "blood": BLOOD},
                                  # dammet: tätt i kulverten (källaren), lite i skolan och Gallerian
                                  dict(_kulvert_level(), brief=BRIEF[2], dust=600),
-                                 dict(_gallerian_level(), brief=BRIEF[3], dust=140)]},
+                                 dict(_gallerian_level(), brief=BRIEF[3], dust=140)] + _gallerian2_levels()},
     }
 
 

@@ -155,7 +155,7 @@ def main():
                 regions = {}
                 for i in range(n):
                     rid, x, y, w, h = f[5 + 5 * i: 10 + 5 * i]
-                    if not rid.startswith("zombie/"):
+                    if not (rid.startswith("zombie/") or rid == "block"):
                         continue  # (introts "helikopter" är hela bilden: inget mål för boten)
                     regions[rid] = (int(x), int(y), int(w), int(h))
                     seen.setdefault(rid, now)
@@ -178,7 +178,11 @@ def main():
             send("KEY ENTER")
             print(f"{now - t0:6.1f} Enter (pausen)")
         if choosing_until > now and lean_v != 0.0:
-            send(f"LEAN {lean_v if choose_out <= now < choose_out + 6.0 else 0.0:.2f}")
+            # (1/1) valet kan börja efter en omladdning: mitten 2 s, ut 6 s, om igen tills spelet säger CHOICE_ARMED
+            ph = (now - choose_out) % 8.0 if choose_out != float("inf") else -1.0
+            send(f"LEAN {lean_v if 0.0 <= ph - 2.0 < 6.0 or 0.0 <= now - choose_out < 6.0 else 0.0:.2f}")
+            if choose_out != float("inf"):
+                choosing_until = max(choosing_until, now + 1.0)
         elif a.lean_hold is not None:
             send(f"LEAN {a.lean_hold:.2f}")
         if a.aim != "none" and regions and now - last_shot >= a.gap and not hold_fire:
@@ -195,7 +199,7 @@ def main():
                 k = shots_at.get(rid, 0)
                 part = a.aim if a.aim != "mix" else ("leg" if k == 0 else "head")
                 fy = {"head": 0.07, "body": 0.38, "leg": 0.8}.get(part, 0.4)
-                if w > h * 1.2:  # ligger (kryper): sikta mitt på
+                if w > h * 1.2 or rid == "block":  # ligger (kryper) eller vägspärren: sikta mitt på
                     fy = 0.5
                 sx, sy = x + w * 0.5, y + h * fy
                 send("SHOT 0 0.05")

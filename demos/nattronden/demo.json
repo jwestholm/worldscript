@@ -6802,16 +6802,16 @@
       "s": 1.0
      },
      {
-      "text": "OKÄND (radion): ...är det någon kvar? Vi har barn med oss, vi är uppe på taket på parkeringshuset vid—",
-      "s": 6.0,
-      "hold": 0.6,
-      "voice": "kv_radio"
+      "text": "KVINNAN (radion): ...är det någon där? Jag letar efter min dotter... Emma. Jag är i parkeringshuset vid Gallerian, jag kommer inte längre—",
+      "s": 6.5,
+      "hold": 6.5,
+      "voice": "kv_radio_mamma"
      },
      {
-      "text": "LENA: Jag kan inte hjälpa dem... jag kan inte. Fortsätt.",
+      "text": "LENA: Jag kan inte hjälpa henne... jag kan inte. Fortsätt.",
       "s": 3.0,
-      "hold": 0.8,
-      "voice": "lena_kan_inte"
+      "hold": 3.0,
+      "voice": "lena_kan_inte_henne"
      },
      {
       "choose": {
@@ -6911,13 +6911,9 @@
      },
      {
       "end": true,
-      "victory": true,
-      "voice": "lena_seger",
-      "text": "LENA: Du klarade det... du klarade det! Kom in, kom in. Stäng dörren.",
-      "then": {
-       "voice": "pilot_slut",
-       "text": "PILOTEN (radion): Vi ser er! Ta er upp på taket, vi är där om två minuter!"
-      }
+      "next": true,
+      "voice": "lena_trappan",
+      "text": "LENA: Trappan, uppför trappan! Jag är här uppe."
      }
     ],
     "branches": {
@@ -7328,6 +7324,2637 @@
      "text": "LENA (radion): Du är under Gallerian nu. Genom lagret, sen ut i ljusgården. Jag sitter på andra sidan, jag öppnar när jag ser dig. Räck upp handen när du är redo."
     },
     "dust": 140
+   },
+   {
+    "world": "gallerian_ovre.json",
+    "subtitle": "Bana 4: Vaktrummet",
+    "eye_m": 1.65,
+    "time_s": 8,
+    "floors": true,
+    "start": [
+     67.0,
+     34.6
+    ],
+    "steps": [
+     {
+      "companion": {
+       "id": "lena",
+       "mode": "stay",
+       "at": [
+        62.8,
+        40.6
+       ],
+       "face": [
+        64.6,
+        36.0
+       ],
+       "y": 4.7
+      }
+     },
+     {
+      "wait": 0.6
+     },
+     {
+      "go": [
+       [
+        67.0,
+        34.6
+       ],
+       [
+        68.3,
+        35.4
+       ],
+       [
+        68.3,
+        40.6
+       ],
+       [
+        67.0,
+        41.1
+       ],
+       [
+        65.7,
+        40.6
+       ],
+       [
+        65.7,
+        35.6
+       ],
+       [
+        65.7,
+        35.0
+       ]
+      ],
+      "mps": 1.0,
+      "look": [
+       65.7,
+       34.0
+      ]
+     },
+     {
+      "go": [
+       [
+        65.7,
+        35.0
+       ],
+       [
+        64.2,
+        35.5
+       ]
+      ],
+      "mps": 0.7,
+      "look": [
+       62.8,
+       40.6
+      ]
+     },
+     {
+      "text": "LENA: Men herregud... du kom ju. Jag trodde inte att någon skulle komma.",
+      "s": 4.0,
+      "hold": 4.0,
+      "voice": "b4_lena_hej"
+     },
+     {
+      "scare": "knock",
+      "at": [
+       57.95,
+       38.0
+      ],
+      "y": 1.3,
+      "times": [
+       0.0,
+       0.25,
+       0.5,
+       1.1,
+       1.3,
+       1.5,
+       1.7
+      ]
+     },
+     {
+      "turn": [
+       58.2,
+       38.0
+      ],
+      "s": 1.0
+     },
+     {
+      "text": "LENA: Nej, nej, nej...",
+      "s": 1.8,
+      "hold": 1.8,
+      "voice": "b4_lena_nejnej"
+     },
+     {
+      "encounter": [
+       {
+        "at": [
+         56.6,
+         38.0
+        ],
+        "face": [
+         61.6,
+         37.6
+        ],
+        "path": [
+         [
+          58.6,
+          38.0
+         ],
+         [
+          60.6,
+          37.8
+         ]
+        ],
+        "role": "personal",
+        "time_s": 11,
+        "start": "burst",
+        "burst": [
+         57.95,
+         38.0
+        ],
+        "warn": false,
+        "target": "lena",
+        "y": 4.7
+       }
+      ]
+     },
+     {
+      "wait": 1.0
+     },
+     {
+      "turn": [
+       62.8,
+       40.6
+      ],
+      "s": 0.8
+     },
+     {
+      "text": "LENA: Vi måste ner igen. Genom hela Gallerian, upp för trappan längst bort. Halvvägs tillbaka går en bro över till parkeringshuset. Där kan de landa, glastaket här bär inte.",
+      "s": 8.0,
+      "hold": 8.0,
+      "voice": "b4_lena_plan"
+     },
+     {
+      "text": "PILOTEN (radion): Uppfattat. Parkeringshusets tak. Vi väntar där.",
+      "s": 3.2,
+      "hold": 3.2,
+      "voice": "b4_pilot_uppfattat"
+     },
+     {
+      "text": "LENA: Flickan... hon sitter kvar där inne. I förrådet vid servicegången.",
+      "s": 3.6,
+      "hold": 3.6,
+      "voice": "b4_lena_flickan"
+     },
+     {
+      "companion": {
+       "id": "lena",
+       "mode": "follow",
+       "gap": 1.5
+      }
+     },
+     {
+      "go": [
+       [
+        64.2,
+        35.5
+       ],
+       [
+        65.7,
+        35.0
+       ],
+       [
+        65.7,
+        40.6
+       ],
+       [
+        67.0,
+        41.1
+       ],
+       [
+        68.3,
+        40.6
+       ],
+       [
+        68.3,
+        35.4
+       ],
+       [
+        67.0,
+        34.6
+       ],
+       [
+        67.0,
+        33.0
+       ]
+      ],
+      "mps": 0.9,
+      "look": [
+       64.0,
+       26.0
+      ]
+     },
+     {
+      "event": {
+       "lights": "off",
+       "set": "power_out",
+       "sfx": "power_down"
+      }
+     },
+     {
+      "wait": 1.5
+     },
+     {
+      "text": "LENA: Dieseln... Nu ser jag ingenting längre. Följ de gröna skyltarna.",
+      "s": 3.6,
+      "hold": 3.6,
+      "voice": "b4_lena_diesel"
+     },
+     {
+      "choose": {
+       "left": {
+        "label": "Emma",
+        "branch": "emma"
+       },
+       "right": {
+        "label": "Vidare",
+        "branch": "vidare"
+       },
+       "voice": "b4_lena_val1",
+       "text": "LENA: Vänster, till flickan. Höger, vidare."
+      }
+     },
+     {
+      "go": [
+       [
+        67.0,
+        31.0
+       ],
+       [
+        70.6,
+        29.0
+       ],
+       [
+        74.0,
+        28.6
+       ],
+       [
+        77.0,
+        28.0
+       ]
+      ],
+      "look": [
+       84.0,
+       24.0
+      ]
+     },
+     {
+      "go": [
+       [
+        77.0,
+        28.0
+       ],
+       [
+        79.6,
+        28.0
+       ],
+       [
+        82.5,
+        25.0
+       ]
+      ],
+      "look": [
+       90.0,
+       22.0
+      ]
+     },
+     {
+      "companion": {
+       "id": "lena",
+       "mode": "lead",
+       "gap": 3.5
+      }
+     },
+     {
+      "text": "LENA: Jag hittar här, jag går först.",
+      "s": 2.2,
+      "hold": 2.2,
+      "voice": "b4_lena_forst"
+     },
+     {
+      "go": [
+       [
+        82.5,
+        25.0
+       ],
+       [
+        84.5,
+        23.0
+       ]
+      ],
+      "look": [
+       92.0,
+       22.0
+      ]
+     },
+     {
+      "scare": "knock",
+      "at": [
+       92.5,
+       16.0
+      ],
+      "y": 1.0,
+      "times": [
+       0.0,
+       0.4
+      ]
+     },
+     {
+      "encounter": [
+       {
+        "at": [
+         93.0,
+         15.5
+        ],
+        "face": [
+         86.0,
+         23.0
+        ],
+        "path": [
+         [
+          91.0,
+          18.0
+         ],
+         [
+          88.5,
+          21.0
+         ]
+        ],
+        "role": "kund",
+        "time_s": 8,
+        "target": "lena"
+       }
+      ]
+     },
+     {
+      "companion": {
+       "id": "lena",
+       "mode": "follow",
+       "gap": 1.5
+      }
+     },
+     {
+      "choose": {
+       "left": {
+        "label": "Matbutiken",
+        "branch": "mat"
+       },
+       "right": {
+        "label": "Varumottagningen",
+        "branch": "varu"
+       },
+       "voice": "b4_lena_val2",
+       "text": "LENA: Vänster, genom matbutiken. Höger, varumottagningen."
+      }
+     },
+     {
+      "go": [
+       [
+        97.0,
+        32.0
+       ],
+       [
+        97.2,
+        29.4
+       ],
+       [
+        97.6,
+        28.4
+       ]
+      ],
+      "mps": 0.8,
+      "look": [
+       98.4,
+       26.9
+      ]
+     },
+     {
+      "block": {
+       "at": [
+        98.4,
+        26.9
+       ],
+       "r": 1.8,
+       "kinds": [
+        "store_shelf"
+       ],
+       "hits": 2,
+       "y": 0.9,
+       "hint_s": 7,
+       "hint": {
+        "text": "LENA: Stolpen, den är sprucken. Skjut den!",
+        "s": 2.4,
+        "hold": 2.4,
+        "voice": "b4_lena_stolpen"
+       }
+      }
+     },
+     {
+      "wait": 1.2
+     },
+     {
+      "go": [
+       [
+        97.6,
+        28.4
+       ],
+       [
+        98.3,
+        26.2
+       ],
+       [
+        98.3,
+        17.8
+       ],
+       [
+        97.0,
+        16.6
+       ],
+       [
+        95.7,
+        17.8
+       ],
+       [
+        95.7,
+        25.6
+       ]
+      ],
+      "mps": 0.8,
+      "look": [
+       95.7,
+       28.0
+      ]
+     },
+     {
+      "end": true,
+      "next": true,
+      "text": "LENA: Vänta... hör du? Det är tyst där uppe. För tyst.",
+      "voice": "b4_lena_tyst"
+     }
+    ],
+    "branches": {
+     "emma": [
+      {
+       "go": [
+        [
+         67.0,
+         33.0
+        ],
+        [
+         61.0,
+         28.0
+        ],
+        [
+         55.0,
+         24.6
+        ],
+        [
+         52.6,
+         24.0
+        ]
+       ],
+       "look": [
+        42.0,
+        24.0
+       ]
+      },
+      {
+       "encounter": [
+        {
+         "at": [
+          53.2,
+          15.2
+         ],
+         "face": [
+          54.0,
+          24.0
+         ],
+         "path": [
+          [
+           53.8,
+           19.0
+          ],
+          [
+           54.0,
+           22.4
+          ]
+         ],
+         "role": "kund",
+         "time_s": 8,
+         "start": "feed"
+        }
+       ]
+      },
+      {
+       "go": [
+        [
+         52.6,
+         24.0
+        ],
+        [
+         50.4,
+         24.0
+        ],
+        [
+         49.2,
+         24.0
+        ]
+       ],
+       "mps": 0.8,
+       "look": [
+        48.0,
+        25.4
+       ]
+      },
+      {
+       "encounter": [
+        {
+         "at": [
+          47.2,
+          24.6
+         ],
+         "face": [
+          48.0,
+          25.0
+         ],
+         "path": [
+          [
+           47.9,
+           24.3
+          ]
+         ],
+         "role": "personal",
+         "time_s": 5,
+         "start": "stand"
+        }
+       ]
+      },
+      {
+       "companion": {
+        "id": "lena",
+        "mode": "stay",
+        "at": [
+         48.4,
+         24.5
+        ],
+        "face": [
+         48.0,
+         25.5
+        ]
+       }
+      },
+      {
+       "text": "LENA: Emma? Det är Lena, från vaktrummet. Vi ska härifrån nu.",
+       "s": 3.6,
+       "hold": 3.6,
+       "voice": "b4_lena_emma"
+      },
+      {
+       "door_open": [
+        48.0,
+        25.0
+       ],
+       "s": 1.6,
+       "deg": 70
+      },
+      {
+       "text": "EMMA: Mamma sa att hon skulle komma.",
+       "s": 3.0,
+       "hold": 3.0,
+       "voice": "b4_emma_mamma"
+      },
+      {
+       "text": "LENA: Jag vet, gumman. Jag vet. Ta min hand.",
+       "s": 3.0,
+       "hold": 3.0,
+       "voice": "b4_lena_gumman"
+      },
+      {
+       "companion": {
+        "id": "emma",
+        "mode": "follow",
+        "gap": 2.6,
+        "at": [
+         48.0,
+         26.2
+        ],
+        "face": [
+         48.0,
+         24.0
+        ]
+       }
+      },
+      {
+       "companion": {
+        "id": "lena",
+        "mode": "follow",
+        "gap": 1.5
+       }
+      },
+      {
+       "go": [
+        [
+         49.2,
+         24.0
+        ],
+        [
+         52.6,
+         24.0
+        ],
+        [
+         57.0,
+         26.0
+        ],
+        [
+         63.0,
+         29.5
+        ]
+       ],
+       "look": [
+        67.0,
+        30.0
+       ]
+      },
+      {
+       "encounter": [
+        {
+         "at": [
+          56.0,
+          32.5
+         ],
+         "face": [
+          63.0,
+          29.5
+         ],
+         "path": [
+          [
+           60.0,
+           31.5
+          ]
+         ],
+         "role": "kund",
+         "time_s": 8
+        }
+       ]
+      },
+      {
+       "go": [
+        [
+         63.0,
+         29.5
+        ],
+        [
+         67.0,
+         31.0
+        ]
+       ],
+       "look": [
+        72.0,
+        29.0
+       ]
+      }
+     ],
+     "vidare": [],
+     "mat": [
+      {
+       "go": [
+        [
+         84.5,
+         23.0
+        ],
+        [
+         84.0,
+         29.2
+        ],
+        [
+         84.0,
+         32.0
+        ],
+        [
+         84.2,
+         39.0
+        ]
+       ],
+       "look": [
+        90.0,
+        39.0
+       ]
+      },
+      {
+       "encounter": [
+        {
+         "at": [
+          88.5,
+          34.0
+         ],
+         "face": [
+          84.0,
+          37.0
+         ],
+         "path": [
+          [
+           86.0,
+           38.5
+          ]
+         ],
+         "role": "kund",
+         "time_s": 8
+        }
+       ]
+      },
+      {
+       "go": [
+        [
+         84.2,
+         39.0
+        ],
+        [
+         89.0,
+         39.0
+        ],
+        [
+         93.0,
+         38.0
+        ],
+        [
+         97.0,
+         34.5
+        ],
+        [
+         97.0,
+         32.0
+        ]
+       ],
+       "look": [
+        97.0,
+        28.0
+       ]
+      }
+     ],
+     "varu": [
+      {
+       "go": [
+        [
+         84.5,
+         23.0
+        ],
+        [
+         91.0,
+         27.5
+        ],
+        [
+         92.0,
+         29.2
+        ],
+        [
+         92.0,
+         31.5
+        ]
+       ],
+       "look": [
+        92.0,
+        40.0
+       ]
+      },
+      {
+       "turn": [
+        96.0,
+        33.0
+       ],
+       "s": 0.9
+      },
+      {
+       "encounter": [
+        {
+         "at": [
+          99.0,
+          33.0
+         ],
+         "face": [
+          92.0,
+          32.0
+         ],
+         "path": [
+          [
+           94.5,
+           32.6
+          ]
+         ],
+         "role": "personal",
+         "time_s": 5,
+         "start": "burst",
+         "burst": [
+          98.0,
+          33.0
+         ],
+         "warn": true
+        }
+       ]
+      },
+      {
+       "go": [
+        [
+         92.0,
+         31.5
+        ],
+        [
+         95.0,
+         32.5
+        ],
+        [
+         97.0,
+         32.0
+        ]
+       ],
+       "look": [
+        97.0,
+        28.0
+       ]
+      }
+     ]
+    },
+    "companion_lines": {
+     "lena": {
+      "hit": {
+       "text": "LENA: Men vad fan gör du?!",
+       "s": 2.0,
+       "hold": 2.0,
+       "voice": "b4_lena_traff"
+      },
+      "hit_again": {
+       "text": "LENA: Sluta! SLUTA!",
+       "s": 1.8,
+       "hold": 1.8,
+       "voice": "b4_lena_sluta"
+      },
+      "near": {
+       "text": "LENA: Akta! Du skjuter nästan på mig!",
+       "s": 2.2,
+       "hold": 2.2,
+       "voice": "b4_lena_akta"
+      },
+      "grabbed": {
+       "text": "LENA: Hjälp! Ta bort den, ta bort den!",
+       "s": 2.0,
+       "hold": 2.0,
+       "voice": "b4_lena_hjalp",
+       "urgent": true
+      },
+      "saved": {
+       "text": "LENA: ...Tack. Tack.",
+       "s": 1.8,
+       "hold": 1.8,
+       "voice": "b4_lena_tack"
+      },
+      "lost": {
+       "text": "PILOTEN (radion): Lena? Lena, svara!",
+       "voice": "b4_pilot_lena",
+       "s": 3.0
+      }
+     },
+     "emma": {
+      "hit": {
+       "text": "LENA: Akta henne!",
+       "s": 1.6,
+       "hold": 1.6,
+       "voice": "b4_lena_akta_henne"
+      },
+      "hit_again": {
+       "text": "LENA: EMMA! Sluta skjuta!",
+       "s": 1.8,
+       "hold": 1.8,
+       "voice": "b4_lena_emma_sluta"
+      },
+      "grabbed": {
+       "text": "EMMA: MAMMA! LENA!",
+       "s": 1.8,
+       "hold": 1.8,
+       "voice": "b4_emma_skrik",
+       "urgent": true
+      },
+      "dies": {
+       "text": "LENA: Nej... nej, nej, nej...",
+       "s": 2.5,
+       "hold": 2.5,
+       "voice": "b4_lena_nej"
+      }
+     },
+     "mamma": {
+      "hit": {
+       "text": "MAMMAN: Aj! Vad gör du?!",
+       "s": 1.6,
+       "hold": 1.6,
+       "voice": "b6_mamma_aj"
+      },
+      "grabbed": {
+       "text": "MAMMAN: Hjälp mig!",
+       "s": 1.6,
+       "hold": 1.6,
+       "voice": "b6_mamma_hjalp",
+       "urgent": true
+      },
+      "dies": {
+       "text": "LENA: Nej...",
+       "s": 2.0,
+       "hold": 2.0,
+       "voice": "b6_lena_nej"
+      }
+     }
+    },
+    "ducks": [
+     {
+      "at": [
+       47.0,
+       24.0
+      ],
+      "r": 1.3,
+      "m": 0.45
+     }
+    ],
+    "brief": {
+     "text": "LENA (radion): Dörren är öppen. Trappan upp, jag är här uppe. Räck upp handen när du är redo.",
+     "s": 6.0,
+     "hold": 6.0,
+     "voice": "b4_brief"
+    },
+    "dust": 140
+   },
+   {
+    "world": "gallerian_ovre.json",
+    "subtitle": "Bana 5: Övervåningen",
+    "eye_m": 1.65,
+    "time_s": 8,
+    "floors": true,
+    "start": [
+     95.7,
+     26.6
+    ],
+    "start_y": 4.7,
+    "steps": [
+     {
+      "companion": {
+       "id": "lena",
+       "mode": "follow",
+       "gap": 1.5
+      }
+     },
+     {
+      "go": [
+       [
+        95.7,
+        26.6
+       ],
+       [
+        95.7,
+        28.0
+       ],
+       [
+        93.0,
+        28.0
+       ],
+       [
+        86.0,
+        27.0
+       ],
+       [
+        78.0,
+        27.0
+       ]
+      ],
+      "look": [
+       70.0,
+       27.0
+      ]
+     },
+     {
+      "encounter": [
+       {
+        "at": [
+         72.5,
+         28.8
+        ],
+        "face": [
+         78.0,
+         27.0
+        ],
+        "path": [
+         [
+          75.0,
+          27.6
+         ]
+        ],
+        "role": "kund",
+        "time_s": 8
+       }
+      ]
+     },
+     {
+      "go": [
+       [
+        78.0,
+        27.0
+       ],
+       [
+        72.2,
+        27.0
+       ]
+      ],
+      "mps": 0.7,
+      "look": [
+       64.0,
+       24.5
+      ]
+     },
+     {
+      "text": "LENA: Stanna. ...Vi kommer aldrig förbi alla de där.",
+      "s": 3.2,
+      "hold": 3.2,
+      "voice": "b5_lena_stanna"
+     },
+     {
+      "turn": [
+       61.0,
+       24.5
+      ],
+      "s": 1.2,
+      "pitch": 14
+     },
+     {
+      "text": "LENA: Ser du den stora takkronan? Skjut den.",
+      "s": 2.8,
+      "hold": 2.8,
+      "voice": "b5_lena_kronan"
+     },
+     {
+      "block": {
+       "at": [
+        61.0,
+        24.5
+       ],
+       "r": 2.5,
+       "kinds": [
+        "ceiling_lamp"
+       ],
+       "hits": 1,
+       "y": 3.7,
+       "hint_s": 8,
+       "hint": {
+        "text": "LENA: Kronan! Uppe i taket!",
+        "s": 2.0,
+        "hold": 2.0,
+        "voice": "b5_lena_kronan2"
+       }
+      }
+     },
+     {
+      "event": {
+       "sfx": "glass_big",
+       "db": 4.0
+      }
+     },
+     {
+      "turn": [
+       61.0,
+       24.5
+      ],
+      "s": 1.0,
+      "pitch": -12
+     },
+     {
+      "lure": {
+       "s": 3.2
+      }
+     },
+     {
+      "wait": 3.0
+     },
+     {
+      "turn": [
+       69.0,
+       18.0
+      ],
+      "s": 1.0
+     },
+     {
+      "choose": {
+       "left": {
+        "label": "Längs räcket",
+        "branch": "racket"
+       },
+       "right": {
+        "label": "Personalgången",
+        "branch": "pers"
+       },
+       "voice": "b5_lena_val3",
+       "text": "LENA: Längs räcket, bakom dem. Eller personalgången, det tar längre tid."
+      }
+     },
+     {
+      "go": [
+       [
+        61.5,
+        12.0
+       ],
+       [
+        61.0,
+        11.4
+       ]
+      ],
+      "mps": 0.7,
+      "look": [
+       61.0,
+       10.0
+      ]
+     },
+     {
+      "block": {
+       "at": [
+        61.55,
+        10.0
+       ],
+       "r": 0.9,
+       "kinds": [],
+       "hits": 1,
+       "y": 1.0,
+       "hint_s": 7,
+       "hint": {
+        "text": "LENA: Hänglåset! Skjut låset!",
+        "s": 2.0,
+        "hold": 2.0,
+        "voice": "b5_lena_laset"
+       }
+      }
+     },
+     {
+      "door_open": [
+       61.0,
+       10.0
+      ],
+      "s": 1.4,
+      "deg": 95
+     },
+     {
+      "go": [
+       [
+        61.0,
+        11.4
+       ],
+       [
+        61.0,
+        9.0
+       ],
+       [
+        61.0,
+        3.0
+       ]
+      ],
+      "look": [
+       61.0,
+       -4.0
+      ]
+     },
+     {
+      "text": "PILOTEN (radion): Jag ser er lampa! Fortsätt uppåt.",
+      "s": 2.8,
+      "hold": 2.8,
+      "voice": "b5_pilot_lampa",
+      "nowait": true
+     },
+     {
+      "go": [
+       [
+        61.0,
+        3.0
+       ],
+       [
+        61.0,
+        -3.2
+       ]
+      ],
+      "look": [
+       61.0,
+       -5.0
+      ]
+     },
+     {
+      "end": true,
+      "next": true,
+      "text": "MAMMAN (långt bort): Emma?... EMMA!",
+      "voice": "b5_mamma_rop"
+     }
+    ],
+    "branches": {
+     "racket": [
+      {
+       "text": "LENA: Gå. Titta inte på dem.",
+       "s": 2.0,
+       "hold": 2.0,
+       "voice": "b5_lena_ga",
+       "nowait": true
+      },
+      {
+       "go": [
+        [
+         72.2,
+         27.0
+        ],
+        [
+         69.3,
+         27.0
+        ],
+        [
+         69.3,
+         19.0
+        ],
+        [
+         68.6,
+         15.2
+        ],
+        [
+         64.0,
+         14.8
+        ],
+        [
+         61.6,
+         14.8
+        ]
+       ],
+       "mps": 0.7,
+       "look": [
+        61.0,
+        13.0
+       ]
+      },
+      {
+       "go": [
+        [
+         61.6,
+         14.8
+        ],
+        [
+         61.5,
+         13.4
+        ],
+        [
+         61.5,
+         12.0
+        ]
+       ],
+       "mps": 0.8,
+       "look": [
+        61.0,
+        10.0
+       ]
+      }
+     ],
+     "pers": [
+      {
+       "go": [
+        [
+         72.2,
+         27.0
+        ],
+        [
+         69.3,
+         27.0
+        ],
+        [
+         69.3,
+         19.0
+        ],
+        [
+         68.6,
+         15.6
+        ]
+       ],
+       "mps": 0.8,
+       "look": [
+        68.5,
+        13.0
+       ]
+      },
+      {
+       "block": {
+        "at": [
+         68.5,
+         14.0
+        ],
+        "r": 1.2,
+        "kinds": [
+         "plank_door"
+        ],
+        "hits": 3,
+        "y": 1.2,
+        "hint_s": 7,
+        "hint": {
+         "text": "LENA: Plankorna! Skjut loss dem!",
+         "s": 2.0,
+         "hold": 2.0,
+         "voice": "b5_lena_plankor"
+        }
+       }
+      },
+      {
+       "go": [
+        [
+         68.6,
+         15.6
+        ],
+        [
+         68.5,
+         13.2
+        ],
+        [
+         68.0,
+         12.0
+        ],
+        [
+         64.0,
+         12.0
+        ]
+       ],
+       "look": [
+        56.0,
+        12.0
+       ]
+      },
+      {
+       "encounter": [
+        {
+         "at": [
+          68.0,
+          15.5
+         ],
+         "face": [
+          64.0,
+          12.0
+         ],
+         "path": [
+          [
+           68.4,
+           13.4
+          ],
+          [
+           66.0,
+           12.0
+          ]
+         ],
+         "role": "kund",
+         "time_s": 6
+        }
+       ]
+      },
+      {
+       "go": [
+        [
+         64.0,
+         12.0
+        ],
+        [
+         61.5,
+         12.0
+        ]
+       ],
+       "look": [
+        61.0,
+        10.0
+       ]
+      }
+     ]
+    },
+    "companion_lines": {
+     "lena": {
+      "hit": {
+       "text": "LENA: Men vad fan gör du?!",
+       "s": 2.0,
+       "hold": 2.0,
+       "voice": "b4_lena_traff"
+      },
+      "hit_again": {
+       "text": "LENA: Sluta! SLUTA!",
+       "s": 1.8,
+       "hold": 1.8,
+       "voice": "b4_lena_sluta"
+      },
+      "near": {
+       "text": "LENA: Akta! Du skjuter nästan på mig!",
+       "s": 2.2,
+       "hold": 2.2,
+       "voice": "b4_lena_akta"
+      },
+      "grabbed": {
+       "text": "LENA: Hjälp! Ta bort den, ta bort den!",
+       "s": 2.0,
+       "hold": 2.0,
+       "voice": "b4_lena_hjalp",
+       "urgent": true
+      },
+      "saved": {
+       "text": "LENA: ...Tack. Tack.",
+       "s": 1.8,
+       "hold": 1.8,
+       "voice": "b4_lena_tack"
+      },
+      "lost": {
+       "text": "PILOTEN (radion): Lena? Lena, svara!",
+       "voice": "b4_pilot_lena",
+       "s": 3.0
+      }
+     },
+     "emma": {
+      "hit": {
+       "text": "LENA: Akta henne!",
+       "s": 1.6,
+       "hold": 1.6,
+       "voice": "b4_lena_akta_henne"
+      },
+      "hit_again": {
+       "text": "LENA: EMMA! Sluta skjuta!",
+       "s": 1.8,
+       "hold": 1.8,
+       "voice": "b4_lena_emma_sluta"
+      },
+      "grabbed": {
+       "text": "EMMA: MAMMA! LENA!",
+       "s": 1.8,
+       "hold": 1.8,
+       "voice": "b4_emma_skrik",
+       "urgent": true
+      },
+      "dies": {
+       "text": "LENA: Nej... nej, nej, nej...",
+       "s": 2.5,
+       "hold": 2.5,
+       "voice": "b4_lena_nej"
+      }
+     },
+     "mamma": {
+      "hit": {
+       "text": "MAMMAN: Aj! Vad gör du?!",
+       "s": 1.6,
+       "hold": 1.6,
+       "voice": "b6_mamma_aj"
+      },
+      "grabbed": {
+       "text": "MAMMAN: Hjälp mig!",
+       "s": 1.6,
+       "hold": 1.6,
+       "voice": "b6_mamma_hjalp",
+       "urgent": true
+      },
+      "dies": {
+       "text": "LENA: Nej...",
+       "s": 2.0,
+       "hold": 2.0,
+       "voice": "b6_lena_nej"
+      }
+     }
+    },
+    "horde": [
+     {
+      "at": [
+       53.5,
+       15.5
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       54.5,
+       17.5
+      ],
+      "role": "kund",
+      "y": 4.7
+     },
+     {
+      "at": [
+       56.5,
+       16.4
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       56.8,
+       17.6
+      ],
+      "role": "personal",
+      "y": 4.7
+     },
+     {
+      "at": [
+       58.8,
+       15.0
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       58.9,
+       17.6
+      ],
+      "role": "kund",
+      "y": 4.7
+     },
+     {
+      "at": [
+       63.5,
+       15.8
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       63.2,
+       17.6
+      ],
+      "role": "vaktmastare",
+      "y": 4.7
+     },
+     {
+      "at": [
+       65.6,
+       16.5
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       65.4,
+       17.6
+      ],
+      "role": "kund",
+      "y": 4.7
+     },
+     {
+      "at": [
+       68.4,
+       19.0
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       67.5,
+       20.6
+      ],
+      "role": "personal",
+      "y": 4.7
+     },
+     {
+      "at": [
+       69.0,
+       22.5
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       67.4,
+       22.8
+      ],
+      "role": "kund",
+      "y": 4.7
+     },
+     {
+      "at": [
+       68.6,
+       29.5
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       67.4,
+       28.8
+      ],
+      "role": "larare",
+      "y": 4.7
+     },
+     {
+      "at": [
+       54.0,
+       32.6
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       55.5,
+       31.5
+      ],
+      "role": "kund",
+      "y": 4.7
+     },
+     {
+      "at": [
+       58.0,
+       33.2
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       58.2,
+       31.5
+      ],
+      "role": "personal",
+      "y": 4.7
+     },
+     {
+      "at": [
+       61.5,
+       32.4
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       61.5,
+       31.5
+      ],
+      "role": "kund",
+      "y": 4.7
+     },
+     {
+      "at": [
+       65.0,
+       33.0
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       64.6,
+       31.5
+      ],
+      "role": "vaktmastare",
+      "y": 4.7
+     },
+     {
+      "at": [
+       53.2,
+       24.0
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       54.6,
+       24.2
+      ],
+      "role": "kund",
+      "y": 4.7
+     },
+     {
+      "at": [
+       53.6,
+       28.0
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       54.6,
+       27.6
+      ],
+      "role": "personal",
+      "y": 4.7
+     },
+     {
+      "at": [
+       55.2,
+       37.0
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       55.0,
+       33.0
+      ],
+      "role": "kund",
+      "y": 4.7
+     },
+     {
+      "at": [
+       56.5,
+       39.5
+      ],
+      "face": [
+       61.0,
+       24.5
+      ],
+      "lure_to": [
+       56.0,
+       33.2
+      ],
+      "role": "larare",
+      "y": 4.7
+     }
+    ],
+    "brief": {
+     "text": "LENA: Övervåningen. Sist jag såg var de flest där uppe... Räck upp handen när du är redo.",
+     "s": 6.0,
+     "hold": 6.0,
+     "voice": "b5_brief"
+    },
+    "dust": 140
+   },
+   {
+    "world": "phuset.json",
+    "subtitle": "Bana 6: Parkeringshuset",
+    "eye_m": 1.65,
+    "time_s": 8,
+    "floors": true,
+    "start": [
+     46.0,
+     55.0
+    ],
+    "steps": [
+     {
+      "go": [
+       [
+        46.0,
+        55.0
+       ],
+       [
+        46.0,
+        52.5
+       ]
+      ],
+      "mps": 0.8,
+      "look": [
+       54.6,
+       46.2
+      ]
+     },
+     {
+      "companion": {
+       "id": "mamma",
+       "mode": "stay",
+       "at": [
+        54.6,
+        46.2
+       ],
+       "face": [
+        46,
+        52
+       ]
+      }
+     },
+     {
+      "wait": 0.5
+     },
+     {
+      "text": "MAMMAN: Är det... Emma? EMMA!",
+      "s": 2.6,
+      "hold": 2.6,
+      "voice": "b6_mamma_emma",
+      "alt": [
+       {
+        "noflag": "with_emma",
+        "text": "MAMMAN: Har ni sett en liten flicka? Emma... hon är nio år.",
+        "voice": "b6_mamma_sett",
+        "s": 3.6,
+        "hold": 3.6
+       }
+      ]
+     },
+     {
+      "text": "EMMA: Det är mamma!",
+      "s": 2.0,
+      "hold": 2.0,
+      "voice": "b6_emma_mamma",
+      "alt": [
+       {
+        "noflag": "with_emma",
+        "skip": true
+       }
+      ]
+     },
+     {
+      "encounter": [
+       {
+        "at": [
+         50.3,
+         50.4
+        ],
+        "face": [
+         54.6,
+         46.2
+        ],
+        "path": [
+         [
+          52.8,
+          48.6
+         ]
+        ],
+        "role": "kund",
+        "time_s": 7,
+        "target": "mamma",
+        "start": "stand"
+       }
+      ]
+     },
+     {
+      "companion": {
+       "id": "mamma",
+       "mode": "follow",
+       "gap": 3.6
+      }
+     },
+     {
+      "text": "LENA: Kom. Upp till taket, nu.",
+      "s": 2.2,
+      "hold": 2.2,
+      "voice": "b6_lena_upp"
+     },
+     {
+      "choose": {
+       "left": {
+        "label": "Uppfarten",
+        "branch": "uppfarten"
+       },
+       "right": {
+        "label": "Trapphuset",
+        "branch": "trapphuset"
+       },
+       "voice": "b6_lena_val4",
+       "text": "LENA: Uppfarten, där ser vi dem. Eller trapphuset, det är trångt."
+      }
+     },
+     {
+      "heli": {
+       "heli": [
+        [
+         0,
+         90,
+         40,
+         0,
+         220,
+         10
+        ],
+        [
+         10,
+         60,
+         26,
+         26,
+         200,
+         8
+        ],
+        [
+         18,
+         50,
+         20,
+         36.5,
+         180,
+         0
+        ],
+        [
+         90,
+         50,
+         20,
+         36.5,
+         180,
+         0
+        ]
+       ],
+       "land": [
+        50.0,
+        36.5
+       ]
+      }
+     },
+     {
+      "text": "PILOTEN (radion): Få undan dem vid plattan så går jag ner.",
+      "s": 3.2,
+      "hold": 3.2,
+      "voice": "b6_pilot_plattan"
+     },
+     {
+      "choose": {
+       "left": {
+        "label": "Mellan bilarna",
+        "branch": "bilarna"
+       },
+       "right": {
+        "label": "Rakt över",
+        "branch": "rakt"
+       },
+       "voice": "b6_lena_val5",
+       "text": "LENA: Mellan bilarna. Eller rakt över, fort."
+      }
+     },
+     {
+      "go": [
+       [
+        46.0,
+        39.5
+       ],
+       [
+        47.5,
+        38.8
+       ]
+      ],
+      "mps": 0.7,
+      "look": [
+       50.0,
+       36.5
+      ]
+     },
+     {
+      "encounter": [
+       {
+        "at": [
+         56.5,
+         32.6
+        ],
+        "face": [
+         50.0,
+         36.5
+        ],
+        "path": [
+         [
+          52.0,
+          35.0
+         ]
+        ],
+        "role": "kund",
+        "time_s": 8
+       },
+       {
+        "at": [
+         43.0,
+         32.2
+        ],
+        "face": [
+         50.0,
+         36.5
+        ],
+        "path": [
+         [
+          46.5,
+          35.6
+         ]
+        ],
+        "role": "personal",
+        "time_s": 8
+       },
+       {
+        "at": [
+         57.0,
+         40.0
+        ],
+        "face": [
+         50.0,
+         36.5
+        ],
+        "path": [
+         [
+          51.5,
+          38.0
+         ]
+        ],
+        "role": "kund",
+        "time_s": 8
+       }
+      ]
+     },
+     {
+      "encounter": [
+       {
+        "at": [
+         39.5,
+         51.5
+        ],
+        "face": [
+         47,
+         39
+        ],
+        "path": [
+         [
+          43.0,
+          44.0
+         ]
+        ],
+        "role": "kund",
+        "time_s": 9,
+        "target": "lena"
+       }
+      ]
+     },
+     {
+      "text": "PILOTEN (radion): Fritt! Jag går ner!",
+      "s": 2.0,
+      "hold": 2.0,
+      "voice": "b6_pilot_fritt"
+     },
+     {
+      "heli": {
+       "heli": [
+        [
+         0,
+         50,
+         20,
+         36.5,
+         180,
+         0
+        ],
+        [
+         6,
+         50,
+         9,
+         36.5,
+         180,
+         0
+        ],
+        [
+         10,
+         50,
+         5.0,
+         36.5,
+         180,
+         0
+        ],
+        [
+         60,
+         50,
+         5.0,
+         36.5,
+         180,
+         0
+        ]
+       ],
+       "land": [
+        50.0,
+        36.5
+       ],
+       "wait": false
+      }
+     },
+     {
+      "wait": 9.0
+     },
+     {
+      "companion": {
+       "id": "lena",
+       "mode": "lead",
+       "gap": 2.0
+      }
+     },
+     {
+      "go": [
+       [
+        47.5,
+        38.8
+       ],
+       [
+        49.0,
+        38.6
+       ]
+      ],
+      "mps": 0.9,
+      "look": [
+       50,
+       36.5
+      ]
+     },
+     {
+      "end": true,
+      "victory": true,
+      "text": "PILOTEN (radion): In, in, in!",
+      "voice": "b6_pilot_in",
+      "endings": {
+       "alla": {
+        "then": {
+         "text": "EMMA: Mamma.",
+         "s": 1.6,
+         "hold": 1.6,
+         "voice": "b6_emma_slut"
+        }
+       },
+       "emma": {
+        "then": {
+         "text": "EMMA: Såg du mamma?",
+         "s": 2.0,
+         "hold": 2.0,
+         "voice": "b6_emma_sag"
+        }
+       },
+       "mamma": {
+        "then": {
+         "text": "MAMMAN: Vänta... vi kan inte... Emma!",
+         "s": 3.0,
+         "hold": 3.0,
+         "voice": "b6_mamma_vanta"
+        }
+       },
+       "ingen": {
+        "then": {
+         "text": "LENA: Det var de som fanns kvar.",
+         "s": 2.6,
+         "hold": 2.6,
+         "voice": "b6_lena_kvar"
+        }
+       }
+      }
+     }
+    ],
+    "branches": {
+     "uppfarten": [
+      {
+       "go": [
+        [
+         46.0,
+         52.5
+        ],
+        [
+         52.0,
+         53.8
+        ],
+        [
+         57.0,
+         54.2
+        ]
+       ],
+       "look": [
+        61,
+        51
+       ]
+      },
+      {
+       "block": {
+        "at": [
+         60.6,
+         53.0
+        ],
+        "r": 2.4,
+        "kinds": [
+         "plank_door"
+        ],
+        "hits": 3,
+        "y": 1.0,
+        "hint_s": 7,
+        "hint": {
+         "text": "LENA: Bommen! Skjut sönder den!",
+         "s": 2.0,
+         "hold": 2.0,
+         "voice": "b6_lena_bommen"
+        }
+       }
+      },
+      {
+       "go": [
+        [
+         57.0,
+         54.2
+        ],
+        [
+         60.6,
+         54.6
+        ],
+        [
+         60.6,
+         51.0
+        ]
+       ],
+       "mps": 0.8,
+       "look": [
+        60.6,
+        38
+       ]
+      },
+      {
+       "encounter": [
+        {
+         "at": [
+          60.6,
+          37.0
+         ],
+         "face": [
+          60.6,
+          50
+         ],
+         "path": [
+          [
+           60.6,
+           44.0
+          ]
+         ],
+         "role": "kund",
+         "time_s": 9,
+         "y": 3.5
+        }
+       ]
+      },
+      {
+       "go": [
+        [
+         60.6,
+         51.0
+        ],
+        [
+         60.6,
+         36.0
+        ],
+        [
+         60.0,
+         33.0
+        ],
+        [
+         56.0,
+         33.6
+        ],
+        [
+         46.0,
+         42.0
+        ]
+       ],
+       "mps": 0.9,
+       "look": [
+        50.0,
+        36.5
+       ]
+      }
+     ],
+     "trapphuset": [
+      {
+       "go": [
+        [
+         46.0,
+         52.5
+        ],
+        [
+         40.0,
+         44.0
+        ],
+        [
+         35.6,
+         40.0
+        ]
+       ],
+       "look": [
+        34.5,
+        38
+       ]
+      },
+      {
+       "block": {
+        "at": [
+         34.3,
+         38.0
+        ],
+        "r": 1.0,
+        "kinds": [],
+        "hits": 2,
+        "y": 1.9,
+        "hint_s": 7,
+        "hint": {
+         "text": "LENA: Gallret, det hänger i en skruv. Skjut det!",
+         "s": 2.6,
+         "hold": 2.6,
+         "voice": "b6_lena_gallret"
+        }
+       }
+      },
+      {
+       "door_open": [
+        34.5,
+        38.0
+       ],
+       "s": 1.4,
+       "deg": 95
+      },
+      {
+       "go": [
+        [
+         35.6,
+         40.0
+        ],
+        [
+         34.95,
+         38.4
+        ],
+        [
+         34.95,
+         36.8
+        ],
+        [
+         34.95,
+         32.0
+        ],
+        [
+         33.5,
+         31.2
+        ],
+        [
+         32.05,
+         32.0
+        ],
+        [
+         32.05,
+         37.2
+        ],
+        [
+         32.6,
+         39.6
+        ],
+        [
+         38.0,
+         42.5
+        ]
+       ],
+       "mps": 0.85,
+       "look": [
+        46,
+        42
+       ]
+      },
+      {
+       "encounter": [
+        {
+         "at": [
+          42.0,
+          52.0
+         ],
+         "face": [
+          38,
+          42.5
+         ],
+         "path": [
+          [
+           39.5,
+           46.0
+          ]
+         ],
+         "role": "kund",
+         "time_s": 8,
+         "y": 3.5
+        }
+       ]
+      },
+      {
+       "go": [
+        [
+         38.0,
+         42.5
+        ],
+        [
+         46.0,
+         42.0
+        ]
+       ],
+       "look": [
+        50.0,
+        36.5
+       ]
+      }
+     ],
+     "bilarna": [
+      {
+       "go": [
+        [
+         46.0,
+         42.0
+        ],
+        [
+         46.2,
+         45.5
+        ],
+        [
+         47.0,
+         41.0
+        ]
+       ],
+       "look": [
+        50,
+        36
+       ]
+      },
+      {
+       "encounter": [
+        {
+         "at": [
+          51.0,
+          48.0
+         ],
+         "face": [
+          46.5,
+          42
+         ],
+         "path": [
+          [
+           48.0,
+           43.0
+          ]
+         ],
+         "role": "kund",
+         "time_s": 10,
+         "start": "crawl",
+         "y": 3.5
+        }
+       ]
+      },
+      {
+       "go": [
+        [
+         47.0,
+         41.0
+        ],
+        [
+         46.0,
+         39.5
+        ]
+       ],
+       "look": [
+        50.0,
+        36.5
+       ]
+      }
+     ],
+     "rakt": [
+      {
+       "go": [
+        [
+         46.0,
+         42.0
+        ],
+        [
+         46.0,
+         39.5
+        ]
+       ],
+       "mps": 1.0,
+       "look": [
+        50.0,
+        36.5
+       ]
+      },
+      {
+       "encounter": [
+        {
+         "at": [
+          62.0,
+          42.0
+         ],
+         "face": [
+          46,
+          40
+         ],
+         "path": [
+          [
+           52.0,
+           41.0
+          ]
+         ],
+         "role": "kund",
+         "time_s": 8,
+         "y": 3.5
+        },
+        {
+         "at": [
+          39.0,
+          32.5
+         ],
+         "face": [
+          46,
+          40
+         ],
+         "path": [
+          [
+           43.0,
+           37.0
+          ]
+         ],
+         "role": "personal",
+         "time_s": 8,
+         "y": 3.5
+        }
+       ]
+      }
+     ]
+    },
+    "brief": {
+     "text": "LENA: Parkeringshuset. Taket är två våningar upp... Räck upp handen när du är redo.",
+     "s": 5.0,
+     "hold": 5.0,
+     "voice": "b6_brief"
+    },
+    "dust": 60,
+    "companion_lines": {
+     "lena": {
+      "hit": {
+       "text": "LENA: Men vad fan gör du?!",
+       "s": 2.0,
+       "hold": 2.0,
+       "voice": "b4_lena_traff"
+      },
+      "hit_again": {
+       "text": "LENA: Sluta! SLUTA!",
+       "s": 1.8,
+       "hold": 1.8,
+       "voice": "b4_lena_sluta"
+      },
+      "near": {
+       "text": "LENA: Akta! Du skjuter nästan på mig!",
+       "s": 2.2,
+       "hold": 2.2,
+       "voice": "b4_lena_akta"
+      },
+      "grabbed": {
+       "text": "LENA: Hjälp! Ta bort den, ta bort den!",
+       "s": 2.0,
+       "hold": 2.0,
+       "voice": "b4_lena_hjalp",
+       "urgent": true
+      },
+      "saved": {
+       "text": "LENA: ...Tack. Tack.",
+       "s": 1.8,
+       "hold": 1.8,
+       "voice": "b4_lena_tack"
+      },
+      "lost": {
+       "text": "PILOTEN (radion): Lena? Lena, svara!",
+       "voice": "b4_pilot_lena",
+       "s": 3.0
+      }
+     },
+     "emma": {
+      "hit": {
+       "text": "LENA: Akta henne!",
+       "s": 1.6,
+       "hold": 1.6,
+       "voice": "b4_lena_akta_henne"
+      },
+      "hit_again": {
+       "text": "LENA: EMMA! Sluta skjuta!",
+       "s": 1.8,
+       "hold": 1.8,
+       "voice": "b4_lena_emma_sluta"
+      },
+      "grabbed": {
+       "text": "EMMA: MAMMA! LENA!",
+       "s": 1.8,
+       "hold": 1.8,
+       "voice": "b4_emma_skrik",
+       "urgent": true
+      },
+      "dies": {
+       "text": "LENA: Nej... nej, nej, nej...",
+       "s": 2.5,
+       "hold": 2.5,
+       "voice": "b4_lena_nej"
+      }
+     },
+     "mamma": {
+      "hit": {
+       "text": "MAMMAN: Aj! Vad gör du?!",
+       "s": 1.6,
+       "hold": 1.6,
+       "voice": "b6_mamma_aj"
+      },
+      "grabbed": {
+       "text": "MAMMAN: Hjälp mig!",
+       "s": 1.6,
+       "hold": 1.6,
+       "voice": "b6_mamma_hjalp",
+       "urgent": true
+      },
+      "dies": {
+       "text": "LENA: Nej...",
+       "s": 2.0,
+       "hold": 2.0,
+       "voice": "b6_lena_nej"
+      }
+     }
+    }
    }
   ]
  }

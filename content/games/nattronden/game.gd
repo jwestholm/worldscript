@@ -49,7 +49,8 @@ const CHARGE_M := 3.8 # så nära rusar zombien sista biten (vrål, dubbel fart)
 const CHARGE_X := 2.4
 const SPOT_M := 7.5 # så nära ser en gående zombie skytten första gången: stannar, vrålar, kommer fortare (31/12)
 const SPOT_S := 1.0
-const ACTIVE := ["warn", "rise", "walk", "crawl", "grab", "reel", "trip", "tear", "spot"]
+const ACTIVE := ["warn", "rise", "walk", "crawl", "grab", "reel", "trip", "tear", "spot", "cgrab"]
+const Companions = preload("res://content/games/nattronden/companions.gd")
 const KICK_MAX_M := 0.75 # småsaker (fotavtryck högst så stort) sparkas undan när man går
 const HIST_S := 1.0
 const WARN_S := 2.0 # förvarning (ljuset fladdrar) innan zombien syns
@@ -155,6 +156,11 @@ const LOOK_LEAD_M := 1.5  # gå-stegets "look": blicken börjar vända dit så h
 const LOW_PAD_M := 0.07  # liggande/krypande: så mycket tjockare träffytor
 const NEAR_M := 0.3     # så nära kroppen räknas en sådan träff
 var _cue_done := {}    # Lenas reaktioner som redan sagts på banan
+var _block := {}       # vägspärren som ska skjutas sönder (steget "block")
+var _block_hits := 0
+var _block_shots := {}
+var _block_hint_t := 0.0
+var _co                # medföljarna (companions.gd): Lena, Emma, mamman (bana 4-6)
 var _flags := {}       # banans lägen som händelser satt (power_out: strömmen gick); repliker kan ha "alt" efter dem
 var _ev_done := {}     # händelser (on_break) som redan hänt på banan
 var _cue_q: Array = []  # [senast, meddelande] som väntar på att radion blir tyst
@@ -188,6 +194,8 @@ var _hold := 0.0       # paus efter en död (ladda om): rutten står still så h
 
 func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 	main = main_node
+	if _co == null:
+		_co = Companions.new(self)
 	brk = breakables
 	data = game_data
 	_base = game_data
@@ -201,10 +209,12 @@ func setup(main_node: Node, breakables: Node, game_data: Dictionary) -> void:
 		if li >= 0 and li + 1 < ua.size() and _carry < 0 and not has_meta("nr_level_done"):
 			set_meta("nr_level_done", true)
 			_level = clampi(int(ua[li + 1]) - 1, 0, levels.size() - 1)
-		else:
+		elif _level >= levels.size() or String((levels[_level] as Dictionary).get("world", "")) != wf:
+			# (bana 4 och 5 delar värld: banan man var på, eller nästa, gäller före den första med världen)
 			for k: int in levels.size():
 				if String((levels[k] as Dictionary).get("world", "")) == wf:
 					_level = k
+					break
 		var lv: Dictionary = levels[_level]
 		if String(lv.get("world", "")) != wf and main.has_method("load_world"):
 			_state = "wait"
@@ -241,6 +251,8 @@ func _new_game() -> void:
 	if _carry <= 0:
 		# en ny omgång (inte nästa bana): slutkortets räkning börjar om
 		_run = {"shots": 0, "hits": 0, "heads": 0, "killed": 0, "broken": 0, "time": 0.0, "lives0": _lives0()}
+		if _co != null:
+			_co.reset_game()
 	_broken = {}
 	_lvl_clock0 = _clock
 	lives = _carry if _carry > 0 else _lives0()
@@ -280,6 +292,25 @@ func click() -> void:
 func shot(_hit: Dictionary) -> void:
 	if _state == "play":
 		shots += 1
+		if _flags.has("lured"):
+			_horde_shot()
+
+
+## Horden (banans "horde") är lockad mot räcket: ett skott får den närmaste att vända sig och anfalla (en i taget).
+func _horde_shot() -> void:
+	var best := {}
+	var bd := 14.0
+	for hd: Dictionary in data.get("horde", []):
+		var z: Dictionary = _by_id.get(String(hd.get("id", "")), {})
+		if z.is_empty() or not _alive(z) or not String(z["state"]) in ["dormant", "wander"]:
+			continue
+		var dz := (z["pos"] as Vector2).distance_to(_sp)
+		if dz < bd:
+			bd = dz
+			best = z
+	if not best.is_empty():
+		_log("HORDE wakes zombie/%d" % zombies.find(best))
+		_wake(best, true)
 	
 
 # --- skotten ---
@@ -290,7 +321,8 @@ func shot(_hit: Dictionary) -> void:
 func _radio(s: Dictionary) -> float:
 	for a: Dictionary in s.get("alt", []):
 		# en annan replik när banan är i ett visst läge (strömmen gick: hon ser inget på skärmarna)
-		if _flags.has(String(a.get("flag", ""))):
+		# "flag": när flaggan är satt; "noflag": när den inte är det (bana 6: mamman utan Emma)
+		if _flags.has(String(a.get("flag", ""))) or (a.has("noflag") and not _flags.has(String(a["noflag"]))):
 			s = s.duplicate()
 			s.merge(a, true)
 			break
@@ -2266,6 +2298,7 @@ func _power_flick(root: Node, on: bool) -> void:
 
 
 func _on_struck(info: Dictionary) -> void:
+	_block_struck(info)
 	var kind := String(info.get("kind", ""))
 	if kind == String(data.get("kind", "zombie")) and String(info.get("cause", "")) == "shot" and brk != null:
 		_struck_figure(info)
@@ -2388,6 +2421,13 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 					best_zone = String(seg[3])
 			if not best_z.is_empty():
 				_log("NEAR %s %s" % [_near, best_zone])
+	if not _co.list.is_empty():
+		# träffar skottet Lena (eller Emma, mamman) före zombien? Hon reagerar, spelet går vidare
+		var ct: float = _co.ray(o, d, best_t)
+		if ct < INF:
+			return {"kind": "companion", "position": o + d * ct, "entity": "companion"}
+		if best_z.is_empty():
+			_co.near_miss(o, d)
 	if best_z.is_empty():
 		_log("MISS ray")
 		return {}
@@ -3051,6 +3091,8 @@ func _process(delta: float) -> void:
 						near = minf(near, (z["pos"] as Vector2).distance_to(_sp))
 			if _cue_done.has("first_seen") and (near < 5.5 or _eyes_t > 3.0):
 				_cue("first_charge")
+			_co.process(delta)
+			_lvl_heli_step(delta)
 			_cue_step()
 			for i: int in range(_later.size() - 1, -1, -1):
 				var lt: Array = _later[i]
@@ -3093,6 +3135,8 @@ func _begin() -> void:
 	if v.size() >= 2:
 		_sp = Vector2(float(v[0]), float(v[1]))
 	_floor = float(main.call("_floor_at", _sp.x, _sp.y)) if main.has_method("_floor_at") else 0.0
+	if data.has("start_y"):
+		_floor = _ground_y(_sp, float(data["start_y"])) # banan börjar på en övervåning
 	_clear_zombies()
 	if _black != null:
 		_black.color.a = 0.0
@@ -3104,6 +3148,7 @@ func _begin() -> void:
 	if main != null and "ambient_k" in main:
 		main.set("ambient_k", 1.0)
 	_flags = {}
+	_lvl_heli = {}
 	_ev_done = {}
 	_cue_q = []
 	_bo_t = 0.0
@@ -3137,6 +3182,7 @@ func _begin() -> void:
 			ids.append(_snd(r))
 		_audio().call("require", ids)
 	_place_all()
+	_co.begin_level()
 	if brk != null and brk.has_method("warm_picks"):
 		# träffdata för allt nu, medan bilden är svart: första strålen mot en figurs kropp tog annars 30 ms mitt i
 		# spelet (synlighetskontrollen i regions, ett hack när en ny modell syntes)
@@ -3294,6 +3340,33 @@ func _run_steps(delta: float) -> void:
 	elif s.has("cry"):
 		_cry(s)
 		_next()
+	elif s.has("companion"):
+		_co.step(s["companion"] as Dictionary)
+		_next()
+	elif s.has("event"):
+		_do_event(s["event"] as Dictionary)
+		_next()
+	elif s.has("heli"):
+		# helikoptern i banan (bana 6: den cirklar över taket och landar på plattan): nycklar [t, x, y, z, yaw, bank]
+		# från stegets början, "land": [x, z] (strålkastaren sveper där). "wait": steget väntar tills sista nyckeln
+		var hd: Dictionary = s["heli"]
+		if first:
+			_lvl_heli_start(hd)
+		var keys: Array = hd.get("heli", [])
+		if not bool(hd.get("wait", false)) or keys.is_empty() or _clock - _lvl_heli_t0 >= float((keys[-1] as Array)[0]):
+			_next()
+	elif s.has("lure"):
+		# horden går mot ljudet (räcket): var och en till sin "lure_to" på "s" sekunder, sedan står de och tittar ned
+		_flags["lured"] = true
+		for hd: Dictionary in data.get("horde", []):
+			var hz: Dictionary = _by_id.get(String(hd.get("id", "")), {})
+			if not hz.is_empty() and _alive(hz) and hd.has("lure_to"):
+				_wander(hz, _v2(hd["lure_to"]), float(s["lure"].get("s", 3.0)) * (0.8 + 0.4 * randf()))
+		_log("LURE")
+		_next()
+	elif s.has("block"):
+		if _block_step(s["block"] as Dictionary, first):
+			_next()
 	elif s.has("intro"):
 		if _intro_step(s["intro"] as Dictionary, delta, first):
 			_next()
@@ -3394,6 +3467,118 @@ func _threat() -> Dictionary:
 	return best
 
 
+var _lvl_heli := {}
+var _lvl_heli_t0 := 0.0
+
+
+func _lvl_heli_start(hd: Dictionary) -> void:
+	_lvl_heli = hd
+	_lvl_heli_t0 = _clock
+	if _heli == null or not is_instance_valid(_heli):
+		_heli = _heli_build()
+		_root.add_child(_heli)
+	_log("HELI %d keys" % (hd.get("heli", []) as Array).size())
+
+
+func _lvl_heli_step(delta: float) -> void:
+	if _lvl_heli.is_empty() or _heli == null or not is_instance_valid(_heli) or not _intro.is_empty():
+		return
+	var t := _clock - _lvl_heli_t0
+	_heli.global_transform = _heli_xf(_lvl_heli, t)
+	if _heli_rotor != null:
+		_heli_rotor.rotate_y(delta * 30.0)
+	if _heli_beacon != null:
+		_heli_beacon.light_energy = 2.5 if fmod(_clock, 1.2) < 0.09 else 0.0
+	if _heli_spot != null and _lvl_heli.has("land"):
+		var land := _v2(_lvl_heli["land"])
+		var gt := Vector3(land.x + 4.0 * sin(t * 0.5), _floor, land.y + 3.0 * sin(t * 0.37))
+		var sd := (gt - _heli_spot.global_position).normalized()
+		if absf(sd.y) < 0.999:
+			_heli_spot.look_at(gt, Vector3.UP)
+
+
+## Gångbar höjd i punkten för den vars fötter är nära y_ref (golv, trappor; banor med våningar).
+func _ground_y(p: Vector2, y_ref: float) -> float:
+	var ctx: Object = main.get("ctx") if main != null else null
+	if ctx == null or not ctx.has_method("ground"):
+		return _floor
+	return float(ctx.call("ground", p.x, p.y, y_ref + 0.1))
+
+
+## Närmaste vakna zombie inom r meter från en punkt (Lena tittar på den som kommer).
+func _threat_near(p: Vector2, r: float) -> Dictionary:
+	var best := {}
+	var bd := r
+	for z: Dictionary in zombies:
+		if _alive(z) and String(z["state"]) in ACTIVE:
+			var dz := (z["pos"] as Vector2).distance_to(p)
+			if dz < bd:
+				bd = dz
+				best = z
+	return best
+
+
+## Punkten "gap" meter framför skytten längs rutten (de kommande "go"-stegen); Lena går före dit.
+func _route_ahead(gap: float) -> Vector2:
+	var prev := _sp
+	var acc := 0.0
+	for si: int in range(_si, mini(_si + 8, _steps.size())):
+		var st: Dictionary = _steps[si]
+		if st.has("choose") or st.has("end") or st.has("block"):
+			break
+		if not st.has("go"):
+			continue
+		var pts: Array = st["go"]
+		for k: int in range(_go_i if si == _si else 0, pts.size()):
+			var q := Vector2(float(pts[k][0]), float(pts[k][1]))
+			var seg := prev.distance_to(q)
+			if acc + seg >= gap and seg > 1e-3:
+				return prev.lerp(q, (gap - acc) / seg)
+			acc += seg
+			prev = q
+	return prev
+
+
+## Något spärrar vägen och måste skjutas sönder (bana 4-6): {"at": [x, z], "r": 1.2, "hits": 1, "kinds": [...],
+## "hint": {text, voice}, "hint_s": 8}. Rälsen står kvar tills så många skott träffat något av de slagen inom r
+## meter från "at" (breakables struck). Efter hint_s säger Lena var man ska skjuta (en gång, sedan var 12:e s).
+func _block_step(b: Dictionary, first: bool) -> bool:
+	if first:
+		_block = b
+		_block_hits = 0
+		_block_shots = {}
+		_block_hint_t = float(b.get("hint_s", 8.0))
+		_log("BLOCK %s" % str(b.get("kinds", [])))
+	if _block_hits >= int(b.get("hits", 1)):
+		_log("BLOCK cleared")
+		_block = {}
+		return true
+	_block_hint_t -= get_process_delta_time()
+	if _block_hint_t <= 0.0 and b.has("hint"):
+		_radio(b["hint"] as Dictionary)
+		_block_hint_t = 12.0
+	return false
+
+
+## Räknar skotten som träffar vägspärren (ett skott en gång, även om kulan går genom två delar).
+func _block_struck(info: Dictionary) -> void:
+	if _block.is_empty() or String(info.get("cause", "")) != "shot":
+		return
+	var kinds: Array = _block.get("kinds", [])
+	if not kinds.is_empty() and not String(info.get("kind", "")) in kinds:
+		return
+	var at: Vector3 = info.get("at", Vector3.ZERO)
+	var c := _v2(_block["at"])
+	if Vector2(at.x, at.z).distance_to(c) > float(_block.get("r", 1.2)):
+		return
+	var sid := int(info.get("shot", 0))
+	if _block_shots.has(sid):
+		return
+	_block_shots[sid] = true
+	_block_hits += 1
+	_log("BLOCK hit %d/%d %s" % [_block_hits, int(_block.get("hits", 1)), String(info.get("kind", ""))])
+
+
 func _next(advance: bool = true) -> void:
 	if advance:
 		_si += 1
@@ -3479,6 +3664,9 @@ func _place_camera(delta: float) -> void:
 		return
 	if _intro_next() and _black != null:
 		_black.color.a = 1.0 # introt börjar i svart (inte en bild av entrén först)
+	if bool(data.get("floors", false)):
+		# banor med våningar (bana 4-6): golvet under kameran följer trappor och ramper
+		_floor = lerpf(_floor, _ground_y(_sp, _floor), clampf(10.0 * delta, 0.0, 1.0))
 	var rg: Dictionary = main.get("_range") if main.get("_range") != null else {}
 	var dist := 0.0 if rg.is_empty() else RangeView._dist(rg)
 	var eye := float(rg.get("eye", float(data.get("eye_m", 1.65)))) if not rg.is_empty() else float(data.get("eye_m", 1.65))
@@ -3774,6 +3962,8 @@ func _choose(c: Dictionary, delta: float, first: bool) -> bool:
 		_choice_centred = true
 	if not _choice_centred or not ready:
 		side = 0
+	if OS.has_environment("NR_DBG_CHOOSE") and fmod(_step_t, 1.0) < delta:
+		_log("CHOOSE_DBG lean %.2f centred %s ready %s hold %.2f" % [_lean, _choice_centred, ready, _choice_hold])
 	if side != 0 and side == _choice_side:
 		_choice_hold += delta
 	else:
@@ -4455,6 +4645,14 @@ func _place_all() -> void:
 					zd["id"] = "z%d" % n
 				n += 1
 				_by_id[String(zd["id"])] = _spawn(zd)
+	# horden (bana 5): står still och svajar tills steget "lure" skickar den mot räcket
+	var hi := 0
+	for hd: Dictionary in data.get("horde", []):
+		if String(hd.get("id", "")) == "":
+			hd["id"] = "h%d" % hi
+		hi += 1
+		hd["still"] = true
+		_by_id[String(hd["id"])] = _spawn(hd)
 	for cd: Dictionary in data.get("dead", []):
 		_corpse(cd)
 	_place_blood(data.get("blood", []))
@@ -4496,6 +4694,8 @@ func _spawn(zd: Dictionary) -> Dictionary:
 		_corpse(zd["victim"] as Dictionary)
 	if not bool(zd.get("dark", false)):
 		_light(rig)
+	if zd.has("y"):
+		z["y"] = float(zd["y"]) # banor med våningar: golvet den står på (annars kamerans när banan börjar)
 	_placez(z)
 	zombies.append(z)
 	return z
@@ -4520,6 +4720,10 @@ func _wake(z: Dictionary, chase: bool = false) -> void:
 		dist += prev.distance_to(p)
 		prev = p
 	var tsec := float(zd.get("time_s", data.get("time_s", 12.0)))
+	# bana 4-6: går den på skytten eller på en medföljare (Lena först)?
+	z["victim"] = _co.pick_victim(at, String(zd.get("target", "auto"))) if not _co.list.is_empty() else "player"
+	if String(z["victim"]) != "player":
+		_log("VICTIM zombie/%d %s" % [zombies.find(z), z["victim"]])
 	z["path"] = path
 	z["target"] = target
 	z["speed"] = dist / maxf(tsec, 2.0)
@@ -4849,7 +5053,17 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				z["speed"] = minf(float(z["speed"]) * 1.35, RUN_MAX)
 				rig.set("rage", maxf(float(rig.get("rage")), 0.45))
 				rig.call("set_anim", "shamble", float(z["speed"]) * 1.6)
+		"cgrab":
+			pass # håller en medföljare (companions.gd räknar tiden)
 		"walk", "crawl":
+			var vic := String(z.get("victim", "player"))
+			if vic != "player" and (z["path"] as Array).size() <= 1:
+				if _co.alive(vic):
+					var cp: Vector2 = _co.pos_of(vic)
+					z["target"] = cp + ((z["pos"] as Vector2) - cp).normalized() * 0.6
+					z["path"] = [z["target"]]
+				else:
+					z["victim"] = "player"
 			if bool(z.get("chase", false)):
 				# jagar: målet följer skytten (som står still och vänder sig mot den)
 				z["target"] = _sp + ((z["pos"] as Vector2) - _sp).normalized() * float(data.get("grab_m", 0.9))
@@ -4918,6 +5132,10 @@ func _zstep(z: Dictionary, delta: float) -> void:
 				z["pos"] = target
 				if path.size() > 1:
 					path.pop_front()
+				elif String(z.get("victim", "player")) != "player" and _co.alive(String(z["victim"])):
+					_co.grab(String(z["victim"]), z)
+					_placez(z)
+					return
 				elif _clock - _last_grab >= GRAB_GRACE_S:
 					_grab(z)
 				# (annars: precis greppad av en annan, den här står kvar ett ögonblick: två grepp på under en
@@ -5241,7 +5459,11 @@ func _placez(z: Dictionary) -> void:
 		rig.rotation.x = 0.45 * sin(PI * vt)
 	elif z.has("vault"):
 		rig.rotation.x = 0.0
-	rig.position = Vector3(p.x, _floor + vy, p.y)
+	var zy := _floor
+	if bool(data.get("floors", false)):
+		zy = _ground_y(p, float(z.get("y", _floor)))
+		z["y"] = zy
+	rig.position = Vector3(p.x, zy + vy, p.y)
 	rig.rotation.y = float(z["yaw"])
 	# greppet: kastar sig fram mot en (ansiktet fyller bilden), drar sig tillbaka när den släpper
 	if String(z["state"]) == "grab" and not bool(z.get("crawling", false)):
@@ -5339,6 +5561,16 @@ func _regions() -> Array:
 			need.append([d, i, box])
 		elif i == _vis_turn % zombies.size():
 			need.append([d + 100.0, i, box])
+	if not _block.is_empty():
+		# vägspärren (steget "block") är också ett mål: värdens hålsökning (och provboten) letar där
+		var ba := _v2(_block["at"])
+		var bp := Vector3(ba.x, _floor + float(_block.get("y", 1.0)), ba.y)
+		if not cam.is_position_behind(bp):
+			var c2 := cam.unproject_position(bp)
+			var px := clampf(900.0 / maxf(cp.distance_to(bp), 1.0), 16.0, 160.0) * vr.size.y / 600.0
+			var br := Rect2(c2 - Vector2.ONE * px * 0.5, Vector2.ONE * px).intersection(vr)
+			if br.size.x >= 1.0 and br.size.y >= 1.0:
+				out.append(["block", br])
 	need.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
 	# andra varvet: strålarna, inom budgeten (en stråle genom skolan tar ca 1-7 ms); de som inte hinns med tas nästa
 	# anrop (en ny räknas inte som synlig förrän den kontrollerats)
@@ -5418,6 +5650,12 @@ func _finish(won: bool, msg: Dictionary) -> void:
 		if _alive(z):
 			(z["node"] as Node).call("set_anim", "idle", 0.0)
 	var said := 0.0
+	if msg.has("endings"):
+		# slutet efter vilka som kom fram (companions.gd ending_key): alla, emma, mamma, ingen
+		var ek: String = _co.ending_key()
+		_log("ENDING %s" % ek)
+		msg = msg.duplicate()
+		msg.merge((msg["endings"] as Dictionary).get(ek, {}) as Dictionary, true)
 	if msg.has("text"):
 		said = _radio(msg)
 	if msg.has("then"):

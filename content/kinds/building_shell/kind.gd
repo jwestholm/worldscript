@@ -146,6 +146,10 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 					choles.append(s["rect"])
 		# Takhål skär det yttre taket och vindsbjälklaget. Rummets snedtak
 		# kläs sammanhängande under dem. Trappöppningar går genom båda skikten.
+		# ett öppet rum (ljusschakt) på våningen ovanför tar bort taket här under sig
+		for ro: Dictionary in spec["rooms"]:
+			if bool(ro.get("open", false)) and absf(float(ro["y"]) - (y + h)) < 0.6 and (ro["rect"] as Rect2).intersects(rect):
+				choles.append((ro["rect"] as Rect2).intersection(rect))
 		var attic_holes: Array = choles + roof_holes if fid == order[-1] else choles
 		if not r.has("slope"):
 			choles = attic_holes
@@ -157,7 +161,7 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		var dust := clampf(float(r["decay"]) * 1.2, 0.0, 1.0)
 		# custom0 = rummets rektangel i världen (x0, z0, x1, z1): golvshadern samlar smuts och flagor längs väggarna
 		var rr := Color(rect.position.x, rect.position.y, rect.end.x, rect.end.y)
-		for part in _subtract(rect, fholes):
+		for part in ([] if bool(r.get("open", false)) else _subtract(rect, fholes)):
 			_hquad(floors, part, y, true, fcol, rr, Vector2(y, y + h), Vector2(FLOOR_MATS.get(fm, 0), dust), O)
 			# bjälklaget skymmer våningen under (lite in från kanterna, så att det aldrig skymmer något som syns)
 			var pr: Rect2 = (part as Rect2).grow(-0.05)
@@ -168,7 +172,8 @@ func node(e: Dictionary, p: Dictionary, style: Object, ctx: Object) -> Node3D:
 		var cu := Color(ccol.r, ccol.g, ccol.b, -100.0)
 		var soot := 1.0 if r.get("burnt", false) else 0.0
 		var ceil_kind: String = r["ceiling"]
-		var ceil_parts: Array = [] if r.has("slope") else _subtract(rect, choles)
+		# ceiling "none": öppet upp mot himlen (parkeringshusets takdäck), inget tak och inget vindsbjälklag
+		var ceil_parts: Array = [] if r.has("slope") or ceil_kind == "none" else _subtract(rect, choles)
 		var ceiling_at := _ceiling_fn(ceil_kind, rect, y + h)
 		if r.has("slope"):
 			var slope: Dictionary = r["slope"]

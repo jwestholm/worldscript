@@ -239,9 +239,10 @@ def steps():
                         "victim": {"at": W(45.0, 8.2), "face": W(44.0, 8.0), "role": "personal", "back": True}}]},
         {"turn": W(44, 4), "s": 1.0},
         # en främmande kvinna på kanalen, avbruten; Lena kan inget göra
-        {"text": "OKÄND (radion): ...är det någon kvar? Vi har barn med oss, vi är uppe på taket på parkeringshuset vid—",
-         "s": 6.0, "hold": 0.6, "voice": "kv_radio"},
-        {"text": "LENA: Jag kan inte hjälpa dem... jag kan inte. Fortsätt.", "s": 3.0, "hold": 0.8, "voice": "lena_kan_inte"},
+        # (1/1 2027, bana 4-6: det är Emmas mamma, som överlevde skolan; röst saknas tills den spelats in)
+        {"text": "KVINNAN (radion): ...är det någon där? Jag letar efter min dotter... Emma. Jag är i parkeringshuset "
+                 "vid Gallerian, jag kommer inte längre—", "s": 6.5, "hold": 6.5, "voice": "kv_radio_mamma"},
+        {"text": "LENA: Jag kan inte hjälpa henne... jag kan inte. Fortsätt.", "s": 3.0, "hold": 3.0, "voice": "lena_kan_inte_henne"},
         {"choose": {"left": {"label": "Längs butikerna", "branch": "A"}, "right": {"label": "Rakt över", "branch": "B"},
                     "default": "right", "s": 8, "voice": "lena_gval",
                     "text": "LENA: Vänster längs butikerna. Höger rakt över ljusgården."}},
@@ -252,13 +253,11 @@ def steps():
         {"wait": 1.5},
         {"text": "LENA: Nu ser jag dig! Dörren är öppen, kom in, fort!", "voice": "lena_g3", "s": 2.0, "hold": 0.4,
          "alt": [{"flag": "power_out", "text": "LENA: Jag hör dig! Dörren är öppen, kom in, fort!", "voice": "lena_g3_morkt"}]},
-        # slutet: dörren glider upp (knarrar), man går in i trapphusets mörker (som dörrarna i Resident Evil), sedan
-        # slutkortet (DU ÖVERLEVDE!, omgångens siffror, Grattis, du vann!)
+        # slutet: dörren glider upp (knarrar), man går in i trapphusets mörker; kapitelpaus, sedan bana 4 (Lena
+        # där uppe). (1/1 2027: var segern; pilotens "två minuter" struken)
         {"door_open": W(47, 14), "s": 2.6, "deg": 100},
         {"go": P([(47.0, 13.0), (47.0, 14.6), (47.0, 16.4)]), "mps": 0.75, "look": W(47, 19)},
-        {"end": True, "victory": True, "voice": "lena_seger",
-         "text": "LENA: Du klarade det... du klarade det! Kom in, kom in. Stäng dörren.",
-         "then": {"voice": "pilot_slut", "text": "PILOTEN (radion): Vi ser er! Ta er upp på taket, vi är där om två minuter!"}},
+        {"end": True, "next": True, "voice": "lena_trappan", "text": "LENA: Trappan, uppför trappan! Jag är här uppe."},
     ]
 
 

@@ -1,0 +1,586 @@
+{
+ "schema_version": 3,
+ "world_id": "nattronden_phuset",
+ "title": "NATTRONDEN: Parkeringshuset",
+ "seed": "0x6a13",
+ "size_m": 100,
+ "margin_m": 20,
+ "environment": "park",
+ "season": "autumn",
+ "time_of_day": "night",
+ "soundscape": "abandoned_school",
+ "layers": [
+  {
+   "use": "terrain.heightfield",
+   "id": "terrain",
+   "params": {
+    "height_m": 0.0,
+    "detail_m": 0.0,
+    "edge_rise_m": 0
+   }
+  },
+  {
+   "use": "building.plan",
+   "id": "phuset",
+   "params": {
+    "origin": [
+     30,
+     30
+    ],
+    "plinth_m": 0.3,
+    "floors": [
+     {
+      "id": "g",
+      "y": 0,
+      "h": 3.2
+     },
+     {
+      "id": "t",
+      "y": 3.2,
+      "h": 1.1
+     }
+    ],
+    "wall_t": 0.25,
+    "ext_t": 0.35,
+    "rooms": [
+     {
+      "id": "p3",
+      "floor": "g",
+      "rect": [
+       0,
+       0,
+       34,
+       26
+      ],
+      "type": "corridor",
+      "scheme": "kaj",
+      "decay": 0.5,
+      "name": "Plan 3",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "trh",
+      "floor": "g",
+      "rect": [
+       0,
+       0,
+       7,
+       8
+      ],
+      "type": "corridor",
+      "scheme": "kaj",
+      "decay": 0.5,
+      "name": "Trapphuset",
+      "windows": "none",
+      "ceiling": "flat"
+     },
+     {
+      "id": "tak",
+      "floor": "t",
+      "rect": [
+       7,
+       0,
+       34,
+       26
+      ],
+      "type": "corridor",
+      "scheme": "kaj",
+      "decay": 0.5,
+      "name": "Takdäcket",
+      "windows": "none",
+      "ceiling": "none"
+     },
+     {
+      "id": "tak_v",
+      "floor": "t",
+      "rect": [
+       0,
+       8,
+       7,
+       26
+      ],
+      "type": "corridor",
+      "scheme": "kaj",
+      "decay": 0.5,
+      "name": "Takdäcket",
+      "windows": "none",
+      "ceiling": "none"
+     },
+     {
+      "id": "trh_t",
+      "floor": "t",
+      "rect": [
+       0,
+       0,
+       7,
+       8
+      ],
+      "type": "corridor",
+      "scheme": "kaj",
+      "decay": 0.5,
+      "name": "Trapphuset",
+      "windows": "none",
+      "ceiling": "none"
+     }
+    ],
+    "doors": [
+     {
+      "floor": "g",
+      "at": [
+       16,
+       26
+      ],
+      "w": 1.2,
+      "type": "plain",
+      "state": "open"
+     },
+     {
+      "floor": "g",
+      "at": [
+       4.5,
+       8
+      ],
+      "w": 1.2,
+      "type": "plain",
+      "state": "shut"
+     },
+     {
+      "floor": "t",
+      "at": [
+       3.5,
+       8
+      ],
+      "w": 6.4,
+      "type": "none",
+      "state": "gone"
+     },
+     {
+      "floor": "t",
+      "at": [
+       7,
+       4
+      ],
+      "w": 7.4,
+      "type": "none",
+      "state": "gone"
+     },
+     {
+      "floor": "t",
+      "at": [
+       7,
+       17
+      ],
+      "w": 17.4,
+      "type": "none",
+      "state": "gone"
+     }
+    ],
+    "stairs": [
+     {
+      "id": "trapphuset",
+      "from": "g",
+      "to": "t",
+      "rect": [
+       0.6,
+       0.6,
+       6.4,
+       7.4
+      ],
+      "entry": "+z"
+     },
+     {
+      "id": "uppfarten",
+      "from": "g",
+      "to": "t",
+      "w": 4.6,
+      "path": [
+       [
+        30.6,
+        24.0
+       ],
+       [
+        30.6,
+        6.0
+       ]
+      ]
+     }
+    ],
+    "wall_mat": {
+     "exterior": "concrete",
+     "interior": "concrete"
+    },
+    "door_wear": {
+     "fallen": 0.0,
+     "hanging": 0.0,
+     "gone": 0.0
+    },
+    "door_wear_scale": 0.5,
+    "style": {
+     "interior_ambient": 0.12,
+     "room_ambient": 0.22,
+     "window_fill": 0.0,
+     "broken_glass": 0.0,
+     "facade_decay": 0.6,
+     "interior_ambient_color": [
+      0.55,
+      0.58,
+      0.62
+     ]
+    },
+    "shell_data": {
+     "schemes": {
+      "exterior": {
+       "lower": [
+        0.45,
+        0.45,
+        0.43
+       ],
+       "upper": [
+        0.5,
+        0.5,
+        0.48
+       ],
+       "dado": 0,
+       "mode": "paint",
+       "floor": "concrete",
+       "floor_color": [
+        0.4,
+        0.4,
+        0.4
+       ],
+       "ceiling": [
+        0.5,
+        0.5,
+        0.48
+       ]
+      },
+      "room": {
+       "mode": "paint",
+       "lower": [
+        0.4,
+        0.4,
+        0.38
+       ],
+       "upper": [
+        0.5,
+        0.5,
+        0.48
+       ],
+       "dado": 1.0,
+       "floor": "concrete",
+       "floor_color": [
+        0.32,
+        0.32,
+        0.31
+       ],
+       "ceiling": [
+        0.45,
+        0.45,
+        0.43
+       ]
+      },
+      "kaj": {
+       "mode": "paint",
+       "lower": [
+        0.32,
+        0.34,
+        0.36
+       ],
+       "upper": [
+        0.55,
+        0.55,
+        0.52
+       ],
+       "dado": 1.2,
+       "floor": "concrete",
+       "floor_color": [
+        0.33,
+        0.33,
+        0.32
+       ],
+       "ceiling": [
+        0.45,
+        0.45,
+        0.43
+       ]
+      },
+      "service": {
+       "mode": "paint",
+       "lower": [
+        0.52,
+        0.5,
+        0.45
+       ],
+       "upper": [
+        0.62,
+        0.61,
+        0.57
+       ],
+       "dado": 1.1,
+       "floor": "linoleum",
+       "floor_color": [
+        0.36,
+        0.34,
+        0.3
+       ],
+       "ceiling": [
+        0.6,
+        0.6,
+        0.58
+       ]
+      },
+      "torg": {
+       "mode": "paint",
+       "lower": [
+        0.6,
+        0.58,
+        0.55
+       ],
+       "upper": [
+        0.66,
+        0.65,
+        0.62
+       ],
+       "dado": 0,
+       "floor": "granite",
+       "floor_color": [
+        0.52,
+        0.5,
+        0.47
+       ],
+       "ceiling": [
+        0.58,
+        0.58,
+        0.56
+       ]
+      },
+      "butik": {
+       "mode": "paint",
+       "lower": [
+        0.7,
+        0.69,
+        0.66
+       ],
+       "upper": [
+        0.72,
+        0.71,
+        0.68
+       ],
+       "dado": 0,
+       "floor": "tile",
+       "floor_color": [
+        0.6,
+        0.59,
+        0.56
+       ],
+       "ceiling": [
+        0.62,
+        0.62,
+        0.6
+       ]
+      }
+     }
+    },
+    "roof": {}
+   }
+  },
+  {
+   "use": "interior.furnish",
+   "id": "inredning",
+   "params": {
+    "building": "phuset",
+    "keep_clear_m": 0,
+    "min_passage_m": 0,
+    "by_type": {},
+    "everywhere": [],
+    "by_room": {
+     "p3": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.294,
+        0.308
+       ],
+       "place": "ceiling",
+       "variant": 1
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.647,
+        0.308
+       ],
+       "place": "ceiling",
+       "variant": 1
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.294,
+        0.769
+       ],
+       "place": "ceiling",
+       "variant": 1
+      },
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.647,
+        0.769
+       ],
+       "place": "ceiling",
+       "variant": 1
+      },
+      {
+       "kind": "car_estate",
+       "at": [
+        0.279,
+        0.692
+       ],
+       "rot_deg": 90,
+       "data": {
+        "color": "silver"
+       }
+      },
+      {
+       "kind": "car_estate",
+       "at": [
+        0.279,
+        0.5
+       ],
+       "rot_deg": 95,
+       "data": {
+        "color": "white"
+       }
+      },
+      {
+       "kind": "car_estate",
+       "at": [
+        0.618,
+        0.712
+       ],
+       "rot_deg": 268,
+       "data": {
+        "color": "dark_blue"
+       }
+      },
+      {
+       "kind": "car_estate",
+       "at": [
+        0.632,
+        0.5
+       ],
+       "rot_deg": 272,
+       "data": {
+        "color": "red"
+       }
+      },
+      {
+       "kind": "car_estate",
+       "at": [
+        0.397,
+        0.154
+       ],
+       "rot_deg": 180,
+       "data": {
+        "color": "black"
+       }
+      },
+      {
+       "kind": "car_estate",
+       "at": [
+        0.588,
+        0.162
+       ],
+       "rot_deg": 176,
+       "data": {
+        "color": "silver"
+       }
+      },
+      {
+       "kind": "car_estate",
+       "at": [
+        0.765,
+        0.169
+       ],
+       "rot_deg": 182,
+       "data": {
+        "color": "white"
+       }
+      },
+      {
+       "kind": "plank_door",
+       "at": [
+        0.9,
+        0.885
+       ],
+       "variant": 0,
+       "rot_deg": 0,
+       "data": {
+        "w": 4.2
+       }
+      }
+     ],
+     "trh": [
+      {
+       "kind": "ceiling_lamp",
+       "at": [
+        0.5,
+        0.5
+       ],
+       "place": "ceiling",
+       "variant": 1
+      }
+     ],
+     "tak": [
+      {
+       "kind": "car_estate",
+       "at": [
+        0.185,
+        0.692
+       ],
+       "rot_deg": 90,
+       "data": {
+        "color": "white"
+       }
+      },
+      {
+       "kind": "car_estate",
+       "at": [
+        0.196,
+        0.481
+       ],
+       "rot_deg": 84,
+       "data": {
+        "color": "silver"
+       }
+      },
+      {
+       "kind": "car_estate",
+       "at": [
+        0.481,
+        0.769
+       ],
+       "rot_deg": 268,
+       "data": {
+        "color": "black"
+       }
+      },
+      {
+       "kind": "car_estate",
+       "at": [
+        0.648,
+        0.538
+       ],
+       "rot_deg": 10,
+       "data": {
+        "color": "red"
+       }
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
