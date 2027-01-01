@@ -132,7 +132,7 @@ def world():
         extra_layers = []
     # Kedjan sitter i midjehöjd på personalgångens sida av nödutgången.
     by_room["pers"].append(
-        {"kind": "padlock_chain", "at": rel("pers", 41.55, -9.9), "place": "wall", "data": {"y_off": 1.0}})
+        {"kind": "padlock_chain", "at": rel("pers", 41.72, -9.9), "data": {"y_off": 1.0}})  # på väggen intill dörren (öglorna sitter kvar i väggen)
     return {
         "schema_version": 3, "world_id": "nattronden_gallerian_ovre", "title": "NATTRONDEN: Gallerian, övervåningen",
         "seed": "0x6a12", "size_m": 140, "margin_m": 20, "environment": "park", "season": "autumn", "time_of_day": "night",
@@ -327,9 +327,11 @@ def steps5():
                     "voice": "b5_lena_val3", "text": "LENA: Längs räcket, bakom dem. Eller personalgången, det tar längre tid."}},
         # nödutgången: kedjan med hänglåset (höger om dörren, i midjehöjd)
         {"go": P([(41.5, -8.0), (41.0, -8.6)]), "mps": 0.7, "look": W(41.0, -10.0)},
-        {"block": {"at": W(41.55, -9.9), "r": 0.9, "kinds": ["padlock_chain"], "ray_r": 0.35, "hits": 1, "y": 1.0, "hint_s": 7,
+        {"turn": W(41.3, -10.0), "s": 1.0, "pitch": -13},
+        {"block": {"at": W(41.72, -9.9), "r": 0.9, "kinds": ["padlock_chain"], "ray_r": 0.35, "hits": 1, "y": 1.0, "hint_s": 7,
                    "hint": T("LENA: Hänglåset! Skjut låset!", "b5_lena_laset", 2.0)}},
         {"door_open": W(41.0, -10.0), "s": 1.4, "deg": 95},
+        {"turn": W(41.0, -24.0), "s": 0.8},
         {"go": P([(41.0, -8.6), (41.0, -11.0), (41.0, -17.0)]), "look": W(41, -24)},
         T("PILOTEN (radion): Jag ser er lampa! Fortsätt uppåt.", "b5_pilot_lampa", 2.8, nowait=True),
         {"go": P([(41.0, -17.0), (41.0, -23.2)]), "look": W(41, -25)},

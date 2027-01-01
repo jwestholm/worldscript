@@ -91,7 +91,7 @@ def world():
         extra_layers = []
     # Gallret hänger framför trapphusdörren på däckets sida (väg 15b).
     by_room.setdefault("p3_v", []).append(
-        {"kind": "vent_grate", "at": rel("p3_v", 4.3, 8.25), "place": "wall", "data": {"y_off": 1.9}})
+        {"kind": "vent_grate", "at": rel("p3_v", 4.3, 8.25), "data": {"y_off": 1.9}})
     rooms = [{"id": rid, "floor": fl, "rect": r, "type": "corridor", "scheme": "kaj", "decay": 0.5, "name": nm,
               "windows": "none", "ceiling": ce} for rid, r, nm, fl, ce in ROOMS]
     doors = [{"floor": fl, "at": list(at), "w": w, "type": ty, "state": st} for at, w, ty, st, fl in DOORS]
@@ -218,9 +218,11 @@ def branches6():
         ],
         "trapphuset": [  # gallret hänger i en skruv framför trapphusdörren
             {"go": P([(16.0, 22.5), (11.5, 15.5), (5.6, 10.0)]), "look": W(5.8, 7.0)},
+            {"turn": W(5.0, 7.0), "s": 1.0, "pitch": 7},
             {"block": {"at": W(4.3, 8.25), "r": 1.0, "kinds": ["vent_grate"], "ray_r": 0.4, "hits": 2, "y": 1.9, "hint_s": 7,
                        "hint": T("LENA: Gallret, det hänger i en skruv. Skjut det!", "b6_lena_gallret", 2.6)}},
             {"door_open": W(4.5, 8.0), "s": 1.4, "deg": 95},
+            {"turn": W(4.95, 6.8), "s": 0.6},
             {"go": P([(5.6, 10.0), (4.95, 8.4), (4.95, 6.8), (4.95, 2.0), (3.5, 1.2), (2.05, 2.0), (2.05, 7.2), (2.6, 9.6),
                       (8.0, 12.5)]), "mps": 0.85, "look": W(16, 12)},
             {"encounter": [Z((3.6, 22.5), (8, 12.5), [(5.0, 17.0), (7.0, 14.4)], "kund", time_s=8, y=TY)]},

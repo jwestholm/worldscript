@@ -4391,6 +4391,16 @@
         "slant": 0.05,
         "opacity": 0.9
        }
+      },
+      {
+       "kind": "padlock_chain",
+       "at": [
+        0.54,
+        0.025
+       ],
+       "data": {
+        "y_off": 1.0
+       }
       }
      ],
      "bro": [

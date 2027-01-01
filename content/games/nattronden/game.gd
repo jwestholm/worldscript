@@ -2408,6 +2408,7 @@ func intercept(o: Vector3, d: Vector3, age_s: float = 0.0) -> Dictionary:
 			_block_shots[-shots] = true
 			_block_ray_shot = shots
 			_block_hits += 1
+			_block["_near"] = int(_block.get("_near", 0)) + 1
 			_log("BLOCK hit %d/%d (skottet nära)" % [_block_hits, int(_block.get("hits", 1))])
 	var best_t := INF
 	var best_z: Dictionary = {}
@@ -3148,6 +3149,23 @@ func _brief_start() -> void:
 
 
 func _begin() -> void:
+	if OS.has_environment("NR_DBG_FIND"):
+		var tm := Timer.new(); tm.wait_time = float(OS.get_environment("NR_DBG_EVERY")) if OS.has_environment("NR_DBG_EVERY") else 10.0; add_child(tm); tm.start()
+		tm.timeout.connect(func() -> void:
+			var cpos := get_viewport().get_camera_3d().global_position
+			_log("CAMPOS %s fwd %s" % [cpos, -get_viewport().get_camera_3d().global_transform.basis.z])
+			if OS.has_environment("NR_DBG_SHOT") and Vector2(cpos.x, cpos.z).distance_to(_v2(str_to_var("[" + OS.get_environment("NR_DBG_NEAR") + "]"))) < 2.5:
+				get_viewport().get_texture().get_image().save_png(OS.get_environment("NR_DBG_SHOT") + "/shot_%d.png" % int(_clock))
+			var root: Node = main.get("world_root")
+			for nd: Node in root.find_children("*" + OS.get_environment("NR_DBG_FIND") + "*", "", true, false):
+				if nd is Node3D:
+					_log("FIND %s %s vis %s" % [nd.get_path(), (nd as Node3D).global_position, (nd as Node3D).is_visible_in_tree()])
+					for mi: Node in nd.get_parent().find_children("*", "", true, false):
+						if mi is GeometryInstance3D:
+							var gi := mi as GeometryInstance3D
+							_log("  MI %s vis %s layers %d vr %.1f-%.1f aabb %s" % [gi.name, gi.is_visible_in_tree(), gi.layers, gi.visibility_range_begin, gi.visibility_range_end, gi.get_aabb()])
+						else:
+							_log("  N %s %s" % [mi.name, mi.get_class()]))
 	if main.has_method("set_view"):
 		main.call("set_view", 0)
 	var v: Array = data.get("start", [])
@@ -3615,7 +3633,15 @@ func _block_step(b: Dictionary, first: bool) -> bool:
 		_log("BLOCK %s" % str(b.get("kinds", [])))
 	if _block_hits >= int(b.get("hits", 1)):
 		_log("BLOCK cleared")
+		var near := int(_block.get("_near", 0))
 		_block = {}
+		if near > 0 and brk != null and brk.has_method("shoot") and not "-" in (b.get("kinds", []) as Array):
+			# (1/1) skotten räknades som nära, men låset/gallret/bommen satt kvar: det ska falla på riktigt
+			var cam3 := get_viewport().get_camera_3d()
+			var ba2 := _v2(b["at"])
+			var bp2 := Vector3(ba2.x, _floor + float(b.get("y", 1.0)), ba2.y)
+			for k: int in maxi(near, int(b.get("hits", 1))):
+				brk.call("shoot", cam3.global_position, (bp2 - cam3.global_position).normalized())
 		return true
 	_block_hint_t -= get_process_delta_time()
 	if _block_hint_t <= 0.0 and b.has("hint"):
@@ -4699,7 +4725,7 @@ func _encounter_step() -> bool:
 			z["prog_t"] = float(z.get("prog_t", 0.0)) + dt
 			var stuck_t := float(z["prog_t"])
 			if String(z["state"]) in ["walk", "crawl", "spot", "warn", "rise", "trip", "reel"] \
-					and ((stuck_t > 10.0 and not bool(z.get("seen", false))) or stuck_t > 20.0):
+					and ((stuck_t > 6.0 and not bool(z.get("seen", false))) or stuck_t > 12.0):
 				_log("STUCK_SLEEP zombie/%d" % zombies.find(z))
 				z["state"] = "dormant"
 				z["chase"] = false

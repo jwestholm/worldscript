@@ -2348,6 +2348,16 @@
         "y_off": 1.6
        },
        "place": "ceiling"
+      },
+      {
+       "kind": "vent_grate",
+       "at": [
+        0.614,
+        0.014
+       ],
+       "data": {
+        "y_off": 1.9
+       }
       }
      ],
      "tak_v": [
