@@ -776,8 +776,63 @@ func _init() -> void:
 	_bad(world, func(r): r["layers"][1]["id"] = "terrain", "dubbla lager-id")
 	_bad(world, func(r): r["layers"][8]["params"]["bogus"] = 1, "okänd parameter i ett lager")
 
-	# Tween-testet behöver en aktiv scen och körs efter _init().
+	# Träffprovet och Tween-testet behöver en aktiv scen och körs efter _init().
+	_test_building_ramp.call_deferred(cat, st_day)
 	_test_interaction.call_deferred(ds_st)
+
+
+func _test_building_ramp(cat: Catalog, style: Object) -> void:
+	var generator: Object = cat.instance("building.plan")
+	var params := Schema.with_defaults({
+		"origin": [30, 30], "plinth_m": 0.3,
+		"floors": [{"id": "g", "y": 0.0, "h": 3.2}, {"id": "t", "y": 3.2, "h": 1.1}],
+		"rooms": [{"id": "garage", "floor": "g", "rect": [0, 0, 34, 26]},
+			{"id": "däck", "floor": "t", "rect": [0, 0, 34, 26], "ceiling": "none"}],
+		"stairs": [{"id": "uppfarten", "type": "ramp", "from": "g", "to": "t", "w": 4.6, "path": [[30.6, 24.0], [30.6, 6.0]]}],
+	}, cat.get_entry("building.plan")["params"])
+	var structure := preload("res://engine/world/structure.gd")
+	for turn in 4:
+		params["turn_deg"] = turn * 90
+		var ctx := preload("res://engine/world/world_context.gd").new()
+		var shell_entity: Dictionary = generator.run(ctx, params, preload("res://engine/core/rng.gd").new(1), "garage")[0]
+		var slopes: Array = ctx.structure.walks.filter(func(w: Dictionary) -> bool: return w["axis"] != "")
+		_ok(slopes.size() == 1, "bilrampen har en enda lutande gångyta (%d°)" % (turn * 90))
+		if slopes.size() != 1:
+			continue
+		var center := Vector2(17, 13)
+		var a := Vector2(30, 30) + center + (Vector2(30.6, 24) - center).rotated(turn * PI * 0.5)
+		var b := Vector2(30, 30) + center + (Vector2(30.6, 6) - center).rotated(turn * PI * 0.5)
+		var linear: bool = slopes[0]["axis"] == ["-z", "x", "z", "-x"][turn]
+		for i in range(1, 100):
+			var t := i / 100.0
+			var p := a.lerp(b, t)
+			var expected := lerpf(0.3, 3.5, t)
+			linear = linear and absf(structure.walk_height(slopes[0], p.x, p.y) - expected) < 0.001
+			linear = linear and absf(ctx.ground(p.x, p.y, expected) - expected) < 0.001
+		_ok(linear, "bilrampens höjd stiger jämnt från 0,3 till 3,5 m (%d°)" % (turn * 90))
+		if turn != 0:
+			continue
+		var camera := preload("res://engine/player/camera_rig.gd")
+		var route := camera._transition(ctx, ctx.structure.room("garage/garage"), ctx.structure.room("garage/däck"))
+		_ok(route.size() == 4 and route[1].y < route[2].y, "kameraturen går genom rampen utan vilplan")
+		var shell: Object = cat.instance("building_shell")
+		var shell_params := Schema.with_defaults(shell_entity["data"], cat.get_entry("building_shell")["params"])
+		var node: Node3D = shell.node(shell_entity, shell_params, style, ctx)
+		node.position = Vector3(shell_entity["x"], shell_entity["y"], shell_entity["z"])
+		root.add_child(node)
+		var damage := preload("res://engine/damage/breakables.gd").new()
+		damage.world = node
+		damage.ctx = ctx
+		damage.mats = _read_json("res://engine/damage/break_materials.json")["materials"]
+		var hit := damage.pick(Vector3(60.6, 5.0, 45.0), Vector3.DOWN, 5.0)
+		var edge := damage.pick(Vector3(62.81, 5.0, 45.0), Vector3.DOWN, 5.0)
+		var deck := damage.pick(Vector3(57.0, 5.0, 45.0), Vector3.DOWN, 5.0)
+		_ok(not hit.is_empty() and absf(float(hit["pos"].y) - 1.9) < 0.001
+			and damage.probe(hit, Vector3.DOWN).get("material") == "concrete", "skott genom golvhålet träffar rampens betongyta")
+		_ok(not edge.is_empty() and absf(float(edge["pos"].y) - 2.4) < 0.001
+			and not deck.is_empty() and absf(float(deck["pos"].y) - 3.5) < 0.001, "kantbalken är 0,5 m hög och däcket finns kvar bredvid rampen")
+		damage.free()
+		node.free()
 
 
 func _test_roof_lining(base: Dictionary, style: Object) -> void:

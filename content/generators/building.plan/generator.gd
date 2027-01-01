@@ -1,5 +1,5 @@
 extends RefCounted
-## building.plan: planlösning -> väggar med öppningar, golv, trappor, källarhål, rum.
+## building.plan: planlösning -> väggar med öppningar, golv, trappor, ramper, källarhål, rum.
 ## Allt räknas i planens lokala koordinater (meter) och flyttas sedan till origin.
 
 const Rng = preload("res://engine/core/rng.gd")
@@ -108,7 +108,9 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 	var st: Object = ctx.structure
 	var stairs: Array = []
 	for s in p["stairs"]:
-		stairs.append(_stair(s, floors, g))
+		var flight := _ramp(s, floors, g) if s.get("type") == "ramp" else _stair(s, floors, g)
+		if not flight.is_empty():
+			stairs.append(flight)
 	var doors: Array = []
 	for d in p["doors"]:
 		doors.append({"floor": d["floor"], "at": Vector2(float(d["at"][0]), float(d["at"][1])), "w": float(d.get("w", 0.9)),
@@ -212,14 +214,22 @@ func run(ctx: Object, p0: Dictionary, rng: Rng, lid: String) -> Array:
 		dw["at"] = at
 		dw["y"] = y3
 		spec["doors"].append(dw)
-	# trappor
+	# trappor och ramper
 	for s in stairs:
 		var sw: Dictionary = s.duplicate(true)
 		sw["rect"] = Rect2((s["rect"] as Rect2).position + o, (s["rect"] as Rect2).size)
 		for ln in sw["lanes"]:
 			ln["rect"] = Rect2((ln["rect"] as Rect2).position + o, (ln["rect"] as Rect2).size)
-			st.add_walk(ln["rect"], ln["y0"], ln["y1"], ln["axis"], lid)
+			st.add_walk(ln["rect"], ln["y0"], ln["y1"], ln["axis"], lid, PackedVector2Array(), ln.get("thickness", 0.0))
 		sw["landing"] = Rect2((s["landing"] as Rect2).position + o, (s["landing"] as Rect2).size)
+		if s.get("type") == "ramp":
+			sw["edges"] = []
+			for edge: Rect2 in s["edges"]:
+				sw["edges"].append(Rect2(edge.position + o, edge.size))
+			for wl in s["walls"]:
+				st.add_wall((wl[0] as Vector2) + o, (wl[1] as Vector2) + o, wl[2], wl[3], wl[4], lid, false, "concrete")
+			spec["stairs"].append(sw)
+			continue
 		if s.has("winders"):
 			sw["winders"] = []
 			for tread: Dictionary in s["winders"]:
@@ -773,6 +783,49 @@ static func _edge_on_rect(a: Vector2, b: Vector2, r: Rect2) -> bool:
 
 static func _same_edge(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> bool:
 	return (a.distance_to(c) < 0.02 and b.distance_to(d) < 0.02) or (a.distance_to(d) < 0.02 and b.distance_to(c) < 0.02)
+
+
+## Rak bilramp: mittlinjens första punkt ligger på from, den sista på to.
+func _ramp(s: Dictionary, floors: Dictionary, g: float) -> Dictionary:
+	var path: Array = s.get("path", [])
+	var width := float(s.get("w", 0.0))
+	if path.size() != 2 or width <= 0.0 or not floors.has(s.get("from")) or not floors.has(s.get("to")):
+		push_warning("Ramp kräver två punkter, positiv bredd och två våningar.")
+		return {}
+	var a := Vector2(float(path[0][0]), float(path[0][1]))
+	var b := Vector2(float(path[1][0]), float(path[1][1]))
+	var delta := b - a
+	if (delta.x == 0.0) == (delta.y == 0.0):
+		push_warning("Rampens mittlinje måste vara en rak, axelparallell sträcka.")
+		return {}
+	var direction := delta.normalized()
+	var side := Vector2(-direction.y, direction.x)
+	var axis := ("-" if direction.x + direction.y < 0.0 else "") + ("x" if delta.x != 0.0 else "z")
+	var rect := _rect2(a - side * width * 0.5, b + side * width * 0.5)
+	var y0: float = g + floors[s["from"]]["y"]
+	var y1: float = g + floors[s["to"]]["y"]
+	var edge_width := minf(0.18, width * 0.2)
+	var edge_height := 0.5
+	var edges: Array[Rect2] = []
+	var walls: Array = []
+	# Kollisionen följer kantbalken i korta höjdintervall. Själva balken lutar jämnt.
+	var segments := maxi(1, ceili(absf(y1 - y0) / 0.1))
+	for sign_side: float in [-1.0, 1.0]:
+		var offset := side * sign_side * (width - edge_width) * 0.5
+		var start := a + offset
+		var end := b + offset
+		edges.append(_rect2(start - side * edge_width * 0.5, end + side * edge_width * 0.5))
+		for i in segments:
+			var t0 := float(i) / segments
+			var t1 := float(i + 1) / segments
+			var low := lerpf(y0, y1, t0)
+			var high := lerpf(y0, y1, t1)
+			walls.append([start.lerp(end, t0), start.lerp(end, t1), minf(low, high), maxf(low, high) + edge_height, edge_width])
+	# Turer läser samma mittpunkt som för raka trapplopp utan vilplan.
+	return {"id": s["id"], "type": "ramp", "from": s["from"], "to": s["to"], "rect": rect,
+		"y0": y0, "y1": y1, "mid": (y0 + y1) * 0.5, "landing": Rect2(rect.get_center(), Vector2.ZERO), "landings": [],
+		"lanes": [{"rect": rect, "y0": y0, "y1": y1, "axis": axis, "thickness": 0.2}],
+		"edges": edges, "edge_height": edge_height, "walls": walls}
 
 
 ## U-trappa i en rektangel: lopp A upp från entrésidan, vilplan längst in, lopp B tillbaka.

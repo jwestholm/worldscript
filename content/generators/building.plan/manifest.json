@@ -3,7 +3,7 @@
  "id": "building.plan",
  "type": "generator",
  "script": "generator.gd",
- "summary": "Byggnad ur en planlösning: våningar, rum (rektanglar), dörrar, U-trappor, entréer, tak. Ger väggar med dörr- och fönsteröppningar, golv, trappramper, källare (hål i terrängen) och rum som ankare.",
+ "summary": "Byggnad ur en planlösning: våningar, rum (rektanglar), dörrar, trappor, bilramper, entréer, tak. Ger väggar med dörr- och fönsteröppningar, golv, gångytor, källare (hål i terrängen) och rum som ankare.",
  "tags": [
   "building",
   "interior",
@@ -61,7 +61,7 @@
   "stairs": {
    "type": "any",
    "default": [],
-   "doc": "[{id, from, to, rect:[x0,z0,x1,z1], entry: +z|-z|+x|-x} | {id, from, to, w?, path:[[x,z],...], winders?:bool}]. winders ersätter vilplan i räta svängar med vändsteg"
+   "doc": "[{id, from, to, rect:[x0,z0,x1,z1], entry: +z|-z|+x|-x} | {id, from, to, w?, path:[[x,z],...], winders?:bool} | {id, type:ramp, from, to, w, path:[[x0,z0],[x1,z1]]}]. winders ersätter vilplan i räta svängar med vändsteg. En ramp följer en rak axelparallell mittlinje från from till to, med betongyta, 0,5 m höga kantbalkar och hål i golvet på to."
   },
   "entrances": {
    "type": "any",
