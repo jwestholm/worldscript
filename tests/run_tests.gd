@@ -965,6 +965,7 @@ func _test_kitchen(layout: Dictionary, structure: Object, style: Object) -> void
 func _test_interaction(style: Object) -> void:
 	_test_editor_pointer()
 	_test_laundry(style)
+	_test_companion_rigs(style)
 	_test_fracture()
 	_test_drop_resting()
 	_test_penetration()
@@ -1072,6 +1073,74 @@ func _test_nattronden_props(style: Object) -> void:
 		"Kristallkronan skickar fell och glaset krossas mot golvet")
 	_ok(falls.any(func(info: Dictionary) -> bool: return info.get("kind") == "boom_barrier"), "Vägbommen faller och skickar fell")
 	scene.queue_free()
+
+
+func _test_companion_rigs(style: Object) -> void:
+	var hunter := preload("res://content/kinds/hunter/kind.gd").new()
+	var companions := preload("res://content/games/nattronden/companions.gd")
+	var looks: Array[Dictionary] = []
+	for body in ["", "female"]:
+		for hair in ["none", "ponytail", "bun", "long"]:
+			for child in [false, true]:
+				for jacket in [false, true]:
+					looks.append({"body": body, "hair": hair, "child": child, "jacket": jacket})
+	var bad: Array = []
+	for p in looks:
+		var rig := hunter.node({}, p, style, null)
+		root.add_child(rig)
+		var head: Node3D = rig.get("j")["head"]
+		var chest: Node3D = rig.get("j")["chest"]
+		var segs: Array = rig.call("hit_segments")
+		if segs.size() != 10 or head.has_node("hair_cap") != (p["hair"] != "none") or chest.has_node("jacket_band") != p["jacket"]:
+			bad.append(p)
+		rig.free()
+	_ok(bad.is_empty(), "jägarriggen bygger alla %d kombinationer av kropp, frisyr, barn och reflexjacka (%s)" % [looks.size(), str(bad)])
+
+	var game := preload("res://content/games/nattronden/game.gd").new()
+	game.main = preload("res://engine/player/main.gd").new()
+	game.main.set("style", style)
+	game._root = Node3D.new()
+	root.add_child(game._root)
+	var party := companions.new(game)
+	for id: String in companions.LOOKS:
+		var c: Dictionary = party._make(id, Vector2.ZERO, Vector2.RIGHT, "stay", 1.4)
+		var rig: Node3D = c["node"]
+		var j: Dictionary = rig.get("j")
+		var standing: Array = rig.call("hit_segments")
+		var head: Node3D = j["head"]
+		var ankle: Node3D = j["r_ankle"]
+		var foot := ankle.global_position.y
+		var fake_zombie := Node3D.new()
+		c["grab_z"] = {"state": "cgrab", "node": fake_zombie}
+		c["grab_t"] = companions.GRAB_S
+		party.process(0.1)
+		rig.call("_process", 2.0)
+		var crouched: Array = rig.call("hit_segments")
+		var hands_over_head := true
+		for side in ["l", "r"]:
+			var hand: Node3D = j[side + "_hand"]
+			hands_over_head = hands_over_head and head.to_local(hand.global_position).y > 0.21
+		_ok(rig.get("anim") == "cower" and hands_over_head and crouched[0][1].y < standing[0][1].y - 0.35
+			and absf(foot - ankle.global_position.y) < 0.015, "%s hukar och skyddar huvudet när hon greppas" % id)
+		c["grab_z"] = {}
+		fake_zombie.free()
+		var target := Vector3(3.0, 2.4, -1.7)
+		rig.call("look_at_point", target)
+		rig.call("set_anim", "point")
+		rig.call("_process", 2.0)
+		var pointing: Array = rig.call("hit_segments")
+		var shoulder: Vector3 = (j["r_shoulder"] as Node3D).global_position
+		var arm: Array = pointing[7] # höger underarm
+		var finger_dir: Vector3 = (arm[1] - shoulder).normalized()
+		_ok(finger_dir.dot((target - shoulder).normalized()) > 0.999 and rig.global_basis.z.normalized().is_equal_approx(Vector3.RIGHT)
+			and is_equal_approx(float(pointing[0][2]), 0.12 * head.scale.x * rig.scale.x)
+			and not j.has("rifle"), "%s vänder sig rätt, pekar med höger arm och har skalad träffkapsel" % id)
+	var emma: Node3D = party.get_c("emma")["node"]
+	_ok(emma.scale.is_equal_approx(Vector3.ONE * 0.72) and (emma.get("j")["head"] as Node3D).scale.x > 1.0,
+		"Emma har barnproportioner utöver sin skala")
+	game._root.free()
+	game.main.free()
+	game.free()
 
 
 func _test_editor_pointer() -> void:

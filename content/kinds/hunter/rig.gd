@@ -1,10 +1,11 @@
 extends Node3D
 ## Procedurell humanoid-rigg: leder som noder, kroppsdelar som enkla meshar, animation i kod.
 ## Gränssnitt mot aktörssystemet: set_anim(namn, hastighet), look_at_point(värld) / clear_look().
-## Animationer: idle, walk, wave, look, aim (geväret mot axeln; med carry = "hands"), crouch (huka bakom skydd).
+## Animationer: idle, walk, wave, look, aim (geväret mot axeln), crouch (huka bakom skydd), cower (skydda huvudet), point (peka).
 ## Lokalt: framåt = +Z.
 ## Kläder: outfit "hunter" (rutig flanell, jeans) eller "urban" (blågrått stadskamouflage: syns mot ljusa fasader och
-## är ljust nog för att en skjutbanekamera ska se kulhål i det). carry: "back" (geväret på ryggen) eller "hands".
+## är ljust nog för en skjutbanekamera), "jacket" (jacka) eller "coat" (längre rock). jacket: true ger reflexband.
+## carry: "back" (geväret på ryggen) eller "hands".
 ## hit_segments(): kroppen som kapslar i världen (huvud, kropp, armar, ben) för spel som träffar figuren.
 
 const Geo = preload("res://engine/presentation/geo.gd")
@@ -21,7 +22,7 @@ var anim := "idle"
 var speed := 0.0
 var t := 0.0
 var phase := 0.0
-var w := {"walk": 0.0, "wave": 0.0, "look": 0.0, "aim": 0.0, "crouch": 0.0}
+var w := {"walk": 0.0, "wave": 0.0, "look": 0.0, "aim": 0.0, "crouch": 0.0, "cower": 0.0, "point": 0.0}
 ## Huk: lårets vinkel framåt från lodrätt (radianer); smalbenet lutar lika mycket bakåt, så fötterna står kvar under
 ## höften, och höften sänks så att fötterna stannar på marken.
 const CROUCH_THIGH := 1.3
@@ -29,10 +30,29 @@ var carry := "back"
 var _kick := 0.0 # rekyl: avtar efter ett skott
 var look_target = null # Vector3 eller null
 var _rest := {}
+var _torso := Vector3.ONE
+var _hips := Vector3.ONE
+var _arms := Vector3.ONE
+var _legs := Vector3.ONE
 
 
 func build(style: Object, p: Dictionary) -> void:
-	var urban := String(p.get("outfit", "hunter")) == "urban"
+	var outfit := String(p.get("outfit", "hunter"))
+	var urban := outfit == "urban"
+	var female := String(p.get("body", "")) == "female"
+	var child := bool(p.get("child", false))
+	var jacket := bool(p.get("jacket", false))
+	var hairstyle := String(p.get("hair", "none"))
+	if female:
+		_torso = Vector3(0.82, 0.91, 1.06)
+		_hips = Vector3(1.05, 0.95, 1.08)
+		_arms = Vector3(0.85, 0.93, 0.85)
+		_legs = Vector3(0.92, 0.92, 0.92)
+	if child:
+		_torso *= Vector3(0.88, 0.95, 0.86)
+		_hips *= Vector3(0.81, 0.93, 0.86)
+		_arms *= Vector3(0.84, 0.87, 0.84)
+		_legs *= Vector3(0.83, 0.94, 0.83)
 	carry = String(p.get("carry", "back"))
 	var shirt := _mat(style, "urban_camo", _urban_texture, 2.0) if urban else _mat(style, "plaid", _plaid_texture, 3.0)
 	var jeans := _flat(style, "bluegrey_trousers", Color(0.5, 0.57, 0.62), 0.95) if urban else _mat(style, "denim", _denim_texture, 2.0)
@@ -48,13 +68,22 @@ func build(style: Object, p: Dictionary) -> void:
 	var dark := _flat(style, "gunmetal", Color(0.08, 0.08, 0.09), 0.35, 0.7)
 	var wood := _flat(style, "gunwood", Color(0.35, 0.18, 0.08), 0.45)
 	var strap := _flat(style, "strap", Color(0.12, 0.08, 0.05), 0.8)
-	var pelvis := _joint("pelvis", self, Vector3(0, 0.98, 0))
-	var chest := _joint("chest", pelvis, Vector3(0, 0.12, 0))
-	var neck := _joint("neck", chest, Vector3(0, 0.5, 0))
-	var head := _joint("head", neck, Vector3(0, 0.08, 0))
+	var pelvis := _joint("pelvis", self, Vector3(0, 0.98 * _legs.y, 0))
+	var chest := _joint("chest", pelvis, Vector3(0, 0.12 * _hips.y, 0))
+	var neck := _joint("neck", chest, Vector3(0, 0.5 * _torso.y, 0))
+	var head := _joint("head", neck, Vector3(0, 0.08 * _torso.y, 0))
+	head.scale = Vector3.ONE * (1.12 if child else (0.96 if female else 1.0))
 	_part(pelvis, _box(Vector3(0.34, 0.2, 0.21)), jeans, Vector3(0, 0.02, 0))
 	_part(chest, _capsule(0.19, 0.56), shirt, Vector3(0, 0.27, 0), Vector3(1.0, 1.0, 0.62))
-	_part(chest, _box(Vector3(0.36, 0.05, 0.22)), strap, Vector3(0, 0.0, 0))
+	if outfit == "coat" or outfit == "jacket" or jacket:
+		# Jackans fåll följer höften och dragkedjan följer bröstet.
+		var long_coat := outfit == "coat"
+		var hem := _part(pelvis, _cyl(0.184, 0.26 if long_coat else 0.16),
+			shirt, Vector3(0, 0.0 if long_coat else 0.04, 0), Vector3(1, 1, 0.70))
+		hem.name = "coat_hem"
+		_part(chest, _box(Vector3(0.015, 0.36, 0.014)), strap, Vector3(0, 0.25, 0.115))
+	else:
+		_part(chest, _box(Vector3(0.36, 0.05, 0.22)), strap, Vector3(0, 0.0, 0))
 	_part(neck, _capsule(0.05, 0.12), skin, Vector3(0, 0.02, 0))
 	_part(head, _sphere(0.105, 0.13), skin, Vector3(0, 0.1, 0.0))
 	_part(head, _box(Vector3(0.03, 0.045, 0.04)), skin, Vector3(0, 0.08, 0.105))
@@ -62,13 +91,22 @@ func build(style: Object, p: Dictionary) -> void:
 	var beard := _flat(style, "beard", Color(0.32, 0.22, 0.14), 0.95)
 	if p.has("eye_color"):
 		eye = _flat(style, "eye:" + str(p["eye_color"]), _col(p["eye_color"]), 0.3)
-	if not bool(p.get("beard", true)):
-		beard = skin
+	var has_beard := bool(p.get("beard", not female and not child))
+	var brow := beard if has_beard else skin
+	if not has_beard and (female or child):
+		brow = _flat(style, "brow", Color(0.31, 0.23, 0.20), 0.95)
 	for ex in [-0.036, 0.036]:
 		_part(head, _sphere(0.013, 0.013), eye, Vector3(ex, 0.115, 0.093))
-		_part(head, _box(Vector3(0.035, 0.008, 0.01)), beard, Vector3(ex, 0.137, 0.097))
-	_part(head, _box(Vector3(0.13, 0.07, 0.08)), beard, Vector3(0, 0.035, 0.065))
-	_part(head, _box(Vector3(0.06, 0.012, 0.01)), beard, Vector3(0, 0.067, 0.107))
+		_part(head, _box(Vector3(0.035, 0.008, 0.01)), brow, Vector3(ex, 0.137, 0.097))
+	if has_beard or not (female or child):
+		var jaw := beard if has_beard else skin
+		_part(head, _box(Vector3(0.13, 0.07, 0.08)), jaw, Vector3(0, 0.035, 0.065))
+		_part(head, _box(Vector3(0.06, 0.012, 0.01)), jaw, Vector3(0, 0.067, 0.107))
+	else:
+		_part(head, _sphere(0.028, 0.005), brow, Vector3(0, 0.06, 0.100), Vector3(1, 1, 0.16))
+	if hairstyle in ["ponytail", "bun", "long"]:
+		var color: Variant = p.get("hair_color", [0.26, 0.17, 0.11])
+		_build_hair(head, hairstyle, _flat(style, "hair:" + str(color), _col(color), 0.88), strap)
 	if String(p.get("hat", "")) == "helmet":
 		_part(head, _sphere(0.135, 0.1), hat, Vector3(0, 0.15, -0.01), Vector3(1.0, 1.0, 1.08))
 		_part(head, _cyl(0.142, 0.03), hat, Vector3(0, 0.12, -0.012), Vector3(1.0, 1.0, 1.08))
@@ -77,20 +115,35 @@ func build(style: Object, p: Dictionary) -> void:
 	else:
 		_part(head, _sphere(0.112, 0.08), hat, Vector3(0, 0.16, -0.005), Vector3(1.0, 1.0, 1.0))
 		_part(head, _cyl(0.113, 0.05), hat, Vector3(0, 0.14, -0.005))
+	var reflective: Material
+	if jacket:
+		reflective = _flat(style, "jacket_reflective", Color(0.72, 0.76, 0.77), 0.32, 0.25)
+		_part(chest, _cyl(0.194, 0.035), reflective, Vector3(0, 0.23, 0), Vector3(1, 1, 0.64)).name = "jacket_band"
+		_part(chest, _cyl(0.194, 0.026), reflective, Vector3(0, 0.30, 0), Vector3(1, 1, 0.64))
+	_shape_parts(pelvis, _hips)
+	_shape_parts(chest, _torso)
+	_shape_parts(neck, Vector3(_torso.x, _torso.y, _torso.x))
 	for s in [-1.0, 1.0]:
 		var nm := "l" if s > 0 else "r"
-		var sh := _joint(nm + "_shoulder", chest, Vector3(s * 0.205, 0.44, 0))
+		var sh := _joint(nm + "_shoulder", chest, Vector3(s * 0.205, 0.44, 0) * _torso)
 		_part(sh, _capsule(0.055, 0.32), shirt, Vector3(0, -0.14, 0))
-		var el := _joint(nm + "_elbow", sh, Vector3(0, -0.29, 0))
+		var el := _joint(nm + "_elbow", sh, Vector3(0, -0.29 * _arms.y, 0))
 		_part(el, _capsule(0.047, 0.29), shirt, Vector3(0, -0.13, 0))
-		var hand := _joint(nm + "_hand", el, Vector3(0, -0.27, 0))
+		if jacket:
+			_part(sh, _cyl(0.057, 0.035), reflective, Vector3(0, -0.17, 0))
+			_part(el, _cyl(0.049, 0.035), reflective, Vector3(0, -0.16, 0))
+		var hand := _joint(nm + "_hand", el, Vector3(0, -0.27 * _arms.y, 0))
 		_part(hand, _sphere(0.045, 0.1), skin, Vector3(0, -0.04, 0), Vector3(0.8, 1.0, 0.55))
-		var hip := _joint(nm + "_hip", pelvis, Vector3(s * 0.1, -0.04, 0))
+		var hip := _joint(nm + "_hip", pelvis, Vector3(s * 0.1 * _hips.x, -0.04 * _legs.y, 0))
 		_part(hip, _capsule(0.078, 0.47), jeans, Vector3(0, -0.21, 0))
-		var knee := _joint(nm + "_knee", hip, Vector3(0, -0.44, 0))
+		var knee := _joint(nm + "_knee", hip, Vector3(0, -0.44 * _legs.y, 0))
 		_part(knee, _capsule(0.062, 0.46), jeans, Vector3(0, -0.21, 0))
-		var ankle := _joint(nm + "_ankle", knee, Vector3(0, -0.43, 0))
+		var ankle := _joint(nm + "_ankle", knee, Vector3(0, -0.43 * _legs.y, 0))
 		_part(ankle, _box(Vector3(0.11, 0.1, 0.27)), boot, Vector3(0, -0.04, 0.05))
+		for joint in [sh, el, hand]:
+			_shape_parts(joint, _arms)
+		for joint in [hip, knee, ankle]:
+			_shape_parts(joint, _legs)
 	# gevär på ryggen, rem över bröstet
 	if p.get("rifle", true):
 		var gun := _joint("rifle", chest, Vector3(0.02, 0.3, -0.16))
@@ -112,6 +165,24 @@ func build(style: Object, p: Dictionary) -> void:
 		band2.rotation.z = deg_to_rad(38.0)
 	for k in j:
 		_rest[k] = (j[k] as Node3D).transform
+
+
+func _build_hair(head: Node3D, hairstyle: String, hair: Material, tie: Material) -> void:
+	# Hjässan och bakhuvudet täcks, ansiktet lämnas fritt.
+	var cap := _part(head, _sphere(0.111, 0.083), hair, Vector3(0, 0.167, -0.012))
+	cap.name = "hair_cap"
+	_part(head, _sphere(0.105, 0.100), hair, Vector3(0, 0.112, -0.046), Vector3(1, 1, 0.72))
+	match hairstyle:
+		"ponytail":
+			_part(head, _sphere(0.052, 0.042), tie, Vector3(0, 0.163, -0.118))
+			var tail := _part(head, _sphere(0.052, 0.144), hair, Vector3(0, 0.055, -0.179))
+			tail.rotation.x = 0.39
+		"bun":
+			_part(head, _sphere(0.067, 0.062), hair, Vector3(0, 0.172, -0.118))
+		"long":
+			_part(head, _sphere(0.111, 0.218), hair, Vector3(0, -0.025, -0.093), Vector3(1, 1, 0.60))
+			for s in [-1.0, 1.0]:
+				_part(head, _sphere(0.048, 0.178), hair, Vector3(s * 0.086, -0.016, -0.033))
 
 
 func set_anim(name: String, move_speed: float = 0.0) -> void:
@@ -151,13 +222,17 @@ func drop_weapon() -> void:
 func hit_segments() -> Array:
 	var out: Array = []
 	var g := func(n: String, off: Vector3 = Vector3.ZERO) -> Vector3: return (j[n] as Node3D).global_transform * off
-	out.append([g.call("head", Vector3(0, 0.06, 0)), g.call("head", Vector3(0, 0.17, 0)), 0.12, "head"])
-	out.append([g.call("pelvis"), g.call("neck", Vector3(0, -0.06, 0)), 0.19, "body"])
+	var sc := global_basis.get_scale().abs()
+	var world_scale := maxf(sc.x, maxf(sc.y, sc.z))
+	var head_radius := 0.12 * (j["head"] as Node3D).scale.x
+	var torso_radius := maxf(0.19 * _torso.x, 0.17 * _hips.x)
+	out.append([g.call("head", Vector3(0, 0.06, 0)), g.call("head", Vector3(0, 0.17, 0)), head_radius * world_scale, "head"])
+	out.append([g.call("pelvis"), g.call("neck", Vector3(0, -0.06 * _torso.y, 0)), torso_radius * world_scale, "body"])
 	for s: String in ["l", "r"]:
-		out.append([g.call(s + "_shoulder"), g.call(s + "_elbow"), 0.065, "arm"])
-		out.append([g.call(s + "_elbow"), g.call(s + "_hand", Vector3(0, -0.06, 0)), 0.055, "arm"])
-		out.append([g.call(s + "_hip"), g.call(s + "_knee"), 0.085, "leg"])
-		out.append([g.call(s + "_knee"), g.call(s + "_ankle"), 0.07, "leg"])
+		out.append([g.call(s + "_shoulder"), g.call(s + "_elbow"), 0.065 * _arms.x * world_scale, "arm"])
+		out.append([g.call(s + "_elbow"), g.call(s + "_hand", Vector3(0, -0.06 * _arms.y, 0)), 0.055 * _arms.x * world_scale, "arm"])
+		out.append([g.call(s + "_hip"), g.call(s + "_knee"), 0.085 * _legs.x * world_scale, "leg"])
+		out.append([g.call(s + "_knee"), g.call(s + "_ankle"), 0.07 * _legs.x * world_scale, "leg"])
 	return out
 
 
@@ -188,7 +263,8 @@ func _process(delta: float) -> void:
 	_rx("l_ankle", -0.15 * sp * ww)
 	_rx("r_ankle", 0.15 * sp * ww)
 	# huka: lår framåt, smalben bakåt, fötterna plana, höften ned och bålen framåt
-	var cw: float = w["crouch"]
+	var cover: float = w["cower"]
+	var cw := maxf(w["crouch"], cover)
 	if cw > 0.01:
 		var a := CROUCH_THIGH * cw
 		var thigh := absf((j["l_knee"] as Node3D).position.y)
@@ -234,9 +310,36 @@ func _process(delta: float) -> void:
 	# titta mot en punkt (spelaren)
 	if look_target != null:
 		var lp: Vector3 = to_local(look_target)
-		var yaw := clampf(atan2(lp.x, lp.z), -1.1, 1.1)
+		var yaw := clampf(atan2(lp.x, lp.z), -1.1, 1.1) * (1.0 - cover)
 		(j["head"] as Node3D).rotation.y += yaw * 0.8
 		(j["chest"] as Node3D).rotation.y += yaw * 0.2
+	if cover > 0.01:
+		_cover_head(cover)
+	var point: float = w["point"]
+	if point > 0.01 and look_target != null:
+		_arm_towards(j["r_shoulder"], look_target, point)
+		var elbow: Node3D = j["r_elbow"]
+		elbow.quaternion = elbow.quaternion.slerp(Quaternion.IDENTITY, point)
+
+
+func _cover_head(weight: float) -> void:
+	var head: Node3D = j["head"]
+	head.rotation.x += 0.50 * weight
+	for s in [-1.0, 1.0]:
+		var side := "l" if s > 0 else "r"
+		var shoulder: Node3D = j[side + "_shoulder"]
+		var elbow: Node3D = j[side + "_elbow"]
+		# Lyft armbågen framför huvudet och vik in handen över hjässan.
+		var elbow_dir := Vector3(s * 0.12, 0.78, 0.60).normalized()
+		shoulder.quaternion = shoulder.quaternion.slerp(Quaternion(Vector3.DOWN, elbow_dir), weight)
+		_arm_towards(elbow, head.to_global(Vector3(s * 0.074, 0.266, -0.02)), weight)
+
+
+func _arm_towards(joint: Node3D, target: Vector3, weight: float) -> void:
+	var parent := joint.get_parent_node_3d()
+	var direction := parent.to_local(target) - joint.position
+	if direction.length_squared() > 0.000001:
+		joint.quaternion = joint.quaternion.slerp(Quaternion(Vector3.DOWN, direction.normalized()), weight)
 
 
 ## Geväret i händerna: lågt beredskapsläge (a = 0) till mot axeln (a = 1), armarna följer; rekylen knuffar bakåt.
@@ -283,6 +386,16 @@ func _part(parent: Node3D, mesh: Mesh, mat: Material, at: Vector3, sc: Vector3 =
 	mi.scale = sc
 	parent.add_child(mi)
 	return mi
+
+
+## Anpassa mesharna utan att skala de underliggande lederna.
+static func _shape_parts(parent: Node3D, shape: Vector3) -> void:
+	if shape == Vector3.ONE:
+		return
+	for part in parent.get_children():
+		if part is MeshInstance3D:
+			part.position *= shape
+			part.scale *= shape
 
 
 static func _col(v: Variant) -> Color:
