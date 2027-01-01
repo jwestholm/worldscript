@@ -969,6 +969,7 @@ func _test_interaction(style: Object) -> void:
 	_test_drop_resting()
 	_test_penetration()
 	_test_wall_shots()
+	_test_car(style)
 	_test_zombie_body()
 	_test_nattronden_events()
 	_test_ricochet_rule()
@@ -1230,6 +1231,103 @@ func _test_wall_shots() -> void:
 	var box := AABB(Vector3(-0.3, 0.0, -0.2), Vector3(0.6, 0.42, 0.4))
 	var cb: float = preload("res://engine/damage/breakables.gd")._through(mats["cardboard"], box, Vector3(0.0, 0.2, -0.2), Vector3.BACK)[0]
 	_ok(cb < 40.0, "en papplåda tar knappt något av kulan (%.0f J)" % cb)
+
+
+func _test_car(style: Object) -> void:
+	var cat := Catalog.shared()
+	var manifest: Dictionary = cat.get_entry("car")
+	var spec: Dictionary = manifest["params"]
+	var kind: Object = cat.instance("car")
+	var world := Node3D.new()
+	root.add_child(world)
+	var damage := preload("res://engine/damage/breakables.gd").new()
+	root.add_child(damage)
+	damage.setup(null, world, null)
+	var footprint: Array = manifest["footprint_m"]
+	var model_sizes: Array[Vector3] = []
+	var entity := Layout.entity("bil", "car", 0, 0.0, 0.0, 0.0, 0.0)
+	var shared: Material
+	for model: String in spec["model"]["values"]:
+		var look := Schema.with_defaults({"model": model, "color": [0.2, 0.4, 0.6], "plate": "KOD 123"}, spec)
+		var car := SceneBuilder._make_node(kind, entity, look, style, null)
+		world.add_child(car)
+		var box := damage._node_box(car)
+		var triangles := 0
+		for part: MeshInstance3D in damage._meshes(car):
+			triangles += part.mesh.get_faces().size() / 3
+		_ok(box.size.x >= 1.55 and box.size.x <= float(footprint[0])
+			and box.size.y >= 1.35 and box.size.y <= 2.2
+			and box.size.z >= 3.5 and box.size.z <= float(footprint[1])
+			and absf(box.position.y) < 0.005 and triangles > 1000 and triangles < 11500,
+			"car/%s ryms inom fotavtrycket, står på marken och har %d trianglar (%s)" % [model, triangles, str(box.size)])
+		model_sizes.append(box.size)
+		var shell := car.get_node("Kaross/Karosskal") as MeshInstance3D
+		var paint := shell.mesh.surface_get_material(0)
+		if shared == null:
+			shared = paint
+		_ok(shared == paint and (car.get_node("Kaross").find_children("*", "Label3D", false, false) as Array).any(
+			func(label: Label3D) -> bool: return label.text == "KOD 123"), "car/%s delar lackmaterial och visar angiven skylt" % model)
+		car.free()
+	_ok(model_sizes.size() == 6 and model_sizes[3].z < model_sizes[2].z and model_sizes[5].y > model_sizes[4].y
+		and model_sizes[1].y < model_sizes[0].y, "car: stadsbil, halvkombi, skåpbil, SUV, sedan och kombi har olika proportioner")
+
+	var look := Schema.with_defaults({"dirty": true, "broken_windows": ["rear"], "broken_lights": ["rr"],
+		"flat_tires": ["rr"], "doors": {"fl": 0.25}}, spec)
+	var car := SceneBuilder._make_node(kind, entity, look, style, null)
+	world.add_child(car)
+	var duplicate := SceneBuilder._make_node(kind, entity, look, style, null)
+	var shell := car.get_node("Kaross/Karosskal") as MeshInstance3D
+	var other_shell := duplicate.get_node("Kaross/Karosskal") as MeshInstance3D
+	var labels := car.get_node("Kaross").find_children("*", "Label3D", false, false)
+	var other_labels := duplicate.get_node("Kaross").find_children("*", "Label3D", false, false)
+	_ok(shell.mesh.surface_get_arrays(0) == other_shell.mesh.surface_get_arrays(0)
+		and labels[0].text == other_labels[0].text, "car: samma data ger samma kaross och fiktiva registreringsnummer")
+	duplicate.free()
+	var loaded: Dictionary = car.get_state()
+	_ok(loaded["dirty"] and loaded["flat_tires"] == ["rr"] and is_equal_approx(loaded["doors"]["fl"], 0.25)
+		and car.get_node_or_null("Kaross/Ruta_rear") == null and car.get_node_or_null("Kaross/Lykta_rr") == null,
+		"car: smuts, punktering, ruta, lykta och dörrläge laddas från data")
+	var hinge := car.get_node("Kaross/Door_fl") as Node3D
+	car.set_door("fl", 1.0, 0.2)
+	(car._motion["fl"] as Tween).custom_step(0.11)
+	_ok(hinge.rotation.y < -0.3 and hinge.rotation.y > -1.12, "car: dörren svänger från förra läget under animeringen")
+	car.set_door("fl", 0.0, 0.2)
+	(car._motion["fl"] as Tween).custom_step(0.21)
+	_ok(is_zero_approx(hinge.rotation.y) and not car.set_door("okänd", 1.0), "car: dörren stängs efter avbruten animation")
+
+	var weapon := {"penetration": 0}
+	var hub: Node3D = car.get_node("Wheel_fl")
+	var before := (car.coach as Node3D).rotation.z
+	var wheel_hit := damage.shoot(hub.global_position + Vector3(2, 0.26, 0.06), Vector3.LEFT, weapon)
+	_ok(wheel_hit.get("material") == "tyre" and wheel_hit.get("broke") == true
+		and "fl" in car.get_state()["flat_tires"] and (car.coach as Node3D).rotation.z < before
+		and hub.position.y < car.wheel_radius, "car: gummit punkteras och karossen sjunker mot träffen")
+	var body_hit := damage.shoot(Vector3(2.0, 0.71, 0.1), Vector3.LEFT, weapon)
+	_ok(body_hit.get("material") == "metal" and damage.mats["metal"]["sparks"], "car: dörrplåt registreras som metall med gnistor")
+
+	for path: String in ["Kaross/Door_fl/Delar/Ruta_fl", "Kaross/Ruta_front", "Kaross/Lykta_fl"]:
+		var part := car.get_node_or_null(path) as MeshInstance3D
+		_ok(part != null, "car: träffbar del " + path)
+		if part == null:
+			continue
+		var side_window := path.ends_with("Ruta_fl")
+		var glass := "Ruta_" in path
+		var part_id := "front" if path.ends_with("Ruta_front") else "fl"
+		var out := Vector3.RIGHT if side_window else Vector3.BACK
+		var center := part.to_global(part.get_aabb().get_center())
+		var hit := damage.shoot(center + out * 2.0, -out, weapon)
+		_ok(hit.get("material") == "glass" and hit.get("broke") == true
+			and part_id in car.get_state()["broken_windows" if glass else "broken_lights"],
+			"car: %s träffas och krossas (%s)" % [path.get_file(), hit.get("surface", "")])
+		while not damage._jobs.is_empty():
+			for job: Dictionary in damage._jobs:
+				damage._job_done(job, true)
+			damage._jobs_tick()
+		var faces := part.mesh.get_faces()
+		_ok(faces.size() == 3 and faces[0] == faces[1] and faces[1] == faces[2],
+			"car: breakables tar bort den krossade ytan")
+	damage.free()
+	world.free()
 
 
 func _test_nattronden_events() -> void:
