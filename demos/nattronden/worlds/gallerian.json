@@ -237,9 +237,9 @@
        50,
        9.5
       ],
-      "w": 3.6,
-      "type": "plain",
-      "state": "gone"
+      "w": 3.2,
+      "type": "sliding",
+      "state": "shut"
      },
      {
       "floor": "g",
@@ -952,7 +952,8 @@
          0.85,
          0.4
         ],
-        "lit": true
+        "lit": true,
+        "sign_only": true
        }
       },
       {

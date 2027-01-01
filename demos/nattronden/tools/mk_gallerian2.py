@@ -34,12 +34,12 @@ ROOMS = [r for r in G.ROOMS if r[0] != "vakt"] + [
     ("btrapp", [74, -6, 80, 10], "corridor", "service", "Butikstrappan", "flat"),
 ]
 DOORS = [d for d in G.DOORS if d[0] not in ((47, 14), (50, 9.5))] + [
-    ((50, 9.5), 3.2, "sliding", "dead"),     # apotekets entré: öppnades i bana 3, strömlös nu
+    ((50, 9.5), 3.2, "sliding", "shut"),     # apotekets entré: skjutdörrarna går på batteri (öppnas och plingar i mörkret)
     ((47, 14), 1.0, "plain", "open"),        # vaktrummets dörr (står öppen: man kom in här i slutet av bana 3)
     ((28, 5), 0.9, "plain", "shut"),         # Emmas förråd
     ((58, -0.5), 3.6, "plain", "gone"),      # klädbutiken -> serveringen
-    # skjutdörrarna i den nya flygeln: strömlösa sedan dieseln dog (bana 4), står uppe
-    ((58, 8.0), 1.6, "sliding", "dead"),     # apoteket -> serveringen
+    ((58, 8.0), 1.6, "sliding", "shut"),     # apoteket -> serveringen (batteri, som entrén)
+    # strömlös sedan dieseln dog (bana 4): står uppe
     ((64, 10), 1.6, "sliding", "dead"),      # serveringen -> matbutiken
     ((72, 10), 1.2, "plain", "open"),        # serveringen -> varumottagningen
     ((70, 19), 1.6, "plain", "gone"),        # matbutiken -> varumottagningen (bakre delen)

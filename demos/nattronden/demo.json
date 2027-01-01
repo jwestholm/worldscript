@@ -6804,13 +6804,13 @@
      {
       "text": "KVINNAN (radion): ...är det någon där? Jag letar efter min dotter... Emma. Jag är i parkeringshuset vid Gallerian, jag kommer inte längre—",
       "s": 6.5,
-      "hold": 6.5,
+      "hold": 0.6,
       "voice": "kv_radio_mamma"
      },
      {
       "text": "LENA: Jag kan inte hjälpa henne... jag kan inte. Fortsätt.",
       "s": 3.0,
-      "hold": 3.0,
+      "hold": 0.8,
       "voice": "lena_kan_inte_henne"
      },
      {
@@ -7412,7 +7412,7 @@
      {
       "text": "LENA: Men herregud... du kom ju. Jag trodde inte att någon skulle komma.",
       "s": 4.0,
-      "hold": 4.0,
+      "hold": 0.4,
       "voice": "b4_lena_hej"
      },
      {
@@ -7442,7 +7442,7 @@
      {
       "text": "LENA: Nej, nej, nej...",
       "s": 1.8,
-      "hold": 1.8,
+      "hold": 0.4,
       "voice": "b4_lena_nejnej"
      },
      {
@@ -7492,19 +7492,19 @@
      {
       "text": "LENA: Vi måste ner igen. Genom hela Gallerian, upp för trappan längst bort. Halvvägs tillbaka går en bro över till parkeringshuset. Där kan de landa, glastaket här bär inte.",
       "s": 8.0,
-      "hold": 8.0,
+      "hold": 0.4,
       "voice": "b4_lena_plan"
      },
      {
       "text": "PILOTEN (radion): Uppfattat. Parkeringshusets tak. Vi väntar där.",
       "s": 3.2,
-      "hold": 3.2,
+      "hold": 0.4,
       "voice": "b4_pilot_uppfattat"
      },
      {
       "text": "LENA: Flickan... hon sitter kvar där inne. I förrådet vid servicegången.",
       "s": 3.6,
-      "hold": 3.6,
+      "hold": 0.4,
       "voice": "b4_lena_flickan"
      },
      {
@@ -7568,7 +7568,7 @@
      {
       "text": "LENA: Dieseln... Nu ser jag ingenting längre. Följ de gröna skyltarna.",
       "s": 3.6,
-      "hold": 3.6,
+      "hold": 0.4,
       "voice": "b4_lena_diesel"
      },
      {
@@ -7639,7 +7639,7 @@
      {
       "text": "LENA: Jag hittar här, jag går först.",
       "s": 2.2,
-      "hold": 2.2,
+      "hold": 0.4,
       "voice": "b4_lena_forst"
      },
      {
@@ -7756,7 +7756,7 @@
        "hint": {
         "text": "LENA: Stolpen, den är sprucken. Skjut den!",
         "s": 2.4,
-        "hold": 2.4,
+        "hold": 0.4,
         "voice": "b4_lena_stolpen"
        }
       }
@@ -7931,7 +7931,7 @@
       {
        "text": "LENA: Emma? Det är Lena, från vaktrummet. Vi ska härifrån nu.",
        "s": 3.6,
-       "hold": 3.6,
+       "hold": 0.4,
        "voice": "b4_lena_emma"
       },
       {
@@ -7945,13 +7945,13 @@
       {
        "text": "EMMA: Mamma sa att hon skulle komma.",
        "s": 3.0,
-       "hold": 3.0,
+       "hold": 0.4,
        "voice": "b4_emma_mamma"
       },
       {
        "text": "LENA: Jag vet, gumman. Jag vet. Ta min hand.",
        "s": 3.0,
-       "hold": 3.0,
+       "hold": 0.4,
        "voice": "b4_lena_gumman"
       },
       {
@@ -8203,32 +8203,32 @@
       "hit": {
        "text": "LENA: Men vad fan gör du?!",
        "s": 2.0,
-       "hold": 2.0,
+       "hold": 0.4,
        "voice": "b4_lena_traff"
       },
       "hit_again": {
        "text": "LENA: Sluta! SLUTA!",
        "s": 1.8,
-       "hold": 1.8,
+       "hold": 0.4,
        "voice": "b4_lena_sluta"
       },
       "near": {
        "text": "LENA: Akta! Du skjuter nästan på mig!",
        "s": 2.2,
-       "hold": 2.2,
+       "hold": 0.4,
        "voice": "b4_lena_akta"
       },
       "grabbed": {
        "text": "LENA: Hjälp! Ta bort den, ta bort den!",
        "s": 2.0,
-       "hold": 2.0,
+       "hold": 0.4,
        "voice": "b4_lena_hjalp",
        "urgent": true
       },
       "saved": {
        "text": "LENA: ...Tack. Tack.",
        "s": 1.8,
-       "hold": 1.8,
+       "hold": 0.4,
        "voice": "b4_lena_tack"
       },
       "lost": {
@@ -8241,26 +8241,26 @@
       "hit": {
        "text": "LENA: Akta henne!",
        "s": 1.6,
-       "hold": 1.6,
+       "hold": 0.4,
        "voice": "b4_lena_akta_henne"
       },
       "hit_again": {
        "text": "LENA: EMMA! Sluta skjuta!",
        "s": 1.8,
-       "hold": 1.8,
+       "hold": 0.4,
        "voice": "b4_lena_emma_sluta"
       },
       "grabbed": {
        "text": "EMMA: MAMMA! LENA!",
        "s": 1.8,
-       "hold": 1.8,
+       "hold": 0.4,
        "voice": "b4_emma_skrik",
        "urgent": true
       },
       "dies": {
        "text": "LENA: Nej... nej, nej, nej...",
        "s": 2.5,
-       "hold": 2.5,
+       "hold": 0.4,
        "voice": "b4_lena_nej"
       }
      },
@@ -8268,20 +8268,20 @@
       "hit": {
        "text": "MAMMAN: Aj! Vad gör du?!",
        "s": 1.6,
-       "hold": 1.6,
+       "hold": 0.4,
        "voice": "b6_mamma_aj"
       },
       "grabbed": {
        "text": "MAMMAN: Hjälp mig!",
        "s": 1.6,
-       "hold": 1.6,
+       "hold": 0.4,
        "voice": "b6_mamma_hjalp",
        "urgent": true
       },
       "dies": {
        "text": "LENA: Nej...",
        "s": 2.0,
-       "hold": 2.0,
+       "hold": 0.4,
        "voice": "b6_lena_nej"
       }
      }
@@ -8299,7 +8299,7 @@
     "brief": {
      "text": "LENA (radion): Dörren är öppen. Trappan upp, jag är här uppe. Räck upp handen när du är redo.",
      "s": 6.0,
-     "hold": 6.0,
+     "hold": 0.4,
      "voice": "b4_brief"
     },
     "dust": 140
@@ -8407,7 +8407,7 @@
      {
       "text": "LENA: Stanna. ...Vi kommer aldrig förbi alla de där.",
       "s": 3.2,
-      "hold": 3.2,
+      "hold": 0.4,
       "voice": "b5_lena_stanna"
      },
      {
@@ -8421,7 +8421,7 @@
      {
       "text": "LENA: Ser du den stora takkronan? Skjut den.",
       "s": 2.8,
-      "hold": 2.8,
+      "hold": 0.4,
       "voice": "b5_lena_kronan"
      },
      {
@@ -8440,7 +8440,7 @@
        "hint": {
         "text": "LENA: Kronan! Uppe i taket!",
         "s": 2.0,
-        "hold": 2.0,
+        "hold": 0.4,
         "voice": "b5_lena_kronan2"
        }
       }
@@ -8522,7 +8522,7 @@
        "hint": {
         "text": "LENA: Hänglåset! Skjut låset!",
         "s": 2.0,
-        "hold": 2.0,
+        "hold": 0.4,
         "voice": "b5_lena_laset"
        }
       }
@@ -8558,7 +8558,7 @@
      {
       "text": "PILOTEN (radion): Jag ser er lampa! Fortsätt uppåt.",
       "s": 2.8,
-      "hold": 2.8,
+      "hold": 0.4,
       "voice": "b5_pilot_lampa",
       "nowait": true
      },
@@ -8590,7 +8590,7 @@
       {
        "text": "LENA: Gå. Titta inte på dem.",
        "s": 2.0,
-       "hold": 2.0,
+       "hold": 0.4,
        "voice": "b5_lena_ga",
        "nowait": true
       },
@@ -8692,7 +8692,7 @@
         "hint": {
          "text": "LENA: Plankorna! Skjut loss dem!",
          "s": 2.0,
-         "hold": 2.0,
+         "hold": 0.4,
          "voice": "b5_lena_plankor"
         }
        }
@@ -8725,8 +8725,8 @@
        "encounter": [
         {
          "at": [
-          68.0,
-          15.5
+          54.6,
+          11.4
          ],
          "face": [
           64.0,
@@ -8734,16 +8734,13 @@
          ],
          "path": [
           [
-           68.4,
-           13.4
-          ],
-          [
-           66.0,
+           59.5,
            12.0
           ]
          ],
          "role": "kund",
-         "time_s": 6
+         "time_s": 9,
+         "start": "feed"
         }
        ]
       },
@@ -8770,32 +8767,32 @@
       "hit": {
        "text": "LENA: Men vad fan gör du?!",
        "s": 2.0,
-       "hold": 2.0,
+       "hold": 0.4,
        "voice": "b4_lena_traff"
       },
       "hit_again": {
        "text": "LENA: Sluta! SLUTA!",
        "s": 1.8,
-       "hold": 1.8,
+       "hold": 0.4,
        "voice": "b4_lena_sluta"
       },
       "near": {
        "text": "LENA: Akta! Du skjuter nästan på mig!",
        "s": 2.2,
-       "hold": 2.2,
+       "hold": 0.4,
        "voice": "b4_lena_akta"
       },
       "grabbed": {
        "text": "LENA: Hjälp! Ta bort den, ta bort den!",
        "s": 2.0,
-       "hold": 2.0,
+       "hold": 0.4,
        "voice": "b4_lena_hjalp",
        "urgent": true
       },
       "saved": {
        "text": "LENA: ...Tack. Tack.",
        "s": 1.8,
-       "hold": 1.8,
+       "hold": 0.4,
        "voice": "b4_lena_tack"
       },
       "lost": {
@@ -8808,26 +8805,26 @@
       "hit": {
        "text": "LENA: Akta henne!",
        "s": 1.6,
-       "hold": 1.6,
+       "hold": 0.4,
        "voice": "b4_lena_akta_henne"
       },
       "hit_again": {
        "text": "LENA: EMMA! Sluta skjuta!",
        "s": 1.8,
-       "hold": 1.8,
+       "hold": 0.4,
        "voice": "b4_lena_emma_sluta"
       },
       "grabbed": {
        "text": "EMMA: MAMMA! LENA!",
        "s": 1.8,
-       "hold": 1.8,
+       "hold": 0.4,
        "voice": "b4_emma_skrik",
        "urgent": true
       },
       "dies": {
        "text": "LENA: Nej... nej, nej, nej...",
        "s": 2.5,
-       "hold": 2.5,
+       "hold": 0.4,
        "voice": "b4_lena_nej"
       }
      },
@@ -8835,20 +8832,20 @@
       "hit": {
        "text": "MAMMAN: Aj! Vad gör du?!",
        "s": 1.6,
-       "hold": 1.6,
+       "hold": 0.4,
        "voice": "b6_mamma_aj"
       },
       "grabbed": {
        "text": "MAMMAN: Hjälp mig!",
        "s": 1.6,
-       "hold": 1.6,
+       "hold": 0.4,
        "voice": "b6_mamma_hjalp",
        "urgent": true
       },
       "dies": {
        "text": "LENA: Nej...",
        "s": 2.0,
-       "hold": 2.0,
+       "hold": 0.4,
        "voice": "b6_lena_nej"
       }
      }
@@ -9114,7 +9111,7 @@
     "brief": {
      "text": "LENA: Övervåningen. Sist jag såg var de flest där uppe... Räck upp handen när du är redo.",
      "s": 6.0,
-     "hold": 6.0,
+     "hold": 0.4,
      "voice": "b5_brief"
     },
     "dust": 140
@@ -9154,13 +9151,14 @@
      {
       "text": "MAMMAN (långt bort): Emma? ...Är det någon där?",
       "s": 2.8,
-      "hold": 2.8,
-      "voice": "b6_mamma_rop2"
+      "hold": 0.4,
+      "voice": "b6_mamma_rop2",
+      "nowait": true
      },
      {
       "text": "LENA: Kom. Upp till taket, nu.",
       "s": 2.2,
-      "hold": 2.2,
+      "hold": 0.4,
       "voice": "b6_lena_upp"
      },
      {
@@ -9222,7 +9220,7 @@
      {
       "text": "PILOTEN (radion): Få undan dem vid plattan så går jag ner.",
       "s": 3.2,
-      "hold": 3.2,
+      "hold": 0.4,
       "voice": "b6_pilot_plattan"
      },
      {
@@ -9344,7 +9342,7 @@
      {
       "text": "PILOTEN (radion): Fritt! Jag går ner!",
       "s": 2.0,
-      "hold": 2.0,
+      "hold": 0.4,
       "voice": "b6_pilot_fritt"
      },
      {
@@ -9422,44 +9420,114 @@
       ]
      },
      {
-      "end": true,
-      "victory": true,
       "text": "PILOTEN (radion): In, in, in!",
-      "voice": "b6_pilot_in",
-      "endings": {
+      "s": 2.0,
+      "hold": 0.4,
+      "voice": "b6_pilot_in"
+     },
+     {
+      "ending": {
        "alla": {
-        "then": {
-         "text": "EMMA: Mamma.",
-         "s": 1.6,
-         "hold": 1.6,
-         "voice": "b6_emma_slut"
-        }
+        "text": "EMMA: Mamma.",
+        "s": 1.6,
+        "hold": 0.4,
+        "voice": "b6_emma_slut"
        },
        "emma": {
-        "then": {
-         "text": "EMMA: Såg du mamma?",
-         "s": 2.0,
-         "hold": 2.0,
-         "voice": "b6_emma_sag"
-        }
+        "text": "EMMA: Såg du mamma?",
+        "s": 2.0,
+        "hold": 0.4,
+        "voice": "b6_emma_sag"
        },
        "mamma": {
-        "then": {
-         "text": "MAMMAN: Vänta... vi kan inte... Emma!",
-         "s": 3.0,
-         "hold": 3.0,
-         "voice": "b6_mamma_vanta"
-        }
+        "text": "MAMMAN: Vänta... vi kan inte... Emma!",
+        "s": 3.0,
+        "hold": 0.4,
+        "voice": "b6_mamma_vanta"
        },
        "ingen": {
-        "then": {
-         "text": "LENA: Det var de som fanns kvar.",
-         "s": 2.6,
-         "hold": 2.6,
-         "voice": "b6_lena_kvar"
-        }
+        "text": "LENA: Det var de som fanns kvar.",
+        "s": 2.6,
+        "hold": 0.4,
+        "voice": "b6_lena_kvar"
        }
       }
+     },
+     {
+      "heli": {
+       "heli": [
+        [
+         0,
+         50,
+         5.0,
+         36.5,
+         180,
+         0
+        ],
+        [
+         3,
+         50,
+         5.2,
+         36.5,
+         182,
+         0
+        ],
+        [
+         7,
+         50,
+         9.5,
+         36.0,
+         190,
+         3
+        ],
+        [
+         12,
+         45,
+         16,
+         26,
+         215,
+         -9
+        ],
+        [
+         20,
+         32,
+         30,
+         2,
+         235,
+         -12
+        ],
+        [
+         30,
+         10,
+         45,
+         -30,
+         240,
+         -10
+        ]
+       ],
+       "land": [
+        50.0,
+        36.5
+       ]
+      }
+     },
+     {
+      "wait": 2.2
+     },
+     {
+      "view": {
+       "at": [
+        55.5,
+        40.5
+       ],
+       "y": 0.22,
+       "roll": 16
+      },
+      "s": 11
+     },
+     {
+      "end": true,
+      "victory": true
      }
     ],
     "branches": {
@@ -9501,7 +9569,7 @@
       {
        "text": "MAMMAN: Är det... Emma? EMMA!",
        "s": 2.6,
-       "hold": 2.6,
+       "hold": 0.4,
        "voice": "b6_mamma_emma",
        "alt": [
         {
@@ -9516,7 +9584,7 @@
       {
        "text": "EMMA: Det är mamma!",
        "s": 2.0,
-       "hold": 2.0,
+       "hold": 0.4,
        "voice": "b6_emma_mamma",
        "alt": [
         {
@@ -9593,7 +9661,7 @@
         "hint": {
          "text": "LENA: Bommen! Skjut sönder den!",
          "s": 2.0,
-         "hold": 2.0,
+         "hold": 0.4,
          "voice": "b6_lena_bommen"
         }
        }
@@ -9710,7 +9778,7 @@
         "hint": {
          "text": "LENA: Gallret, det hänger i en skruv. Skjut det!",
          "s": 2.6,
-         "hold": 2.6,
+         "hold": 0.4,
          "voice": "b6_lena_gallret"
         }
        }
@@ -9772,8 +9840,8 @@
        "encounter": [
         {
          "at": [
-          42.0,
-          52.0
+          33.6,
+          52.5
          ],
          "face": [
           38,
@@ -9781,8 +9849,12 @@
          ],
          "path": [
           [
-           39.5,
-           46.0
+           35.0,
+           47.0
+          ],
+          [
+           37.0,
+           44.4
           ]
          ],
          "role": "kund",
@@ -9892,8 +9964,8 @@
        "encounter": [
         {
          "at": [
-          62.0,
-          42.0
+          57.0,
+          49.5
          ],
          "face": [
           46,
@@ -9901,12 +9973,16 @@
          ],
          "path": [
           [
-           52.0,
+           57.0,
+           42.0
+          ],
+          [
+           51.5,
            41.0
           ]
          ],
          "role": "kund",
-         "time_s": 8,
+         "time_s": 9,
          "y": 3.5
         },
         {
@@ -9935,7 +10011,7 @@
     "brief": {
      "text": "LENA: Parkeringshuset. Taket är två våningar upp... Räck upp handen när du är redo.",
      "s": 5.0,
-     "hold": 5.0,
+     "hold": 0.4,
      "voice": "b6_brief"
     },
     "dust": 60,
@@ -9944,32 +10020,32 @@
       "hit": {
        "text": "LENA: Men vad fan gör du?!",
        "s": 2.0,
-       "hold": 2.0,
+       "hold": 0.4,
        "voice": "b4_lena_traff"
       },
       "hit_again": {
        "text": "LENA: Sluta! SLUTA!",
        "s": 1.8,
-       "hold": 1.8,
+       "hold": 0.4,
        "voice": "b4_lena_sluta"
       },
       "near": {
        "text": "LENA: Akta! Du skjuter nästan på mig!",
        "s": 2.2,
-       "hold": 2.2,
+       "hold": 0.4,
        "voice": "b4_lena_akta"
       },
       "grabbed": {
        "text": "LENA: Hjälp! Ta bort den, ta bort den!",
        "s": 2.0,
-       "hold": 2.0,
+       "hold": 0.4,
        "voice": "b4_lena_hjalp",
        "urgent": true
       },
       "saved": {
        "text": "LENA: ...Tack. Tack.",
        "s": 1.8,
-       "hold": 1.8,
+       "hold": 0.4,
        "voice": "b4_lena_tack"
       },
       "lost": {
@@ -9982,26 +10058,26 @@
       "hit": {
        "text": "LENA: Akta henne!",
        "s": 1.6,
-       "hold": 1.6,
+       "hold": 0.4,
        "voice": "b4_lena_akta_henne"
       },
       "hit_again": {
        "text": "LENA: EMMA! Sluta skjuta!",
        "s": 1.8,
-       "hold": 1.8,
+       "hold": 0.4,
        "voice": "b4_lena_emma_sluta"
       },
       "grabbed": {
        "text": "EMMA: MAMMA! LENA!",
        "s": 1.8,
-       "hold": 1.8,
+       "hold": 0.4,
        "voice": "b4_emma_skrik",
        "urgent": true
       },
       "dies": {
        "text": "LENA: Nej... nej, nej, nej...",
        "s": 2.5,
-       "hold": 2.5,
+       "hold": 0.4,
        "voice": "b4_lena_nej"
       }
      },
@@ -10009,20 +10085,20 @@
       "hit": {
        "text": "MAMMAN: Aj! Vad gör du?!",
        "s": 1.6,
-       "hold": 1.6,
+       "hold": 0.4,
        "voice": "b6_mamma_aj"
       },
       "grabbed": {
        "text": "MAMMAN: Hjälp mig!",
        "s": 1.6,
-       "hold": 1.6,
+       "hold": 0.4,
        "voice": "b6_mamma_hjalp",
        "urgent": true
       },
       "dies": {
        "text": "LENA: Nej...",
        "s": 2.0,
-       "hold": 2.0,
+       "hold": 0.4,
        "voice": "b6_lena_nej"
       }
      }

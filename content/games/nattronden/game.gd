@@ -5230,6 +5230,8 @@ func _zstep(z: Dictionary, delta: float) -> void:
 					_co.grab(String(z["victim"]), z)
 					_placez(z)
 					return
+				elif bool(data.get("floors", false)) and absf(float(z.get("y", _floor)) - _floor) > 1.2:
+					pass # (banor med våningar) en våning över eller under: når inte igenom bjälklaget
 				elif _clock - _last_grab >= GRAB_GRACE_S:
 					_grab(z)
 				# (annars: precis greppad av en annan, den här står kvar ett ögonblick: två grepp på under en

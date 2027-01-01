@@ -497,16 +497,6 @@
      {
       "floor": "g",
       "at": [
-       50,
-       9.5
-      ],
-      "w": 3.6,
-      "type": "plain",
-      "state": "gone"
-     },
-     {
-      "floor": "g",
-      "at": [
        32,
        -2.0
       ],
@@ -523,6 +513,16 @@
       "w": 3.6,
       "type": "plain",
       "state": "gone"
+     },
+     {
+      "floor": "g",
+      "at": [
+       50,
+       9.5
+      ],
+      "w": 3.2,
+      "type": "sliding",
+      "state": "shut"
      },
      {
       "floor": "g",
@@ -561,8 +561,8 @@
        8.0
       ],
       "w": 1.6,
-      "type": "double",
-      "state": "open"
+      "type": "sliding",
+      "state": "shut"
      },
      {
       "floor": "g",
@@ -571,8 +571,9 @@
        10
       ],
       "w": 1.6,
-      "type": "double",
-      "state": "open"
+      "type": "sliding",
+      "state": "dead",
+      "state_open": 1.0
      },
      {
       "floor": "g",
@@ -1391,7 +1392,8 @@
          0.85,
          0.4
         ],
-        "lit": true
+        "lit": true,
+        "sign_only": true
        }
       },
       {
