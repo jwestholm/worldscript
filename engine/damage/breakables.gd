@@ -53,7 +53,6 @@ var _ground_mat := "" # markens material (miljöns ground_material), läst vid f
 var _queue: Array = []  # entitetsnoder som väntar på kolliderare
 var _mat_cache := {}
 var _n := 0             # räknare för frön (deterministiskt per körning)
-var _hang := {}         # entitetsnod instance_id -> {body, joint, hits}
 var _sound_t := {}      # ljud-id -> senaste tid (gallring)
 var _clock := 0.0
 var _last_rebreak := -9.0
@@ -331,7 +330,7 @@ func _process(delta: float) -> void:
 	var t_rest := Time.get_ticks_usec()
 	while not _shot_rest.is_empty() and Time.get_ticks_usec() - t_rest < 3500:
 		var r: Dictionary = _shot_rest.pop_front()
-		_shot_step(r["from"], r["dir"], float(r["energy"]), float(r["impulse"]), int(r["pen"]), int(r["depth"]), r.get("skips", []) as Array)
+		_shot_step(r["from"], r["dir"], float(r["energy"]), float(r["impulse"]), int(r["pen"]), int(r["depth"]), int(r["shot"]), r.get("skips", []) as Array)
 	_last_proc_ms = (Time.get_ticks_usec() - t_proc) / 1000.0
 	if log_ms and _clock - _shot_t < 0.4:
 		print("  frame %.1f ms (process %.1f, physics %.1f) t=%.3f" % [delta * 1000.0, _last_proc_ms, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, _clock - _shot_t])
@@ -348,12 +347,12 @@ func shoot(origin: Vector3, dir: Vector3, weapon: Dictionary = {}) -> Dictionary
 	var pen := int(weapon.get("penetration", 2))
 	_shot_t = _clock
 	_shot_no += 1
-	return _shot_step(origin, dir, energy, impulse, pen, 0)
+	return _shot_step(origin, dir, energy, impulse, pen, 0, _shot_no)
 
 
 ## Ett steg av kulans väg. Går den igenom (glas, tyg, papper, tunna skivor) fortsätter den, svagare, i
 ## nästa bildruta: hela vägen i en och samma bildruta tog 7 ms och fick bildrutan att missa 60 Hz.
-func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen: int, depth: int, skips: Array = []) -> Dictionary:
+func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen: int, depth: int, shot: int, skips: Array = []) -> Dictionary:
 	var tq := Time.get_ticks_usec()
 	var hit := pick(from, dir, 80.0)
 	# delar kulan redan gått igenom (skärmens bortre sida, vasens andra vägg) hoppas över: det som finns
@@ -362,21 +361,21 @@ func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen:
 		hit = _pick_past(from, dir, hit, skips)
 	_prof("pick", tq)
 	flew.emit({"from": from, "to": (hit["pos"] as Vector3) if not hit.is_empty() else from + dir * 30.0, "dir": dir,
-		"energy": energy, "shot": _shot_no, "depth": depth, "hit": not hit.is_empty()})
+		"energy": energy, "shot": shot, "depth": depth, "hit": not hit.is_empty()})
 	if hit.is_empty():
 		return {}
 	tq = Time.get_ticks_usec()
 	_colliders_near(hit["pos"] as Vector3, 3.0)
 	_prof("colliders", tq)
 	var imp := {"cause": "shot", "point": hit["pos"], "dir": dir, "energy": energy, "impulse": impulse,
-		"contact": "point", "depth": depth}
+		"contact": "point", "depth": depth, "shot": shot}
 	var ta := Time.get_ticks_usec()
 	var res := _apply(hit, imp)
 	_prof("apply total", ta)
 	# genomslag: kulan fortsätter med det som är kvar (lite olika varje gång: vinkel, var den tar)
 	var cost := float(res.get("through_j", INF))
 	if cost < INF:
-		cost *= 0.8 + 0.4 * float(Rng.hash32(_shot_no * 7919 + depth * 104729) & 0xFFFF) / 65536.0
+		cost *= 0.8 + 0.4 * float(Rng.hash32(shot * 7919 + depth * 104729) & 0xFFFF) / 65536.0
 	var left := energy - cost
 	var bounce := {}
 	if deflect.is_valid() and not res.is_empty() and depth < pen + 2:
@@ -400,7 +399,7 @@ func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen:
 			_play(String(bounce["sound"]), at_b, float(bounce.get("db", -6.0)))
 		if keep > MIN_SHOT_J:
 			_shot_rest.append({"from": at_b + nrm * 0.004 + nd * 0.002, "dir": nd, "energy": keep,
-				"impulse": impulse * sqrt(keep / maxf(energy, 1.0)), "pen": pen, "depth": depth + 1, "skips": []})
+				"impulse": impulse * sqrt(keep / maxf(energy, 1.0)), "pen": pen, "depth": depth + 1, "shot": shot, "skips": []})
 		if log_ms:
 			print("  shot depth %d: studs från %s %s, %.0f J kvar i riktning %s" % [depth, res.get("kind", "-"), res.get("material", ""), keep, nd])
 	elif left > MIN_SHOT_J and depth < pen:
@@ -408,7 +407,7 @@ func _shot_step(from: Vector3, dir: Vector3, energy: float, impulse: float, pen:
 		if res.has("skip"):
 			sk.append(res["skip"])
 		_shot_rest.append({"from": (hit["pos"] as Vector3) + dir * (0.003 + float(res.get("advance_m", 0.0))), "dir": dir, "energy": left,
-			"impulse": impulse * sqrt(left / maxf(energy, 1.0)), "pen": pen, "depth": depth + 1, "skips": sk})
+			"impulse": impulse * sqrt(left / maxf(energy, 1.0)), "pen": pen, "depth": depth + 1, "shot": shot, "skips": sk})
 	if log_ms:
 		print("  shot depth %d: %s %s in %.0f J, kostar %.0f J, kvar %.0f J" % [depth, res.get("kind", "-"), res.get("material", ""), energy, minf(cost, 99999.0), maxf(left, 0.0)])
 	return res
@@ -436,7 +435,7 @@ func _hit_piece(body: DebrisBody, mi: MeshInstance3D, hit: Dictionary, imp: Dict
 	_sound_for(m, "land", pos, -10.0, 0.03)
 	var res := {"entity": "", "kind": String(body.info.get("kind", "")), "variant": 0, "material": mat_id, "at": pos,
 		"normal": hit["normal"], "broke": bool(m.get("brittle", false)), "cause": "shot", "surface": String(body.info.get("surface", "")),
-		"value": 0, "shot": _shot_no, "through_j": float(thr[0]), "exit_m": float(thr[1]), "piece": true, "skip": [mi.get_instance_id(), -1, ""], "dir": dir, "energy": imp["energy"]}
+		"value": 0, "shot": imp.get("shot", _shot_no), "through_j": float(thr[0]), "exit_m": float(thr[1]), "piece": true, "skip": [mi.get_instance_id(), -1, ""], "dir": dir, "energy": imp["energy"]}
 	struck.emit(res)
 	return res
 
@@ -896,7 +895,7 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	var m: Dictionary = mats.get(mat_id, mats.get("wood", {}))
 	var res := {"entity": String(e.get("id", "")), "kind": String(e.get("kind", "")), "variant": int(e.get("variant", 0)), "material": mat_id,
 		"at": hit["pos"], "normal": hit["normal"], "broke": false, "cause": imp["cause"], "surface": sname,
-		"value": brk.get("value_sek", 0), "shot": _shot_no, "dir": imp["dir"], "energy": imp["energy"], "depth": imp["depth"]}
+		"value": brk.get("value_sek", 0), "shot": imp.get("shot", _shot_no), "dir": imp["dir"], "energy": imp["energy"], "depth": imp["depth"]}
 	if ci < 0:
 		struck.emit(res)
 		return res
@@ -1019,9 +1018,16 @@ func _apply_inner(hit: Dictionary, imp: Dictionary) -> Dictionary:
 	# knuffen: föremål som står fritt, hänger eller redan rör sig
 	_prof("effects", tq)
 	tq = Time.get_ticks_usec()
-	if ent_node != null and not big:
-		if not shell:
-			_push(ent_node, brk, man, pos, dir * float(imp["impulse"]), bool(res["broke"]))
+	if ent_node != null and not shell:
+		var hang: Dictionary = brk.get("hang", {})
+		var j := dir * float(imp["impulse"])
+		if bool(hang.get("shot_release", false)):
+			if imp["cause"] == "shot" and _staged_hang_hit(ent_node, mi, hang, pos, j, int(res["shot"])):
+				if not bool(res["broke"]):
+					res["broke"] = true
+					broke.emit(res)
+		elif not big:
+			_push(ent_node, brk, man, pos, j, bool(res["broke"]), int(res["shot"]))
 	_prof("push", tq)
 	# vätska: det som var i (vinet i flaskan, vattnet i vasen) rinner ut; ett element under tryck sprutar
 	if ent_node != null and not shell and not ent_node.has_meta("ws_leaked"):
@@ -1439,6 +1445,13 @@ func _job_done(job: Dictionary, wait: bool) -> bool:
 		job.merge(job["out"] as Dictionary, true)
 		job.erase("out")
 	return true
+
+
+func _exit_tree() -> void:
+	# Trådarna räknar bara på sina jobb. Vänta in dem innan världen och jobben frigörs.
+	for tid: int in _task_ids.values():
+		WorkerThreadPool.wait_for_task_completion(tid)
+	_task_ids.clear()
 
 
 func _jobs_tick() -> void:
@@ -1895,17 +1908,14 @@ func _body_of(n: Node) -> DebrisBody:
 
 
 ## Knuffen från en träff: fritt stående föremål blir kroppar, hängande gungar och lossnar.
-func _push(ent_node: Node3D, brk: Dictionary, man: Dictionary, at: Vector3, j: Vector3, broke_part: bool) -> void:
+func _push(ent_node: Node3D, brk: Dictionary, man: Dictionary, at: Vector3, j: Vector3, broke_part: bool, shot: int) -> void:
 	var anchor: String = brk.get("anchor", "rest")
 	var body := _body_of(ent_node)
 	if body != null:
 		if body.info.has("joint"):
 			# hänger redan i sin spik eller sladd: varje träff räknas mot att den lossnar
-			for hid: Variant in _hang:
-				var hh: Dictionary = _hang[hid]
-				if hh["body"] == body:
-					_hang_count(hh, int(hh.get("strength", 2)), at, j)
-					return
+			_hang_count(body, at, j, shot)
+			return
 		body.freeze = false
 		body.sleeping = false
 		body.apply_impulse(j, at - body.global_position)
@@ -1918,7 +1928,11 @@ func _push(ent_node: Node3D, brk: Dictionary, man: Dictionary, at: Vector3, j: V
 		elif ent_node.has_node("Pendant"):
 			hang = {"node": "Pendant", "strength": 3, "ball": true}
 	if not hang.is_empty():
-		_hang_hit(ent_node, hang, at, j)
+		var hn := ent_node.get_node_or_null(String(hang.get("node", "Hang"))) as Node3D
+		if hn != null:
+			var hanging := _hang_body(ent_node, hn, hang, true)
+			if hanging != null:
+				_hang_count(hanging, at, j, shot)
 		return
 	if anchor != "rest" or bool(man.get("solid", false)) and _mass_of(ent_node, brk) > 60.0:
 		return
@@ -2062,11 +2076,14 @@ func _hull_shapes(ent_node: Node3D, max_n: int) -> Array:
 	return out
 
 
-## Konvexa former i nodens egen (ortonormerade) ram.
-func _local_shapes(n: Node3D, max_n: int) -> Array:
-	var inv := Transform3D(n.global_transform.basis.orthonormalized(), n.global_transform.origin).affine_inverse()
+## Krockformer i upphängningens ram. En sladd eller kedja kan ligga utanför delens krockform.
+func _hang_shapes(hn: Node3D, hang: Dictionary) -> Array:
+	var shape_node := hn.get_node_or_null(String(hang.get("shape_node", "."))) as Node3D
+	if shape_node == null:
+		return []
+	var inv := Transform3D(hn.global_transform.basis.orthonormalized(), hn.global_transform.origin).affine_inverse()
 	var out: Array = []
-	for pts: PackedVector3Array in _hull_shapes(n, max_n):
+	for pts: PackedVector3Array in _hull_shapes(shape_node, 8):
 		var local := PackedVector3Array()
 		for p: Vector3 in pts:
 			local.append(inv * p)
@@ -2076,31 +2093,30 @@ func _local_shapes(n: Node3D, max_n: int) -> Array:
 	return out
 
 
-## Tavlor och lampor: gungar kring sin upphängning, lossnar efter "strength" träffar.
-func _hang_hit(ent_node: Node3D, hang: Dictionary, at: Vector3, j: Vector3) -> void:
-	var id := ent_node.get_instance_id()
-	var hn := ent_node.get_node_or_null(String(hang.get("node", "Hang"))) as Node3D
-	if hn == null:
-		return
-	if not _hang.has(id):
-		var ready: Array = hn.get_meta("ws_hang_shapes", [])
-		if ready.is_empty():
-			ready = _local_shapes(hn, 8)
-		if ready.is_empty():
-			return
-		var e: Dictionary = ent_node.get_meta("entity", {})
-		var body := _new_body({"entity": String(e.get("id", "")), "kind": String(e.get("kind", "")), "variant": int(e.get("variant", 0)), "depth": 0, "joint": true})
-		var hx := hn.global_transform
-		add_child(body)
-		body.global_transform = Transform3D(hx.basis.orthonormalized(), hx.origin)
-		body.set_meta("entity", e)
-		hn.reparent(body, true)
-		for cs: Variant in ready:
-			var sh := CollisionShape3D.new()
-			sh.shape = cs as Shape3D
-			body.add_child(sh)
-		body.mass = clampf(_mass_of(hn, {}), 0.3, 30.0)
-		body.angular_damp = 0.4
+## En upphängd del gungar i en led eller blir en fri kropp direkt. Fästet stannar kvar.
+func _hang_body(ent_node: Node3D, hn: Node3D, hang: Dictionary, pinned: bool) -> DebrisBody:
+	var staged := bool(hang.get("shot_release", false))
+	if staged and _static_pending.has(ent_node.get_instance_id()):
+		_static_for(ent_node, true) # avsluta det gamla jobbet innan den flyttbara delen tas ut
+	var ready: Array = hn.get_meta("ws_hang_shapes", [])
+	if ready.is_empty():
+		ready = _hang_shapes(hn, hang)
+	if ready.is_empty():
+		return null
+	var e: Dictionary = ent_node.get_meta("entity", {})
+	var body := _new_body({"entity": String(e.get("id", "")), "kind": String(e.get("kind", "")), "variant": int(e.get("variant", 0)), "depth": 0})
+	var hx := hn.global_transform
+	add_child(body)
+	body.global_transform = Transform3D(hx.basis.orthonormalized(), hx.origin)
+	body.set_meta("entity", e)
+	hn.reparent(body, true)
+	for cs: Shape3D in ready:
+		var sh := CollisionShape3D.new()
+		sh.shape = cs
+		body.add_child(sh)
+	body.mass = clampf(_mass_of(hn, hang), 0.3, 30.0)
+	body.angular_damp = 0.4
+	if pinned:
 		var anchor := StaticBody3D.new()
 		add_child(anchor)
 		anchor.global_position = hx.origin
@@ -2109,10 +2125,47 @@ func _hang_hit(ent_node: Node3D, hang: Dictionary, at: Vector3, j: Vector3) -> v
 		joint.global_position = hx.origin
 		joint.node_a = joint.get_path_to(anchor)
 		joint.node_b = joint.get_path_to(body)
-		_hang[id] = {"body": body, "joint": joint, "anchor": anchor, "hits": 0, "strength": int(hang.get("strength", 2)),
-			"torn": hang.get("torn", [])}
+		body.info["joint"] = {"node": joint, "anchor": anchor, "hits": 0, "config": hang}
+	if staged:
+		body.continuous_cd = true
+		_refresh_static(ent_node)
+	else:
 		_drop_static(ent_node)
-	_hang_count(_hang[id] as Dictionary, int(hang.get("strength", 2)), at, j)
+	return body
+
+
+## Räknar separata skott i den rörliga delen. Stora delar kan också lossna vid ett fäste.
+func _staged_hang_hit(ent_node: Node3D, mi: MeshInstance3D, hang: Dictionary, at: Vector3, j: Vector3, shot: int) -> bool:
+	var hn := ent_node.get_node_or_null(String(hang.get("node", "Hang"))) as Node3D
+	if hn == null or not hn.is_ancestor_of(mi):
+		return false
+	var body := _body_of(hn)
+	if body != null and not body.info.has("joint"):
+		body.sleeping = false
+		body.freeze = false
+		body.apply_impulse(j, at - body.global_position)
+		return false
+	var shots: Array = hn.get_meta("ws_hang_shots", [])
+	if shot in shots:
+		return false
+	shots.append(shot)
+	hn.set_meta("ws_hang_shots", shots)
+	var release := shots.size() >= int(hang.get("strength", 2))
+	if body == null and (release or bool(hang.get("swing", true))):
+		body = _hang_body(ent_node, hn, hang, not release)
+		if body == null:
+			shots.pop_back()
+			return false
+	if body == null:
+		return false
+	var first_torn: Array = hang.get("first_torn", [])
+	if shots.size() == 1:
+		_tear_off(ent_node, first_torn)
+	if release:
+		_release_hang(body, hang, at)
+	body.sleeping = false
+	body.apply_impulse(j * float(hang.get("kick", 1.5)), at - body.global_position)
+	return release or (shots.size() == 1 and not first_torn.is_empty())
 
 
 ## Ytorna (hang.torn, t.ex. sladden) försvinner när det som hängde lossnar: de slets av och blev kvar.
@@ -2136,24 +2189,28 @@ func _tear_off(b: Node, names: Array) -> void:
 
 
 var _shot_no := 0
-func _hang_count(h: Dictionary, strength: int, at: Vector3, j: Vector3) -> void:
-	# ett skott räknas en gång, även när kulan går genom både globen och glödlampan
-	if int(h.get("shot", -1)) != _shot_no:
+func _hang_count(body: DebrisBody, at: Vector3, j: Vector3, shot: int) -> void:
+	var h: Dictionary = body.info["joint"]
+	if int(h.get("shot", -1)) != shot:
 		h["hits"] = int(h["hits"]) + 1
-		h["shot"] = _shot_no
-	var b: DebrisBody = h["body"]
-	if not is_instance_valid(b):
-		return
-	b.sleeping = false
-	b.freeze = false
-	if int(h["hits"]) >= strength and is_instance_valid(h["joint"]):
-		(h["joint"] as Node).queue_free()
+		h["shot"] = shot
+	body.sleeping = false
+	body.freeze = false
+	var hang: Dictionary = h["config"]
+	if int(h["hits"]) >= int(hang.get("strength", 2)):
+		_release_hang(body, hang, at)
+	body.apply_impulse(j * 1.5, at - body.global_position)
+
+
+func _release_hang(body: DebrisBody, hang: Dictionary, at: Vector3) -> void:
+	if body.info.has("joint"):
+		var h: Dictionary = body.info["joint"]
+		(h["node"] as Node).queue_free()
 		(h["anchor"] as Node).queue_free()
-		b.info.erase("joint")
-		_lights_off(b) # sladden slits av: en nedfallen taklampa lyser inte
-		_tear_off(b, h.get("torn", []) as Array)
-		_play("knock", at, -12.0, 0.05)
-	b.apply_impulse(j * 1.5, at - b.global_position)
+		body.info.erase("joint")
+	_lights_off(body) # sladden slits av: en nedfallen taklampa lyser inte
+	_tear_off(body, hang.get("torn", []) as Array)
+	_play("knock", at, -12.0, 0.05)
 
 
 ## Något slog i något: går det sönder?
@@ -2691,11 +2748,13 @@ func _finish_static(job: Dictionary) -> void:
 			# hörnet utan ben sviktar: bordet välter dit, det som stod på det följer med
 			_kick_later.append([b, Vector3.DOWN * b.mass * 0.9 + (pa["j"] as Vector3), pa["at"], 2])
 	# hängande del (tavla, taklampa): formen i upphängningens ram görs också nu (komponenterna finns nu)
-	for hname: String in ["Hang", "Pendant"]:
+	var hang: Dictionary = break_of(n.get_meta("entity", {})).get("hang", {})
+	var names := ["Hang", "Pendant"] if hang.is_empty() else [String(hang.get("node", "Hang"))]
+	for hname: String in names:
 		var hn := n.get_node_or_null(hname) as Node3D
 		if hn != null and not hn.has_meta("ws_hang_shapes"):
-			hn.set_meta("ws_hang_shapes", _local_shapes(hn, 8))
-			_mass_of(hn, {})
+			hn.set_meta("ws_hang_shapes", _hang_shapes(hn, hang))
+			_mass_of(hn, hang)
 
 
 func _drop_static(n: Node) -> void:
