@@ -79,6 +79,7 @@ func _run() -> void:
 	if ":" in role:
 		kp = {"role": role.get_slice(":", 0), "outfit_mesh": role.get_slice(":", 1)}
 	var rig: Node3D = kind.call("node", {"id": "motion/%s" % role}, kp, style, null)
+	rig.set("lod", false) # mätningen vill ha varje bildruta, hur långt bort kameran än står
 	w3.add_child(rig)
 	var cam := Camera3D.new()
 	cam.fov = 45

@@ -1052,13 +1052,58 @@ func _sp(key: String, x: float, to: float, w: float, dt: float, lo: float = 0.0,
 	return nx
 
 
+## Detaljnivå (1/1: 19 riggar kostade 8-11 ms per bildruta även långt bort och utanför bilden, i helikoptern):
+## utanför bilden räknas posen var 6:e bildruta, i bild 14-30 m bort varannan och längre bort var 3:e, med den
+## samlade tiden (fjädrarna är exakta, så ett större tidssteg ger samma rörelse). Nära och i bild: varje
+## bildruta. Ragdollen och döden räknas alltid varje bildruta. lod = false stänger av det (mätverktygen).
+var lod := true
+var _lod_dt := 0.0
+var _lod_k := -1
+static var _fr_frame := -1
+static var _fr_planes: Array[Plane] = []
+static var _fr_cam := Vector3.INF
+
+
+func _lod_every() -> int:
+	if not is_inside_tree():
+		return 1
+	var f := Engine.get_process_frames()
+	if f != _fr_frame:
+		_fr_frame = f
+		var cam := get_viewport().get_camera_3d()
+		_fr_planes = cam.get_frustum() if cam != null else ([] as Array[Plane])
+		_fr_cam = cam.global_position if cam != null else Vector3.INF
+	if _fr_cam == Vector3.INF:
+		return 1
+	var c := global_position + Vector3(0, 0.9, 0)
+	var d := _fr_cam.distance_to(c)
+	if d < 4.0:
+		return 1
+	for pl: Plane in _fr_planes:
+		if pl.distance_to(c) > 1.3:
+			return 6 # utanför bilden (med marginal för armar och ben)
+	if d < 14.0:
+		return 1
+	return 2 if d < 30.0 else 3
+
+
 func _process(delta: float) -> void:
 	if _dead >= 0.0:
+		_lod_dt = 0.0
 		if not _rag.is_empty():
 			_rag_step(delta)
 		else:
 			_die_step(delta)
 		return
+	if lod:
+		_lod_dt += delta
+		if _lod_k < 0:
+			_lod_k = absi(get_instance_id()) % 6 # riggarna räknas inte alla på samma bildruta
+		var every := _lod_every()
+		if every > 1 and (Engine.get_process_frames() + _lod_k) % every != 0:
+			return
+		delta = minf(_lod_dt, 0.25)
+		_lod_dt = 0.0
 	if is_inside_tree():
 		var gp := global_position
 		if _lastp != Vector3.INF and delta > 0.0:
