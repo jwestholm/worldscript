@@ -67,6 +67,8 @@ def main():
     t0 = time.time()
     seen = {}       # zombie-id -> när den syntes första gången
     shots_at = {}   # zombie-id -> antal skott mot den
+    misses = {}     # zombie-id -> [missar i rad, senaste] (1/1: i köksstormen sköt den om och om igen på en i
+    last_target = ""  # bildkanten som den missade, och blev biten av dem som kom in)
     last_shot = 0.0
     regions = {}
     vs = (800, 600)
@@ -122,6 +124,12 @@ def main():
                         print(f"{now - t0:6.1f} skjuter igen")
                 if " BRIEF bana" in ln:
                     enter_at = now + float(os.environ.get("NR_PAUSE_S", "3"))  # pausen mellan banorna: "Enter" efter en stund (NR_PAUSE_S)
+                if last_target and " MISS " in ln:
+                    mm = misses.setdefault(last_target, [0, 0.0])
+                    mm[0] += 1
+                    mm[1] = now
+                elif last_target and " HIT zombie" in ln:
+                    misses.pop(last_target, None)
                 if " END " in ln or " VICTORY " in ln:
                     result = ln if " END " in ln or not result else result + " | " + ln.strip()
                     # NR_CHAIN=1: en vunnen bana går vidare till nästa (game_data.levels); vänta på nästa END.
@@ -174,6 +182,11 @@ def main():
             for rid, (x, y, w, h) in regions.items():
                 if now - seen.get(rid, now) < a.react:
                     continue
+                mm = misses.get(rid)
+                if mm and mm[0] >= 2 and now - mm[1] < 5.0:
+                    continue  # missat två gånger i rad: en annan först
+                if mm and now - mm[1] >= 5.0:
+                    misses.pop(rid, None)
                 k = shots_at.get(rid, 0)
                 part = a.aim if a.aim != "mix" else ("leg" if k == 0 else "head")
                 fy = {"head": 0.07, "body": 0.38, "leg": 0.8}.get(part, 0.4)
@@ -183,6 +196,7 @@ def main():
                 send("SHOT 0 0.05")
                 send(f"HIT {sx:.0f} {sy:.0f} {vs[0]} {vs[1]} speltest 0")
                 shots_at[rid] = k + 1
+                last_target = rid
                 last_shot = now
                 print(f"{now - t0:6.1f} skott {part} mot {rid} ({sx:.0f},{sy:.0f})")
                 break
