@@ -1224,7 +1224,7 @@ func _test_nattronden_events() -> void:
 		var fr: Array = cl.get("frames", [])
 		if fr.size() < 5 or not (fr[0] as Dictionary).has("l_shin") or not (fr[0] as Dictionary).has("chest"):
 			bad.append(c)
-	_ok(bad.is_empty() and float(cj["clips"]["walk"]["speed"]) > 0.5, "zombiens rörelseklipp: gång, lopp, stå, klösa, huka, träffar (%s)" % ", ".join(bad))
+	_ok(bad.is_empty() and float(cj["clips"]["walk"]["speed_leg"]) > 0.5, "zombiens rörelseklipp: gång, lopp, stå, klösa, huka, träffar (%s)" % ", ".join(bad))
 
 
 func _test_zombie_body() -> void:

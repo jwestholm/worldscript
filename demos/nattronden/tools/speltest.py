@@ -29,6 +29,7 @@ def main():
     ap.add_argument("--freeze", type=float, default=0.0, help="skjutbanans frysning vid varje skott (s); 0 = av (skärmprov)")
     ap.add_argument("--frames", default="")
     ap.add_argument("--frame-s", default="1.0")
+    ap.add_argument("--frame-from", default="", help="bildrutorna först från spelets klocka (s)")
     ap.add_argument("--window", default="60,60,800,600")
     ap.add_argument("--headless", action="store_true", help="utan fönster (bara loggen; när någon spelar på skärmen)")
     ap.add_argument("--sound", action="store_true", help="med ljud och hörbara skott (en visning, som en film); annars tyst")
@@ -40,7 +41,7 @@ def main():
     cmd = ["godot4"] + (["--headless"] if a.headless else []) + ([] if a.sound else ["--audio-driver", "Dummy"]) + ["--path", ROOT] + (["--print-fps"] if os.environ.get("NR_FPS") else []) + ["--", "--demo", a.demo, "--window", a.window,
            "--no-start-menu", "--stdin-shots", "--game-log"] + (["--break-log"] if os.environ.get("NR_BRK") else []) + (["--audio-log"] if os.environ.get("NR_AUDIO") else [])
     if a.frames:
-        cmd += ["--frames", a.frames, a.frame_s]
+        cmd += ["--frames", a.frames, a.frame_s] + ([a.frame_from] if a.frame_from else [])
     if a.colorsafe:
         cmd += ["--colorsafe", a.colorsafe]
     if a.from_step:
@@ -179,14 +180,15 @@ def main():
         elif a.lean_hold is not None:
             send(f"LEAN {a.lean_hold:.2f}")
         if a.aim != "none" and regions and now - last_shot >= a.gap and not hold_fire:
-            for rid, (x, y, w, h) in regions.items():
-                if now - seen.get(rid, now) < a.react:
-                    continue
+            ready = [rid for rid in regions if now - seen.get(rid, now) >= a.react]
+            for rid in ready:
                 mm = misses.get(rid)
-                if mm and mm[0] >= 2 and now - mm[1] < 5.0:
-                    continue  # missat två gånger i rad: en annan först
                 if mm and now - mm[1] >= 5.0:
                     misses.pop(rid, None)
+            # missat två gånger i rad: en annan först, om det finns någon (annars skjuter den vidare på den)
+            fresh = [rid for rid in ready if not (misses.get(rid) and misses[rid][0] >= 2)]
+            for rid in (fresh or ready):
+                x, y, w, h = regions[rid]
                 k = shots_at.get(rid, 0)
                 part = a.aim if a.aim != "mix" else ("leg" if k == 0 else "head")
                 fy = {"head": 0.07, "body": 0.38, "leg": 0.8}.get(part, 0.4)

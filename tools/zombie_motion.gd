@@ -8,7 +8,9 @@ extends SceneTree
 ##   idle | shamble | crawl | lie | crouch | grab | feed (set_anim), rage <0-1>, roar, stagger, turn <grader> <s>,
 ##   look on | look off (blicken mot en kamera som går förbi), pass (kameran går förbi bakom den),
 ##   die [back|front] (skjuten: ragdollen; lägg en idle efter så syns fallet)
-## Standardföljden prövar det spelet gör.
+## Standardföljden prövar det spelet gör. Per steg: "fot" = den lägre fotens fart längs golvet (median/p90) och
+## rotens; i loppet är båda fötterna ofta i luften: miljövariabeln ZM_FEET=1 skriver fotlederna bild för bild
+## ("FEET t steg rot_z l_y l_z r_y r_z l_x r_x") för en noggrannare koll av när foten står i marken.
 ## Fast bildtakt (--fixed-fps 60): delta är alltid 1/60 s, så två körningar ger samma siffror.
 
 const Style = preload("res://engine/presentation/style.gd")
@@ -171,7 +173,11 @@ func _run() -> void:
 		for n: String in JOINTS:
 			if jd.has(n):
 				rel[n] = inv * (jd[n] as Node3D).global_position
-		rows.append([t, si, rig.global_position, rel])
+		rows.append([t, si, rig.global_position, rel, rig.global_transform])
+		if OS.has_environment("ZM_FEET") and jd.has("l_ankle"):
+			var la: Vector3 = (jd["l_ankle"] as Node3D).global_position
+			var ra: Vector3 = (jd["r_ankle"] as Node3D).global_position
+			print("FEET %.4f %d %.4f %.4f %.4f %.4f %.4f %.4f %.4f" % [t, si, rig.global_position.z, la.y, la.z, ra.y, ra.z, la.x, ra.x])
 		if jd.has("pelvis"):
 			var pg: Vector3 = (jd["pelvis"] as Node3D).global_position
 			focus = Vector3(pg.x, clampf(pg.y, 0.45, 0.9), pg.z)
@@ -204,6 +210,21 @@ func _run() -> void:
 				if a > KNYCK:
 					knyck += 1
 			line += "  %s %.0f/%.0f%s" % [n.replace("_", ""), acc[int(acc.size() * 0.95)], acc[-1], ("!%d" % knyck) if knyck > 0 else ""]
+		# fötterna: den lägre fotens fart längs golvet (glider den, eller står den där den satts ned?), och roten
+		var sk: Array = []
+		var rv: Array = []
+		for i: int in range(12, rows.size()):
+			if int(rows[i][1]) != s_i or int(rows[i - 1][1]) != s_i or not (rows[i][3] as Dictionary).has("l_ankle"):
+				continue
+			var low := "l_ankle" if ((rows[i][3] as Dictionary)["l_ankle"] as Vector3).y < ((rows[i][3] as Dictionary)["r_ankle"] as Vector3).y else "r_ankle"
+			var w1: Vector3 = (rows[i][4] as Transform3D) * ((rows[i][3] as Dictionary)[low] as Vector3)
+			var w0: Vector3 = (rows[i - 1][4] as Transform3D) * ((rows[i - 1][3] as Dictionary)[low] as Vector3)
+			sk.append(Vector2(w1.x - w0.x, w1.z - w0.z).length() / dt)
+			rv.append(Vector2((rows[i][2] as Vector3).x - (rows[i - 1][2] as Vector3).x, (rows[i][2] as Vector3).z - (rows[i - 1][2] as Vector3).z).length() / dt)
+		if sk.size() > 4:
+			sk.sort()
+			rv.sort()
+			line += "  fot %.2f/%.2f m/s (rot %.2f)" % [sk[sk.size() / 2], sk[int(sk.size() * 0.9)], rv[rv.size() / 2]]
 		if any:
 			f.store_line(line)
 	worst.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]))

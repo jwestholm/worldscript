@@ -57,7 +57,7 @@ CLIPS = {
 
 
 # andelen av gångcykeln en fot står i marken (gång ~0,6, lopp ~0,35)
-DUTY = {"walk": 0.62, "run": 0.34, "jog": 0.4}
+LOCO = {"walk", "run", "jog"} # klipp som går framåt (får en fart över marken)
 
 
 def load_glb(path):
@@ -224,7 +224,7 @@ def rot3(m):
     return r
 
 
-def bake(src, clip, loop, duty):
+def bake(src, clip, loop, loco):
     rest = src.rest_globals()
     R0, hp = char_frame(src, rest)
     ch, dur, n = src.sample(clip, FPS)
@@ -255,12 +255,24 @@ def bake(src, clip, loop, duty):
         p[:, 2] -= p[:, 2].mean()
         for fr, q in zip(frames, p):
             fr["p"] = list(q)
-    # fart över marken (bålhöjder per sekund): foten som står i marken glider bakåt med kroppens fart
-    # foten går bakåt (relativt bålen) stegets längd L medan den står i marken, en andel duty av cykeln: v = L / (duty T)
+    # fart över marken: foten som står i marken glider bakåt med kroppens fart. Den farten mäts där foten står (inom
+    # 3 % av bålhöjden från sin lägsta punkt, två bilder i rad), medianen av båda fötterna, i benlängder (lår och
+    # smalben) per sekund: stegen är benens vinklar, och riggen har andra mått (dess bålhöjd räknas till golvet,
+    # källans till fotleden). (1/1: förut stegets hela längd delat med en uppskattad andel av cykeln i marken, i
+    # bålhöjder: loppet spelades för fort för farten och fötterna gled bakåt i rusningen)
     speed = 0.0
-    if loop and duty > 0.0 and len(frames) > 2:
-        L = np.mean([np.ptp([pp[side][2] for pp in pts]) for side in (0, 1)])
-        speed = float(L / (duty * dur)) / hp
+    if loop and loco and len(frames) > 2:
+        vs = []
+        for side in (0, 1):
+            y = np.array([pp[side][1] for pp in pts])
+            z = np.array([pp[side][2] for pp in pts])
+            on = y <= y.min() + 0.03 * hp
+            dz = -(np.roll(z, -1) - z) * FPS # (slingan: sista bilden följs av den första)
+            vs.extend(dz[on & np.roll(on, -1)])
+        leg = float(np.linalg.norm(rest[src.idx["l_calf"]][:3, 3] - rest[src.idx["l_thigh"]][:3, 3])
+                    + np.linalg.norm(rest[src.idx["l_foot"]][:3, 3] - rest[src.idx["l_calf"]][:3, 3]))
+        if vs:
+            speed = float(np.median(vs)) / leg
     rnd = lambda v: [round(float(x), 4) for x in v]
     # källans vila (händernas och fötternas riktning när riggen inte har någon egen led att mäta mot)
     rest_d = {}
@@ -268,7 +280,7 @@ def bake(src, clip, loop, duty):
         a, b = SEGS[sg]
         v = R0 @ (rest[src.idx[b]][:3, 3] - rest[src.idx[a]][:3, 3])
         rest_d[sg] = rnd(v / max(np.linalg.norm(v), 1e-9))
-    return {"dur": round(dur, 4), "loop": loop, "speed": round(speed, 4), "rest": rest_d,
+    return {"dur": round(dur, 4), "loop": loop, "speed_leg": round(speed, 4), "rest": rest_d,
             "frames": [{k: rnd(v) for k, v in fr.items()} for fr in frames]}
 
 
@@ -279,9 +291,9 @@ def main():
     out = {"source": "Quaternius Universal Animation Library 1+2 (CC0 1.0), tools/bake_ual.py", "fps": FPS,
            "segments": list(SEGS), "rotations": ROTS, "clips": {}}
     for name, (s, clip, loop) in CLIPS.items():
-        out["clips"][name] = bake(srcs[s], clip, loop, DUTY.get(name, 0.0))
+        out["clips"][name] = bake(srcs[s], clip, loop, name in LOCO)
         c = out["clips"][name]
-        print(f"{name}: {clip} {c['dur']:.2f} s, {len(c['frames'])} bilder, fart {c['speed']:.2f} bålhöjder/s")
+        print(f"{name}: {clip} {c['dur']:.2f} s, {len(c['frames'])} bilder, fart {c['speed_leg']:.2f} benlängder/s")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as f:
         json.dump(out, f, separators=(",", ":"))

@@ -345,6 +345,9 @@ func _lying_pose(back: bool) -> Dictionary:
 	return out
 
 
+var _vsm := 0.0 # farten som styr takt och steglängd (fjädrad)
+
+
 static func _data() -> Dictionary:
 	if _clipdata.is_empty():
 		var f := FileAccess.open("res://content/kinds/zombie/anim/clips.json", FileAccess.READ)
@@ -361,8 +364,35 @@ static func _data() -> Dictionary:
 							o[k] = _q(a) if a.size() == 4 else _v3(a)
 						typed.append(o)
 					(c_v as Dictionary)["frames"] = typed
+					# benens medelriktning över cykeln (gång och lopp): kortare steg dras mot den
+					if float((c_v as Dictionary).get("speed_leg", 0.0)) > 0.0 and not typed.is_empty():
+						var nt := {}
+						for k: String in ["l_thigh", "l_shin", "l_foot", "r_thigh", "r_shin", "r_foot"]:
+							var sm := Vector3.ZERO
+							for o: Dictionary in typed:
+								sm += o[k] as Vector3
+							nt[k] = sm.normalized()
+						(c_v as Dictionary)["neutral"] = nt
 				_clipdata = d
 	return _clipdata
+
+
+## Kortare steg (s < 1): benen dras mot sin medelriktning, och bäckenet följer så att den lägsta foten står kvar
+## lika högt (rakare ben når längre ned: annars gick fötterna genom golvet).
+func _stride(pose: Dictionary, c: Dictionary, s: float, hp: float) -> void:
+	var nt: Dictionary = c.get("neutral", {})
+	if nt.is_empty():
+		return
+	var lt := (_rest["l_knee"] as Transform3D).origin.length()
+	var ls := (_rest["l_ankle"] as Transform3D).origin.length()
+	var low0 := minf((pose["l_thigh"] as Vector3).y * lt + (pose["l_shin"] as Vector3).y * ls,
+		(pose["r_thigh"] as Vector3).y * lt + (pose["r_shin"] as Vector3).y * ls)
+	for k: String in nt:
+		pose[k] = (nt[k] as Vector3).slerp(pose[k] as Vector3, s)
+	var low1 := minf((pose["l_thigh"] as Vector3).y * lt + (pose["l_shin"] as Vector3).y * ls,
+		(pose["r_thigh"] as Vector3).y * lt + (pose["r_shin"] as Vector3).y * ls)
+	var p: Vector3 = pose["p"]
+	pose["p"] = Vector3(p.x, p.y + (low0 - low1) / hp, p.z)
 
 
 ## Ett klipps pose vid tiden tt (s): bildrutorna blandas kubiskt (1/1: rakt mellan två bildrutor bytte lederna
@@ -503,17 +533,28 @@ func _clip_pose(delta: float, cw: float) -> void:
 		_cw[nm] = _sp("cw:" + nm, float(_cw.get(nm, 0.0)), float(want.get(nm, 0.0)), cwk, delta)
 	var cd: Dictionary = _data()["clips"]
 	# gång och lopp i samma fas, takten efter farten (spelets set_anim ger farten x 1,6)
-	var v := speed / 1.6
-	var ph := _sway # bålhöjd ~ 0,95 m
+	# fjädrad: spelet sätter farten på en bild (till noll när den snubblar): stegen kortas inte på en bild
+	_vsm = _sp("vsm", _vsm, speed / 1.6, 8.0, delta, 0.0, 20.0)
+	var v := _vsm
+	var ph := _sway
+	# benens längd (lår och smalben): klippens fart är i källans benlängder per sekund (1/1: i bålhöjder, men riggens
+	# bålhöjd räknas till golvet och källans till fotleden: loppet spelades för fort och fötterna gled bakåt)
+	var leg := maxf(0.3, (_rest["l_knee"] as Transform3D).origin.length() + (_rest["l_ankle"] as Transform3D).origin.length())
 	var hp := maxf(0.5, (_rest["pelvis"] as Transform3D).origin.y)
 	var rate := 0.0
 	var wsum := 0.0
+	# långsammare än klippet: kortare steg och lägre takt, lika mycket av båda (1/1: bara takten: rusningen i 2,4 m/s
+	# blev ett steg i sekunden, i slow motion; och stilla trampade den på stället)
+	var sc := {}
 	for nm: String in ["walk", "jog"]:
 		var wv := float(_cw.get(nm, 0.0))
 		if wv > 0.001:
 			var c: Dictionary = cd[nm]
-			var natural := float(c["speed"]) * hp # m/s när klippet spelas i sin takt
-			rate += wv * clampf(v / maxf(natural, 0.05), 0.35, 2.2) / float(c["dur"])
+			var natural := float(c.get("speed_leg", 1.0)) * leg # m/s när klippet spelas i sin takt
+			var r := v / maxf(natural, 0.05)
+			var rt := clampf(r if r >= 1.0 else sqrt(r), 0.3, 2.2)
+			sc[nm] = clampf(r / rt, 0.0, 1.0)
+			rate += wv * rt / float(c["dur"])
 			wsum += wv
 	if wsum > 0.001:
 		_cphase = fposmod(_cphase + delta * rate / wsum * minf(wsum, 1.0) + delta * (1.0 - minf(wsum, 1.0)) * 0.0, 1.0)
@@ -531,6 +572,8 @@ func _clip_pose(delta: float, cw: float) -> void:
 			_ct[nm] = float(_ct.get(nm, fposmod(ph * 3.1, float(c["dur"])))) + delta
 			tt = float(_ct[nm])
 		var cp := _clip_at(nm, tt)
+		if sc.has(nm) and float(sc[nm]) < 0.999:
+			_stride(cp, c, float(sc[nm]), hp)
 		pose = cp if acc <= 0.0 else _mix(pose, cp, wv / (acc + wv))
 		acc += wv
 	if pose.is_empty():

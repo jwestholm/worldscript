@@ -2186,8 +2186,8 @@ func _update_hud() -> void:
 var _frames_t := -1.0
 var _frames_n := 0
 
-## --frames <katalog> <intervall_s>: spara bildrutor under en vanlig körning (för att granska förlopp i efterhand).
-## Namnet bär turens tid: f_0012_t065.4.png.
+## --frames <katalog> <intervall_s> [från_s]: spara bildrutor under en vanlig körning (för att granska förlopp i
+## efterhand), valfritt först från tiden från_s. Namnet bär turens tid: f_0012_t065.4.png.
 func _frames_step(delta: float) -> void:
 	var ua := OS.get_cmdline_user_args()
 	var fi := ua.find("--frames")
@@ -2201,11 +2201,13 @@ func _frames_step(delta: float) -> void:
 	if _frames_t > 0.0:
 		return
 	_frames_t = float(ua[fi + 2])
-	var img := get_viewport().get_texture().get_image()
 	# utan tur: spelets klocka (demo.game:s _clock) om den finns, så att bilderna går att para ihop med spelets logg
 	var ft := tour_t
 	if ft == 0.0 and game != null and game.get("_clock") != null:
 		ft = float(game.get("_clock"))
+	if fi + 3 < ua.size() and ua[fi + 3].is_valid_float() and ft < float(ua[fi + 3]):
+		return
+	var img := get_viewport().get_texture().get_image()
 	img.save_png(ua[fi + 1].path_join("f_%04d_t%05.1f.png" % [_frames_n, ft]))
 	_frames_n += 1
 
