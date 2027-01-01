@@ -1060,6 +1060,7 @@ var lod := true
 var _lod_dt := 0.0
 var _lod_k := -1
 static var _fr_frame := -1
+static var _fr_vp := 0
 static var _fr_planes: Array[Plane] = []
 static var _fr_cam := Vector3.INF
 
@@ -1067,10 +1068,14 @@ static var _fr_cam := Vector3.INF
 func _lod_every() -> int:
 	if not is_inside_tree():
 		return 1
+	if not _ovl.is_empty() or _hitk > 0.02:
+		return 1 # träffreaktionen (codex 1/1: fick annars hela det sparade tidssteget och började förbi toppen)
 	var f := Engine.get_process_frames()
-	if f != _fr_frame:
+	var vp := get_viewport()
+	if f != _fr_frame or vp.get_instance_id() != _fr_vp:
 		_fr_frame = f
-		var cam := get_viewport().get_camera_3d()
+		_fr_vp = vp.get_instance_id()
+		var cam := vp.get_camera_3d()
 		_fr_planes = cam.get_frustum() if cam != null else ([] as Array[Plane])
 		_fr_cam = cam.global_position if cam != null else Vector3.INF
 	if _fr_cam == Vector3.INF:
@@ -1095,15 +1100,8 @@ func _process(delta: float) -> void:
 		else:
 			_die_step(delta)
 		return
-	if lod:
-		_lod_dt += delta
-		if _lod_k < 0:
-			_lod_k = absi(get_instance_id()) % 6 # riggarna räknas inte alla på samma bildruta
-		var every := _lod_every()
-		if every > 1 and (Engine.get_process_frames() + _lod_k) % every != 0:
-			return
-		delta = minf(_lod_dt, 0.25)
-		_lod_dt = 0.0
+	# rotens fart och vridning mäts varje bildruta (codex 1/1: med detaljnivån blev steget mellan två mätningar
+	# ibland över 0,5 m och räknades som ett hopp; ragdollen fick då ingen fart)
 	if is_inside_tree():
 		var gp := global_position
 		if _lastp != Vector3.INF and delta > 0.0:
@@ -1115,6 +1113,15 @@ func _process(delta: float) -> void:
 			_yaw_rate = 0.0 if absf(dy) > 0.6 else lerpf(_yaw_rate, clampf(dy / delta, -5.0, 5.0), 0.15)
 		_lastp = gp
 		_lasty = global_rotation.y
+	if lod:
+		_lod_dt += delta
+		if _lod_k < 0:
+			_lod_k = absi(get_instance_id()) % 6 # riggarna räknas inte alla på samma bildruta
+		var every := _lod_every()
+		if every > 1 and (Engine.get_process_frames() + _lod_k) % every != 0:
+			return
+		delta = minf(_lod_dt, 0.25)
+		_lod_dt = 0.0
 	# blicken sköts här (mjukt), inte i jägarens rigg (den slog om på en bild när spelaren kom bakom eller när
 	# spelet slog på blicken)
 	var lt: Variant = look_target

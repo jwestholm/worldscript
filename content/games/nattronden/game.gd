@@ -3386,7 +3386,7 @@ func _go(s: Dictionary, delta: float, first: bool) -> bool:
 				var lk0: Array = s["look"]
 				var lw := (Vector2(float(lk0[0]), float(lk0[1])) - _sp).normalized()
 				var f := smoothstep(LOOK_LEAD_M, 0.2, rem)
-				face = face.slerp(lw, f) if face.dot(lw) > -0.95 else (face if f < 0.5 else lw)
+				face = face.rotated(face.angle_to(lw) * f) # (codex 1/1: inget hopp i målet när look ligger bakåt)
 			_dir = _turn_smooth(_dir, face, delta)
 			_open_doors(_sp, to.normalized(), delta, 0.45, 6)
 	_bob += delta * mps * 1.9
@@ -5520,8 +5520,9 @@ func _hatch_open_step(s: Dictionary, first: bool) -> void:
 		var world_root: Node = main.get("world_root") if main != null else null
 		if world_root != null:
 			for n: Node in world_root.find_children("*", "Node3D", true, false):
-				var e: Variant = n.get_meta("entity", null)
-				if e is Dictionary and (n as Node3D).get_node_or_null("Hinge") != null:
+				if not n.has_meta("entity") or (n as Node3D).get_node_or_null("Hinge") == null:
+					continue # (codex 1/1: get_meta med null som standard loggar ett fel för varje nod utan)
+				if n.get_meta("entity") is Dictionary:
 					var p3 := (n as Node3D).global_position
 					var d := Vector2(p3.x, p3.z).distance_to(at)
 					if d < bd:
