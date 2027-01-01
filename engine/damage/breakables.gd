@@ -77,6 +77,8 @@ var _was_ready := false
 var _warmed := {}
 var _md := {}             # mesh instance_id -> {arrays, fmts, names, ends} (läst en gång)
 var _jobs: Array = []     # uppdelningar som räknas i bakgrunden
+var _task_ids := {}       # jobbets jid -> WorkerThreadPool-uppgiften (hålls utanför jobbet, se _start_job)
+var _job_seq := 0
 var _pending := {}        # komponenter som håller på att delas
 var _spawn_q: Array = []  # bitar som väntar på att läggas ut
 
@@ -1334,8 +1336,7 @@ func _fracture(mi: MeshInstance3D, si: int, ci: int, m: Dictionary, mat_id: Stri
 		"framed": _surface_count_live(mi) > 1 or comps.size() > 1, "wall_glass": _is_wall_glass(mi),
 		"snap": _lying(mi, F.bounds(comp))}
 	# uppdelningen räknas i en bakgrundstråd; delen syns tills bitarna är klara
-	job["task"] = WorkerThreadPool.add_task(_compute_pieces.bind(job), false, "fracture")
-	_jobs.append(job)
+	_start_job(job, _compute_pieces, "fracture")
 
 
 ## (tråd) Räknar fram bitarna. Rör inga noder.
@@ -1410,8 +1411,34 @@ static func _compute_pieces(job: Dictionary) -> void:
 	# kollisionspunkter räknas här också (inte i huvudtråden)
 	for p: Dictionary in pieces:
 		p["hull"] = F.hull_points(p, 16)
-	job["pieces"] = pieces
-	job["pane"] = pane
+	(job["out"] as Dictionary)["pieces"] = pieces
+	(job["out"] as Dictionary)["pane"] = pane
+
+
+## Startar ett bakgrundsjobb. Tråden läser bara jobbet och skriver sina resultat i job["out"]; huvudtråden skriver
+## inget i jobbet medan tråden går (1/1: uppgiftens id skrevs in efter starten, och tråden skrev sina resultat i
+## samma Dictionary som huvudtråden läste varje bildruta; ibland saknades nycklar i tråden eller blev Nil).
+func _start_job(job: Dictionary, fn: Callable, label: String) -> void:
+	_job_seq += 1
+	job["jid"] = _job_seq
+	job["out"] = {}
+	_task_ids[_job_seq] = WorkerThreadPool.add_task(fn.bind(job), false, label)
+	_jobs.append(job)
+
+
+## Är jobbet klart (eller vänta in det): då läggs trådens resultat i jobbet. true = klart.
+func _job_done(job: Dictionary, wait: bool) -> bool:
+	var jid := int(job.get("jid", -1))
+	if _task_ids.has(jid):
+		var tid: int = _task_ids[jid]
+		if not wait and not WorkerThreadPool.is_task_completed(tid):
+			return false
+		WorkerThreadPool.wait_for_task_completion(tid)
+		_task_ids.erase(jid)
+	if job.has("out"):
+		job.merge(job["out"] as Dictionary, true)
+		job.erase("out")
+	return true
 
 
 func _jobs_tick() -> void:
@@ -1422,8 +1449,7 @@ func _jobs_tick() -> void:
 		if job.get("type", "") == "static" and Time.get_ticks_usec() - t_tick > 3000:
 			i += 1 # färdiga kolliderare läggs ut några per bildruta
 			continue
-		if WorkerThreadPool.is_task_completed(int(job["task"])):
-			WorkerThreadPool.wait_for_task_completion(int(job["task"]))
+		if _job_done(job, false):
 			_jobs.remove_at(i)
 			_pending.erase(job.get("pkey", ""))
 			if job.get("type", "") == "static":
@@ -1817,8 +1843,7 @@ func _remove_comps(mi: MeshInstance3D, which: Dictionary) -> void:
 	# träffytan byggs i bakgrunden; under tiden (några bildrutor) går skott rakt igenom föremålet
 	_tri[out.get_instance_id()] = null
 	var job := {"type": "tri", "mesh": out, "arrays": nd["arrays"]}
-	job["task"] = WorkerThreadPool.add_task(_compute_tri.bind(job), false, "trimesh")
-	_jobs.append(job)
+	_start_job(job, _compute_tri, "trimesh")
 	mi.mesh = out
 	_tri.erase(src.get_instance_id())
 	var er := _entity_root(mi)
@@ -1829,7 +1854,7 @@ func _remove_comps(mi: MeshInstance3D, which: Dictionary) -> void:
 static func _compute_tri(job: Dictionary) -> void:
 	var tm := TriangleMesh.new()
 	if tm.create_from_faces(F.faces(job["arrays"] as Array)):
-		job["tm"] = tm
+		(job["out"] as Dictionary)["tm"] = tm
 
 
 ## En instans i en MultiMesh blir en egen nod (så att den kan gå sönder ensam).
@@ -2262,8 +2287,7 @@ func _rebreak_now(body: DebrisBody, speed: float, at: Vector3) -> void:
 		"seed": Rng.hash32(body.get_instance_id() ^ (_n * 7919)), "m": m, "body": body, "speed": speed, "at": at,
 		"inner": _lin(m.get("inner", [0.8, 0.8, 0.8]) as Array)}
 	_n += 1
-	job["task"] = WorkerThreadPool.add_task(_compute_rebreak.bind(job), false, "rebreak")
-	_jobs.append(job)
+	_start_job(job, _compute_rebreak, "rebreak")
 
 
 static func _compute_rebreak(job: Dictionary) -> void:
@@ -2272,7 +2296,7 @@ static func _compute_rebreak(job: Dictionary) -> void:
 		{"mode": "solid", "inner": job["inner"]})
 	for q: Dictionary in parts:
 		q["hull"] = F.hull_points(q, 12)
-	job["pieces"] = parts
+	(job["out"] as Dictionary)["pieces"] = parts
 
 
 func _finish_rebreak(job: Dictionary) -> void:
@@ -2510,7 +2534,7 @@ func _static_for(n: Node3D, sync := false) -> void:
 			return
 		# ett skott alldeles intill: vänta in bakgrundsjobbet (sällsynt; kön är klar långt innan)
 		var pj: Dictionary = _static_pending[id]
-		WorkerThreadPool.wait_for_task_completion(int(pj["task"]))
+		_job_done(pj, true)
 		_jobs.erase(pj)
 		_finish_static(pj)
 		return
@@ -2531,17 +2555,22 @@ func _static_for(n: Node3D, sync := false) -> void:
 				live = (_live[lid] as Dictionary)[si]
 			elif _comp_cache.has(mk) and (_comp_cache[mk] as Dictionary).has(si):
 				live = (_comp_cache[mk] as Dictionary)[si]
+			if live is Array:
+				# tråden får egna (grunda) kopior: huvudtråden skriver "_box" i de delade när ett skott träffar, och
+				# en Dictionary som skrivs i medan tråden läser gav Nil (1/1)
+				live = (live as Array).map(func(c: Variant) -> Variant: return (c as Dictionary).duplicate() if c is Dictionary else c)
 			surf.append(live)
 		items.append({"mi": mi, "mk": mk, "xf": mi.global_transform, "arrays": d["arrays"], "surf": surf,
 			"need_tri": not _tri.has(mk), "mesh": mesh})
 	var job := {"type": "static", "node": n, "id": id, "items": items, "structural": structural, "max_n": 40}
 	if sync:
+		job["out"] = {}
 		_compute_static(job)
+		_job_done(job, true)
 		_finish_static(job)
 		return
-	job["task"] = WorkerThreadPool.add_task(_compute_static.bind(job), false, "static")
 	_static_pending[id] = job
-	_jobs.append(job)
+	_start_job(job, _compute_static, "static")
 
 
 static func _compute_static(job: Dictionary) -> void:
@@ -2604,8 +2633,8 @@ static func _compute_static(job: Dictionary) -> void:
 		for i: int in range(0, rest.size(), step):
 			thin.append(rest[i])
 		out.append(thin)
-	job["shapes"] = out
-	job["ms"] = [(Time.get_ticks_usec() - t_c) / 1000.0, t_tri / 1000.0, t_comp / 1000.0, hulls.size()]
+	(job["out"] as Dictionary)["shapes"] = out
+	(job["out"] as Dictionary)["ms"] = [(Time.get_ticks_usec() - t_c) / 1000.0, t_tri / 1000.0, t_comp / 1000.0, hulls.size()]
 
 
 func _finish_static(job: Dictionary) -> void:

@@ -164,6 +164,8 @@ def main():
             elif "SCRIPT ERROR" in ln or "ERROR:" in ln:
                 errors.append(ln)
                 print("   ", ln)
+            elif ln.strip().startswith("at: ") and errors:
+                print("      ", ln.strip())  # var felet sitter (Godots stackrad efter felet)
         # NR_SHOTS="t:x:y,...": skott mot en punkt i fönstret t s efter starten (pröva saker, inte zombier)
         while planned and now - t0 >= planned[0][0]:
             _t, px, py = planned.pop(0)
