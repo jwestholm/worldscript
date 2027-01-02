@@ -79,6 +79,12 @@ class WorldScriptGame:
                 self.cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
             print(f"[WORLDSCRIPT] worldscript.json ej läst: {exc!r}", flush=True)
+        # (2/1) skanningens bilder (referens, mätning, mörkerkarta) sparas för analys i efterhand: "illum_save_dir" i
+        # worldscript.json (tom = av); gäller bara om ingen annan redan satt SKJUTBANA_ILLUM_SAVE_DIR
+        sd = str(self.cfg.get("illum_save_dir", "") or "")
+        if sd and not os.environ.get("SKJUTBANA_ILLUM_SAVE_DIR"):
+            os.environ["SKJUTBANA_ILLUM_SAVE_DIR"] = os.path.join(sd, time.strftime("%Y%m%dT%H%M%S"))
+            print(f"[WORLDSCRIPT] skanningsbilderna sparas i {os.environ['SKJUTBANA_ILLUM_SAVE_DIR']}", flush=True)
         # en mening från skjutbanans röststyrning ("skapa spel ..." i menyn, bekräftad med ja; src/engine/voice_control.py):
         # tas ur miljön direkt så att den bara gäller detta spel, och bara om den är färsk (högst 30 s gammal)
         self.voice_text = ""
@@ -358,7 +364,7 @@ class WorldScriptGame:
             t = time.time()
         age = min(max(time.time() - t, 0.0), 0.4)
         sh = self._shot
-        burst_s = float(self.options.get("burst_s", 1.0)) if isinstance(getattr(self, "options", None), dict) else 1.0
+        burst_s = float(self._opt("burst_s", 1.0))
         if self.scan and sh is not None and not sh["done"]:
             if t - sh["peak"] <= burst_s:
                 # (1/1 kväll) dubbel- och trippelskott: alla räknas, skanningen får ge lika många träffar
@@ -802,6 +808,7 @@ class WorldScriptGame:
     # fiendens yta: ett nytt hål inne i en fiende som syntes när skottet gick. Ytan är liten, så gränsen kan vara
     # mycket lägre än över hela bilden (NATTRONDEN 2026-12-30, 10 skott i rena A4-ark: hålen 2,7-10 % mörkare under
     # randen, bruset ~1 %; 6 av 7 skott mot en synlig zombie hade räknats, förut 2)
+    MISS_GRACE_S = 1.5       # (2/1) vanliga vägens sena träffar hinner komma innan serien räknas som bom
     REGION_MIN_DARK = 0.02   # 30/12 kväll: ett zombieskott gav 0,023 (näst 0,009, brus 0,008) och missades med 0,025
     REGION_NOISE_K = 1.5     # och minst så många gånger bruset (99,9:e percentilen över hela den belysta ytan)
     REGION_UNIQUE_K = 2.0    # och tydligt mörkare än näst mörkaste fläcken i samma ruta
@@ -852,10 +859,30 @@ class WorldScriptGame:
             # fler brusfläckar (30/12: 0,031 mot 0,022 i en krypares ruta)
             ok = ok or (d >= self.REGION_STRONG and d >= self.REGION_STRONG_K * max(d2, 1e-6) and d >= self.REGION_NOISE_K * noise)
             print(f"[WORLDSCRIPT] fiendens yta {rid}: mörkast {d:.3f}, näst {d2:.3f}, brus {noise:.3f} -> {'träff' if ok else 'nej'}", flush=True)
+            if self._shot is not None:
+                self._shot["region_best"] = round(max(float(self._shot.get("region_best") or 0.0), d), 3)
             g = _camera_to_game(xx + crop[0], yy + crop[1]) if ok else None
             if g is not None and (best is None or d > best[0]):
                 best = (d, float(g[0]), float(g[1]), rid)
         return None if best is None else best[1:]
+
+    def _burst_summary(self, sh):
+        """(2/1) en rad per serie i loggen (för analys), och MISS för skotten som inte gav någon träff: annars
+        räknade spelet dem inte alls (1/1 kväll: 24 skott i statistiken av många fler)."""
+        if sh.get("summarized") or time.time() - sh.get("done_at", time.time()) < self.MISS_GRACE_S:
+            return
+        sh["summarized"] = True
+        got = sh["hits"] + sh.get("scan_hits", 0)
+        miss = max(0, sh["n"] - got)
+        print(f"[WORLDSCRIPT] SERIE peak={sh['peak']:.3f} skott={sh['n']} i_pausen={sh['late']} vanliga={sh['hits']} "
+              f"skanning={sh.get('scan_hits', 0)} hål={sh.get('scan_n', '-')} giltig={sh.get('scan_valid', '-')} "
+              f"region={sh.get('region_best', '-')} bom={miss}", flush=True)
+        if self.options_bool("send_miss", True):
+            for i in range(miss):
+                self._send(f"MISS m{sh['peak']:.3f}_{i}\n")
+
+    def options_bool(self, key, default):
+        return str(self._opt(key, default)).lower() in ("1", "true", "yes", "ja")
 
     def _scan_step(self):
         try:
@@ -865,6 +892,8 @@ class WorldScriptGame:
         # skanningens svar hämtas alltid: kopian av den belysta bilden ska vara den före nästa skott
         self._scan_seq, results = illum_assist.results_since(self._scan_seq)
         sh = self._shot
+        if sh is not None and sh["done"]:
+            self._burst_summary(sh)
         if sh is None or sh["done"]:
             if results or self._ref_prev is None:
                 self._ref_copy(illum_assist)
@@ -896,12 +925,15 @@ class WorldScriptGame:
                 self._ref_copy(illum_assist)
             return
         sh["done"] = True
+        sh["done_at"] = now
         if sh["scan_on"]:
             self._send("SCAN 0\n")
         if found is None:
             self._ref_copy(illum_assist)
             return
         valid = bool(found.get("valid") and not found.get("error"))
+        sh["scan_valid"] = valid
+        sh["scan_n"] = int(found.get("n_holes") or 0)
         want = max(0, sh["n"] - sh["hits"])   # träffar skanningen får ge: seriens skott minus de vanliga vägen gav
         rh = None
         if valid and sh.get("regions") and want > 0:
@@ -914,6 +946,7 @@ class WorldScriptGame:
             x, y, rid = rh
             self._scan_known.append((x, y))
             sh["scan_hit"] = True
+            sh["scan_hits"] = sh.get("scan_hits", 0) + 1
             self.hits_sent += 1
             self._send(f"HIT {x:.2f} {y:.2f} {self.viewport.width} {self.viewport.height} s{self.hits_sent} 0 near={rid}\n")
             print(f"[WORLDSCRIPT] skanningen: nytt hål i {rid} vid {x:.0f},{y:.0f}", flush=True)
@@ -942,6 +975,7 @@ class WorldScriptGame:
             if i >= want:
                 continue      # hålet finns redan som träff (vanliga vägen) eller hör till skott i pausen
             sh["scan_hit"] = True
+            sh["scan_hits"] = sh.get("scan_hits", 0) + 1
             self.hits_sent += 1
             self._send(f"HIT {x:.2f} {y:.2f} {self.viewport.width} {self.viewport.height} s{self.hits_sent} 0\n")
 
