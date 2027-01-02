@@ -61,6 +61,28 @@ class Overlay:
         self._x.XSendEvent(self._dpy, root, False, ctypes.c_long(_SUBSTRUCTURE_MASK), ctypes.byref(ev))
         self._x.XFlush(self._dpy)
 
+    def raise_(self) -> None:
+        """Överst igen. Godot-fönstret har också ABOVE, och i det lagret vinner det som höjdes sist: ett klick eller
+        ett fokusbyte kan lägga Godot över randen (NATTRONDEN 1/1 2027: sena svep och referenskontroller mätte
+        VHS-bilden i stället för randen). Anropas när en rand börjar."""
+        if not self.ok:
+            return
+        self._above(True)
+        atom = lambda n: self._x.XInternAtom(self._dpy, n.encode(), False)
+        ev = _XEvent()                                  # _NET_RESTACK_WINDOW: överst (Above, ingen granne)
+        ev.xclient.type = _CLIENT_MESSAGE
+        ev.xclient.send_event = 1
+        ev.xclient.window = self.window
+        ev.xclient.message_type = atom("_NET_RESTACK_WINDOW")
+        ev.xclient.format = 32
+        ev.xclient.data[0] = 2                          # källa: pager/verktyg (fönsterhanteraren lyder)
+        ev.xclient.data[1] = 0
+        ev.xclient.data[2] = 0                          # Above
+        root = ctypes.c_ulong(self._x.XDefaultRootWindow(self._dpy))
+        self._x.XSendEvent(self._dpy, root, False, ctypes.c_long(_SUBSTRUCTURE_MASK), ctypes.byref(ev))
+        self._x.XRaiseWindow(self._dpy, self.window)
+        self._x.XFlush(self._dpy)
+
     def start(self) -> "Overlay":
         if self.ok:
             self.set_rects(())
@@ -76,7 +98,10 @@ class Overlay:
             rects = ((0, 0, 1, 1),)
         if not self.ok or rects == self._rects:
             return
+        was_empty = self._rects in ((None,), ((0, 0, 1, 1),))
         self._rects = rects
+        if was_empty and rects != ((0, 0, 1, 1),):
+            self.raise_()                               # en rand (eller vit duk) börjar: se till att den syns
         arr = (_Rect * max(1, len(rects)))(*[_Rect(*r) for r in rects])
         for kind in (_SHAPE_BOUNDING, _SHAPE_INPUT):
             self._xext.XShapeCombineRectangles(self._dpy, self.window, kind, 0, 0, arr, len(rects), _SHAPE_SET,
