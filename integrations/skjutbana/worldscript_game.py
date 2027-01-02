@@ -157,6 +157,22 @@ class WorldScriptGame:
             self.illum_select_margin = float(self._opt("scan_margin", "0.08"))
             self.scan_min_dark = float(self._opt("scan_min_dark", "0.09"))
             self.illum_edge_margin_px = 6
+            # (2/2) spelets egna hålkrav till skjutbanans skanning (illum_assist läser illum_min_darkening, illum_noise_k,
+            # illum_min_mass) och till regionregeln: "scan_profile" i worldscript.json, t.ex. {"min_darkening": 0.05,
+            # "noise_k": 8, "min_mass": 0.35, "region": {"min_dark": 0.03, "noise_k": 1.25, "unique_k": 1.35,
+            # "strong": 0.035, "strong_k": 1.25}} (Codex-testbänken 2/1 med riktiga CO2-hål: fler hål, 0 falsklarm
+            # på de skottfria proven). Tom = skjutbanans standard.
+            prof = self.cfg.get("scan_profile") or {}
+            for key in ("min_darkening", "noise_k", "min_mass"):
+                if key in prof:
+                    setattr(self, "illum_" + key, float(prof[key]))
+            reg = prof.get("region") or {}
+            for key, attr in (("min_dark", "REGION_MIN_DARK"), ("noise_k", "REGION_NOISE_K"), ("unique_k", "REGION_UNIQUE_K"),
+                              ("strong", "REGION_STRONG"), ("strong_k", "REGION_STRONG_K")):
+                if key in reg:
+                    setattr(self, attr, float(reg[key]))
+            if prof:
+                print(f"[WORLDSCRIPT] skanningens profil: {prof} (topp minst {self.scan_min_dark})", flush=True)
 
     # skanningens krav på ett hål. PANG kräver 0,15, men NATTRONDENs riktiga hål (luftgevär) var 0,11-0,12 mörkare
     # under randen (2026-12-30, hålet bekräftat med en grå bild); brus och randkantsrader 0,065-0,078
