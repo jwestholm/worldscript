@@ -845,7 +845,7 @@ class WorldScriptGame:
 
     def _region_hole(self, ia, regions, n_shots=1):
         """[(x, y, mål-id), ...] för nya hål inne i målen, jämfört med förra skanningen (starkast först, högst
-        n_shots); None om inget. (2/2) Flera skott i serien: två hål i samma ruta är väntade, så det näst mörkaste
+        n_shots); None om inget. (2/1) Flera skott i serien: två hål i samma ruta är väntade, så det näst mörkaste
         stället underkänner inte det mörkaste (1/1 kväll: 0,075 mot 0,054 i en trippelserie blev "nej"); klarar det
         näst mörkaste också golvet och bruset är det seriens andra hål."""
         prev, new, crop = self._ref_prev, ia.ref, ia.ref_crop
