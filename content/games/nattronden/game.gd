@@ -355,6 +355,7 @@ func _key_hit(codes: Array) -> bool:
 	return false
 
 
+var _block_shots0 := 0
 var _ammo_used := 0          # (1/1 kväll) skott i hela omgången: magasinen i game_data "magazines" (18, 18, 15)
 var _reload_at := -1.0       # klockan när magasinpausen ska börja (skottet hinner avgöras först)
 var _mag_hint: Label = null
@@ -3766,7 +3767,15 @@ func _block_step(b: Dictionary, first: bool) -> bool:
 			_block_struck(pi)
 		_block_pre = []
 		_block_hint_t = float(b.get("hint_s", 8.0))
+		_block_shots0 = shots
 		_log("BLOCK %s" % str(b.get("kinds", [])))
+	# (2/1) skyddsnät: riktiga CO2-hål i tejp syns ibland inte för skjutbanan (1/1 kväll fick man ta luftgeväret till
+	# låset, bommen och kronan). Efter block_assist skott mot spärren (träff eller bom, minst 6 s) faller den ändå.
+	var assist := int(_base.get("block_assist", 5))
+	if assist > 0 and _block_hits < int(b.get("hits", 1)) and shots - _block_shots0 >= assist and _step_t > 6.0:
+		_log("BLOCK assist efter %d skott" % (shots - _block_shots0))
+		_block["_near"] = maxi(int(_block.get("_near", 0)), int(b.get("hits", 1)))
+		_block_hits = int(b.get("hits", 1))
 	if _block_hits >= int(b.get("hits", 1)):
 		_log("BLOCK cleared")
 		var near := int(_block.get("_near", 0))
