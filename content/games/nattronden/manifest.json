@@ -23,6 +23,7 @@
    "grab_m": {"type": "num", "min": 0.2, "max": 3, "default": 0.9, "doc": "så långt bortom duken zombien stannar och greppar"},
    "light_radius_m": {"type": "num", "min": 1, "max": 30, "default": 6},
    "rewind_s": {"type": "num", "min": 0, "max": 10, "default": 0, "doc": "biten: bilden blir ett VHS-band som spolas bakåt och zombierna (och kameran, om den gick på samma sträcka) hoppar tillbaka så många sekunder; 0 = av (zombien raglar bakåt som förut)"},
+   "zombie_assist": {"type": "int", "min": 0, "max": 50, "default": 5, "doc": "skyddsnät för zombier: är bara en levande zombie i bild och går så många skott i rad utan zombieträff faller den ändå, om skjutbanan inte sett hålen; bara i spelet; 0 = av"},
    "block_assist": {"type": "int", "min": 0, "max": 50, "default": 5, "doc": "skyddsnät för spärrar (lås, galler, bom, krona): efter så många skott (träff eller bom, minst 6 s vid spärren) faller den ändå, om skjutbanan inte sett hålen; 0 = av"},
    "magazines": {"type": "array", "default": [], "doc": "skotten per magasin i hela omgången, t.ex. [18, 18, 15] (två CO2-magasin, sedan pistolen): efter vart och ett pausar spelet (allt står still) tills man bytt, Enter eller handen upp. Tom = ingen paus"},
    "dust": {"type": "int", "min": 0, "max": 3000, "default": 0, "doc": "dammkorn som svävar runt skytten och syns i ljuset (0 = inget)"},

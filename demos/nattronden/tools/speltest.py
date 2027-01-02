@@ -213,7 +213,11 @@ def main():
                     fy = 0.5
                 sx, sy = x + w * 0.5, y + h * fy
                 send("SHOT 0 0.05")
-                send(f"HIT {sx:.0f} {sy:.0f} {vs[0]} {vs[1]} speltest 0")
+                if a.aim == "miss":
+                    # (2/1) skjutbanan såg inget hål: MISS för skottet (provar spelets skyddsnät zombie_assist)
+                    send(f"MISS speltest{shots_at.get(rid, 0)}")
+                else:
+                    send(f"HIT {sx:.0f} {sy:.0f} {vs[0]} {vs[1]} speltest 0")
                 shots_at[rid] = k + 1
                 last_target = rid
                 last_shot = now

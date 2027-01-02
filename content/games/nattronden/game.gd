@@ -373,6 +373,56 @@ func shot(_hit: Dictionary) -> void:
 				_log("MAG tomt efter %d skott" % _ammo_used)
 		if _flags.has("lured"):
 			_horde_shot()
+		_zombie_assist(_hit)
+
+
+var _za_z: Dictionary = {}   # (2/1) skyddsnätet för zombier: den ensamma zombien man skjuter på, och antal skott utan träff
+var _za_n := 0
+
+
+## (2/1) Skyddsnät som för spärrarna (block_assist): riktiga CO2-hål i tejp syns ibland inte för skjutbanan (1/1 kväll
+## fick man skjuta nästan ett magasin på samma zombie). Är det bara EN levande zombie i bild och går zombie_assist skott
+## i rad utan zombieträff (skjutbanans MISS eller ett hål bredvid), så faller den ändå. Bara spelet: skjutbanans
+## träffdetektion är orörd. 0 stänger av.
+func _zombie_assist(hit: Dictionary) -> void:
+	var assist := int(_base.get("zombie_assist", 5))
+	if assist <= 0 or not _intro.is_empty() or not _block.is_empty():
+		_za_z = {}
+		_za_n = 0
+		return
+	if String(hit.get("kind", "")) == "zombie" or String(hit.get("kind", "")) == "companion":
+		_za_z = {}
+		_za_n = 0
+		return
+	var cam3 := get_viewport().get_camera_3d()
+	if cam3 == null:
+		return
+	# samma mål som spelet visar skjutbanan (REGIONS: i bild och inte skymda)
+	var seen: Array = []
+	for i: int in _region_ids:
+		if i >= 0 and i < zombies.size() and _alive(zombies[i]):
+			seen.append(zombies[i])
+	if OS.has_environment("NR_DBG_ZA"):
+		_log("ZA seen %d n %d" % [seen.size(), _za_n])
+	if seen.size() != 1:
+		_za_z = {}
+		_za_n = 0
+		return
+	var zz: Dictionary = seen[0]
+	if not is_same(_za_z, zz):
+		_za_z = zz
+		_za_n = 0
+	_za_n += 1
+	if _za_n < assist:
+		return
+	var hp: Vector3 = (_segs_at(zz, 0.0)[0] as Array)[1]
+	var dd := (hp - cam3.global_position).normalized()
+	_log("ZOMBIE assist zombie/%d efter %d skott utan träff" % [zombies.find(zz), _za_n])
+	_za_z = {}
+	_za_n = 0
+	hits += 1
+	zz["hp"] = 1
+	_hit(zz, "body", hp - dd * 0.3, dd)
 
 
 ## Horden (banans "horde") är lockad mot räcket: ett skott får den närmaste att vända sig och anfalla (en i taget).
@@ -5800,9 +5850,16 @@ func _seen(from: Vector3, to: Vector3) -> bool:
 const REGIONS_BUDGET_US := 2000
 
 
+var _region_ids: Array = []   # (2/1) zombierna i senaste REGIONS (synliga mål, skymda borträknade): för zombie_assist
+
+
 func regions() -> Array:
 	var t_us := Time.get_ticks_usec()
 	var out := _regions()
+	_region_ids = []
+	for r: Variant in out:
+		if r is Array and String(r[0]).begins_with("zombie/"):
+			_region_ids.append(int(String(r[0]).trim_prefix("zombie/")))
 	var ms := (Time.get_ticks_usec() - t_us) / 1000.0
 	if ms > 8.0:
 		_log("TIME regions %.1f ms" % ms)
