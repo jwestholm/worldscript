@@ -843,8 +843,11 @@ class WorldScriptGame:
         ref, crop = ia.ref, ia.ref_crop
         self._ref_prev = None if ref is None or crop is None else (ref.copy(), tuple(crop))
 
-    def _region_hole(self, ia, regions):
-        """(x, y, mål-id) för ett nytt hål inne i något av målen, jämfört med förra skanningen; None annars."""
+    def _region_hole(self, ia, regions, n_shots=1):
+        """[(x, y, mål-id), ...] för nya hål inne i målen, jämfört med förra skanningen (starkast först, högst
+        n_shots); None om inget. (2/2) Flera skott i serien: två hål i samma ruta är väntade, så det näst mörkaste
+        stället underkänner inte det mörkaste (1/1 kväll: 0,075 mot 0,054 i en trippelserie blev "nej"); klarar det
+        näst mörkaste också golvet och bruset är det seriens andra hål."""
         prev, new, crop = self._ref_prev, ia.ref, ia.ref_crop
         if prev is None or new is None or crop is None or prev[1] != tuple(crop) or prev[0].shape != new.shape:
             return None
@@ -863,7 +866,7 @@ class WorldScriptGame:
         r[~lit] = 1.0
         loc = r - cv2.GaussianBlur(r, (0, 0), 8)
         noise = float(np.percentile(-loc[lit], 99.9))
-        best = None
+        found = []
         for rid, x, y, w, h in regions:
             pts = [_game_to_camera(px, py) for px, py in ((x, y), (x + w, y), (x + w, y + h), (x, y + h))]
             if any(p is None for p in pts):
@@ -877,18 +880,24 @@ class WorldScriptGame:
             yy, xx = np.unravel_index(int(lm.argmin()), lm.shape)
             d = -float(lm[yy, xx])
             lm[max(0, yy - 20):yy + 20, max(0, xx - 20):xx + 20] = 0.0
-            d2 = -float(lm.min())
-            ok = d >= max(self.REGION_MIN_DARK, self.REGION_NOISE_K * noise) and d >= self.REGION_UNIQUE_K * max(d2, 1e-6)
+            yy2, xx2 = np.unravel_index(int(lm.argmin()), lm.shape)
+            d2 = -float(lm[yy2, xx2])
+            floor = max(self.REGION_MIN_DARK, self.REGION_NOISE_K * noise)
+            ok = d >= floor and d >= self.REGION_UNIQUE_K * max(d2, 1e-6)
             # en tydlig fläck (≥ 0,035) räcker med 1,5 gånger näst mörkaste: en liggande zombies ruta är bred och har
             # fler brusfläckar (30/12: 0,031 mot 0,022 i en krypares ruta)
             ok = ok or (d >= self.REGION_STRONG and d >= self.REGION_STRONG_K * max(d2, 1e-6) and d >= self.REGION_NOISE_K * noise)
-            print(f"[WORLDSCRIPT] fiendens yta {rid}: mörkast {d:.3f}, näst {d2:.3f}, brus {noise:.3f} -> {'träff' if ok else 'nej'}", flush=True)
+            two = n_shots >= 2 and d >= floor and d2 >= floor
+            tag = "träff" if ok else ("två hål" if two else "nej")
+            print(f"[WORLDSCRIPT] fiendens yta {rid}: mörkast {d:.3f}, näst {d2:.3f}, brus {noise:.3f} -> {tag}", flush=True)
             if self._shot is not None:
                 self._shot["region_best"] = round(max(float(self._shot.get("region_best") or 0.0), d), 3)
-            g = _camera_to_game(xx + crop[0], yy + crop[1]) if ok else None
-            if g is not None and (best is None or d > best[0]):
-                best = (d, float(g[0]), float(g[1]), rid)
-        return None if best is None else best[1:]
+            for dd, (py, px) in ([(d, (yy, xx))] if ok or two else []) + ([(d2, (yy2, xx2))] if two else []):
+                g = _camera_to_game(px + crop[0], py + crop[1])
+                if g is not None:
+                    found.append((dd, float(g[0]), float(g[1]), rid))
+        found.sort(key=lambda f: -f[0])
+        return [f[1:] for f in found[:max(1, n_shots)]] or None
 
     def _burst_summary(self, sh):
         """(2/1) en rad per serie i loggen (för analys), och MISS för skotten som inte gav någon träff: annars
@@ -962,12 +971,11 @@ class WorldScriptGame:
         rh = None
         if valid and sh.get("regions") and want > 0:
             try:
-                rh = self._region_hole(illum_assist, sh["regions"])
+                rh = self._region_hole(illum_assist, sh["regions"], want)
             except Exception as exc:
                 print(f"[WORLDSCRIPT] fiendens yta gick inte: {exc!r}", flush=True)
         self._ref_copy(illum_assist)
-        if rh is not None:
-            x, y, rid = rh
+        for x, y, rid in (rh or [])[:want]:
             self._scan_known.append((x, y))
             sh["scan_hit"] = True
             sh["scan_hits"] = sh.get("scan_hits", 0) + 1
@@ -975,8 +983,8 @@ class WorldScriptGame:
             self._send(f"HIT {x:.2f} {y:.2f} {self.viewport.width} {self.viewport.height} s{self.hits_sent} 0 near={rid}\n")
             print(f"[WORLDSCRIPT] skanningen: nytt hål i {rid} vid {x:.0f},{y:.0f}", flush=True)
             want -= 1
-            if want <= 0:
-                return
+        if rh and want <= 0:
+            return
         allh = [h for h in (found.get("holes") or []) if h.get("game_xy")]
         # en rad av fläckar i samma höjd är randens kant (en bildruta där randen låg fel), inte hål
         row = lambda h: sum(1 for o in allh if o is not h and abs(o["game_xy"][1] - h["game_xy"][1]) <= 4.0) >= 2
