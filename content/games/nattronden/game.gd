@@ -287,9 +287,43 @@ func can_shoot() -> bool:
 
 
 var _end_clock := -100.0
+const OVER_RETRY_S := 12.0   # (2/1) förlorat: banan börjar om av sig själv (1/1 kväll stod bilden svart i 4,5 min)
+
+
+## Efter slutet: förlorat -> samma bana om (Enter, ett skott efter 9 s, eller av sig själv efter OVER_RETRY_S);
+## vunnet -> slutkortet står kvar tills Enter, som börjar om från bana 1 (ett skott gör inget: 1/1 kväll
+## startade ett sent skott om sista banan mitt i slutkortet).
+func _end_step() -> void:
+	if _state == "over" and _clock - _end_clock > 3.0 and (_key_hit([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE])
+			or _clock - _end_clock > OVER_RETRY_S):
+		_log("RETRY bana %d" % (_level + 1))
+		_restart(false)
+	elif _state == "done" and _card != null and is_instance_valid(_card) and _clock - _end_clock > 5.0 \
+			and _key_hit([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]):
+		_log("RESTART från bana 1")
+		_restart(true)
+
+
+func _restart(from_first: bool) -> void:
+	if _card != null and is_instance_valid(_card):
+		_card.queue_free()
+	_card = null
+	_state = "load"
+	var levels: Array = _base.get("levels", [])
+	if from_first and _level != 0 and levels.size() > 0 and main.has_method("load_world"):
+		_level = 0
+		_carry = -1
+		_clear_zombies()
+		main.call("load_world", String((levels[0] as Dictionary).get("world", "")))
+	elif main != null and main.has_method("reset_world"):
+		main.call("reset_world")
+
+
 func click() -> void:
 	# skjutbanans träff kan komma upp till 8 s efter skottet (skanning, objektfråga): ett skott mot sista zombien får
-	# inte starta om spelet, bara ett skott när slutbilden har stått en stund
+	# inte starta om spelet, bara ett skott när slutbilden har stått en stund; slutkortet efter vinsten står kvar
+	if _state == "done" and _card != null and is_instance_valid(_card):
+		return
 	if (_state == "over" or _state == "done") and _clock - _end_clock > 9.0:
 		if _card != null and is_instance_valid(_card):
 			_card.queue_free()
@@ -3075,6 +3109,7 @@ func _process(delta: float) -> void:
 	if main == null:
 		return
 	_clock += delta
+	_end_step()
 	_duck_step(delta)
 	if OS.has_environment("NR_SHOOT_KIND") and _state == "play":
 		_debug_shoot_kind(OS.get_environment("NR_SHOOT_KIND"))
