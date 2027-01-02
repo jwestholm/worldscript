@@ -97,6 +97,14 @@ ok(len(shots) == 3, "tre snabba skott ger tre SHOT, skottet 1,4 s in i pausen in
 sh = g._shot
 ok(sh["n"] == 3 and sh["late"] == 1, "serien: 3 skott, 1 i pausen")
 
+# 1b) varje skott ger två ljudtoppar ~0,07 s isär (knall + kulan): den andra är samma skott
+g2 = game()
+tb = time.time() - 3.0
+for dt in (0.0, 0.07, 0.3, 0.372, 0.6, 0.668):
+    peak(g2, tb + dt)
+ok(len([s for s in g2.sent if s.startswith("SHOT")]) == 3 and g2._shot["n"] == 3,
+   "sex ljudtoppar i par (0,07 s) = tre skott (%d SHOT, n %d)" % (len([s for s in g2.sent if s.startswith("SHOT")]), g2._shot["n"]))
+
 # 2) skanningen hittar fyra skilda hål: högst tre träffar
 g.sent.clear()
 fake.results.append(measure(t0, [(100, 100), (300, 200), (500, 300), (600, 400)]))

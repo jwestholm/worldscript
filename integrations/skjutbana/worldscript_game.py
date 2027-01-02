@@ -363,6 +363,14 @@ class WorldScriptGame:
         except (TypeError, ValueError, AttributeError):
             t = time.time()
         age = min(max(time.time() - t, 0.0), 0.4)
+        # (2/1) varje CO2-skott ger två ljudtoppar 0,065-0,085 s isär (knallen och kulan i duken/ekot; körningarna
+        # 1/1 kväll: serierna hade 2, 4, 6 toppar för 1, 2, 3 skott, riktiga skott >= ~0,17 s isär): den andra är
+        # samma skott
+        pair_s = float(self._opt("pair_s", 0.13))
+        prev = getattr(self, "_shot_peak_t", None)
+        if prev is not None and 0.0 <= t - prev < pair_s:
+            return
+        self._shot_peak_t = t
         sh = self._shot
         burst_s = float(self._opt("burst_s", 1.0))
         if self.scan and sh is not None and not sh["done"]:
